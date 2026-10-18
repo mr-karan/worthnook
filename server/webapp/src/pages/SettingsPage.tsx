@@ -51,7 +51,7 @@ import { SettingsField } from "./settings/SettingsField";
 
 const SCOPE_HINTS: Record<ApiKeyScope, string> = {
   read: "Read the ledger.",
-  write: "Change the ledger and give verdicts. Includes read.",
+  write: "Change the ledger. Most apps need read too.",
 };
 
 function formatDay(ms: number): string {
@@ -374,7 +374,7 @@ function CreateApiKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                     aria-describedby={nameError ? "api-key-name-error" : undefined}
                   />
                 </SettingsField>
-                <SettingsField id="api-key-scopes" label="Scopes" hint="iPhone and MCP need read and write." error={scopeError} staticLabel>
+                <SettingsField id="api-key-scopes" label="Scopes" hint="MCP hosts and the CLI need read and write." error={scopeError} staticLabel>
                   <FieldSet aria-labelledby="api-key-scopes-label" aria-describedby={scopeError ? "api-key-scopes-help api-key-scopes-error" : "api-key-scopes-help"}>
                     <FieldGroup data-slot="checkbox-group">
                       {API_KEY_SCOPES.map((scope) => (

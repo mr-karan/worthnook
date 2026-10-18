@@ -30,48 +30,19 @@ The compose file publishes port 8787 on `127.0.0.1` only. Other devices cannot r
 
 ## Configuration
 
-Set these three variables first. Change them in the `environment` section of `docker-compose.yml`, then run `docker compose up -d` again.
+Set these three first, in the `environment` section of `docker-compose.yml`, then run `docker compose up -d` again:
 
-- `WORTHNOOK_PUBLIC_URL`: the address you open Worthnook at, such as `https://money.example.org`. Browser sign-in accepts only this address. Use `https://` unless the host is `localhost`.
-- `WORTHNOOK_TIMEZONE`: your household timezone, such as `Asia/Kolkata`.
-- `WORTHNOOK_DEFAULT_CURRENCY`: the ledger currency, such as `INR`. The server locks it on first start. Set it before you add data.
+- `WORTHNOOK_PUBLIC_URL`: the address you open Worthnook at, such as `https://money.example.org`. Browser sign-in accepts only this address.
+- `WORTHNOOK_TIMEZONE`: your household time zone, such as `Asia/Kolkata`.
+- `WORTHNOOK_DEFAULT_CURRENCY`: the ledger currency, such as `INR`. It locks on first start, so set it before you add data.
 
-### Turn on AI
-
-AI drafts stay off until you add a model key. The compose file has three commented lines. Remove the `#` from each line and add your key:
+To turn on AI, add an [OpenRouter](https://openrouter.ai) key:
 
 ```yaml
-WORTHNOOK_MODEL_BASE_URL: https://openrouter.ai/api/v1
-WORTHNOOK_MODEL_ID: anthropic/claude-haiku-5.5
 WORTHNOOK_MODEL_API_KEY: sk-or-...
 ```
 
-Set all three together. A key alone sends requests to a local model at `localhost`, not to your provider. See [AI](./ai.mdx) for the choices.
-
-### Other settings
-
-These defaults come from `server/src/config.ts`. Set any of them in the same `environment` section.
-
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `WORTHNOOK_HOST` | `127.0.0.1` (the image sets `0.0.0.0`) | Address the server listens on. |
-| `WORTHNOOK_PORT` | `8787` | Port the server listens on. |
-| `WORTHNOOK_REQUIRE_AUTH` | `true` unless the host is loopback | Requires sign-in or an API key for every request. |
-| `WORTHNOOK_TRUST_PROXY` | `false` | Reads client addresses from `X-Forwarded-For` for login rate limits. Set `true` only behind a proxy. |
-| `WORTHNOOK_DATA_DIR` | `../data` (the image sets `/data`) | Folder for the database and session secret. |
-| `WORTHNOOK_BACKUP_INTERVAL_HOURS` | `24` | Hours between automatic backups. `0` turns them off. |
-| `WORTHNOOK_BACKUP_KEEP` | `14` | Automatic backups to keep. The oldest go first. |
-| `WORTHNOOK_BACKUP_DIR` | `<data dir>/backups` | Folder for automatic backups. |
-| `WORTHNOOK_MODEL_BASE_URL` | `http://localhost:11434/v1` | Model provider address. |
-| `WORTHNOOK_MODEL_ID` | `gpt-oss:20b` | Model name. |
-| `WORTHNOOK_MODEL_API_KEY` | unset | Turns on AI. Empty means AI is off. |
-| `WORTHNOOK_MODEL_TIMEOUT_MS` | `60000` | Longest wait for one model call. |
-| `WORTHNOOK_AI_RATE_PER_MIN` | `30` | AI calls per minute from one client address. `0` disables the limit. |
-| `WORTHNOOK_AI_MAX_CONCURRENT` | `4` | AI calls in progress at once. `0` disables the limit. |
-| `WORTHNOOK_TRANSCRIBE_API_KEY` | unset | Turns on voice notes. Voice notes also need the model key. |
-| `WORTHNOOK_TRANSCRIBE_BASE_URL` | `https://api.openai.com/v1` | Speech-to-text provider address. |
-| `WORTHNOOK_TRANSCRIBE_MODEL` | `gpt-transcribe` | Speech-to-text model. |
-| `WORTHNOOK_DECISIONS_API_KEY` | unset | Turns on a second model for category suggestions. It sends payee, notes and amount to its provider. |
+That is all AI needs. For other providers, backups, access and every other setting, see [Configuration](./configuration.mdx).
 
 ## HTTPS
 

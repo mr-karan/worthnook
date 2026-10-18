@@ -1,0 +1,85 @@
+---
+title: Configuration
+description: "Every environment variable Worthnook reads, with its default and what it changes."
+---
+
+Worthnook reads its settings from environment variables. With Docker Compose, set them in the `environment` section of `docker-compose.yml`, then run `docker compose up -d`. Without Docker, set them in `server/.env`.
+
+Most people change three: `WORTHNOOK_PUBLIC_URL`, `WORTHNOOK_TIMEZONE` and `WORTHNOOK_DEFAULT_CURRENCY`. Everything else has a working default.
+
+Where the Docker image sets its own value, the **Default** column shows it.
+
+## General
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_PUBLIC_URL` | Yes, to sign in from other devices | Not set | The address you open Worthnook at, such as `https://money.example.org`. Browser sign-in works only from this address. It must use `https://` unless the host is `localhost`. |
+| `WORTHNOOK_TIMEZONE` | No | `Asia/Kolkata` | Your household time zone. It decides what "today" and each month mean. |
+| `WORTHNOOK_DEFAULT_CURRENCY` | No | `INR` | The currency your **Plan** and every total use. It locks on first start, so set it before you add data. |
+| `WORTHNOOK_HOST` | No | `0.0.0.0` in the image, `127.0.0.1` otherwise | The address the server listens on. |
+| `WORTHNOOK_PORT` | No | `8787` | The port the server listens on. |
+| `WORTHNOOK_LOG_LEVEL` | No | `info` | One of `debug`, `info`, `warn` or `error`. Logs are one JSON line each, on standard output. |
+
+## Storage and backups
+
+The server backs up its database on a schedule. Backups sit on the same disk as the database, so copy them off the machine. See [Backups and upgrades](./backups-upgrades.mdx).
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_DATA_DIR` | No | `/data` in the image, `../data` otherwise | The folder for the database, the session secret and backups. |
+| `WORTHNOOK_DB_PATH` | No | `<data dir>/worthnook.db` | The database file. |
+| `WORTHNOOK_BACKUP_DIR` | No | `<data dir>/backups` | The folder for automatic backups. |
+| `WORTHNOOK_BACKUP_INTERVAL_HOURS` | No | `24` | Hours between backups, from 1 to 168. `0` turns automatic backups off. |
+| `WORTHNOOK_BACKUP_KEEP` | No | `14` | Backups to keep. The oldest go first. |
+
+## Access
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_REQUIRE_AUTH` | No | `true`, unless the host is `127.0.0.1` or `localhost` | Every request needs a sign-in or an API key. Set `false` only to run a reachable server open on purpose. |
+| `WORTHNOOK_TRUST_PROXY` | No | `false` | Read the client address from `X-Forwarded-For` for the sign-in rate limit. Set `true` only behind a reverse proxy that overwrites that header. |
+
+## AI
+
+AI is optional and off until you set a key. With only `WORTHNOOK_MODEL_API_KEY`, Worthnook uses [OpenRouter](https://openrouter.ai) and `anthropic/claude-haiku-5.5`, the most accurate low-cost model in our tests. For another OpenAI-compatible provider, such as OpenAI or a local Ollama, set `WORTHNOOK_MODEL_BASE_URL` and `WORTHNOOK_MODEL_ID` too. The server does not start if a non-OpenRouter address has no model name. Ollama accepts any key. See [AI features](./ai.mdx).
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_MODEL_API_KEY` | To turn on AI | Not set | The model provider key. Empty means AI is off. |
+| `WORTHNOOK_MODEL_BASE_URL` | For providers other than OpenRouter | `https://openrouter.ai/api/v1` | The provider's OpenAI-compatible address. |
+| `WORTHNOOK_MODEL_ID` | For providers other than OpenRouter | `anthropic/claude-haiku-5.5` on OpenRouter | The model name. |
+| `WORTHNOOK_MODEL_TIMEOUT_MS` | No | `60000` | The longest wait for one model call, up to `300000`. |
+| `WORTHNOOK_MODEL_PARSER_REASONING_EFFORT` | No | `none` | Reasoning effort for models that support it: `none`, `low`, `medium`, `high`, `xhigh` or `max`. Higher is slower. |
+| `WORTHNOOK_AI_RATE_PER_MIN` | No | `30` | AI calls per minute from one client address. `0` turns the limit off. |
+| `WORTHNOOK_AI_MAX_CONCURRENT` | No | `4` | AI calls in progress at once. `0` turns the limit off. |
+| `WORTHNOOK_ALLOW_AMBIENT_MODEL_KEYS` | No | `false` | Use `OPENROUTER_API_KEY` or `OPENAI_API_KEY` from the environment when `WORTHNOOK_MODEL_API_KEY` is empty. |
+
+## Voice notes
+
+Voice notes turn speech into a one-line entry. They need the AI model above as well.
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_TRANSCRIBE_API_KEY` | To turn on voice notes | Not set | The speech-to-text provider key. Empty hides the microphone. |
+| `WORTHNOOK_TRANSCRIBE_BASE_URL` | No | `https://api.openai.com/v1` | The speech-to-text provider address. |
+| `WORTHNOOK_TRANSCRIBE_MODEL` | No | `gpt-transcribe` | The speech-to-text model. |
+
+## Category suggestions
+
+An optional second model that suggests categories. It sends the payee, notes and amount to its provider. When a call fails, Worthnook uses the AI model above.
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_DECISIONS_API_KEY` | To turn it on | Not set | The provider key. |
+| `WORTHNOOK_DECISIONS_BASE_URL` | No | `https://openrouter.ai/api/alpha` | The provider address. |
+| `WORTHNOOK_DECISIONS_MODEL` | No | `perplexity/pplx-decider-v1.1-27b-20261006` | The model. Pin a versioned name: the suggestion thresholds were tuned for this one. |
+
+## Demo mode
+
+For a public demo with fake data. The login page fills in the demo sign-in.
+
+| Name | Required | Default | Description |
+| --- | --- | --- | --- |
+| `WORTHNOOK_DEMO_MODE` | No | `false` | Show the demo banner and publish the demo sign-in. |
+| `WORTHNOOK_DEMO_USERNAME` | When demo mode is on | Not set | The demo login name. |
+| `WORTHNOOK_DEMO_PASSWORD` | When demo mode is on | Not set | The demo login password. Use only for a throwaway demo account. |

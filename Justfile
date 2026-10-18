@@ -158,6 +158,7 @@ docs-build:
     cd website && uv run --python 3.12 --no-project scripts/check-navigation.py
     cd server && bun scripts/api-routes.ts 2>/dev/null > ../website/.api-routes.txt
     cd website && uv run --python 3.12 --no-project scripts/check-api-endpoints.py .api-routes.txt
+    cd website && uv run --python 3.12 --no-project scripts/check-config-vars.py
     cd website && rm -rf out site && bun run build
     cd website && mkdir -p out/agent-setup && cp agent-setup/prompt.md out/agent-setup/prompt.md
     cd website && mv out site

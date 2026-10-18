@@ -20,7 +20,7 @@ Create a key in **Settings > API keys**:
 
 1. Click **Create key**.
 2. Enter a name of 1 to 64 characters.
-3. Choose **Read**, **Write**, or both. **Write** includes **Read**.
+3. Choose **Read**, **Write**, or both. Each scope is separate: a key that writes and reads needs both.
 4. Enter an expiry of 1 to 365 days, or leave it empty for no expiry.
 5. Copy the key. Worthnook shows it once.
 
@@ -35,7 +35,7 @@ curl -s https://budget.example.com/api/v1/accounts \
 
 `GET /api/v1/health` is public. Use it to check that a server is up. It does not check your key.
 
-Do not give a `write` key to an AI agent. Connect agents through [Connect an assistant](./assistants.mdx), which blocks forced writes and changes to existing rows.
+Do not give a `write` key to an AI agent. Connect agents through [Connect an assistant](./assistants.mdx), which never forces a write past a reconciled row, never adjusts a balance, and marks every row it creates.
 
 ## Values
 
