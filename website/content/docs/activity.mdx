@@ -1,0 +1,55 @@
+---
+title: Activity
+description: Find, edit, categorise, and delete every transaction in the register.
+---
+
+Open **Activity** to see every transaction in one list. Bank messages, statement rows, and entries you type all land here. Edit a row to fix anything wrong.
+
+<Screenshot name="web/activity" alt="Activity register with search, filters, and the totals strip" width={720} />
+
+## How rows arrive
+
+- A bank SMS books straight into **Activity**.
+- A statement upload adds the rows it is missing. Then it shows a summary, such as **Added 12 · already there 40**.
+- A statement line that matches a row you already logged marks that row **Cleared**. It does not add a second row.
+- A bank message that Worthnook cannot read shows as one line in **Activity**: **1 bank message could not be read · Add it**. Tap **Add it** to open a form with the message details filled in. Check the details, then save.
+
+## Find a transaction
+
+1. Type in the search box to find text in the payee or notes.
+2. Tap **Filters** to narrow the list by **Account**, **Category**, **Payee**, **Tag**, **Status**, **Type**, or **Money flow**.
+3. Pick a period: **This month**, **Last month**, **Last 3 months**, **This year**, **All time**, or **Custom** with a start and end date.
+
+**Status** has three values: **Uncleared**, **Cleared**, and **Reconciled (locked)**. **Type** has **Standard**, **Transfer**, and **Reconciliation adjustment**. **Money flow** has **All money**, **Spending**, **Money in**, and **Money out**.
+
+Across all accounts, the totals strip shows **Income**, **Spending**, **Refunds**, **Net**, and **Entries**.
+
+## Edit a transaction
+
+Click a row to edit it. Use the buttons to save or cancel the change. To fix a wrong row, edit it here. Tap the circle in a row to switch it between **Cleared** and **Uncleared**.
+
+- **Cleared** means the bank has posted the entry.
+- **Reconciled** means you matched the entry to a bank balance. A reconciled entry is locked. You can still change its notes and tags.
+
+To change more fields, open the entry's details. The details hold **Notes** and **Tags**. Type a tag name in **Find or create a tag**.
+
+## Price abroad
+
+If a merchant charged you in another currency, open the details and add the price under **Price abroad**. Enter the **Amount shown abroad** and the **Currency code**. The amount stays what your bank billed. Totals do not use the price abroad.
+
+## Categorise several entries
+
+1. Tick the rows you want.
+2. In the bar that shows **N selected**, tap **Categorise** and pick a category.
+
+When AI is on, **Suggest categories** finds categories for the rows on screen. **Apply all high-confidence** applies the strongest suggestions.
+
+## Delete an entry
+
+Open the details and tap **Delete**. Confirm in **Delete transaction?** This cannot be undone. A transfer deletes both sides.
+
+## On iPhone
+
+Tap **Activity** in the tab bar. Search with the **Payee, notes, references** box. Tap a row to see its details. Use **Edit transaction** to change it, or **Delete transaction** to delete it.
+
+<Screenshot name="ios/activity" alt="Activity on iPhone listing transactions for the month" width={260} />

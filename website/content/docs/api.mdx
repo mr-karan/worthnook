@@ -1,0 +1,120 @@
+---
+title: API and CLI
+description: "Call the Worthnook REST API or use the command line tool from scripts, with API keys that have read or write scope."
+---
+
+Read and write your ledger from scripts or your own tools. Every route starts with `/api/v1`. The `worthnook` command line tool calls the same API.
+
+## Reference
+
+Your server publishes its contract at `GET /api/v1/openapi.json` and an interactive reference at `GET /api/v1/docs`. For every route, see the [Endpoint reference](./api-endpoints.mdx).
+
+## Authenticate
+
+Use one of two credentials:
+
+- A browser session, after you sign in to Worthnook.
+- An API key in the `x-api-key` header. Keys start with `wn_`.
+
+Create a key in **Settings > API keys**:
+
+1. Click **Create key**.
+2. Enter a name of 1 to 64 characters.
+3. Choose **Read**, **Write**, or both. **Write** includes **Read**.
+4. Enter an expiry of 1 to 365 days, or leave it empty for no expiry.
+5. Copy the key. Worthnook shows it once.
+
+A key acts as the user who created it. Revoke a key in the same list.
+
+Send the key in the `x-api-key` header only:
+
+```bash
+curl -s https://budget.example.com/api/v1/accounts \
+  -H "x-api-key: wn_your_key_here"
+```
+
+`GET /api/v1/health` is public. Use it to check that a server is up. It does not check your key.
+
+Do not give a `write` key to an AI agent. Connect agents through [Connect an assistant](./assistants.mdx), which blocks forced writes and changes to existing rows.
+
+## Values
+
+- **Money** is a signed whole number of minor units. Read each currency's decimal digits from `GET /api/v1/users`. Do not assume two digits.
+- **Dates** are `YYYY-MM-DD` in your household's time zone. **Months** are `YYYY-MM`.
+- **Timestamps** are epoch milliseconds.
+- **IDs** are UUID text.
+
+## Requests and errors
+
+JSON bodies and query parameters parse strictly. An unknown key returns `400` with code `validation_failed` and names the key. A body that is not valid JSON returns `400` with code `invalid_json`.
+
+Every error response has this shape:
+
+```json
+{
+  "error": "The request body is not valid JSON.",
+  "code": "invalid_json"
+}
+```
+
+Common codes:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 401 | `unauthorized` | The key or session is missing, unknown, or revoked. |
+| 403 | `insufficient_scope` | The key does not have the scope this route needs. |
+| 409 | `source_identity_conflict` | Another row on the account already holds that `originRef`. |
+| 422 | `projection_invalid` | The change breaks a ledger rule. The message names the rule. |
+
+## Totals and lists
+
+Do not add up transaction pages to get spending or income. Read totals from `GET /api/v1/overview` and the `GET /api/v1/reports/*` routes.
+
+List transactions with `GET /api/v1/transactions/search`. The default `limit` is 50 and the maximum is 200. When the response has a `nextCursor`, send it as `cursor` with the same filters to get the next page.
+
+## Command line
+
+The CLI needs [Bun](https://bun.sh) and a copy of the repository.
+
+1. Install dependencies:
+
+   ```bash
+   cd cli
+   bun install --frozen-lockfile
+   ```
+
+2. Save your key in a file that only you can read. The file must contain one line, have permissions `0600`, and sit outside any Git checkout:
+
+   ```bash
+   mkdir -p "$HOME/.config/worthnook"
+   touch "$HOME/.config/worthnook/api-key"
+   chmod 600 "$HOME/.config/worthnook/api-key"
+   ```
+
+3. Check the connection. `accounts` checks your key. `health` does not:
+
+   ```bash
+   ./src/main.ts --server https://budget.example.com \
+     --api-key-file "$HOME/.config/worthnook/api-key" accounts
+   ```
+
+To run `worthnook` from anywhere, link `cli/src/main.ts` into a folder on your `PATH`.
+
+### Commands
+
+| Command | Does |
+| --- | --- |
+| `health` | Checks that the server is up. |
+| `accounts`, `categories`, `payees` | Lists accounts, categories, or payees. |
+| `tx list` | Lists transactions. Flags: `--month`, `--account`, `--limit`, `--csv`. |
+| `tx add` | Adds a transaction. Flags include `--amount`, `--account`, `--payee`, `--category`, `--date`, `--note`, and `--income`. |
+| `tx rm` | Deletes a transaction by ID. |
+| `log '<text>'` | Parses a one-line note into a draft. Add `--yes` to save it. Needs a configured AI model on the server. |
+| `summary` | Shows spending and income for a range. Flags: `--from`, `--to`. |
+| `budget` | Shows the **Plan** for a month. Flag: `--month`. |
+
+Run `worthnook <command> --help` for every flag.
+
+Exit codes: `0` for success, `1` for a server or connection failure, `2` for invalid use.
+
+Write rows from an agent through the MCP connection, not the CLI.

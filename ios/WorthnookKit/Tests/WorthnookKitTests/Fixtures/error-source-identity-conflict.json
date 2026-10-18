@@ -1,0 +1,7 @@
+{
+  "transactionId": "1db14a57-8e64-4d1b-a8b2-6887f7e61cb6",
+  "accountId": "10032bca-8e82-587b-854c-e302d8379840",
+  "originRef": "ios-fixture-duplicate-ref",
+  "error": "This account already records source identity ios-fixture-duplicate-ref on transaction 1db14a57-8e64-4d1b-a8b2-6887f7e61cb6.",
+  "code": "source_identity_conflict"
+}

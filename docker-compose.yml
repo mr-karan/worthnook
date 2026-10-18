@@ -1,0 +1,27 @@
+# Worthnook. Run `docker compose up -d`, then open http://localhost:8787.
+# Install guide: https://worthnook.app/docs/self-hosting/
+services:
+  worthnook:
+    image: ghcr.io/mr-karan/worthnook:latest
+    container_name: worthnook
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      # The address people open Worthnook at. Behind HTTPS, use your domain,
+      # for example https://money.example.org.
+      WORTHNOOK_PUBLIC_URL: http://localhost:8787
+      WORTHNOOK_TIMEZONE: Asia/Kolkata
+      # Locked at first start. Set it before you add data.
+      WORTHNOOK_DEFAULT_CURRENCY: INR
+      # Optional AI drafts from typed lines, receipts and bank SMS.
+      # WORTHNOOK_MODEL_BASE_URL: https://openrouter.ai/api/v1
+      # WORTHNOOK_MODEL_ID: anthropic/claude-haiku-5.5
+      # WORTHNOOK_MODEL_API_KEY: sk-or-...
+    volumes:
+      - worthnook-data:/data
+
+volumes:
+  worthnook-data:
+    # A fixed name, so a rename of this folder never opens an empty ledger.
+    name: worthnook-data

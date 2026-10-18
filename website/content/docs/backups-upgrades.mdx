@@ -1,0 +1,102 @@
+---
+title: Backups and upgrades
+description: Back up the ledger, restore it, upgrade the server, check its version, and manage users from the host.
+---
+
+Back up your ledger before any change. Restore it if a change goes wrong, and upgrade the server with a new image.
+
+## Back up
+
+The server backs up the database every 24 hours and keeps the 14 newest backups. Automatic backups go to `/data/backups` in the `worthnook-data` volume.
+
+Take a backup now:
+
+```bash
+docker exec worthnook bun run db:backup -- --output-dir /data/backups
+```
+
+The volume is on the same disk as the ledger. Copy backups to another machine or drive:
+
+```bash
+docker cp worthnook:/data/backups ./worthnook-backups
+```
+
+## Restore
+
+A restore replaces the ledger. Take a backup first.
+
+1. List the backups:
+
+   ```bash
+   docker exec worthnook ls /data/backups/generations
+   ```
+
+2. Stop the server:
+
+   ```bash
+   docker compose stop worthnook
+   ```
+
+3. Restore one backup. Replace `<generation>` with a name from step 1:
+
+   ```bash
+   docker compose run --rm --entrypoint bun worthnook run db:restore -- --from /data/backups/generations/<generation> --to /data/worthnook.db --force
+   ```
+
+4. Start the server:
+
+   ```bash
+   docker compose up -d
+   ```
+
+The restore checks the backup before it replaces anything. It stops if the backup is damaged.
+
+## Upgrade
+
+1. Take a backup (see [Back up](#back-up)).
+2. Pull the new image and restart:
+
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+The server runs new database migrations when it starts, before it accepts requests. Check the log for `migration_applied` or `schema_up_to_date`:
+
+```bash
+docker compose logs --tail=50 worthnook
+```
+
+The compose file uses the `latest` tag, so `pull` can change the version. To upgrade only when you choose, replace `latest` with a release tag.
+
+### Check the version
+
+```bash
+curl -s http://localhost:8787/api/v1/health
+```
+
+The reply shows `"status":"ok"`, a `version`, and a `revision`. Two images can share a version and still differ in `revision`.
+
+## Roll back
+
+Migrations do not run backwards. To go back to an older version:
+
+1. Stop the server: `docker compose stop worthnook`.
+2. Restore the backup you took before the upgrade (see [Restore](#restore)).
+3. Set the image in `docker-compose.yml` to the tag you ran before.
+4. Start the server: `docker compose up -d`.
+
+## Manage users and keys from the host
+
+Run these in the container. Add household members in the app with [Household](./household.mdx), or use these commands for recovery and scripts.
+
+```bash
+docker exec worthnook bun run user:list
+docker exec -it worthnook bun run user:add -- --username alex --name "Alex"
+docker exec -it worthnook bun run user:passwd -- --username alex
+docker exec worthnook bun run user:key -- --username alex --name laptop --scopes read,write
+docker exec worthnook bun run user:keys -- --username alex
+docker exec worthnook bun run user:key-revoke -- --id <key id>
+```
+
+Use `-it` with `user:add` and `user:passwd`. They ask for the password with typing hidden. Never put a password in a command. `user:passwd` ends that user's browser sessions. `user:key` prints the new key once. Save it when it appears.

@@ -1,0 +1,18 @@
+{
+  "issues": [
+    {
+      "path": "accountId",
+      "message": "Invalid input: expected string, received undefined"
+    },
+    {
+      "path": "amountCents",
+      "message": "Invalid input: expected number, received undefined"
+    },
+    {
+      "path": "date",
+      "message": "Invalid input: expected string, received undefined"
+    }
+  ],
+  "error": "Invalid request: accountId: Invalid input: expected string, received undefined; amountCents: Invalid input: expected number, received undefined; date: Invalid input: expected string, received undefined",
+  "code": "validation_failed"
+}

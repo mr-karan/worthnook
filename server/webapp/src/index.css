@@ -1,0 +1,284 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Bind the shadcn dark variant to `data-theme` on <html> so the toggle drives both style layers. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+    --font-sans: "IBM Plex Sans Variable", "Avenir Next", "Segoe UI", sans-serif;
+    --font-heading: var(--font-sans);
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    /* Editable control boundary: --border is decorative; this holds 3:1 so an empty field stays visible. */
+    --color-control-border: var(--control-border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+
+    /* Money semantics describe an amount, never interaction: --positive only colours
+     * a number, separated by hue from --color-primary. Colour is never the only signal. */
+    --color-positive: var(--positive);
+    --color-positive-foreground: var(--positive-foreground);
+    --color-negative: var(--destructive);
+    /* Money moved between the reader's own accounts: neither --positive nor
+     * --destructive, and never --primary (teal means interactive). */
+    --color-transfer: var(--transfer);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    /* Chart and key-figure meaning: money-in marks inflows, assets and positive
+     * change; money-out marks outflows, debt and overspent. Nothing else. */
+    --color-money-in: var(--money-in);
+    --color-money-out: var(--money-out);
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Light: sections separate by space and hairlines, not boxes; numbers carry the structure. */
+:root {
+    --background: oklch(99.2% 0.002 95);
+    --foreground: oklch(22% 0.012 240);
+    --card: oklch(100% 0 0);
+    --card-foreground: oklch(22% 0.012 240);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: oklch(22% 0.012 240);
+    --primary: oklch(43% 0.08 197);
+    --primary-foreground: oklch(100% 0 0);
+    --secondary: oklch(96.4% 0.005 95);
+    --secondary-foreground: oklch(22% 0.012 240);
+    --muted: oklch(96.4% 0.005 95);
+    --muted-foreground: oklch(45% 0.014 240);
+    --accent: oklch(94.8% 0.006 95);
+    --accent-foreground: oklch(22% 0.012 240);
+    --destructive: oklch(50% 0.17 27);
+    --destructive-foreground: oklch(100% 0 0);
+    --positive: oklch(45% 0.13 150);
+    --positive-foreground: oklch(100% 0 0);
+    --transfer: oklch(48% 0.11 250);
+    --warning: oklch(52% 0.125 66);
+    --warning-foreground: oklch(99% 0.004 88);
+    --border: oklch(92.5% 0.004 95);
+    --input: oklch(90% 0.005 95);
+    --control-border: oklch(62% 0.006 95);
+    --ring: oklch(52% 0.11 197);
+    /* Charts: colour carries meaning only. Teal money-in (the brand teal; sRGB
+     * cannot give it more chroma at text lightness), muted clay money-out (never
+     * alarm red), and a neutral ink ramp for categories and everything else.
+     * Every token clears 3:1 as a mark and 4.5:1 as text (see tokenContrast). */
+    --money-in: oklch(43% 0.08 197);
+    --money-out: oklch(54% 0.1 50);
+    --chart-1: oklch(34% 0.012 240);
+    --chart-2: oklch(41% 0.012 240);
+    --chart-3: oklch(48% 0.012 240);
+    --chart-4: oklch(55% 0.012 240);
+    --chart-5: oklch(62% 0.012 240);
+    --cat-1: oklch(62% 0.14 20);
+    --cat-2: oklch(62% 0.14 55);
+    --cat-3: oklch(62% 0.14 95);
+    --cat-4: oklch(62% 0.14 145);
+    --cat-5: oklch(62% 0.14 190);
+    --cat-6: oklch(62% 0.14 245);
+    --cat-7: oklch(62% 0.14 290);
+    --cat-8: oklch(62% 0.14 330);
+    --radius: 0.5rem;
+    --sidebar: oklch(97.6% 0.003 95);
+    --sidebar-foreground: oklch(22% 0.012 240);
+    --sidebar-primary: oklch(43% 0.08 197);
+    --sidebar-primary-foreground: oklch(100% 0 0);
+    --sidebar-accent: oklch(94.4% 0.02 197);
+    --sidebar-accent-foreground: oklch(28% 0.06 197);
+    --sidebar-border: oklch(92.5% 0.004 95);
+    --sidebar-ring: oklch(52% 0.11 197);
+    /* The signed-in phone shell's bottom tab bar. Toasts sit above it. */
+    --bottom-bar-height: 3.5rem;
+}
+
+/* Dark: page ground is the floor, working surface a step above, rail a step below so it reads as a spine. */
+[data-theme="dark"] {
+    --background: oklch(15.5% 0.006 240);
+    --foreground: oklch(94% 0.006 240);
+    --card: oklch(18% 0.007 240);
+    --card-foreground: oklch(94% 0.006 240);
+    --popover: oklch(22% 0.009 240);
+    --popover-foreground: oklch(94% 0.006 240);
+    --primary: oklch(80% 0.09 197);
+    --primary-foreground: oklch(17% 0.02 197);
+    --secondary: oklch(22.5% 0.009 240);
+    --secondary-foreground: oklch(94% 0.006 240);
+    --muted: oklch(22.5% 0.009 240);
+    --muted-foreground: oklch(74% 0.011 240);
+    --accent: oklch(26.5% 0.011 240);
+    --accent-foreground: oklch(94% 0.006 240);
+    /* 78%: light red ink must clear AA on the 10% wash the money chip composites (see tokenContrast). */
+    --destructive: oklch(78% 0.16 25);
+    --destructive-foreground: oklch(17% 0.02 25);
+    /* 86%: grass-green ink must clear AA on the 15% wash the money chip composites. */
+    --positive: oklch(86% 0.13 150);
+    --positive-foreground: oklch(17% 0.03 150);
+    --transfer: oklch(80% 0.1 250);
+    --warning: oklch(84% 0.13 78);
+    --warning-foreground: oklch(20% 0.03 78);
+    --border: oklch(27% 0.009 240);
+    --input: oklch(32% 0.011 240);
+    --control-border: oklch(62% 0.012 240);
+    --ring: oklch(78% 0.1 197);
+    /* Dark steps are selected, not flipped: in and out sit inside the dark mark
+     * band at equal chroma, and the ink ramp runs light to dark from step 1. */
+    --money-in: oklch(66% 0.1 197);
+    --money-out: oklch(64% 0.1 48);
+    --chart-1: oklch(88% 0.008 240);
+    --chart-2: oklch(79% 0.008 240);
+    --chart-3: oklch(70% 0.01 240);
+    --chart-4: oklch(61% 0.01 240);
+    --chart-5: oklch(52% 0.012 240);
+    --cat-1: oklch(78% 0.12 20);
+    --cat-2: oklch(78% 0.12 55);
+    --cat-3: oklch(78% 0.12 95);
+    --cat-4: oklch(78% 0.12 145);
+    --cat-5: oklch(78% 0.12 190);
+    --cat-6: oklch(78% 0.12 245);
+    --cat-7: oklch(78% 0.12 290);
+    --cat-8: oklch(78% 0.12 330);
+    --sidebar: oklch(13.5% 0.006 240);
+    --sidebar-foreground: oklch(94% 0.006 240);
+    --sidebar-primary: oklch(80% 0.09 197);
+    --sidebar-primary-foreground: oklch(17% 0.02 197);
+    --sidebar-accent: oklch(24% 0.03 197);
+    --sidebar-accent-foreground: oklch(94% 0.006 240);
+    --sidebar-border: oklch(24% 0.008 240);
+    --sidebar-ring: oklch(78% 0.1 197);
+}
+
+/* Anything focusable shows a solid 2px --ring, offset from the border; inputs
+ * and buttons that already draw a 1px --ring border keep their halo. */
+@utility focus-ring {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    &:focus-visible {
+        outline-color: var(--color-ring);
+    }
+}
+
+/* Headline money: light and tight so size says it matters; minor digits are set
+ * by `Figure`; tabular so a changing figure does not shift its row. */
+@utility figure {
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+    line-height: 1;
+}
+
+@utility eyebrow {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--color-muted-foreground);
+}
+
+@utility touch-form {
+    @media (pointer: coarse) {
+        & :is(input:not([type="checkbox"], [type="radio"]), select, [data-slot="select-trigger"], [data-slot="input-group"]) {
+            min-height: calc(var(--spacing) * 11);
+        }
+        & button:not([role="checkbox"], [role="radio"], [role="switch"]) {
+            min-height: calc(var(--spacing) * 11);
+        }
+        :where(& button:not([role="checkbox"], [role="radio"], [role="switch"])) {
+            min-width: calc(var(--spacing) * 11);
+        }
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring;
+    }
+
+    /* Set while the phone bottom bar is mounted so fixed overlays outside the shell (toast viewport) clear it. */
+    :root[data-bottom-bar] {
+        --bottom-inset: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    }
+
+    /* Reduced motion removes movement; durations stay above zero so libraries that
+     * unmount on transitionend still hear the event. */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 1ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 1ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    html {
+        @apply font-sans;
+    }
+
+    /* Tailwind v4 no longer sets pointer cursors, so a working control looked like
+     * a dead one. One rule here instead of ~200 call sites; utilities still win (later layer). */
+    :is(
+        button,
+        [role="button"],
+        [role="tab"],
+        [role="menuitem"],
+        [role="option"],
+        [role="checkbox"],
+        [role="radio"],
+        [role="switch"],
+        summary,
+        label[for],
+        select,
+        input[type="checkbox"],
+        input[type="radio"],
+        input[type="file"]
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        cursor: pointer;
+    }
+
+    :is(button, select, input, textarea):disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+}
+

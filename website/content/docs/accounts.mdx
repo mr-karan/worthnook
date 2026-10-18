@@ -1,0 +1,80 @@
+---
+title: Accounts
+description: Add accounts, update tracking balances by hand, set credit card billing days, and reconcile an account against your bank.
+---
+
+Use **Accounts** to see every account and its balance. Add an account, update a balance, or reconcile an account against your bank.
+
+<Screenshot name="web/accounts" alt="Accounts page with the groups Cash, Credit, Loans and Tracking, and the Net position figure above them" width={720} />
+
+## Add an account
+
+1. Click **Add account**.
+2. Enter the **Account name**.
+3. Choose the **Account type**.
+4. Enter the **Balance today**. Leave it empty for zero. Use a minus sign for money you owe.
+5. Click **Add account**.
+
+The account types are:
+
+- **Cash**: **Bank account**, **Savings**, **Cash in hand**, and **Wallet**. These are part of the Plan.
+- **Credit**: **Credit card**. This is part of the Plan.
+- **Loans**: **Loan**. This is not part of the Plan.
+- **Tracking**: **Asset** and **Liability**. These are not part of the Plan.
+
+The dialog says whether the type is part of the Plan.
+
+## Budget and tracking accounts
+
+Cash and credit card accounts are on budget. Their money goes into [Plan](./plan.mdx).
+
+Loans and tracking accounts are off budget. A tracking account holds one value that you update by hand. Use an **Asset** for something you own, such as a house or gold. Use a **Liability** for something you owe. Tracking accounts count in **Net position**. They take no spending entries.
+
+To update a tracking account:
+
+1. Click the pencil icon on the account row. Its label reads **Update balance**.
+2. Enter **Value today** for an asset, or **Amount owed today** for a liability.
+3. Click **Update balance**.
+
+Worthnook records the change as one dated adjustment. It is not spending or income.
+
+## Credit cards
+
+A credit card is on budget. Click the settings icon on the card row (labelled **Owner and billing**) to set its days:
+
+- **Statement day**: the day the card closes its statement, from 1 to 31.
+- **Payment due day**: the day the bill is due, from 1 to 31.
+
+In a shorter month, 31 means its last day. Worthnook uses these days to show each statement cycle and to flag bills that are **Short** or **Overdue**. See [Insights](./insights.mdx#overview).
+
+Spending on the card works as described in [Plan](./plan.mdx#card-spending).
+
+**Owner** is optional. Pick the household member who holds the account, or leave it as **Shared**.
+
+## Foreign-currency accounts
+
+An account keeps its own currency. Totals in **Plan**, **Overview**, and **Insights** use the household currency. So amounts in different currencies never add up as if they were the same.
+
+If a merchant showed a price in another currency, you can record it on the transaction. Open the transaction in **Activity** and use **Price abroad**. Enter the currency code, such as JPY, and the amount the merchant showed. The amount the bank billed stays unchanged. The price abroad is a note. It does not change any total.
+
+## Reconcile an account
+
+Reconciling checks your balance in Worthnook against your bank. A match locks the entries it covers, so they cannot change by mistake.
+
+1. Click the scale icon on the account row. Its label reads **Reconcile**.
+2. Enter the balance your bank shows today in **Bank balance**. For a credit card or loan, enter the amount you owe.
+3. Click **Compare and lock matches**.
+
+When the balances match, cleared entries lock. A locked entry keeps its amount, date, payee, category, and cleared status. Notes, references, reward points, and the price abroad stay editable.
+
+When the balances differ, the dialog shows **Off by** and the difference. If you can see a missing entry, cancel, record it, and reconcile again. If you want the difference recorded, tick **Add a ₹X adjustment**, then click **Add adjustment and lock**. Worthnook adds one adjustment and locks the entries. The adjustment changes the balance. It is not spending or income.
+
+Tracking accounts do not reconcile. Use **Update balance** instead.
+
+## Upload a statement
+
+Click **Upload statement** to open [Statements](./statements.mdx). Worthnook adds the rows the statement has and you do not, and marks a logged row as cleared when the statement matches it.
+
+## Archived accounts
+
+An archived account leaves the Accounts list, the account lists in forms, and the totals. Its past entries stay in **Activity**. The web app has no control to archive an account.

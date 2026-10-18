@@ -1,0 +1,45 @@
+---
+title: Bank messages
+description: Send bank transaction alerts from your iPhone to Activity, where each one is booked as it arrives.
+---
+
+Forward your bank's transaction alerts from your iPhone to Worthnook. Each alert is booked into **Activity** when it arrives.
+
+This is one way to add transactions. See [Log](./log.mdx) for the others.
+
+## Set up the automation
+
+Set this up once for each bank sender.
+
+1. In the Worthnook iPhone app, open **Settings**, then **Capture**, then **Capture setup**.
+2. Open the **Shortcuts** app on your iPhone. Go to **Automation**, and add a personal automation.
+3. Choose **Message**. Filter by the bank's sender, or by a word in the message.
+4. Turn **Run Immediately** on. Turn **Notify When Run** off.
+5. Add the **Capture Bank Message** action from Worthnook. Set **Message text** to the shortcut input's **Content**, and **Sender** to the input's **Sender**.
+
+## Check that it works
+
+Wait for the next alert from your bank. Then open **Settings**, then **Capture**, then **Capture setup**. The bank's sender appears under **Recent senders**.
+
+Open **Activity**. The transaction from the alert appears there.
+
+## What happens to a message
+
+- **Bank alerts** are booked into **Activity**. Worthnook reads the amount, payee, date and account from the message.
+- **A message Worthnook cannot read** appears in **Activity** as one line, such as **1 bank message could not be read · Add it**. Tap **Add it** to open a form with the details filled in as far as they are known. Check it and save. This happens when no amount is found, or when AI is off on your server.
+- **One-time codes and login codes** are discarded. Worthnook does not keep them.
+- **Messages that are not transactions** are discarded. The shortcut tells you that it was not a bank transaction.
+- **A message that matches a transaction** already on that account does not add a second one.
+- **The same message from two phones** is booked once.
+- **If your iPhone cannot reach the server**, the message waits on the iPhone. The shortcut says it is saved on the phone. It is sent when the server accepts it. Nothing else waits on the phone.
+- **If you are signed out**, the shortcut says the message was not saved. Sign in again in the app.
+
+After a restart, unlock your iPhone once. Shortcuts cannot read your sign-in until then.
+
+## Fix a booked transaction
+
+If a booked transaction is wrong, open it in **Activity** and edit it. To remove it, delete it there.
+
+## Who sees the messages
+
+Everyone in your household sees the same transactions in **Activity**. Set up senders only for banks whose alerts the household should see.

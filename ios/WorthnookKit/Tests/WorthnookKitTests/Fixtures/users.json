@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "id": "FiCqRJ1oKKNUhUCwKOJ6yF2VUvQ8Hz7S",
+      "name": "Dev",
+      "username": "dev"
+    },
+    {
+      "id": "YlpHwcphlKX3W64VWG75r9O3OxLTaODz",
+      "name": "Dev 2",
+      "username": "dev2"
+    }
+  ],
+  "currencyCode": "INR",
+  "minorDigits": 2,
+  "currencies": [
+    {
+      "code": "INR",
+      "minorDigits": 2
+    }
+  ],
+  "timezone": "Asia/Kolkata",
+  "aiEnabled": false,
+  "voiceEnabled": false
+}

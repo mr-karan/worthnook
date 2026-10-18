@@ -1,0 +1,35 @@
+---
+title: Privacy
+description: Where your household data lives, what leaves the server when AI is on, and what Worthnook does not keep.
+---
+
+Your household data lives on the server your household runs. Worthnook has no analytics and no telemetry.
+
+## Where data lives
+
+- **The server** keeps the ledger, the plan, accounts, rules and logins. Passwords are stored as hashes.
+- **Everyone in your household** sees the same **Activity**, including bank messages that booked into it.
+- **Your iPhone** holds no ledger. It keeps a read-only copy of recent screens so the app opens fast. It clears that copy when you sign out. It also holds a bank message until the server accepts it.
+
+## What is not kept
+
+- **Bank messages that are not transactions** are not kept. One-time passcodes and verification codes are dropped at once. A message the AI judges to be a non-transaction is deleted.
+- **Statement files** are read for one request. Worthnook does not keep the file, its text, its page images or any PDF password.
+- **Voice notes** are not stored or logged. The server keeps neither the audio nor the text.
+- **Receipt photos** are sent to the model for one request. Worthnook does not save the photo as a file.
+- **Assistant conversations** are not stored on the server. Your browser tab holds the conversation.
+
+## What leaves the server when AI is on
+
+With AI off, the server sends nothing to an AI provider. When AI is on, only these features send data, to the provider the server owner chose:
+
+- **Log lines and receipt photos**: the text or image, today's date, your currency, and the names of your accounts, categories and payees.
+- **Bank messages**: the sender, the message text, and the names of your categories and payees.
+- **Statements**: the text lines of the file, or page images for a scanned PDF.
+- **Category suggestions**: payee names that have no category, and your category names.
+- **Assistant**: the messages in your chat and the results of the tools it used.
+- **Voice notes**: the recording.
+
+A model on your own network keeps this data at home. Ask the person who runs your server which provider it uses.
+
+The built-in API reference page loads one script from a public content network when you open it. Nothing else leaves the server.

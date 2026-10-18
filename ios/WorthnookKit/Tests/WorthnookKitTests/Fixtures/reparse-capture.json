@@ -1,0 +1,17 @@
+{
+  "capture": {
+    "id": "74f6fc38-11f9-4c51-85cf-2292f21dfbff",
+    "sender": "HDFCBK",
+    "body": "Rs 123.45 debited from your account at Fixture Market. Ref 773635315",
+    "receivedAt": 1770000000000,
+    "capturedBy": "FiCqRJ1oKKNUhUCwKOJ6yF2VUvQ8Hz7S",
+    "sourceRef": "sms:43a77165fd6bc5ffb3f5bd3dc4fd1891596d7a82",
+    "status": "pending",
+    "parseHint": "market expense",
+    "parseError": null,
+    "transactionId": null,
+    "createdAt": 1792326449391,
+    "updatedAt": 1792326449630,
+    "draft": null
+  }
+}

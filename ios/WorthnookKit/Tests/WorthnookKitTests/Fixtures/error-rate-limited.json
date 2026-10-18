@@ -1,0 +1,5 @@
+{
+  "error": "Too many requests",
+  "code": "rate_limited",
+  "retryAfter": "60"
+}

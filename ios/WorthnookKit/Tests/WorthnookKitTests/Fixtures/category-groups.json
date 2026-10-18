@@ -1,0 +1,28 @@
+{
+  "groups": [
+    {
+      "id": "e3f047fb-5cfa-5ae5-acc7-0aeaef78ce5b",
+      "name": "Income",
+      "isIncome": true,
+      "sortOrder": 1
+    },
+    {
+      "id": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "name": "Essentials",
+      "isIncome": false,
+      "sortOrder": 2
+    },
+    {
+      "id": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "name": "Lifestyle",
+      "isIncome": false,
+      "sortOrder": 3
+    },
+    {
+      "id": "c6009753-ada3-5372-b5fa-dfd3afce65a9",
+      "name": "Financial",
+      "isIncome": false,
+      "sortOrder": 4
+    }
+  ]
+}

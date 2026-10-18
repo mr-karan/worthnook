@@ -1,0 +1,4 @@
+{
+  "error": "transactions/95f0e6a4-d5bc-4026-972b-dc893b5a7691.categoryId references missing entity no-such-category",
+  "code": "projection_invalid"
+}

@@ -1,0 +1,27 @@
+{
+  "transaction": {
+    "id": "966276e6-a191-4207-b885-994344fc6f20",
+    "accountId": "10032bca-8e82-587b-854c-e302d8379840",
+    "categoryId": null,
+    "payeeName": "Fixture Coffee",
+    "amountCents": -1234,
+    "planAmountOverrideCents": null,
+    "planAmountCents": -1234,
+    "date": "2026-02-01",
+    "occurredAt": null,
+    "notes": null,
+    "cleared": true,
+    "reconciled": false,
+    "origin": "manual",
+    "originRef": null,
+    "transferAccountId": null,
+    "transferGroupId": null,
+    "bookingReference": null,
+    "documentReference": null,
+    "rewardPointsUsed": null,
+    "originalAmountCents": null,
+    "originalCurrency": null,
+    "createdAt": 1792326449350,
+    "updatedAt": 1792326449350
+  }
+}

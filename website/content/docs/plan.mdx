@@ -1,0 +1,94 @@
+---
+title: Plan
+description: Give each rupee a job in Plan, set category targets, move money between categories, and see what happens at month end.
+---
+
+Use **Plan** to give each rupee in your budget accounts a job before you spend it. Assign money to categories each month, then check what is left in each one.
+
+<Screenshot name="web/plan" alt="Plan for one month, with Ready to Assign at the top and category groups below" width={720} />
+
+## Ready to Assign
+
+**Ready to Assign** is money in your budget accounts that no category holds yet. Assign it until it reads ₹0. Then **All money assigned** appears.
+
+Plan works it out from the cash in your budget accounts, the **Available** money in every category, and this month's card overspending. The sum appears under the figure.
+
+If the categories hold more than your accounts do, the figure turns negative and reads **Assigned more than you have**. Take money back from a category.
+
+On iPhone, the **Plan** tab shows the same figures.
+
+<Screenshot name="ios/plan" alt="iPhone Plan screen with Ready to Assign and a list of category rows" width={260} />
+
+## Categories and groups
+
+Categories sit inside groups. On a new install, **Use a starter plan** creates four groups and 12 categories. The web app creates categories only this way.
+
+Each category row shows:
+
+- **Assigned**: money you gave the category this month. Click the figure to change it.
+- **Activity**: this month's spending, less refunds.
+- **Available**: what the category can spend now. It is last month's leftover, plus **Assigned**, plus **Activity**.
+
+Each on-budget credit card also gets a payment category in **Credit card payments**.
+
+**Scheduled payments** lists bills due this month. They are not added to the plan totals.
+
+## Targets
+
+A target says how much a category needs. Select a category, then click **Create target**. Choose a kind:
+
+- **Monthly**: an amount each month. **Set aside** adds the full amount. **Refill up to** adds only what is missing after leftover money. **By** sets a day, or the end of the month.
+- **Weekly**: an amount for each week, on a weekday you choose. ₹2,000 every Saturday asks for ₹8,000 in a month with four Saturdays.
+- **By date**: an **Amount to have** by a date. Plan spreads the missing money over the months left. **Repeat** renews the target.
+
+When a target is short and Ready to Assign is positive, the category shows **Assign ₹X to meet the target**.
+
+## Auto-Assign
+
+**Auto-Assign** changes several categories at once. Each option shows the change before you apply it:
+
+- **Fund underfunded targets**: assigns money to short targets, overspent categories first.
+- **Assigned last month**, **Spent last month**, **Average assigned**, and **Average spent**: copies a past figure or an average of up to 12 months.
+- **Reset available to zero**: returns leftover money to Ready to Assign.
+- **Reset assigned to zero**: clears this month's **Assigned** figures.
+
+## Move money
+
+Select a category, then click **Move money**. Pick the source and the destination, enter the amount, and click **Move**. Moving money between categories does not change Ready to Assign.
+
+Pick **Unallocated cash** as the source to take money from Ready to Assign. If the category is overspent, the button reads **Cover overspending**.
+
+## Month end
+
+When a month ends, each category rolls forward:
+
+- A positive **Available** carries into next month.
+- A negative **Available** resets to ₹0.
+- **Overspent** (cash): the amount leaves next month's Ready to Assign.
+- **Overspent on card**: the amount stays as card debt. It does not reduce Ready to Assign.
+
+**Example.** Your bank account holds ₹1,50,000. Rent has ₹1,00,000 and Groceries has ₹20,000. Ready to Assign is ₹30,000.
+
+You spend ₹22,000 on groceries from the bank. Groceries is overspent by ₹2,000. This month, Ready to Assign stays at ₹30,000, because the overspending offsets the cash that left.
+
+At month end, Groceries resets to ₹0. Next month, Ready to Assign is ₹28,000. The ₹2,000 has left the budget.
+
+### Card spending
+
+- Card spending in a category that has money moves into the card's payment category. That money is held for the card bill.
+- Card spending beyond the category's money is card overspending. It stays on the card.
+- To pay an older card balance, assign money to that card's row in **Credit card payments**.
+- Paying the card bill from a bank account is a transfer. It is not spending again.
+
+## Month start day
+
+A household month does not have to start on the 1st. In **Settings**, open **Advanced**, then set **Month starts on** to a day from 1 to 28. Plan, **Overview**, and **Insights** all use the new month. Saved assignments keep their month names and amounts. Their spending and carryover windows change.
+
+## What counts as spending
+
+**Plan**, **Overview**, and **Insights** use the same rules.
+
+- Spending is purchases minus refunds. A refund is never income.
+- Transfers between your own accounts, including card bill payments, are not spending or income.
+- Balance corrections from reconciling an account do not count. See [Accounts](./accounts.mdx).
+- To fix a wrong row, edit it in **Activity**.

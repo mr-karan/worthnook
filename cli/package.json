@@ -1,0 +1,20 @@
+{
+  "name": "worthnook-cli",
+  "license": "AGPL-3.0-only",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Official command-line interface for the Worthnook money manager.",
+  "bin": {
+    "worthnook": "src/main.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.1"
+  }
+}

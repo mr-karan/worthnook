@@ -1,0 +1,450 @@
+{
+  "startDate": "2026-02-01",
+  "endDate": "2026-02-28",
+  "grossCents": 11237639,
+  "refundsCents": 0,
+  "spendingCents": 11237639,
+  "incomeCents": 15508421,
+  "netCents": 4270782,
+  "days": [
+    {
+      "date": "2026-02-01",
+      "spendingCents": 4603639,
+      "count": 7
+    },
+    {
+      "date": "2026-02-02",
+      "spendingCents": 59500,
+      "count": 2
+    },
+    {
+      "date": "2026-02-03",
+      "spendingCents": 377400,
+      "count": 3
+    },
+    {
+      "date": "2026-02-04",
+      "spendingCents": 0,
+      "count": 0
+    },
+    {
+      "date": "2026-02-05",
+      "spendingCents": 145800,
+      "count": 3
+    },
+    {
+      "date": "2026-02-06",
+      "spendingCents": 878800,
+      "count": 3
+    },
+    {
+      "date": "2026-02-07",
+      "spendingCents": 49800,
+      "count": 2
+    },
+    {
+      "date": "2026-02-08",
+      "spendingCents": 1068400,
+      "count": 6
+    },
+    {
+      "date": "2026-02-09",
+      "spendingCents": 96100,
+      "count": 2
+    },
+    {
+      "date": "2026-02-10",
+      "spendingCents": 174700,
+      "count": 2
+    },
+    {
+      "date": "2026-02-11",
+      "spendingCents": 409700,
+      "count": 3
+    },
+    {
+      "date": "2026-02-12",
+      "spendingCents": 179800,
+      "count": 2
+    },
+    {
+      "date": "2026-02-13",
+      "spendingCents": 95500,
+      "count": 1
+    },
+    {
+      "date": "2026-02-14",
+      "spendingCents": 29900,
+      "count": 1
+    },
+    {
+      "date": "2026-02-15",
+      "spendingCents": 54800,
+      "count": 1
+    },
+    {
+      "date": "2026-02-16",
+      "spendingCents": 39000,
+      "count": 1
+    },
+    {
+      "date": "2026-02-17",
+      "spendingCents": 0,
+      "count": 0
+    },
+    {
+      "date": "2026-02-18",
+      "spendingCents": 715700,
+      "count": 5
+    },
+    {
+      "date": "2026-02-19",
+      "spendingCents": 315100,
+      "count": 1
+    },
+    {
+      "date": "2026-02-20",
+      "spendingCents": 664400,
+      "count": 2
+    },
+    {
+      "date": "2026-02-21",
+      "spendingCents": 0,
+      "count": 0
+    },
+    {
+      "date": "2026-02-22",
+      "spendingCents": 172900,
+      "count": 1
+    },
+    {
+      "date": "2026-02-23",
+      "spendingCents": 41500,
+      "count": 1
+    },
+    {
+      "date": "2026-02-24",
+      "spendingCents": 149400,
+      "count": 3
+    },
+    {
+      "date": "2026-02-25",
+      "spendingCents": 46000,
+      "count": 1
+    },
+    {
+      "date": "2026-02-26",
+      "spendingCents": 258900,
+      "count": 4
+    },
+    {
+      "date": "2026-02-27",
+      "spendingCents": 601300,
+      "count": 4
+    },
+    {
+      "date": "2026-02-28",
+      "spendingCents": 9600,
+      "count": 1
+    }
+  ],
+  "categories": [
+    {
+      "categoryId": "68d0bcc0-dbc6-5bd1-b8f3-5d93f3caad0f",
+      "name": "Rent",
+      "spendingCents": 3360000,
+      "count": 1
+    },
+    {
+      "categoryId": "b21f83fe-6ffc-5743-8df3-7e562a0ec70e",
+      "name": "Groceries",
+      "spendingCents": 2266300,
+      "count": 9
+    },
+    {
+      "categoryId": "bf3c2a5d-bc26-5d2c-8c13-5b9bc0c4263e",
+      "name": "Shopping",
+      "spendingCents": 1319800,
+      "count": 4
+    },
+    {
+      "categoryId": "dc0aef59-fb56-5b2d-8cac-49043f9ab488",
+      "name": "Household Help",
+      "spendingCents": 1000000,
+      "count": 2
+    },
+    {
+      "categoryId": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+      "name": "Dining Out",
+      "spendingCents": 964700,
+      "count": 8
+    },
+    {
+      "categoryId": "a70fd676-d737-5f89-9d42-b5217664f901",
+      "name": "Transport",
+      "spendingCents": 901000,
+      "count": 18
+    },
+    {
+      "categoryId": "d2a462b6-e441-5c8b-abd9-89619bcfe4cf",
+      "name": "Utilities",
+      "spendingCents": 349600,
+      "count": 2
+    },
+    {
+      "categoryId": "f47d88a2-2f43-5cfb-b0ec-197e02355246",
+      "name": "Insurance",
+      "spendingCents": 330000,
+      "count": 2
+    },
+    {
+      "categoryId": "95bff411-e3ab-5cb2-ad34-02099cb4158c",
+      "name": "Coffee & Snacks",
+      "spendingCents": 204700,
+      "count": 5
+    },
+    {
+      "categoryId": "9b1e4446-d3f3-53a4-9f31-73809257caee",
+      "name": "Mobile & Internet",
+      "spendingCents": 179800,
+      "count": 2
+    },
+    {
+      "categoryId": "854c2694-b834-5099-8931-a09416b2e4e6",
+      "name": "Fitness",
+      "spendingCents": 149900,
+      "count": 1
+    },
+    {
+      "categoryId": "aa60c627-9d90-5ec5-9d3f-506eacb169fc",
+      "name": "Subscriptions",
+      "spendingCents": 136600,
+      "count": 4
+    },
+    {
+      "categoryId": "ed7c7048-b04d-55f6-a34d-ed1c3a238344",
+      "name": "Entertainment",
+      "spendingCents": 51300,
+      "count": 1
+    },
+    {
+      "categoryId": "f4361055-0864-51e1-b3f7-64d6c437cd4c",
+      "name": "Bank Fees",
+      "spendingCents": 22700,
+      "count": 1
+    },
+    {
+      "categoryId": null,
+      "name": "Uncategorised",
+      "spendingCents": 1239,
+      "count": 2
+    }
+  ],
+  "payees": [
+    {
+      "payeeName": "Suresh Rao (landlord)",
+      "spendingCents": 3360000,
+      "count": 1
+    },
+    {
+      "payeeName": "BigBasket",
+      "spendingCents": 1280000,
+      "count": 5
+    },
+    {
+      "payeeName": "Lakshmi (cook)",
+      "spendingCents": 650000,
+      "count": 1
+    },
+    {
+      "payeeName": "IKEA",
+      "spendingCents": 590800,
+      "count": 1
+    },
+    {
+      "payeeName": "Zepto",
+      "spendingCents": 571500,
+      "count": 2
+    },
+    {
+      "payeeName": "Amazon",
+      "spendingCents": 426200,
+      "count": 1
+    },
+    {
+      "payeeName": "Manjula (housekeeping)",
+      "spendingCents": 350000,
+      "count": 1
+    },
+    {
+      "payeeName": "Namdhari's Fresh",
+      "spendingCents": 310100,
+      "count": 1
+    },
+    {
+      "payeeName": "BESCOM",
+      "spendingCents": 287200,
+      "count": 1
+    },
+    {
+      "payeeName": "Zomato",
+      "spendingCents": 271000,
+      "count": 2
+    },
+    {
+      "payeeName": "Vidyarthi Bhavan",
+      "spendingCents": 270000,
+      "count": 3
+    },
+    {
+      "payeeName": "HP Petrol Pump",
+      "spendingCents": 263000,
+      "count": 1
+    },
+    {
+      "payeeName": "Nykaa",
+      "spendingCents": 223100,
+      "count": 1
+    },
+    {
+      "payeeName": "Swiggy",
+      "spendingCents": 204800,
+      "count": 1
+    },
+    {
+      "payeeName": "Uber",
+      "spendingCents": 193300,
+      "count": 4
+    },
+    {
+      "payeeName": "Star Health",
+      "spendingCents": 185000,
+      "count": 1
+    },
+    {
+      "payeeName": "Toit",
+      "spendingCents": 172900,
+      "count": 1
+    },
+    {
+      "payeeName": "Cult.fit",
+      "spendingCents": 149900,
+      "count": 1
+    },
+    {
+      "payeeName": "HDFC Life",
+      "spendingCents": 145000,
+      "count": 1
+    },
+    {
+      "payeeName": "Rapido",
+      "spendingCents": 143100,
+      "count": 3
+    },
+    {
+      "payeeName": "Airtel Fibernet",
+      "spendingCents": 119900,
+      "count": 1
+    },
+    {
+      "payeeName": "Ola",
+      "spendingCents": 115000,
+      "count": 4
+    },
+    {
+      "payeeName": "Namma Yatri",
+      "spendingCents": 107400,
+      "count": 3
+    },
+    {
+      "payeeName": "Country Delight",
+      "spendingCents": 104700,
+      "count": 1
+    },
+    {
+      "payeeName": "Third Wave Coffee",
+      "spendingCents": 81700,
+      "count": 2
+    },
+    {
+      "payeeName": "Myntra",
+      "spendingCents": 79700,
+      "count": 1
+    },
+    {
+      "payeeName": "Namma Metro",
+      "spendingCents": 79200,
+      "count": 3
+    },
+    {
+      "payeeName": "Netflix",
+      "spendingCents": 64900,
+      "count": 1
+    },
+    {
+      "payeeName": "BWSSB",
+      "spendingCents": 62400,
+      "count": 1
+    },
+    {
+      "payeeName": "Jio",
+      "spendingCents": 59900,
+      "count": 1
+    },
+    {
+      "payeeName": "BookMyShow",
+      "spendingCents": 51300,
+      "count": 1
+    },
+    {
+      "payeeName": "Rameshwaram Cafe",
+      "spendingCents": 49600,
+      "count": 1
+    },
+    {
+      "payeeName": "Meghana Foods",
+      "spendingCents": 46000,
+      "count": 1
+    },
+    {
+      "payeeName": "Starbucks",
+      "spendingCents": 38800,
+      "count": 1
+    },
+    {
+      "payeeName": "Matteo Coffea",
+      "spendingCents": 34600,
+      "count": 1
+    },
+    {
+      "payeeName": "Amazon Prime",
+      "spendingCents": 29900,
+      "count": 1
+    },
+    {
+      "payeeName": "JioHotstar",
+      "spendingCents": 29900,
+      "count": 1
+    },
+    {
+      "payeeName": "HDFC Bank",
+      "spendingCents": 22700,
+      "count": 1
+    },
+    {
+      "payeeName": "Spotify",
+      "spendingCents": 11900,
+      "count": 1
+    },
+    {
+      "payeeName": "Fixture Coffee",
+      "spendingCents": 1234,
+      "count": 1
+    },
+    {
+      "payeeName": null,
+      "spendingCents": 5,
+      "count": 1
+    }
+  ]
+}

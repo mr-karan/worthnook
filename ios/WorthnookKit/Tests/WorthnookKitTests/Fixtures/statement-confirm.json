@@ -1,0 +1,30 @@
+{
+  "created": 3,
+  "enriched": 2,
+  "skipped": 0,
+  "createdIds": [
+    "87e57568-7f55-4f67-a38c-893049244042",
+    "1298fca9-778e-460d-b26e-c81330506d19",
+    "878c5d9e-df48-4a3e-bf4e-aa427fcd603f"
+  ],
+  "createdRows": [
+    {
+      "lineId": "line-1",
+      "transactionId": "87e57568-7f55-4f67-a38c-893049244042",
+      "categoryId": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+      "categorySource": "learned"
+    },
+    {
+      "lineId": "line-2",
+      "transactionId": "1298fca9-778e-460d-b26e-c81330506d19",
+      "categoryId": "b21f83fe-6ffc-5743-8df3-7e562a0ec70e",
+      "categorySource": "learned"
+    },
+    {
+      "lineId": "line-5",
+      "transactionId": "878c5d9e-df48-4a3e-bf4e-aa427fcd603f",
+      "categoryId": "a70fd676-d737-5f89-9d42-b5217664f901",
+      "categorySource": "learned"
+    }
+  ]
+}

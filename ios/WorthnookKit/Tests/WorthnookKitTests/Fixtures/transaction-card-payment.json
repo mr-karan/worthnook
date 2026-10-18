@@ -1,0 +1,58 @@
+{
+  "transaction": {
+    "id": "c965f79b-3854-434a-9e7c-ab1761237f36",
+    "accountId": "10032bca-8e82-587b-854c-e302d8379840",
+    "categoryId": null,
+    "payeeName": "Fixture Regalia",
+    "amountCents": -454321,
+    "planAmountOverrideCents": null,
+    "planAmountCents": -454321,
+    "date": "2026-02-03",
+    "occurredAt": null,
+    "notes": null,
+    "cleared": true,
+    "reconciled": false,
+    "origin": "manual",
+    "originRef": null,
+    "transferAccountId": null,
+    "transferGroupId": null,
+    "bookingReference": null,
+    "documentReference": null,
+    "rewardPointsUsed": null,
+    "originalAmountCents": null,
+    "originalCurrency": null,
+    "createdAt": 1792326449359,
+    "updatedAt": 1792326449359,
+    "tags": [],
+    "editableFields": [
+      "accountId",
+      "categoryId",
+      "payeeName",
+      "amountCents",
+      "date",
+      "occurredAt",
+      "notes",
+      "cleared",
+      "origin",
+      "originRef",
+      "transferAccountId",
+      "transferGroupId",
+      "bookingReference",
+      "documentReference",
+      "rewardPointsUsed",
+      "originalAmountCents",
+      "originalCurrency"
+    ]
+  },
+  "revision": "0818fb875028a7aa965cbfbb38c4338ff298e6a18e51cee672b052eed140a079",
+  "cardPayment": {
+    "signal": {
+      "side": "bank_debit",
+      "confidence": "weak",
+      "issuerHint": "hdfc regalia",
+      "matchedOn": "card-product"
+    },
+    "suggestedCounterpartAccountId": "9c05462d-3a0b-56fc-94b6-7a29d2371748",
+    "counterpartTransactionIds": []
+  }
+}

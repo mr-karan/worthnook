@@ -1,0 +1,184 @@
+{
+  "categories": [
+    {
+      "id": "bc34b1e3-3e33-5e9a-a922-9481535222dc",
+      "name": "Salary",
+      "groupId": "e3f047fb-5cfa-5ae5-acc7-0aeaef78ce5b",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 1
+    },
+    {
+      "id": "be918e88-7760-503e-9a52-e900acc1f0fb",
+      "name": "Interest",
+      "groupId": "e3f047fb-5cfa-5ae5-acc7-0aeaef78ce5b",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 2
+    },
+    {
+      "id": "68d0bcc0-dbc6-5bd1-b8f3-5d93f3caad0f",
+      "name": "Rent",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 1
+    },
+    {
+      "id": "b21f83fe-6ffc-5743-8df3-7e562a0ec70e",
+      "name": "Groceries",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 2
+    },
+    {
+      "id": "d2a462b6-e441-5c8b-abd9-89619bcfe4cf",
+      "name": "Utilities",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 3
+    },
+    {
+      "id": "9b1e4446-d3f3-53a4-9f31-73809257caee",
+      "name": "Mobile & Internet",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 4
+    },
+    {
+      "id": "a70fd676-d737-5f89-9d42-b5217664f901",
+      "name": "Transport",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 5
+    },
+    {
+      "id": "8b397b40-327f-514f-8a4b-662c86ebcbf1",
+      "name": "Healthcare",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 6
+    },
+    {
+      "id": "f47d88a2-2f43-5cfb-b0ec-197e02355246",
+      "name": "Insurance",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 7
+    },
+    {
+      "id": "dc0aef59-fb56-5b2d-8cac-49043f9ab488",
+      "name": "Household Help",
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 8
+    },
+    {
+      "id": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+      "name": "Dining Out",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 1
+    },
+    {
+      "id": "95bff411-e3ab-5cb2-ad34-02099cb4158c",
+      "name": "Coffee & Snacks",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 2
+    },
+    {
+      "id": "bf3c2a5d-bc26-5d2c-8c13-5b9bc0c4263e",
+      "name": "Shopping",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 3
+    },
+    {
+      "id": "ed7c7048-b04d-55f6-a34d-ed1c3a238344",
+      "name": "Entertainment",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 4
+    },
+    {
+      "id": "aa60c627-9d90-5ec5-9d3f-506eacb169fc",
+      "name": "Subscriptions",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 5
+    },
+    {
+      "id": "854c2694-b834-5099-8931-a09416b2e4e6",
+      "name": "Fitness",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 6
+    },
+    {
+      "id": "a11a52e2-2a21-57fd-8832-c8971faabca4",
+      "name": "Travel",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 7
+    },
+    {
+      "id": "62c62052-39ec-5d85-aa4f-3f02c37dc0e3",
+      "name": "Gifts & Festivals",
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 8
+    },
+    {
+      "id": "4172a6de-f616-5e3b-8da3-1b8b062c0291",
+      "name": "Investments",
+      "groupId": "c6009753-ada3-5372-b5fa-dfd3afce65a9",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 1
+    },
+    {
+      "id": "f4361055-0864-51e1-b3f7-64d6c437cd4c",
+      "name": "Bank Fees",
+      "groupId": "c6009753-ada3-5372-b5fa-dfd3afce65a9",
+      "color": null,
+      "icon": null,
+      "hidden": false,
+      "sortOrder": 2
+    }
+  ]
+}

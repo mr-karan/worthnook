@@ -1,0 +1,184 @@
+---
+title: Endpoints
+description: Every route the Worthnook server serves, grouped by area, with the credential each one needs.
+---
+
+All paths below start with `/api/v1`. The **Scope** column shows the credential required by `server/src/auth/scopes.ts`:
+
+- **Public**: No credential required.
+- **Session**: Browser login cookie required. An API key receives HTTP 403.
+- **`read`** or **`write`**: API key with that scope, or a browser session.
+
+Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth2/authorize`, `/oauth2/token`, `/oauth2/revoke`, `/oauth2/register`) and the built-in MCP transport (`POST /mcp`) sit at the server root outside `/api/v1`. See [Assistants](./assistants.mdx).
+
+## Health, login and OAuth
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /health` | Public | Returns server status (`ok` or `degraded`), release version, build revision, and SQLite status. |
+| `GET /openapi.json` | Public | Returns the generated OpenAPI 3.1 contract. |
+| `GET /docs` | Public | Serves the Scalar interactive API reference. |
+| `GET /auth/status` | Public | Reports `loginEnabled`, `setupRequired`, and optional public demo credentials. |
+| `POST /auth/setup` | Public | Creates the first admin user while no user exists, and sets the session cookie. |
+| `POST /auth/login` | Public | Logs in with `username` and `password`, sets the session cookie, and can resume an OAuth request. |
+| `POST /auth/logout` | Public | Ends the current browser session. |
+| `PUT /users/me/password` | Session | Verifies `currentPassword`, sets `newPassword`, ends your other sessions and disconnects OAuth assistants. API keys keep working. |
+| `POST /auth/logout-everywhere` | Session | Ends every browser session of the logged-in user. |
+| `GET /admin/users` | Session | Lists household users with `role` and `canLogIn`. Admins only. |
+| `POST /admin/users` | Session | Creates a household user (`member` by default, or `admin`). Admins only. |
+| `PATCH /admin/users/{id}` | Session | Updates a user's `username`, `name`, or both. Admins only. |
+| `POST /admin/users/{id}/password` | Session | Resets a user's password and ends their browser sessions and OAuth connections. Admins only. |
+| `POST /oauth/continue` | Session | Resumes a signed OAuth authorization request after login. |
+| `POST /oauth/consent/describe` | Session | Describes a pending OAuth assistant connection request for the consent screen. |
+| `POST /oauth/consent` | Session | Approves or cancels an OAuth assistant connection request. |
+| `GET /oauth/connections` | Session | Lists OAuth assistants connected to the logged-in user. |
+| `DELETE /oauth/connections/{clientId}` | Session | Revokes all OAuth tokens for a connected assistant. URL-encode a client id that is a URL. |
+
+## Accounts, categories and payees
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /accounts` | `read` | Lists accounts with native `balanceCents`, plan-currency `balancePlanCents`, and `currencyCode`. |
+| `POST /accounts` | `write` | Creates an account, or updates the account matching `id`. |
+| `PATCH /accounts/{id}` | `write` | Updates named fields of an account. |
+| `DELETE /accounts/{id}` | `write` | Deletes an account, its transactions (including paired transfer legs), and its recurrences. |
+| `POST /accounts/{id}/reconcile` | `write` | Reconciles an on-budget account to `targetBalanceCents` through `asOf`, and locks cleared rows. |
+| `POST /accounts/{id}/balance` | `write` | Sets a tracking account's (`asset` or `liability`) balance through `asOf` as a reconciliation adjustment. |
+| `GET /category-groups` | `read` | Lists category groups ordered by `sortOrder`. |
+| `POST /category-groups` | `write` | Creates or updates a category group. |
+| `DELETE /category-groups/{id}` | `write` | Deletes an empty category group. Returns 409 if categories still reference it. |
+| `GET /categories` | `read` | Lists categories ordered by `sortOrder`. |
+| `POST /categories` | `write` | Creates or updates a category. |
+| `PATCH /categories/{id}` | `write` | Updates named fields of a category. |
+| `DELETE /categories/{id}` | `write` | Deletes a category, clears `categoryId` on its transactions and recurrences, and removes its targets. |
+| `GET /payees` | `read` | Lists distinct `payeeName` values from transactions with `useCount`, most used first. |
+| `GET /payees/suggestions` | `read` | Returns up to six frequent and recent starting lines for **Log expense**. |
+| `GET /tags` | `read` | Lists tags. |
+| `POST /tags` | `write` | Creates a tag, or returns the existing tag on a case-insensitive name match. |
+
+## Transactions
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /transactions/search` | `read` | Searches the ledger with keyset cursor pagination, and computes register or account totals on request. |
+| `GET /transactions/export.csv` | `read` | Streams all transactions matching the search filters as CSV. |
+| `GET /transactions/suggest-category` | `read` | Returns the category a new entry for `payeeName` and `notes` would receive (`rule`, `dictionary`, or `history`). |
+| `GET /transactions/{id}` | `read` | Returns one transaction with its tags, `revision`, `ETag` header, and `cardPayment` when the row reads like a card payment. |
+| `POST /transactions` | `write` | Creates a transaction, or both legs of a transfer when `transferAccountId` is set. |
+| `PATCH /transactions/{id}` | `write` | Updates fields on a transaction in one command. With a new `categoryId` and `relearn: true` it also teaches the payee's learned rule. |
+| `DELETE /transactions/{id}` | `write` | Deletes a transaction (both legs for a transfer). A booked SMS capture keeps its status, so the message does not book again. |
+| `PUT /transactions/{id}/tags` | `write` | Replaces the tag set on a transaction. |
+| `POST /transactions/{id}/convert-to-transfer` | `write` | Makes the row one leg of a card payment transfer with `counterpartAccountId`, linking the one opposite row or creating the other leg uncleared. |
+
+## Budget and recurring payments
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /budget/plan` | `read` | Returns the monthly envelope plan, `readyToAssign`, category activity, available balances, and targets. |
+| `POST /budget/assign` | `write` | Sets the assigned amount for a category in a month and returns the updated plan. |
+| `POST /budget/move` | `write` | Moves assigned money between categories, or from Ready to Assign when `fromCategoryId` is `null`. |
+| `PUT /budget/targets/{categoryId}` | `write` | Sets or replaces a category target (`monthly`, `weekly`, or `by_date`). Moves no money. |
+| `DELETE /budget/targets/{categoryId}` | `write` | Removes a category target for the requested `month`. |
+| `GET /budget/auto-assign` | `read` | Previews `deltaCents` for each Auto-Assign strategy without writing. |
+| `POST /budget/auto-assign` | `write` | Applies one Auto-Assign strategy in a single command and returns the updated plan. |
+| `GET /recurrences` | `read` | Lists recurring payment rules. |
+| `POST /recurrences` | `write` | Creates or updates a recurring payment rule. |
+| `PATCH /recurrences/{id}` | `write` | Updates fields on a recurring payment rule. |
+| `DELETE /recurrences/{id}` | `write` | Deletes a recurring payment rule. |
+
+## Totals and reports
+
+`GET /overview` and every `/reports/*` route use the same spending definition: gross outflows in expense categories minus refunds in expense categories.
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /overview` | `read` | Returns income, spending, refunds, and comparison figures for a household month through `asOf`. |
+| `GET /standing` | `read` | Returns **Where you stand** figures: Ready to Assign, overspending, card bills, runway, and net position. |
+| `GET /net-position` | `read` | Returns assets, debts, each open account's balance, and month-end net worth history. |
+| `GET /reports/breakdown` | `read` | Returns Insights **Spending Breakdown** by category and group, averages, and top stats. |
+| `GET /reports/trends` | `read` | Returns Insights **Spending Trends** per household month by category and group. |
+| `GET /reports/income-expense` | `read` | Returns Insights **Income v Expense** month-by-category grid with averages and net totals. |
+| `GET /reports/net-worth` | `read` | Returns Insights **Net Worth** assets, debts, and net balance at each month end. |
+| `GET /reports/age-of-money` | `read` | Returns Insights **Age of Money** today and at each household month end. |
+| `GET /reports/period` | `read` | Returns period totals with daily, category, and payee breakdowns (up to 731 days). |
+| `GET /reports/history` | `read` | Returns income, refunds, and spending per household month (1 to 24 months, default 6). |
+| `GET /reports/merchants` | `read` | Returns top payees by net spending (up to 731 days). |
+| `GET /reports/pace` | `read` | Returns cumulative daily spending for the household month against earlier months. |
+| `GET /reports/recurring` | `read` | Returns scheduled payments, 12-month history, and price-change or missed-charge flags. |
+| `GET /reports/card-cycles` | `read` | Returns spending per card billing cycle and the due status of the latest statement. |
+
+## Rules
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /rules` | `read` | Lists rules in evaluation order. |
+| `POST /rules` | `write` | Creates a rule. |
+| `PATCH /rules/{id}` | `write` | Updates a rule. |
+| `DELETE /rules/{id}` | `write` | Deletes a rule and returns 204. |
+| `GET /rules/export` | `read` | Exports rules as JSON (`includeLearned=true` includes learned payee rules). |
+| `POST /rules/import` | `write` | Imports rules from an export document (`mode` is `merge` or `replace`). |
+
+## AI drafts
+
+These routes return unsaved drafts or text and write no ledger rows. They return 503 when the required AI key is not configured, and 429 past `WORTHNOOK_AI_RATE_PER_MIN`.
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `POST /ai/quick-entry/parse` | `write` | Parses a one-line text note or receipt image into an unsaved transaction draft. |
+| `POST /ai/transcribe` | `write` | Transcribes a voice note (up to 4 MiB and 60 seconds). Requires `WORTHNOOK_TRANSCRIBE_API_KEY`. |
+| `POST /ai/rule-proposals` | `write` | Proposes categorisation rules from existing ledger history. |
+| `POST /ai/category-suggestions` | `write` | Suggests categories for 1 to 50 uncategorised transaction IDs. |
+
+## Bank SMS capture
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `POST /sms/ingest` | `write` | Stores a bank SMS in `sms_captures`, parses it if AI is enabled, and books it or links it to the row that already records it. Rejects OTPs before insert. |
+| `GET /captures` | `read` | Lists SMS captures with keyset cursor pagination; by default the `pending` and `unreadable` ones the server could not book. |
+| `GET /captures/{id}` | `read` | Returns one SMS capture. |
+| `POST /captures/{id}/confirm` | `write` | Books a message the server could not book, from the fields sent, as a cleared transaction with `origin: "sms"`. |
+| `POST /captures/{id}/dismiss` | `write` | Deletes an unbooked capture. |
+| `POST /captures/{id}/reparse` | `write` | Re-runs the AI parser on an unbooked capture, with an optional `parseHint`. |
+
+## Statement upload and reconciliation
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `POST /import/statements` | `write` | Extracts and reconciles rows from one PDF, CSV, or XLSX statement file. Stores nothing. |
+| `GET /import/coverage` | `read` | Returns statement-origin row counts and date bounds per household month for an account. |
+| `POST /import/reconcile` | `write` | Classifies structured statement lines against the ledger without writing. |
+| `POST /import/confirm` | `write` | Books the selected missing statement lines in one command. |
+| `POST /import/insights` | `write` | Computes card due date, recurrence candidates, and emergency-fund figures without writing. |
+
+See [Statements](./statements.mdx) for the upload flow.
+
+### Statement coverage
+
+`GET /import/coverage` requires `accountId`. Optional `fromMonth` and `toMonth` use `YYYY-MM` household months. By default, the range starts at the account's earliest `origin: "statement"` transaction and ends at the current household month. If the account has no statement transactions, the default range is the current household month. The inclusive range cannot exceed 36 months; a wider range returns 400 `validation_failed`.
+
+Each entry in `months` contains `month`, `startDate`, `endDate`, `statementRows`, `firstDate`, and `lastDate`. An empty month has `statementRows: 0` and `null` for `firstDate` and `lastDate`. Top-level `reconciledAt`, `reconciledBalanceCents`, and `reconciledThrough` report the account's latest balance reconciliation.
+
+## Settings
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /month` | `read` | Resolves a household month's inclusive `startDate` and `endDate`. Optional `month` (`YYYY-MM`) and `startDay` (1 to 28) preview dates without saving. |
+| `GET /settings/salary-day` | `read` | Returns `salaryDay` (1 to 28, default 1), the day each household month starts. |
+| `PUT /settings/salary-day` | `write` | Sets `salaryDay` to an integer from 1 to 28. |
+
+## Users, currencies and keys
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /users` | `read` | Lists household users, plus `currencyCode`, `minorDigits`, `currencies`, `timezone`, `aiEnabled`, and `voiceEnabled`. |
+| `GET /users/me` | `read` | Returns the user that the current session or API key acts as. |
+| `GET /currencies/{code}` | `read` | Returns `currencyCode`, `minorDigits`, and `locked` for a three-letter ISO 4217 currency code. |
+| `GET /keys` | `write` | Lists the requesting user's API keys. |
+| `POST /keys` | `write` | Creates an API key for the requesting user. Returns the secret `key` once. |
+| `DELETE /keys/{id}` | `write` | Revokes an API key owned by the requesting user. |
+
+## Assistant
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `POST /assistant/chat` | Session | Streams one turn of the web assistant panel over Server-Sent Events. Every write requires a signed user approval. |

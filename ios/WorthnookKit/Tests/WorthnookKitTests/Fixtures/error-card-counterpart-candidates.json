@@ -1,0 +1,8 @@
+{
+  "candidates": [
+    "e7c4df81-c298-49f3-805d-813d009ddc48",
+    "99fdb747-fc6e-40f5-bd4a-3c73b1203915"
+  ],
+  "error": "Several rows could be the other leg; choose one",
+  "code": "conflict"
+}

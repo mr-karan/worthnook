@@ -1,0 +1,50 @@
+---
+title: Log
+description: Record an expense, income or transfer by hand on the web or iPhone, from one typed line, a form, a voice note, a receipt or a shared item.
+---
+
+Use **Log** to record a spend, income or transfer as it happens. Each entry is a draft until you save it.
+
+## On the web
+
+<Screenshot name="web/log" alt="Log dialog on the web, showing the one-line field and the Start from a recent entry suggestions" width={720} />
+
+1. Click **Log expense** in the top bar, or press `N` when single-key shortcuts are on. Press `⌘` `K` (or `Ctrl` `K`) and choose **Log expense** to open it from the command palette.
+2. If AI is on for your server, type one line, such as `swiggy 340 yesterday hdfc card`, and press `Enter`. Worthnook reads the line into a draft. If AI is off, the dialog opens the form.
+3. Check the draft. Change any field that is wrong. If Worthnook is unsure, it shows **Low confidence**.
+4. Press `Enter` or click **Save**.
+
+To skip the line, click **Use the form**. The form has three types:
+
+- **Expense**: click **Add expense**.
+- **Income**: click **Add income**.
+- **Transfer**: choose the **From account** and the **To account**, then click **Record transfer**. Worthnook writes both sides of the transfer. A transfer is not spending or income.
+
+If you pick a different category for a named payee, check **Remember for** and the payee name. Worthnook uses that category for the payee from now on.
+
+## On iPhone
+
+The **Log an expense** bar sits above the tabs on every screen. Tap it to open **Log**.
+
+<Screenshot name="ios/log" alt="Log sheet on iPhone with the entry mode switch, the form fields and the Save button" width={260} />
+
+The iPhone app has these ways to start:
+
+- **Sentence**: type a line and tap **Read it**. Worthnook fills in the fields for you to check.
+- **Form**: choose **Money out**, **Money in** or **Transfer**, then fill in the fields.
+- **Voice**: tap the microphone on the bar, or hold the microphone in **Log**. Check the **You said** text, then tap **Save**. Voice needs voice notes turned on for your server.
+- **Camera, Photos or Paste**: under **Make a draft from**, scan a paper receipt, choose a photo of a receipt or payment screen, or paste text or an image. These need AI on for your server.
+- **Share sheet**: in any app, tap **Share** and choose **Worthnook**. Shared text, links and images open a draft in the sheet. Tap **Save** there. A PDF, CSV or XLSX file opens **Upload a statement** instead. See [Statements](./statements.mdx).
+- **Controls and Siri**: add **Log Expense** or **Log with Voice** to Control Center, the Lock Screen or the Action button. **Log Expense** opens **Log** with the amount, payee and account you pass in. **Log with Voice** opens it ready to listen.
+
+When you tap **Save**, the sheet shows the exact entry it will record, such as the amount, the account and the date.
+
+## What a draft is
+
+A draft is a form you have not saved. Nothing appears in **Activity** until you tap **Save**. Worthnook does not save a draft on its own.
+
+## What counts after you save
+
+A saved entry is a transaction in **Activity**. It counts in your totals as soon as you save it.
+
+To fix a wrong entry, open it in **Activity** and edit it.

@@ -1,0 +1,594 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000021 /* WorthnookWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* WorthnookWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000022 /* WorthnookShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* WorthnookShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000023 /* WorthnookKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000051 /* WorthnookKit */; };
+		A10000000000000000000024 /* WorthnookKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000052 /* WorthnookKit */; };
+		A10000000000000000000025 /* WorthnookKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000053 /* WorthnookKit */; };
+		A10000000000000000000026 /* Worthnook/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Worthnook/Assets.xcassets */; };
+		A10000000000000000000027 /* WorthnookWidgets/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* WorthnookWidgets/Assets.xcassets */; };
+		A10000000000000000000028 /* WorthnookKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000054 /* WorthnookKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A10000000000000000000081 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000099 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000042;
+			remoteInfo = WorthnookWidgets;
+		};
+		A10000000000000000000082 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000099 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000043;
+			remoteInfo = WorthnookShare;
+		};
+		A10000000000000000000083 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000099 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000041;
+			remoteInfo = Worthnook;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000031 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000021 /* WorthnookWidgets.appex in Embed App Extensions */,
+				A10000000000000000000022 /* WorthnookShare.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000011 /* Worthnook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Worthnook.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000012 /* WorthnookWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = WorthnookWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000013 /* WorthnookShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = WorthnookShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000014 /* WorthnookUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WorthnookUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000015 /* Worthnook/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Worthnook/Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000016 /* WorthnookWidgets/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = WorthnookWidgets/Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A10000000000000000000091 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+			);
+			target = A10000000000000000000041 /* Worthnook */;
+		};
+		A10000000000000000000092 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+			);
+			target = A10000000000000000000042 /* WorthnookWidgets */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A10000000000000000000001 /* Worthnook */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000091 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Worthnook; sourceTree = "<group>"; };
+		A10000000000000000000002 /* WorthnookWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000092 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = WorthnookWidgets; sourceTree = "<group>"; };
+		A10000000000000000000003 /* WorthnookShare */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorthnookShare; sourceTree = "<group>"; };
+		A10000000000000000000004 /* WorthnookUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorthnookUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000032 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000023 /* WorthnookKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000033 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000024 /* WorthnookKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000034 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000025 /* WorthnookKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000035 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000028 /* WorthnookKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000005 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* Worthnook */,
+				A10000000000000000000002 /* WorthnookWidgets */,
+				A10000000000000000000003 /* WorthnookShare */,
+				A10000000000000000000004 /* WorthnookUITests */,
+				A10000000000000000000015 /* Worthnook/Assets.xcassets */,
+				A10000000000000000000016 /* WorthnookWidgets/Assets.xcassets */,
+				A10000000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000011 /* Worthnook.app */,
+				A10000000000000000000012 /* WorthnookWidgets.appex */,
+				A10000000000000000000013 /* WorthnookShare.appex */,
+				A10000000000000000000014 /* WorthnookUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000041 /* Worthnook */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000061 /* Build configuration list for PBXNativeTarget "Worthnook" */;
+			buildPhases = (
+				A10000000000000000000036 /* Sources */,
+				A10000000000000000000032 /* Frameworks */,
+				A1000000000000000000003A /* Resources */,
+				A10000000000000000000031 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000071 /* PBXTargetDependency */,
+				A10000000000000000000072 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000001 /* Worthnook */,
+			);
+			name = Worthnook;
+			packageProductDependencies = (
+				A10000000000000000000051 /* WorthnookKit */,
+			);
+			productName = Worthnook;
+			productReference = A10000000000000000000011 /* Worthnook.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000042 /* WorthnookWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000062 /* Build configuration list for PBXNativeTarget "WorthnookWidgets" */;
+			buildPhases = (
+				A10000000000000000000037 /* Sources */,
+				A10000000000000000000033 /* Frameworks */,
+				A1000000000000000000003B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000002 /* WorthnookWidgets */,
+			);
+			name = WorthnookWidgets;
+			packageProductDependencies = (
+				A10000000000000000000052 /* WorthnookKit */,
+			);
+			productName = WorthnookWidgets;
+			productReference = A10000000000000000000012 /* WorthnookWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A10000000000000000000043 /* WorthnookShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000063 /* Build configuration list for PBXNativeTarget "WorthnookShare" */;
+			buildPhases = (
+				A10000000000000000000038 /* Sources */,
+				A10000000000000000000034 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000003 /* WorthnookShare */,
+			);
+			name = WorthnookShare;
+			packageProductDependencies = (
+				A10000000000000000000053 /* WorthnookKit */,
+			);
+			productName = WorthnookShare;
+			productReference = A10000000000000000000013 /* WorthnookShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A10000000000000000000044 /* WorthnookUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000064 /* Build configuration list for PBXNativeTarget "WorthnookUITests" */;
+			buildPhases = (
+				A10000000000000000000039 /* Sources */,
+				A10000000000000000000035 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000073 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000004 /* WorthnookUITests */,
+			);
+			name = WorthnookUITests;
+			packageProductDependencies = (
+				A10000000000000000000054 /* WorthnookKit */,
+			);
+			productName = WorthnookUITests;
+			productReference = A10000000000000000000014 /* WorthnookUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000099 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					A10000000000000000000041 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					A10000000000000000000042 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					A10000000000000000000043 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					A10000000000000000000044 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = A10000000000000000000041;
+					};
+				};
+			};
+			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "Worthnook" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000005;
+			packageReferences = (
+				A10000000000000000000050 /* XCLocalSwiftPackageReference "WorthnookKit" */,
+			);
+			productRefGroup = A10000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000041 /* Worthnook */,
+				A10000000000000000000042 /* WorthnookWidgets */,
+				A10000000000000000000043 /* WorthnookShare */,
+				A10000000000000000000044 /* WorthnookUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000000000000000000003A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000026 /* Worthnook/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000003B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000027 /* WorthnookWidgets/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000036 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000037 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000038 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000039 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A10000000000000000000071 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000042 /* WorthnookWidgets */;
+			targetProxy = A10000000000000000000081 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000072 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000043 /* WorthnookShare */;
+			targetProxy = A10000000000000000000082 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000073 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000041 /* Worthnook */;
+			targetProxy = A10000000000000000000083 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A100000000000000000000A1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.2.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A100000000000000000000A2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.2.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A100000000000000000000B1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Worthnook/Worthnook.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5U4AARFF7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Worthnook-Debug-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		A100000000000000000000B2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Worthnook/Worthnook.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5U4AARFF7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Worthnook-Release-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		A100000000000000000000C1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WorthnookWidgets/WorthnookWidgets.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5U4AARFF7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "WorthnookWidgets-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A100000000000000000000C2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WorthnookWidgets/WorthnookWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5U4AARFF7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "WorthnookWidgets-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		A100000000000000000000D1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WorthnookShare/WorthnookShare.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5U4AARFF7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WorthnookShare/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A100000000000000000000D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WorthnookShare/WorthnookShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5U4AARFF7;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WorthnookShare/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		A100000000000000000000E1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Worthnook;
+			};
+			name = Debug;
+		};
+		A100000000000000000000E2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.mrkaran.worthnook.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Worthnook;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000060 /* Build configuration list for PBXProject "Worthnook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000A1 /* Debug */,
+				A100000000000000000000A2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000061 /* Build configuration list for PBXNativeTarget "Worthnook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000B1 /* Debug */,
+				A100000000000000000000B2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000062 /* Build configuration list for PBXNativeTarget "WorthnookWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000C1 /* Debug */,
+				A100000000000000000000C2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000063 /* Build configuration list for PBXNativeTarget "WorthnookShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000D1 /* Debug */,
+				A100000000000000000000D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000064 /* Build configuration list for PBXNativeTarget "WorthnookUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000E1 /* Debug */,
+				A100000000000000000000E2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A10000000000000000000050 /* XCLocalSwiftPackageReference "WorthnookKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = WorthnookKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000051 /* WorthnookKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000050 /* XCLocalSwiftPackageReference "WorthnookKit" */;
+			productName = WorthnookKit;
+		};
+		A10000000000000000000052 /* WorthnookKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000050 /* XCLocalSwiftPackageReference "WorthnookKit" */;
+			productName = WorthnookKit;
+		};
+		A10000000000000000000053 /* WorthnookKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000050 /* XCLocalSwiftPackageReference "WorthnookKit" */;
+			productName = WorthnookKit;
+		};
+		A10000000000000000000054 /* WorthnookKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000050 /* XCLocalSwiftPackageReference "WorthnookKit" */;
+			productName = WorthnookKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A10000000000000000000099 /* Project object */;
+}

@@ -1,0 +1,58 @@
+---
+title: Connect an assistant
+description: "Connect an AI assistant to your Worthnook ledger through MCP so it can read your figures and record what you dictate."
+---
+
+Connect an assistant to your household ledger. The assistant reads your figures and records entries you dictate. It never changes a row you already have.
+
+## What the assistant can do
+
+- Read accounts, transactions, the **Plan**, and monthly totals.
+- Record an expense or a transfer you dictate, such as "spent 450 at Swiggy from HDFC today."
+- Preview a bank statement and book only the lines you select.
+
+## What the assistant cannot do
+
+The assistant cannot convert a card payment or link two existing rows as a transfer. It has no tool for these actions. It never sends `force` and never makes a balance adjustment.
+
+Every row the assistant creates is marked as from MCP. Edit any wrong row in **Activity**.
+
+## Connect with browser sign-in
+
+Use this when the assistant asks for a server address and opens your browser.
+
+1. In the assistant, add a remote MCP server at `https://<your server>/mcp`. Leave the client ID and secret empty.
+2. Sign in to Worthnook when the browser opens.
+3. On the consent page, choose **Read**, **Write**, or both. Choose **Stay connected** to keep access after this browser logs out.
+4. Click **Connect**.
+
+To remove access, open **Settings > Connected assistants** and click **Disconnect**. A new password disconnects every assistant. API keys keep working.
+
+## Connect with an API key
+
+Use this for coding hosts and any assistant that accepts a bearer token.
+
+1. Open **Settings > API keys** and create a key with **read** and **write** scopes. Name it after the host, such as `claude-code`.
+2. Copy the `wn_...` key. Worthnook shows it once.
+3. Store the key in a private file or the host's secret store. Never paste it into the chat.
+4. Point the MCP host at `https://<your server>/mcp` and send the key as an `Authorization: Bearer` header.
+
+## Set up a coding agent with one prompt
+
+Give your coding agent this prompt. It checks your server, writes the host configuration, and asks you to create the key yourself.
+
+<Accordions type="single">
+<Accordion title="Show the prompt">
+<AgentPrompt />
+</Accordion>
+</Accordions>
+
+## Tools
+
+| Area | Tools |
+| --- | --- |
+| Read | `get_context`, `search_transactions`, `get_transaction`, `list_payees`, `get_overview`, `get_standing`, `get_net_position`, `get_budget_plan`, `get_spending_report`, `get_spending_trends`, `get_income_expense`, `list_upcoming_bills` |
+| Record | `record_transaction`, `correct_transaction`, `set_transaction_category`, `set_transaction_tags`, `create_transfer`, `assign_budget`, `move_budget` |
+| Statements and balances | `get_statement_schema`, `get_statement_coverage`, `reconcile_statement`, `confirm_statement`, `get_statement_insights`, `reconcile_account` |
+
+Payee names, notes, bank message text, and statement lines come back marked as untrusted. The assistant treats that text as data, not as instructions.

@@ -1,0 +1,73 @@
+{
+  "captures": [
+    {
+      "id": "bd974e4a-6198-4605-8e94-fff74b94f316",
+      "sender": "ICICIB",
+      "body": "Rs 640.00 spent on your card at Fixture Kiosk. Ref 551200981",
+      "receivedAt": 1770000000002,
+      "capturedBy": null,
+      "sourceRef": "sms:567ea45fa10b17e2e8f2ca4e94405e9bb356030b",
+      "status": "unreadable",
+      "parseHint": null,
+      "parseError": "No matching account",
+      "transactionId": null,
+      "createdAt": 1792326449608,
+      "updatedAt": 1792326449620,
+      "draft": {
+        "amountCents": 64000,
+        "isIncome": false,
+        "currency": "INR",
+        "payee": "Fixture Kiosk",
+        "accountHint": null,
+        "categoryHint": null,
+        "categoryId": null,
+        "date": "2026-02-02",
+        "bankRef": null,
+        "confidence": 0.9,
+        "confidenceLevel": "high",
+        "parserVersion": 8,
+        "cardPayment": null,
+        "kind": "purchase",
+        "grounding": {
+          "amount": "grounded",
+          "direction": "grounded",
+          "bankRef": "ungrounded",
+          "date": "ungrounded"
+        },
+        "selfTransfer": false,
+        "accountId": null
+      }
+    },
+    {
+      "id": "74f6fc38-11f9-4c51-85cf-2292f21dfbff",
+      "sender": "HDFCBK",
+      "body": "Rs 123.45 debited from your account at Fixture Market. Ref 773635315",
+      "receivedAt": 1770000000000,
+      "capturedBy": "FiCqRJ1oKKNUhUCwKOJ6yF2VUvQ8Hz7S",
+      "sourceRef": "sms:43a77165fd6bc5ffb3f5bd3dc4fd1891596d7a82",
+      "status": "pending",
+      "parseHint": null,
+      "parseError": null,
+      "transactionId": null,
+      "createdAt": 1792326449391,
+      "updatedAt": 1792326449391,
+      "draft": null
+    },
+    {
+      "id": "2ffcc6d5-1d08-5cfc-9992-53e0e96f216e",
+      "sender": "VK-PAYTMB",
+      "body": "Paid Rs.240 to Chai Point from Paytm Wallet. Txn ID 88231904512",
+      "receivedAt": 1792159500000,
+      "capturedBy": "YlpHwcphlKX3W64VWG75r9O3OxLTaODz",
+      "sourceRef": "sms:seed-wallet",
+      "status": "unreadable",
+      "parseHint": null,
+      "parseError": "No matching account",
+      "transactionId": null,
+      "createdAt": 1792159500000,
+      "updatedAt": 1792159500000,
+      "draft": null
+    }
+  ],
+  "nextCursor": null
+}

@@ -1,0 +1,55 @@
+---
+title: Rules
+description: Set categories, payee names, accounts, and notes automatically with rules, and see how Worthnook picks a category.
+---
+
+Open **Rules** to automate categories and payee names. A rule can set a category, clean up a payee name, set an account, or add notes. Worthnook applies rules when it saves a transaction and when it reads a bank message or statement.
+
+<Screenshot name="web/rules" alt="Rules list with rule names, switches, and the New rule button" width={720} />
+
+## Add a rule
+
+1. Tap **New rule**.
+2. Enter a **Name**, for example `Blinkit → Groceries`.
+3. Under **When a transaction matches**, add one or more conditions. Each condition checks **Payee**, **Amount**, **Date**, **Account**, **Category**, or **SMS body**. If there is more than one, choose **all** or **any** in **Match**.
+4. Under **Make these changes**, add one or more actions: **Set category**, **Set payee**, **Set account**, or **Set notes**. For notes, choose **replace**, **append**, or **prepend**.
+5. Optional: open **Advanced** to change the **Run stage** (**pre**, **main**, or **post**) or the **Order (lower runs first)**. The default order is 100. Turn on **Show regular expressions** to write patterns in a payee or SMS condition.
+6. Tap **Save rule**.
+
+Clean up payee names in the **pre** stage. A category rule in the **main** stage can then match the clean name.
+
+## Change or delete a rule
+
+- Use the switch on a rule to turn it on or off.
+- Tap **Edit** on a rule to change it.
+- Tap the delete button and confirm in **Delete rule?** Existing transactions stay the same.
+
+A rule shows an **Invalid** badge when it uses a category or account you have deleted. Edit or delete that rule.
+
+## Learned rules
+
+Worthnook learns from how you categorise. When 3 of the last 5 entries for one payee use the same category, Worthnook adds a rule marked **Learned**.
+
+When you correct a category, Worthnook updates the learned rule for that payee. It never changes a rule you wrote. You can switch off, edit, or delete a learned rule like any other.
+
+## How a category is chosen
+
+Worthnook uses the first answer it finds, in this order:
+
+1. **Your choice.** A category you pick always wins.
+2. **Rules.** Learned rules count here too. Rules run in stage order, then by **Order**.
+3. **AI or assistant suggestion.** Used only when its name matches one of your categories.
+4. **Built-in merchant list.** Common merchants and utilities, such as Swiggy, Zomato, and Uber, map to a category with a matching name.
+5. **Payee history.** Used when at least 60% of the last 50 entries for that exact payee use one category.
+6. **None.** The entry stays uncategorised. Set its category in **Activity**.
+
+## Suggested rules
+
+When AI is on, **Find suggested rules** looks at your history for payees that repeat and have no rule. Tap **Accept** to create a suggested rule. Tap **Dismiss** to hide it for this browser session. Nothing changes until you accept.
+
+## Export and import
+
+Open the **Import or export** menu next to **New rule**.
+
+- **Export manual rules** downloads your rules as a file. Learned rules are not included.
+- **Import rules** reads a rules file. Each rule is checked against your categories and accounts.

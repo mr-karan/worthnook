@@ -1,0 +1,3 @@
+[run]
+# Run package scripts and bunx binaries on Bun, not on a node found on PATH.
+bun = true

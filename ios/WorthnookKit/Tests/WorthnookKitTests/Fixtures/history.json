@@ -1,0 +1,18 @@
+[
+  {
+    "month": "2026-01",
+    "startDate": "2026-01-01",
+    "endDate": "2026-01-31",
+    "incomeCents": 15083000,
+    "refundsCents": 273200,
+    "spendingCents": 11342200
+  },
+  {
+    "month": "2026-02",
+    "startDate": "2026-02-01",
+    "endDate": "2026-02-28",
+    "incomeCents": 15508421,
+    "refundsCents": 0,
+    "spendingCents": 11237639
+  }
+]

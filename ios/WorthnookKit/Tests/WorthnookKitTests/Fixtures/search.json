@@ -1,0 +1,1715 @@
+{
+  "transactions": [
+    {
+      "id": "6bd82844-d269-5fb0-915b-ed4644a00fad",
+      "accountId": "9c05462d-3a0b-56fc-94b6-7a29d2371748",
+      "categoryId": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+      "payeeName": "Meghana Foods",
+      "amountCents": -166800,
+      "planAmountOverrideCents": null,
+      "planAmountCents": -166800,
+      "date": "2026-10-18",
+      "occurredAt": 1792339740000,
+      "notes": null,
+      "cleared": false,
+      "reconciled": false,
+      "origin": "manual",
+      "originRef": null,
+      "transferAccountId": null,
+      "transferGroupId": null,
+      "bookingReference": null,
+      "documentReference": null,
+      "rewardPointsUsed": null,
+      "originalAmountCents": null,
+      "originalCurrency": null,
+      "createdAt": 1792326448000,
+      "updatedAt": 1792326448000,
+      "tags": [],
+      "editableFields": [
+        "accountId",
+        "categoryId",
+        "payeeName",
+        "amountCents",
+        "date",
+        "occurredAt",
+        "notes",
+        "cleared",
+        "origin",
+        "originRef",
+        "transferAccountId",
+        "transferGroupId",
+        "bookingReference",
+        "documentReference",
+        "rewardPointsUsed",
+        "originalAmountCents",
+        "originalCurrency"
+      ]
+    },
+    {
+      "id": "4f81abb7-75e2-57e4-8555-1783ad11c324",
+      "accountId": "9c05462d-3a0b-56fc-94b6-7a29d2371748",
+      "categoryId": "bf3c2a5d-bc26-5d2c-8c13-5b9bc0c4263e",
+      "payeeName": "Fabindia",
+      "amountCents": -1152600,
+      "planAmountOverrideCents": null,
+      "planAmountCents": -1152600,
+      "date": "2026-10-18",
+      "occurredAt": 1792336020000,
+      "notes": "Festive clothes",
+      "cleared": false,
+      "reconciled": false,
+      "origin": "manual",
+      "originRef": null,
+      "transferAccountId": null,
+      "transferGroupId": null,
+      "bookingReference": null,
+      "documentReference": null,
+      "rewardPointsUsed": null,
+      "originalAmountCents": null,
+      "originalCurrency": null,
+      "createdAt": 1792326448000,
+      "updatedAt": 1792326448000,
+      "tags": [
+        {
+          "id": "5474ce3f-63a5-5c5f-b53f-546c563e67ef",
+          "name": "diwali",
+          "color": null
+        }
+      ],
+      "editableFields": [
+        "accountId",
+        "categoryId",
+        "payeeName",
+        "amountCents",
+        "date",
+        "occurredAt",
+        "notes",
+        "cleared",
+        "origin",
+        "originRef",
+        "transferAccountId",
+        "transferGroupId",
+        "bookingReference",
+        "documentReference",
+        "rewardPointsUsed",
+        "originalAmountCents",
+        "originalCurrency"
+      ]
+    }
+  ],
+  "nextCursor": "eyJ2IjoxLCJkYXRlIjoiMjAyNi0xMC0xOCIsIm9jY3VycmVkQXQiOjE3OTIzMzYwMjAwMDAsImNyZWF0ZWRBdCI6MTc5MjMyNjQ0ODAwMCwiaWQiOiI0ZjgxYWJiNy03NWUyLTU3ZTQtODU1NS0xNzgzYWQxMWMzMjQifQ",
+  "totals": {
+    "inflowCents": 291330700,
+    "outflowCents": -239652600,
+    "groupNets": [
+      {
+        "key": "2026-01-01",
+        "netCents": 10529400,
+        "startDate": "2026-01-01",
+        "endDate": "2026-01-01"
+      },
+      {
+        "key": "2026-01-02",
+        "netCents": -211000,
+        "startDate": "2026-01-02",
+        "endDate": "2026-01-02"
+      },
+      {
+        "key": "2026-01-03",
+        "netCents": -147800,
+        "startDate": "2026-01-03",
+        "endDate": "2026-01-03"
+      },
+      {
+        "key": "2026-01-04",
+        "netCents": -26700,
+        "startDate": "2026-01-04",
+        "endDate": "2026-01-04"
+      },
+      {
+        "key": "2026-01-05",
+        "netCents": -496500,
+        "startDate": "2026-01-05",
+        "endDate": "2026-01-05"
+      },
+      {
+        "key": "2026-01-06",
+        "netCents": -498500,
+        "startDate": "2026-01-06",
+        "endDate": "2026-01-06"
+      },
+      {
+        "key": "2026-01-07",
+        "netCents": -123300,
+        "startDate": "2026-01-07",
+        "endDate": "2026-01-07"
+      },
+      {
+        "key": "2026-01-08",
+        "netCents": -683100,
+        "startDate": "2026-01-08",
+        "endDate": "2026-01-08"
+      },
+      {
+        "key": "2026-01-09",
+        "netCents": -111400,
+        "startDate": "2026-01-09",
+        "endDate": "2026-01-09"
+      },
+      {
+        "key": "2026-01-10",
+        "netCents": -203000,
+        "startDate": "2026-01-10",
+        "endDate": "2026-01-10"
+      },
+      {
+        "key": "2026-01-11",
+        "netCents": -391000,
+        "startDate": "2026-01-11",
+        "endDate": "2026-01-11"
+      },
+      {
+        "key": "2026-01-12",
+        "netCents": -395300,
+        "startDate": "2026-01-12",
+        "endDate": "2026-01-12"
+      },
+      {
+        "key": "2026-01-13",
+        "netCents": -514200,
+        "startDate": "2026-01-13",
+        "endDate": "2026-01-13"
+      },
+      {
+        "key": "2026-01-14",
+        "netCents": -155500,
+        "startDate": "2026-01-14",
+        "endDate": "2026-01-14"
+      },
+      {
+        "key": "2026-01-16",
+        "netCents": -129400,
+        "startDate": "2026-01-16",
+        "endDate": "2026-01-16"
+      },
+      {
+        "key": "2026-01-17",
+        "netCents": -937700,
+        "startDate": "2026-01-17",
+        "endDate": "2026-01-17"
+      },
+      {
+        "key": "2026-01-18",
+        "netCents": -477600,
+        "startDate": "2026-01-18",
+        "endDate": "2026-01-18"
+      },
+      {
+        "key": "2026-01-19",
+        "netCents": 273200,
+        "startDate": "2026-01-19",
+        "endDate": "2026-01-19"
+      },
+      {
+        "key": "2026-01-20",
+        "netCents": -56800,
+        "startDate": "2026-01-20",
+        "endDate": "2026-01-20"
+      },
+      {
+        "key": "2026-01-21",
+        "netCents": 0,
+        "startDate": "2026-01-21",
+        "endDate": "2026-01-21"
+      },
+      {
+        "key": "2026-01-22",
+        "netCents": -272800,
+        "startDate": "2026-01-22",
+        "endDate": "2026-01-22"
+      },
+      {
+        "key": "2026-01-24",
+        "netCents": -481600,
+        "startDate": "2026-01-24",
+        "endDate": "2026-01-24"
+      },
+      {
+        "key": "2026-01-26",
+        "netCents": -80200,
+        "startDate": "2026-01-26",
+        "endDate": "2026-01-26"
+      },
+      {
+        "key": "2026-01-27",
+        "netCents": -157300,
+        "startDate": "2026-01-27",
+        "endDate": "2026-01-27"
+      },
+      {
+        "key": "2026-01-28",
+        "netCents": -311800,
+        "startDate": "2026-01-28",
+        "endDate": "2026-01-28"
+      },
+      {
+        "key": "2026-01-30",
+        "netCents": -22000,
+        "startDate": "2026-01-30",
+        "endDate": "2026-01-30"
+      },
+      {
+        "key": "2026-01-31",
+        "netCents": -177300,
+        "startDate": "2026-01-31",
+        "endDate": "2026-01-31"
+      },
+      {
+        "key": "2026-02-01",
+        "netCents": 10397600,
+        "startDate": "2026-02-01",
+        "endDate": "2026-02-01"
+      },
+      {
+        "key": "2026-02-02",
+        "netCents": -59500,
+        "startDate": "2026-02-02",
+        "endDate": "2026-02-02"
+      },
+      {
+        "key": "2026-02-03",
+        "netCents": -377400,
+        "startDate": "2026-02-03",
+        "endDate": "2026-02-03"
+      },
+      {
+        "key": "2026-02-04",
+        "netCents": 0,
+        "startDate": "2026-02-04",
+        "endDate": "2026-02-04"
+      },
+      {
+        "key": "2026-02-05",
+        "netCents": -145800,
+        "startDate": "2026-02-05",
+        "endDate": "2026-02-05"
+      },
+      {
+        "key": "2026-02-06",
+        "netCents": -878800,
+        "startDate": "2026-02-06",
+        "endDate": "2026-02-06"
+      },
+      {
+        "key": "2026-02-07",
+        "netCents": -49800,
+        "startDate": "2026-02-07",
+        "endDate": "2026-02-07"
+      },
+      {
+        "key": "2026-02-08",
+        "netCents": -1068400,
+        "startDate": "2026-02-08",
+        "endDate": "2026-02-08"
+      },
+      {
+        "key": "2026-02-09",
+        "netCents": -96100,
+        "startDate": "2026-02-09",
+        "endDate": "2026-02-09"
+      },
+      {
+        "key": "2026-02-10",
+        "netCents": -174700,
+        "startDate": "2026-02-10",
+        "endDate": "2026-02-10"
+      },
+      {
+        "key": "2026-02-11",
+        "netCents": -409700,
+        "startDate": "2026-02-11",
+        "endDate": "2026-02-11"
+      },
+      {
+        "key": "2026-02-12",
+        "netCents": -179800,
+        "startDate": "2026-02-12",
+        "endDate": "2026-02-12"
+      },
+      {
+        "key": "2026-02-13",
+        "netCents": -95500,
+        "startDate": "2026-02-13",
+        "endDate": "2026-02-13"
+      },
+      {
+        "key": "2026-02-14",
+        "netCents": -29900,
+        "startDate": "2026-02-14",
+        "endDate": "2026-02-14"
+      },
+      {
+        "key": "2026-02-15",
+        "netCents": -54800,
+        "startDate": "2026-02-15",
+        "endDate": "2026-02-15"
+      },
+      {
+        "key": "2026-02-16",
+        "netCents": -39000,
+        "startDate": "2026-02-16",
+        "endDate": "2026-02-16"
+      },
+      {
+        "key": "2026-02-18",
+        "netCents": -661600,
+        "startDate": "2026-02-18",
+        "endDate": "2026-02-18"
+      },
+      {
+        "key": "2026-02-19",
+        "netCents": -315100,
+        "startDate": "2026-02-19",
+        "endDate": "2026-02-19"
+      },
+      {
+        "key": "2026-02-20",
+        "netCents": -664400,
+        "startDate": "2026-02-20",
+        "endDate": "2026-02-20"
+      },
+      {
+        "key": "2026-02-22",
+        "netCents": -172900,
+        "startDate": "2026-02-22",
+        "endDate": "2026-02-22"
+      },
+      {
+        "key": "2026-02-23",
+        "netCents": -41500,
+        "startDate": "2026-02-23",
+        "endDate": "2026-02-23"
+      },
+      {
+        "key": "2026-02-24",
+        "netCents": -149400,
+        "startDate": "2026-02-24",
+        "endDate": "2026-02-24"
+      },
+      {
+        "key": "2026-02-25",
+        "netCents": -46000,
+        "startDate": "2026-02-25",
+        "endDate": "2026-02-25"
+      },
+      {
+        "key": "2026-02-26",
+        "netCents": -258900,
+        "startDate": "2026-02-26",
+        "endDate": "2026-02-26"
+      },
+      {
+        "key": "2026-02-27",
+        "netCents": -601300,
+        "startDate": "2026-02-27",
+        "endDate": "2026-02-27"
+      },
+      {
+        "key": "2026-02-28",
+        "netCents": -9600,
+        "startDate": "2026-02-28",
+        "endDate": "2026-02-28"
+      },
+      {
+        "key": "2026-03-01",
+        "netCents": 10464800,
+        "startDate": "2026-03-01",
+        "endDate": "2026-03-01"
+      },
+      {
+        "key": "2026-03-02",
+        "netCents": -92400,
+        "startDate": "2026-03-02",
+        "endDate": "2026-03-02"
+      },
+      {
+        "key": "2026-03-04",
+        "netCents": -49100,
+        "startDate": "2026-03-04",
+        "endDate": "2026-03-04"
+      },
+      {
+        "key": "2026-03-05",
+        "netCents": -424700,
+        "startDate": "2026-03-05",
+        "endDate": "2026-03-05"
+      },
+      {
+        "key": "2026-03-06",
+        "netCents": -64900,
+        "startDate": "2026-03-06",
+        "endDate": "2026-03-06"
+      },
+      {
+        "key": "2026-03-07",
+        "netCents": -11900,
+        "startDate": "2026-03-07",
+        "endDate": "2026-03-07"
+      },
+      {
+        "key": "2026-03-08",
+        "netCents": -840100,
+        "startDate": "2026-03-08",
+        "endDate": "2026-03-08"
+      },
+      {
+        "key": "2026-03-09",
+        "netCents": -53700,
+        "startDate": "2026-03-09",
+        "endDate": "2026-03-09"
+      },
+      {
+        "key": "2026-03-10",
+        "netCents": -207900,
+        "startDate": "2026-03-10",
+        "endDate": "2026-03-10"
+      },
+      {
+        "key": "2026-03-11",
+        "netCents": -358200,
+        "startDate": "2026-03-11",
+        "endDate": "2026-03-11"
+      },
+      {
+        "key": "2026-03-12",
+        "netCents": -486700,
+        "startDate": "2026-03-12",
+        "endDate": "2026-03-12"
+      },
+      {
+        "key": "2026-03-13",
+        "netCents": -335100,
+        "startDate": "2026-03-13",
+        "endDate": "2026-03-13"
+      },
+      {
+        "key": "2026-03-14",
+        "netCents": -61400,
+        "startDate": "2026-03-14",
+        "endDate": "2026-03-14"
+      },
+      {
+        "key": "2026-03-16",
+        "netCents": -255800,
+        "startDate": "2026-03-16",
+        "endDate": "2026-03-16"
+      },
+      {
+        "key": "2026-03-17",
+        "netCents": -105000,
+        "startDate": "2026-03-17",
+        "endDate": "2026-03-17"
+      },
+      {
+        "key": "2026-03-18",
+        "netCents": 13921600,
+        "startDate": "2026-03-18",
+        "endDate": "2026-03-18"
+      },
+      {
+        "key": "2026-03-19",
+        "netCents": -20900,
+        "startDate": "2026-03-19",
+        "endDate": "2026-03-19"
+      },
+      {
+        "key": "2026-03-20",
+        "netCents": -407200,
+        "startDate": "2026-03-20",
+        "endDate": "2026-03-20"
+      },
+      {
+        "key": "2026-03-21",
+        "netCents": -60400,
+        "startDate": "2026-03-21",
+        "endDate": "2026-03-21"
+      },
+      {
+        "key": "2026-03-22",
+        "netCents": -211100,
+        "startDate": "2026-03-22",
+        "endDate": "2026-03-22"
+      },
+      {
+        "key": "2026-03-23",
+        "netCents": -162100,
+        "startDate": "2026-03-23",
+        "endDate": "2026-03-23"
+      },
+      {
+        "key": "2026-03-25",
+        "netCents": -357300,
+        "startDate": "2026-03-25",
+        "endDate": "2026-03-25"
+      },
+      {
+        "key": "2026-03-26",
+        "netCents": -12400,
+        "startDate": "2026-03-26",
+        "endDate": "2026-03-26"
+      },
+      {
+        "key": "2026-03-27",
+        "netCents": -435700,
+        "startDate": "2026-03-27",
+        "endDate": "2026-03-27"
+      },
+      {
+        "key": "2026-03-30",
+        "netCents": -85300,
+        "startDate": "2026-03-30",
+        "endDate": "2026-03-30"
+      },
+      {
+        "key": "2026-03-31",
+        "netCents": -1108700,
+        "startDate": "2026-03-31",
+        "endDate": "2026-03-31"
+      },
+      {
+        "key": "2026-04-01",
+        "netCents": 11874000,
+        "startDate": "2026-04-01",
+        "endDate": "2026-04-01"
+      },
+      {
+        "key": "2026-04-02",
+        "netCents": -553500,
+        "startDate": "2026-04-02",
+        "endDate": "2026-04-02"
+      },
+      {
+        "key": "2026-04-03",
+        "netCents": -308500,
+        "startDate": "2026-04-03",
+        "endDate": "2026-04-03"
+      },
+      {
+        "key": "2026-04-04",
+        "netCents": 0,
+        "startDate": "2026-04-04",
+        "endDate": "2026-04-04"
+      },
+      {
+        "key": "2026-04-05",
+        "netCents": -165900,
+        "startDate": "2026-04-05",
+        "endDate": "2026-04-05"
+      },
+      {
+        "key": "2026-04-06",
+        "netCents": -64900,
+        "startDate": "2026-04-06",
+        "endDate": "2026-04-06"
+      },
+      {
+        "key": "2026-04-07",
+        "netCents": -78400,
+        "startDate": "2026-04-07",
+        "endDate": "2026-04-07"
+      },
+      {
+        "key": "2026-04-08",
+        "netCents": -753700,
+        "startDate": "2026-04-08",
+        "endDate": "2026-04-08"
+      },
+      {
+        "key": "2026-04-09",
+        "netCents": -206200,
+        "startDate": "2026-04-09",
+        "endDate": "2026-04-09"
+      },
+      {
+        "key": "2026-04-10",
+        "netCents": -193300,
+        "startDate": "2026-04-10",
+        "endDate": "2026-04-10"
+      },
+      {
+        "key": "2026-04-11",
+        "netCents": -555100,
+        "startDate": "2026-04-11",
+        "endDate": "2026-04-11"
+      },
+      {
+        "key": "2026-04-12",
+        "netCents": -454000,
+        "startDate": "2026-04-12",
+        "endDate": "2026-04-12"
+      },
+      {
+        "key": "2026-04-14",
+        "netCents": -29900,
+        "startDate": "2026-04-14",
+        "endDate": "2026-04-14"
+      },
+      {
+        "key": "2026-04-17",
+        "netCents": -17100,
+        "startDate": "2026-04-17",
+        "endDate": "2026-04-17"
+      },
+      {
+        "key": "2026-04-18",
+        "netCents": -260200,
+        "startDate": "2026-04-18",
+        "endDate": "2026-04-18"
+      },
+      {
+        "key": "2026-04-19",
+        "netCents": -458500,
+        "startDate": "2026-04-19",
+        "endDate": "2026-04-19"
+      },
+      {
+        "key": "2026-04-20",
+        "netCents": -59300,
+        "startDate": "2026-04-20",
+        "endDate": "2026-04-20"
+      },
+      {
+        "key": "2026-04-21",
+        "netCents": -87500,
+        "startDate": "2026-04-21",
+        "endDate": "2026-04-21"
+      },
+      {
+        "key": "2026-04-22",
+        "netCents": -98200,
+        "startDate": "2026-04-22",
+        "endDate": "2026-04-22"
+      },
+      {
+        "key": "2026-04-24",
+        "netCents": -92100,
+        "startDate": "2026-04-24",
+        "endDate": "2026-04-24"
+      },
+      {
+        "key": "2026-04-25",
+        "netCents": -481700,
+        "startDate": "2026-04-25",
+        "endDate": "2026-04-25"
+      },
+      {
+        "key": "2026-04-27",
+        "netCents": -380600,
+        "startDate": "2026-04-27",
+        "endDate": "2026-04-27"
+      },
+      {
+        "key": "2026-04-28",
+        "netCents": -617000,
+        "startDate": "2026-04-28",
+        "endDate": "2026-04-28"
+      },
+      {
+        "key": "2026-04-29",
+        "netCents": -478400,
+        "startDate": "2026-04-29",
+        "endDate": "2026-04-29"
+      },
+      {
+        "key": "2026-04-30",
+        "netCents": -437200,
+        "startDate": "2026-04-30",
+        "endDate": "2026-04-30"
+      },
+      {
+        "key": "2026-05-01",
+        "netCents": 11827600,
+        "startDate": "2026-05-01",
+        "endDate": "2026-05-01"
+      },
+      {
+        "key": "2026-05-02",
+        "netCents": -168400,
+        "startDate": "2026-05-02",
+        "endDate": "2026-05-02"
+      },
+      {
+        "key": "2026-05-05",
+        "netCents": -150000,
+        "startDate": "2026-05-05",
+        "endDate": "2026-05-05"
+      },
+      {
+        "key": "2026-05-06",
+        "netCents": -64900,
+        "startDate": "2026-05-06",
+        "endDate": "2026-05-06"
+      },
+      {
+        "key": "2026-05-07",
+        "netCents": -11900,
+        "startDate": "2026-05-07",
+        "endDate": "2026-05-07"
+      },
+      {
+        "key": "2026-05-08",
+        "netCents": -747100,
+        "startDate": "2026-05-08",
+        "endDate": "2026-05-08"
+      },
+      {
+        "key": "2026-05-09",
+        "netCents": -29900,
+        "startDate": "2026-05-09",
+        "endDate": "2026-05-09"
+      },
+      {
+        "key": "2026-05-10",
+        "netCents": -175200,
+        "startDate": "2026-05-10",
+        "endDate": "2026-05-10"
+      },
+      {
+        "key": "2026-05-11",
+        "netCents": -595900,
+        "startDate": "2026-05-11",
+        "endDate": "2026-05-11"
+      },
+      {
+        "key": "2026-05-12",
+        "netCents": -529600,
+        "startDate": "2026-05-12",
+        "endDate": "2026-05-12"
+      },
+      {
+        "key": "2026-05-13",
+        "netCents": -185700,
+        "startDate": "2026-05-13",
+        "endDate": "2026-05-13"
+      },
+      {
+        "key": "2026-05-14",
+        "netCents": -1193500,
+        "startDate": "2026-05-14",
+        "endDate": "2026-05-14"
+      },
+      {
+        "key": "2026-05-17",
+        "netCents": -40000,
+        "startDate": "2026-05-17",
+        "endDate": "2026-05-17"
+      },
+      {
+        "key": "2026-05-18",
+        "netCents": -278800,
+        "startDate": "2026-05-18",
+        "endDate": "2026-05-18"
+      },
+      {
+        "key": "2026-05-20",
+        "netCents": -57800,
+        "startDate": "2026-05-20",
+        "endDate": "2026-05-20"
+      },
+      {
+        "key": "2026-05-21",
+        "netCents": -84500,
+        "startDate": "2026-05-21",
+        "endDate": "2026-05-21"
+      },
+      {
+        "key": "2026-05-22",
+        "netCents": -35300,
+        "startDate": "2026-05-22",
+        "endDate": "2026-05-22"
+      },
+      {
+        "key": "2026-05-23",
+        "netCents": -211400,
+        "startDate": "2026-05-23",
+        "endDate": "2026-05-23"
+      },
+      {
+        "key": "2026-05-24",
+        "netCents": -206300,
+        "startDate": "2026-05-24",
+        "endDate": "2026-05-24"
+      },
+      {
+        "key": "2026-05-25",
+        "netCents": -260600,
+        "startDate": "2026-05-25",
+        "endDate": "2026-05-25"
+      },
+      {
+        "key": "2026-05-26",
+        "netCents": -290000,
+        "startDate": "2026-05-26",
+        "endDate": "2026-05-26"
+      },
+      {
+        "key": "2026-05-27",
+        "netCents": -146500,
+        "startDate": "2026-05-27",
+        "endDate": "2026-05-27"
+      },
+      {
+        "key": "2026-05-28",
+        "netCents": -70100,
+        "startDate": "2026-05-28",
+        "endDate": "2026-05-28"
+      },
+      {
+        "key": "2026-05-29",
+        "netCents": -307900,
+        "startDate": "2026-05-29",
+        "endDate": "2026-05-29"
+      },
+      {
+        "key": "2026-05-31",
+        "netCents": -425500,
+        "startDate": "2026-05-31",
+        "endDate": "2026-05-31"
+      },
+      {
+        "key": "2026-06-01",
+        "netCents": 11353000,
+        "startDate": "2026-06-01",
+        "endDate": "2026-06-01"
+      },
+      {
+        "key": "2026-06-02",
+        "netCents": 189900,
+        "startDate": "2026-06-02",
+        "endDate": "2026-06-02"
+      },
+      {
+        "key": "2026-06-03",
+        "netCents": -36900,
+        "startDate": "2026-06-03",
+        "endDate": "2026-06-03"
+      },
+      {
+        "key": "2026-06-04",
+        "netCents": -25000,
+        "startDate": "2026-06-04",
+        "endDate": "2026-06-04"
+      },
+      {
+        "key": "2026-06-05",
+        "netCents": -220700,
+        "startDate": "2026-06-05",
+        "endDate": "2026-06-05"
+      },
+      {
+        "key": "2026-06-06",
+        "netCents": -64900,
+        "startDate": "2026-06-06",
+        "endDate": "2026-06-06"
+      },
+      {
+        "key": "2026-06-07",
+        "netCents": -11900,
+        "startDate": "2026-06-07",
+        "endDate": "2026-06-07"
+      },
+      {
+        "key": "2026-06-08",
+        "netCents": -457700,
+        "startDate": "2026-06-08",
+        "endDate": "2026-06-08"
+      },
+      {
+        "key": "2026-06-09",
+        "netCents": -29900,
+        "startDate": "2026-06-09",
+        "endDate": "2026-06-09"
+      },
+      {
+        "key": "2026-06-10",
+        "netCents": -186500,
+        "startDate": "2026-06-10",
+        "endDate": "2026-06-10"
+      },
+      {
+        "key": "2026-06-11",
+        "netCents": -434000,
+        "startDate": "2026-06-11",
+        "endDate": "2026-06-11"
+      },
+      {
+        "key": "2026-06-12",
+        "netCents": -294100,
+        "startDate": "2026-06-12",
+        "endDate": "2026-06-12"
+      },
+      {
+        "key": "2026-06-14",
+        "netCents": -90500,
+        "startDate": "2026-06-14",
+        "endDate": "2026-06-14"
+      },
+      {
+        "key": "2026-06-15",
+        "netCents": -345500,
+        "startDate": "2026-06-15",
+        "endDate": "2026-06-15"
+      },
+      {
+        "key": "2026-06-16",
+        "netCents": -62500,
+        "startDate": "2026-06-16",
+        "endDate": "2026-06-16"
+      },
+      {
+        "key": "2026-06-17",
+        "netCents": -226200,
+        "startDate": "2026-06-17",
+        "endDate": "2026-06-17"
+      },
+      {
+        "key": "2026-06-18",
+        "netCents": -25900,
+        "startDate": "2026-06-18",
+        "endDate": "2026-06-18"
+      },
+      {
+        "key": "2026-06-19",
+        "netCents": -212500,
+        "startDate": "2026-06-19",
+        "endDate": "2026-06-19"
+      },
+      {
+        "key": "2026-06-21",
+        "netCents": -168500,
+        "startDate": "2026-06-21",
+        "endDate": "2026-06-21"
+      },
+      {
+        "key": "2026-06-22",
+        "netCents": -76500,
+        "startDate": "2026-06-22",
+        "endDate": "2026-06-22"
+      },
+      {
+        "key": "2026-06-23",
+        "netCents": -16400,
+        "startDate": "2026-06-23",
+        "endDate": "2026-06-23"
+      },
+      {
+        "key": "2026-06-24",
+        "netCents": -46800,
+        "startDate": "2026-06-24",
+        "endDate": "2026-06-24"
+      },
+      {
+        "key": "2026-06-25",
+        "netCents": -287000,
+        "startDate": "2026-06-25",
+        "endDate": "2026-06-25"
+      },
+      {
+        "key": "2026-06-27",
+        "netCents": -164500,
+        "startDate": "2026-06-27",
+        "endDate": "2026-06-27"
+      },
+      {
+        "key": "2026-06-28",
+        "netCents": -417400,
+        "startDate": "2026-06-28",
+        "endDate": "2026-06-28"
+      },
+      {
+        "key": "2026-06-29",
+        "netCents": -71400,
+        "startDate": "2026-06-29",
+        "endDate": "2026-06-29"
+      },
+      {
+        "key": "2026-06-30",
+        "netCents": -83400,
+        "startDate": "2026-06-30",
+        "endDate": "2026-06-30"
+      },
+      {
+        "key": "2026-07-01",
+        "netCents": 11657700,
+        "startDate": "2026-07-01",
+        "endDate": "2026-07-01"
+      },
+      {
+        "key": "2026-07-02",
+        "netCents": -209700,
+        "startDate": "2026-07-02",
+        "endDate": "2026-07-02"
+      },
+      {
+        "key": "2026-07-03",
+        "netCents": -158900,
+        "startDate": "2026-07-03",
+        "endDate": "2026-07-03"
+      },
+      {
+        "key": "2026-07-04",
+        "netCents": -78000,
+        "startDate": "2026-07-04",
+        "endDate": "2026-07-04"
+      },
+      {
+        "key": "2026-07-05",
+        "netCents": -523400,
+        "startDate": "2026-07-05",
+        "endDate": "2026-07-05"
+      },
+      {
+        "key": "2026-07-06",
+        "netCents": -115800,
+        "startDate": "2026-07-06",
+        "endDate": "2026-07-06"
+      },
+      {
+        "key": "2026-07-07",
+        "netCents": -57000,
+        "startDate": "2026-07-07",
+        "endDate": "2026-07-07"
+      },
+      {
+        "key": "2026-07-08",
+        "netCents": -519200,
+        "startDate": "2026-07-08",
+        "endDate": "2026-07-08"
+      },
+      {
+        "key": "2026-07-09",
+        "netCents": -29900,
+        "startDate": "2026-07-09",
+        "endDate": "2026-07-09"
+      },
+      {
+        "key": "2026-07-10",
+        "netCents": -542600,
+        "startDate": "2026-07-10",
+        "endDate": "2026-07-10"
+      },
+      {
+        "key": "2026-07-11",
+        "netCents": -467800,
+        "startDate": "2026-07-11",
+        "endDate": "2026-07-11"
+      },
+      {
+        "key": "2026-07-12",
+        "netCents": -1053700,
+        "startDate": "2026-07-12",
+        "endDate": "2026-07-12"
+      },
+      {
+        "key": "2026-07-13",
+        "netCents": -17600,
+        "startDate": "2026-07-13",
+        "endDate": "2026-07-13"
+      },
+      {
+        "key": "2026-07-16",
+        "netCents": -88300,
+        "startDate": "2026-07-16",
+        "endDate": "2026-07-16"
+      },
+      {
+        "key": "2026-07-17",
+        "netCents": -188900,
+        "startDate": "2026-07-17",
+        "endDate": "2026-07-17"
+      },
+      {
+        "key": "2026-07-18",
+        "netCents": -43500,
+        "startDate": "2026-07-18",
+        "endDate": "2026-07-18"
+      },
+      {
+        "key": "2026-07-19",
+        "netCents": -1566200,
+        "startDate": "2026-07-19",
+        "endDate": "2026-07-19"
+      },
+      {
+        "key": "2026-07-20",
+        "netCents": -793400,
+        "startDate": "2026-07-20",
+        "endDate": "2026-07-20"
+      },
+      {
+        "key": "2026-07-21",
+        "netCents": -312400,
+        "startDate": "2026-07-21",
+        "endDate": "2026-07-21"
+      },
+      {
+        "key": "2026-07-22",
+        "netCents": -97200,
+        "startDate": "2026-07-22",
+        "endDate": "2026-07-22"
+      },
+      {
+        "key": "2026-07-23",
+        "netCents": -230700,
+        "startDate": "2026-07-23",
+        "endDate": "2026-07-23"
+      },
+      {
+        "key": "2026-07-24",
+        "netCents": -195300,
+        "startDate": "2026-07-24",
+        "endDate": "2026-07-24"
+      },
+      {
+        "key": "2026-07-25",
+        "netCents": -148500,
+        "startDate": "2026-07-25",
+        "endDate": "2026-07-25"
+      },
+      {
+        "key": "2026-07-28",
+        "netCents": -33700,
+        "startDate": "2026-07-28",
+        "endDate": "2026-07-28"
+      },
+      {
+        "key": "2026-07-29",
+        "netCents": -654100,
+        "startDate": "2026-07-29",
+        "endDate": "2026-07-29"
+      },
+      {
+        "key": "2026-07-30",
+        "netCents": -37000,
+        "startDate": "2026-07-30",
+        "endDate": "2026-07-30"
+      },
+      {
+        "key": "2026-07-31",
+        "netCents": -324900,
+        "startDate": "2026-07-31",
+        "endDate": "2026-07-31"
+      },
+      {
+        "key": "2026-08-01",
+        "netCents": 11706000,
+        "startDate": "2026-08-01",
+        "endDate": "2026-08-01"
+      },
+      {
+        "key": "2026-08-02",
+        "netCents": -761900,
+        "startDate": "2026-08-02",
+        "endDate": "2026-08-02"
+      },
+      {
+        "key": "2026-08-04",
+        "netCents": -267500,
+        "startDate": "2026-08-04",
+        "endDate": "2026-08-04"
+      },
+      {
+        "key": "2026-08-05",
+        "netCents": -125200,
+        "startDate": "2026-08-05",
+        "endDate": "2026-08-05"
+      },
+      {
+        "key": "2026-08-06",
+        "netCents": -64900,
+        "startDate": "2026-08-06",
+        "endDate": "2026-08-06"
+      },
+      {
+        "key": "2026-08-07",
+        "netCents": -13900,
+        "startDate": "2026-08-07",
+        "endDate": "2026-08-07"
+      },
+      {
+        "key": "2026-08-08",
+        "netCents": -651400,
+        "startDate": "2026-08-08",
+        "endDate": "2026-08-08"
+      },
+      {
+        "key": "2026-08-09",
+        "netCents": -168900,
+        "startDate": "2026-08-09",
+        "endDate": "2026-08-09"
+      },
+      {
+        "key": "2026-08-10",
+        "netCents": -493700,
+        "startDate": "2026-08-10",
+        "endDate": "2026-08-10"
+      },
+      {
+        "key": "2026-08-11",
+        "netCents": -330000,
+        "startDate": "2026-08-11",
+        "endDate": "2026-08-11"
+      },
+      {
+        "key": "2026-08-12",
+        "netCents": -652600,
+        "startDate": "2026-08-12",
+        "endDate": "2026-08-12"
+      },
+      {
+        "key": "2026-08-13",
+        "netCents": -150600,
+        "startDate": "2026-08-13",
+        "endDate": "2026-08-13"
+      },
+      {
+        "key": "2026-08-14",
+        "netCents": -1321300,
+        "startDate": "2026-08-14",
+        "endDate": "2026-08-14"
+      },
+      {
+        "key": "2026-08-15",
+        "netCents": -30400,
+        "startDate": "2026-08-15",
+        "endDate": "2026-08-15"
+      },
+      {
+        "key": "2026-08-17",
+        "netCents": -159200,
+        "startDate": "2026-08-17",
+        "endDate": "2026-08-17"
+      },
+      {
+        "key": "2026-08-18",
+        "netCents": 39600,
+        "startDate": "2026-08-18",
+        "endDate": "2026-08-18"
+      },
+      {
+        "key": "2026-08-19",
+        "netCents": -70700,
+        "startDate": "2026-08-19",
+        "endDate": "2026-08-19"
+      },
+      {
+        "key": "2026-08-20",
+        "netCents": -36900,
+        "startDate": "2026-08-20",
+        "endDate": "2026-08-20"
+      },
+      {
+        "key": "2026-08-22",
+        "netCents": -56300,
+        "startDate": "2026-08-22",
+        "endDate": "2026-08-22"
+      },
+      {
+        "key": "2026-08-23",
+        "netCents": -74400,
+        "startDate": "2026-08-23",
+        "endDate": "2026-08-23"
+      },
+      {
+        "key": "2026-08-24",
+        "netCents": -556600,
+        "startDate": "2026-08-24",
+        "endDate": "2026-08-24"
+      },
+      {
+        "key": "2026-08-26",
+        "netCents": -529900,
+        "startDate": "2026-08-26",
+        "endDate": "2026-08-26"
+      },
+      {
+        "key": "2026-08-27",
+        "netCents": -53200,
+        "startDate": "2026-08-27",
+        "endDate": "2026-08-27"
+      },
+      {
+        "key": "2026-08-28",
+        "netCents": -170400,
+        "startDate": "2026-08-28",
+        "endDate": "2026-08-28"
+      },
+      {
+        "key": "2026-08-29",
+        "netCents": -677500,
+        "startDate": "2026-08-29",
+        "endDate": "2026-08-29"
+      },
+      {
+        "key": "2026-08-30",
+        "netCents": -303600,
+        "startDate": "2026-08-30",
+        "endDate": "2026-08-30"
+      },
+      {
+        "key": "2026-08-31",
+        "netCents": -26800,
+        "startDate": "2026-08-31",
+        "endDate": "2026-08-31"
+      },
+      {
+        "key": "2026-09-01",
+        "netCents": 11612600,
+        "startDate": "2026-09-01",
+        "endDate": "2026-09-01"
+      },
+      {
+        "key": "2026-09-02",
+        "netCents": -8700,
+        "startDate": "2026-09-02",
+        "endDate": "2026-09-02"
+      },
+      {
+        "key": "2026-09-03",
+        "netCents": -224800,
+        "startDate": "2026-09-03",
+        "endDate": "2026-09-03"
+      },
+      {
+        "key": "2026-09-04",
+        "netCents": -65700,
+        "startDate": "2026-09-04",
+        "endDate": "2026-09-04"
+      },
+      {
+        "key": "2026-09-05",
+        "netCents": -1229500,
+        "startDate": "2026-09-05",
+        "endDate": "2026-09-05"
+      },
+      {
+        "key": "2026-09-06",
+        "netCents": -64900,
+        "startDate": "2026-09-06",
+        "endDate": "2026-09-06"
+      },
+      {
+        "key": "2026-09-07",
+        "netCents": -13900,
+        "startDate": "2026-09-07",
+        "endDate": "2026-09-07"
+      },
+      {
+        "key": "2026-09-08",
+        "netCents": -604600,
+        "startDate": "2026-09-08",
+        "endDate": "2026-09-08"
+      },
+      {
+        "key": "2026-09-09",
+        "netCents": -52400,
+        "startDate": "2026-09-09",
+        "endDate": "2026-09-09"
+      },
+      {
+        "key": "2026-09-10",
+        "netCents": -149900,
+        "startDate": "2026-09-10",
+        "endDate": "2026-09-10"
+      },
+      {
+        "key": "2026-09-11",
+        "netCents": -402900,
+        "startDate": "2026-09-11",
+        "endDate": "2026-09-11"
+      },
+      {
+        "key": "2026-09-12",
+        "netCents": -311900,
+        "startDate": "2026-09-12",
+        "endDate": "2026-09-12"
+      },
+      {
+        "key": "2026-09-13",
+        "netCents": -24500,
+        "startDate": "2026-09-13",
+        "endDate": "2026-09-13"
+      },
+      {
+        "key": "2026-09-14",
+        "netCents": -93700,
+        "startDate": "2026-09-14",
+        "endDate": "2026-09-14"
+      },
+      {
+        "key": "2026-09-15",
+        "netCents": -126800,
+        "startDate": "2026-09-15",
+        "endDate": "2026-09-15"
+      },
+      {
+        "key": "2026-09-16",
+        "netCents": -198100,
+        "startDate": "2026-09-16",
+        "endDate": "2026-09-16"
+      },
+      {
+        "key": "2026-09-17",
+        "netCents": -19500,
+        "startDate": "2026-09-17",
+        "endDate": "2026-09-17"
+      },
+      {
+        "key": "2026-09-18",
+        "netCents": 78900,
+        "startDate": "2026-09-18",
+        "endDate": "2026-09-18"
+      },
+      {
+        "key": "2026-09-19",
+        "netCents": -190300,
+        "startDate": "2026-09-19",
+        "endDate": "2026-09-19"
+      },
+      {
+        "key": "2026-09-20",
+        "netCents": -288200,
+        "startDate": "2026-09-20",
+        "endDate": "2026-09-20"
+      },
+      {
+        "key": "2026-09-21",
+        "netCents": -325600,
+        "startDate": "2026-09-21",
+        "endDate": "2026-09-21"
+      },
+      {
+        "key": "2026-09-22",
+        "netCents": -183000,
+        "startDate": "2026-09-22",
+        "endDate": "2026-09-22"
+      },
+      {
+        "key": "2026-09-23",
+        "netCents": -86700,
+        "startDate": "2026-09-23",
+        "endDate": "2026-09-23"
+      },
+      {
+        "key": "2026-09-24",
+        "netCents": -481500,
+        "startDate": "2026-09-24",
+        "endDate": "2026-09-24"
+      },
+      {
+        "key": "2026-09-25",
+        "netCents": -21900,
+        "startDate": "2026-09-25",
+        "endDate": "2026-09-25"
+      },
+      {
+        "key": "2026-09-26",
+        "netCents": -524600,
+        "startDate": "2026-09-26",
+        "endDate": "2026-09-26"
+      },
+      {
+        "key": "2026-09-27",
+        "netCents": -267000,
+        "startDate": "2026-09-27",
+        "endDate": "2026-09-27"
+      },
+      {
+        "key": "2026-09-28",
+        "netCents": -16000,
+        "startDate": "2026-09-28",
+        "endDate": "2026-09-28"
+      },
+      {
+        "key": "2026-09-29",
+        "netCents": -172100,
+        "startDate": "2026-09-29",
+        "endDate": "2026-09-29"
+      },
+      {
+        "key": "2026-09-30",
+        "netCents": -167300,
+        "startDate": "2026-09-30",
+        "endDate": "2026-09-30"
+      },
+      {
+        "key": "2026-10-01",
+        "netCents": 11564700,
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-01"
+      },
+      {
+        "key": "2026-10-02",
+        "netCents": -565400,
+        "startDate": "2026-10-02",
+        "endDate": "2026-10-02"
+      },
+      {
+        "key": "2026-10-04",
+        "netCents": -466100,
+        "startDate": "2026-10-04",
+        "endDate": "2026-10-04"
+      },
+      {
+        "key": "2026-10-05",
+        "netCents": -1193100,
+        "startDate": "2026-10-05",
+        "endDate": "2026-10-05"
+      },
+      {
+        "key": "2026-10-06",
+        "netCents": -64900,
+        "startDate": "2026-10-06",
+        "endDate": "2026-10-06"
+      },
+      {
+        "key": "2026-10-07",
+        "netCents": -626400,
+        "startDate": "2026-10-07",
+        "endDate": "2026-10-07"
+      },
+      {
+        "key": "2026-10-08",
+        "netCents": -392000,
+        "startDate": "2026-10-08",
+        "endDate": "2026-10-08"
+      },
+      {
+        "key": "2026-10-09",
+        "netCents": -3758200,
+        "startDate": "2026-10-09",
+        "endDate": "2026-10-09"
+      },
+      {
+        "key": "2026-10-10",
+        "netCents": -599500,
+        "startDate": "2026-10-10",
+        "endDate": "2026-10-10"
+      },
+      {
+        "key": "2026-10-11",
+        "netCents": -703200,
+        "startDate": "2026-10-11",
+        "endDate": "2026-10-11"
+      },
+      {
+        "key": "2026-10-12",
+        "netCents": -1487400,
+        "startDate": "2026-10-12",
+        "endDate": "2026-10-12"
+      },
+      {
+        "key": "2026-10-13",
+        "netCents": -481500,
+        "startDate": "2026-10-13",
+        "endDate": "2026-10-13"
+      },
+      {
+        "key": "2026-10-14",
+        "netCents": -361000,
+        "startDate": "2026-10-14",
+        "endDate": "2026-10-14"
+      },
+      {
+        "key": "2026-10-15",
+        "netCents": -396200,
+        "startDate": "2026-10-15",
+        "endDate": "2026-10-15"
+      },
+      {
+        "key": "2026-10-16",
+        "netCents": -92400,
+        "startDate": "2026-10-16",
+        "endDate": "2026-10-16"
+      },
+      {
+        "key": "2026-10-17",
+        "netCents": -217300,
+        "startDate": "2026-10-17",
+        "endDate": "2026-10-17"
+      },
+      {
+        "key": "2026-10-18",
+        "netCents": -4852100,
+        "startDate": "2026-10-18",
+        "endDate": "2026-10-18"
+      }
+    ],
+    "monthNets": [
+      {
+        "key": "2026-01",
+        "startDate": "2026-01-01",
+        "endDate": "2026-01-31",
+        "netCents": 3740800
+      },
+      {
+        "key": "2026-02",
+        "startDate": "2026-02-01",
+        "endDate": "2026-02-28",
+        "netCents": 3817700
+      },
+      {
+        "key": "2026-03",
+        "startDate": "2026-03-01",
+        "endDate": "2026-03-31",
+        "netCents": 18178400
+      },
+      {
+        "key": "2026-04",
+        "startDate": "2026-04-01",
+        "endDate": "2026-04-30",
+        "netCents": 5042800
+      },
+      {
+        "key": "2026-05",
+        "startDate": "2026-05-01",
+        "endDate": "2026-05-31",
+        "netCents": 5560800
+      },
+      {
+        "key": "2026-06",
+        "startDate": "2026-06-01",
+        "endDate": "2026-06-30",
+        "netCents": 7486300
+      },
+      {
+        "key": "2026-07",
+        "startDate": "2026-07-01",
+        "endDate": "2026-07-31",
+        "netCents": 3170000
+      },
+      {
+        "key": "2026-08",
+        "startDate": "2026-08-01",
+        "endDate": "2026-08-31",
+        "netCents": 3997800
+      },
+      {
+        "key": "2026-09",
+        "startDate": "2026-09-01",
+        "endDate": "2026-09-30",
+        "netCents": 5375500
+      },
+      {
+        "key": "2026-10",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-31",
+        "netCents": -4692000
+      }
+    ],
+    "netCents": 51678100,
+    "metricCents": null,
+    "entryCount": 742,
+    "uncategorizedCount": 0
+  }
+}

@@ -1,0 +1,46 @@
+---
+title: Statements
+description: Upload a bank or card statement for one account, and Worthnook books the rows that are missing from Activity.
+---
+
+Upload a PDF, CSV or XLSX statement for one account. Worthnook adds the rows that are missing from **Activity** and tells you what it did.
+
+Statement reading needs AI on your server. Without AI, the upload does not read the file.
+
+## Upload on the web
+
+<Screenshot name="web/import" alt="Upload a statement page on the web, with the Account field and the file drop area" width={720} />
+
+1. Open **Accounts** or **Activity** and click **Upload statement**. You can also use **Upload a statement** in the **Log expense** dialog.
+2. Choose the **Account** the statement belongs to. Tracking accounts do not take statements.
+3. Drop a file on the page, or click to choose one. The file can be a PDF, CSV or XLSX, up to 10 MB.
+4. If the PDF is protected, type the **PDF password** and click **Open the PDF**.
+5. Wait while Worthnook reads the file.
+
+On iPhone, open **Activity** and tap **Upload a statement**, or tap **Import** on **Home**. You can also share a PDF, CSV or XLSX file to Worthnook from Mail or Files. Choose the account, then tap **Read the statement**.
+
+## What happens to the rows
+
+Worthnook checks each row against the file. Then it does one of these things:
+
+- **A row that is not in Activity** is added to the account.
+- **A row that matches a transaction you already logged** confirms that transaction, and marks it cleared. It does not add a second one.
+- **A row that is already there** is left alone.
+
+When it finishes, the summary shows the counts. For example, **Added 12 · already there 40**. Worthnook also checks the rows against the closing balance and says whether they add up.
+
+## Scanned PDFs
+
+A PDF with no text layer is read from page images, and Worthnook reads up to 10 pages. Worthnook cannot check these rows against the file. They are listed in the summary with an **Add these** button. Compare them with the statement, then tap **Add these** to add them.
+
+## Lines that were not read
+
+Worthnook refuses a line when the amount, balance or date is not on that line of the file, or when the sign does not match the running balance. The summary lists these lines, and Worthnook does not add them. Add them by hand in **Activity** if they are real.
+
+## Fix a row
+
+If a row is wrong, open it in **Activity** and edit it. Edit the category there too.
+
+## Your file
+
+Worthnook reads the file for one request. It does not store the file, its text or the password. It does not write them to logs either.

@@ -1,0 +1,123 @@
+{
+  "accountId": "10032bca-8e82-587b-854c-e302d8379840",
+  "currency": "INR",
+  "source": "text",
+  "rows": [
+    {
+      "status": "new",
+      "line": {
+        "lineId": "line-1",
+        "importedId": "statement:7b70411fe6a21122c8909fc34eebad5d",
+        "date": "2026-10-02",
+        "amountCents": -45437,
+        "payee": "Zomato",
+        "notes": "UPI-ZOMATO LIMITED-zomato@hdfcbank-627512300002"
+      },
+      "source": 4,
+      "description": "UPI-ZOMATO LIMITED-zomato@hdfcbank-627512300002",
+      "balanceCents": 4954563,
+      "reference": "0000627512300002",
+      "verified": true,
+      "categoryId": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+      "categorySource": "learned",
+      "transactionIds": [],
+      "bookable": true,
+      "selectedByDefault": true
+    },
+    {
+      "status": "new",
+      "line": {
+        "lineId": "line-2",
+        "importedId": "statement:c74e296d04b49f3ad016abe06ac9c9fa",
+        "date": "2026-10-03",
+        "amountCents": -180419,
+        "payee": "Blinkit",
+        "notes": "UPI-BLINK COMMERCE PVT LTD-blinkit@hdfcbank-627612300003"
+      },
+      "source": 5,
+      "description": "UPI-BLINK COMMERCE PVT LTD-blinkit@hdfcbank-627612300003",
+      "balanceCents": 4774144,
+      "reference": "0000627612300003",
+      "verified": true,
+      "categoryId": "b21f83fe-6ffc-5743-8df3-7e562a0ec70e",
+      "categorySource": "learned",
+      "transactionIds": [],
+      "bookable": true,
+      "selectedByDefault": true
+    },
+    {
+      "status": "recorded",
+      "line": {
+        "lineId": "line-3",
+        "importedId": "statement:9a6ea3191177e1ce70f344a8b06ac4b2",
+        "date": "2026-10-05",
+        "amountCents": 10028000,
+        "payee": "Meridian Software India",
+        "notes": "NEFT CR-MERIDIAN SOFTWARE INDIA-SALARY OCT 2026"
+      },
+      "source": 6,
+      "description": "NEFT CR-MERIDIAN SOFTWARE INDIA-SALARY OCT 2026",
+      "balanceCents": 14802144,
+      "reference": "HSBCN26274000123",
+      "verified": true,
+      "categoryId": null,
+      "categorySource": "none",
+      "transactionIds": [
+        "ae11c32a-4953-5d3a-a0c7-6d6cd90f3a88"
+      ],
+      "bookable": false,
+      "selectedByDefault": false
+    },
+    {
+      "status": "recorded",
+      "line": {
+        "lineId": "line-4",
+        "importedId": "statement:d9a6f721caa579266666d85b3ecf7f23",
+        "date": "2026-10-07",
+        "amountCents": -38941,
+        "payee": "Swiggy",
+        "notes": "UPI-SWIGGY LIMITED-swiggy@icici-628012300005"
+      },
+      "source": 7,
+      "description": "UPI-SWIGGY LIMITED-swiggy@icici-628012300005",
+      "balanceCents": 14763203,
+      "reference": "0000628012300005",
+      "verified": true,
+      "categoryId": null,
+      "categorySource": "none",
+      "transactionIds": [
+        "9e6b0412-137c-4391-b427-a433e92995bd"
+      ],
+      "bookable": false,
+      "selectedByDefault": false
+    },
+    {
+      "status": "new",
+      "line": {
+        "lineId": "line-5",
+        "importedId": "statement:923aa9ebfffd2d4f9bbaff2a8c95d74c",
+        "date": "2026-10-10",
+        "amountCents": -27653,
+        "payee": "Uber",
+        "notes": "UPI-UBER INDIA SYSTEMS PVT-uber@axisbank-628312300006"
+      },
+      "source": 8,
+      "description": "UPI-UBER INDIA SYSTEMS PVT-uber@axisbank-628312300006",
+      "balanceCents": 14735550,
+      "reference": "0000628312300006",
+      "verified": true,
+      "categoryId": "a70fd676-d737-5f89-9d42-b5217664f901",
+      "categorySource": "learned",
+      "transactionIds": [],
+      "bookable": true,
+      "selectedByDefault": true
+    }
+  ],
+  "balanceCheck": {
+    "openingBalanceCents": 5000000,
+    "closingBalanceCents": 14735550,
+    "netCents": 9735550,
+    "status": "agrees",
+    "differenceCents": 0
+  }
+}

@@ -1,0 +1,277 @@
+{
+  "payees": [
+    {
+      "name": "Uber",
+      "useCount": 65
+    },
+    {
+      "name": "Namma Metro",
+      "useCount": 58
+    },
+    {
+      "name": "Rapido",
+      "useCount": 58
+    },
+    {
+      "name": "Ola",
+      "useCount": 57
+    },
+    {
+      "name": "Namma Yatri",
+      "useCount": 51
+    },
+    {
+      "name": "Namdhari's Fresh",
+      "useCount": 27
+    },
+    {
+      "name": "Third Wave Coffee",
+      "useCount": 25
+    },
+    {
+      "name": "BigBasket",
+      "useCount": 24
+    },
+    {
+      "name": "Matteo Coffea",
+      "useCount": 24
+    },
+    {
+      "name": "Blinkit",
+      "useCount": 23
+    },
+    {
+      "name": "Vidyarthi Bhavan",
+      "useCount": 23
+    },
+    {
+      "name": "Zepto",
+      "useCount": 23
+    },
+    {
+      "name": "Zomato",
+      "useCount": 23
+    },
+    {
+      "name": "Swiggy Instamart",
+      "useCount": 22
+    },
+    {
+      "name": "HDFC Bank",
+      "useCount": 21
+    },
+    {
+      "name": "Rameshwaram Cafe",
+      "useCount": 21
+    },
+    {
+      "name": "Blue Tokai",
+      "useCount": 20
+    },
+    {
+      "name": "Chianti",
+      "useCount": 20
+    },
+    {
+      "name": "Starbucks",
+      "useCount": 20
+    },
+    {
+      "name": "Meridian Software India",
+      "useCount": 19
+    },
+    {
+      "name": "Airtel Fibernet",
+      "useCount": 18
+    },
+    {
+      "name": "Amazon Prime",
+      "useCount": 18
+    },
+    {
+      "name": "BESCOM",
+      "useCount": 18
+    },
+    {
+      "name": "BWSSB",
+      "useCount": 18
+    },
+    {
+      "name": "Country Delight",
+      "useCount": 18
+    },
+    {
+      "name": "Cult.fit",
+      "useCount": 18
+    },
+    {
+      "name": "DMart",
+      "useCount": 18
+    },
+    {
+      "name": "HDFC Life",
+      "useCount": 18
+    },
+    {
+      "name": "Jio",
+      "useCount": 18
+    },
+    {
+      "name": "Kadamba Design Studio",
+      "useCount": 18
+    },
+    {
+      "name": "Lakshmi (cook)",
+      "useCount": 18
+    },
+    {
+      "name": "Manjula (housekeeping)",
+      "useCount": 18
+    },
+    {
+      "name": "Netflix",
+      "useCount": 18
+    },
+    {
+      "name": "Spotify",
+      "useCount": 18
+    },
+    {
+      "name": "Star Health",
+      "useCount": 18
+    },
+    {
+      "name": "Suresh Rao (landlord)",
+      "useCount": 18
+    },
+    {
+      "name": "Swiggy",
+      "useCount": 18
+    },
+    {
+      "name": "Truffles",
+      "useCount": 18
+    },
+    {
+      "name": "Empire Restaurant",
+      "useCount": 15
+    },
+    {
+      "name": "Meghana Foods",
+      "useCount": 15
+    },
+    {
+      "name": "JioHotstar",
+      "useCount": 14
+    },
+    {
+      "name": "Myntra",
+      "useCount": 14
+    },
+    {
+      "name": "Amazon",
+      "useCount": 13
+    },
+    {
+      "name": "BookMyShow",
+      "useCount": 13
+    },
+    {
+      "name": "HP Petrol Pump",
+      "useCount": 13
+    },
+    {
+      "name": "Toit",
+      "useCount": 13
+    },
+    {
+      "name": "PVR Cinemas",
+      "useCount": 11
+    },
+    {
+      "name": "Flipkart",
+      "useCount": 10
+    },
+    {
+      "name": "Decathlon",
+      "useCount": 8
+    },
+    {
+      "name": "IKEA",
+      "useCount": 7
+    },
+    {
+      "name": "Croma",
+      "useCount": 6
+    },
+    {
+      "name": "Nykaa",
+      "useCount": 6
+    },
+    {
+      "name": "Practo",
+      "useCount": 5
+    },
+    {
+      "name": "Acko",
+      "useCount": 2
+    },
+    {
+      "name": "Anand Sweets",
+      "useCount": 2
+    },
+    {
+      "name": "Fabindia",
+      "useCount": 2
+    },
+    {
+      "name": "IndiGo",
+      "useCount": 2
+    },
+    {
+      "name": "Tanishq",
+      "useCount": 2
+    },
+    {
+      "name": "Apollo Pharmacy",
+      "useCount": 1
+    },
+    {
+      "name": "Coorg Cuisine",
+      "useCount": 1
+    },
+    {
+      "name": "Coorg Homestay",
+      "useCount": 1
+    },
+    {
+      "name": "Diwali bonus, house help",
+      "useCount": 1
+    },
+    {
+      "name": "GoaMiles",
+      "useCount": 1
+    },
+    {
+      "name": "MakeMyTrip",
+      "useCount": 1
+    },
+    {
+      "name": "Manipal Hospital",
+      "useCount": 1
+    },
+    {
+      "name": "Taj Holiday Village",
+      "useCount": 1
+    },
+    {
+      "name": "Tata 1mg",
+      "useCount": 1
+    },
+    {
+      "name": "Thalassa",
+      "useCount": 1
+    }
+  ],
+  "truncated": false
+}

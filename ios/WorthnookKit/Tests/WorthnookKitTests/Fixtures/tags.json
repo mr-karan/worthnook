@@ -1,0 +1,40 @@
+{
+  "tags": [
+    {
+      "id": "014dc72a-f5ba-5001-9ad8-f07f1b018da1",
+      "name": "big-ticket",
+      "color": null,
+      "createdAt": 1792326448000
+    },
+    {
+      "id": "5474ce3f-63a5-5c5f-b53f-546c563e67ef",
+      "name": "diwali",
+      "color": null,
+      "createdAt": 1792326448000
+    },
+    {
+      "id": "959c4661-dc79-5950-b8d2-a05cfa0612c7",
+      "name": "gift",
+      "color": null,
+      "createdAt": 1792326448000
+    },
+    {
+      "id": "86951f71-7500-505b-b110-38284bfc5247",
+      "name": "reimbursable",
+      "color": null,
+      "createdAt": 1792326448000
+    },
+    {
+      "id": "2f6ff797-4115-5487-b2e0-16992ec0de0d",
+      "name": "trip-coorg",
+      "color": null,
+      "createdAt": 1792326448000
+    },
+    {
+      "id": "ee5b4611-26f9-5111-94d0-4d094b4bc186",
+      "name": "trip-goa",
+      "color": null,
+      "createdAt": 1792326448000
+    }
+  ]
+}

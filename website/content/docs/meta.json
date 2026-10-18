@@ -1,0 +1,30 @@
+{
+  "title": "Worthnook",
+  "pages": [
+    "---Get started---",
+    "index",
+    "first-steps",
+    "---Everyday use---",
+    "plan",
+    "log",
+    "bank-messages",
+    "statements",
+    "activity",
+    "accounts",
+    "insights",
+    "rules",
+    "iphone",
+    "---Household and settings---",
+    "household",
+    "ai",
+    "privacy",
+    "---Self-hosting---",
+    "self-hosting",
+    "backups-upgrades",
+    "troubleshooting",
+    "---For developers---",
+    "assistants",
+    "api",
+    "api-endpoints"
+  ]
+}

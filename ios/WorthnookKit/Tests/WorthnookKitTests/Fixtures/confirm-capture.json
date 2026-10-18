@@ -1,0 +1,42 @@
+{
+  "capture": {
+    "id": "74f6fc38-11f9-4c51-85cf-2292f21dfbff",
+    "sender": "HDFCBK",
+    "body": "Rs 123.45 debited from your account at Fixture Market. Ref 773635315",
+    "receivedAt": 1770000000000,
+    "capturedBy": "FiCqRJ1oKKNUhUCwKOJ6yF2VUvQ8Hz7S",
+    "sourceRef": "sms:43a77165fd6bc5ffb3f5bd3dc4fd1891596d7a82",
+    "status": "confirmed",
+    "parseHint": "market expense",
+    "parseError": null,
+    "transactionId": "d44c7903-6688-4440-819f-09a4d8dbd387",
+    "createdAt": 1792326449391,
+    "updatedAt": 1792326449634,
+    "draft": null
+  },
+  "transaction": {
+    "id": "d44c7903-6688-4440-819f-09a4d8dbd387",
+    "accountId": "10032bca-8e82-587b-854c-e302d8379840",
+    "categoryId": null,
+    "payeeName": "Fixture Market",
+    "amountCents": -12345,
+    "planAmountOverrideCents": null,
+    "planAmountCents": -12345,
+    "date": "2026-02-02",
+    "occurredAt": 1770000000000,
+    "notes": null,
+    "cleared": true,
+    "reconciled": false,
+    "origin": "sms",
+    "originRef": "sms:43a77165fd6bc5ffb3f5bd3dc4fd1891596d7a82",
+    "transferAccountId": null,
+    "transferGroupId": null,
+    "bookingReference": null,
+    "documentReference": null,
+    "rewardPointsUsed": null,
+    "originalAmountCents": null,
+    "originalCurrency": null,
+    "createdAt": 1792326449634,
+    "updatedAt": 1792326449634
+  }
+}

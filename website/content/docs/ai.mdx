@@ -1,0 +1,42 @@
+---
+title: AI features
+description: What AI does in Worthnook, when it is turned on, and how a person checks what it writes.
+---
+
+AI is optional. You can record spending, plan your money and read reports without it.
+
+The server owner turns AI on. Until they do, the features below are off.
+
+## What AI does
+
+- **One-line Log**: type one line, such as `swiggy 340 yesterday hdfc card`. Worthnook fills in a form for you to check and save.
+- **Receipt photos**: photograph a receipt. Worthnook fills in a form for you to check and save.
+- **Voice notes**: record up to 60 seconds of speech. Worthnook turns it into text, then into a form. Voice notes need a speech-to-text key on the server, which is separate from the AI key.
+- **Bank messages**: a bank text message from your iPhone books straight into **Activity**. If Worthnook cannot read the message, because it finds no amount or AI is off, **Activity** shows one line: "1 bank message could not be read · Add it". Click **Add it** to open a form that is filled in from the message.
+- **Statements**: upload a PDF, CSV or XLSX statement. Worthnook adds the rows that are missing from **Activity** and shows a summary, such as "Added 12 · already there 40". A scanned PDF has no text to check against. Its rows are listed in the upload summary with an **Add these** button.
+- **Category suggestions**: suggests a category for payees you have not sorted yet.
+- **Assistant**: a chat panel in the web app. It answers questions from your ledger. Each change it proposes waits for your approval.
+
+## AI never saves without a person
+
+Worthnook never saves an AI result on its own:
+
+- A one-line **Log** entry, a receipt or a voice note opens a form. You check it and save it.
+- Bank messages book straight into **Activity**. You edit a row there if it is wrong.
+- Scanned-PDF rows are added only when you click **Add these**.
+- The Assistant's changes run only after you approve them.
+
+When AI suggests a category, Worthnook uses the first answer it finds in this order:
+
+1. Your own choice.
+2. Your payee rules.
+3. What Worthnook has learned about the payee from your past choices.
+4. The AI's suggestion.
+5. The built-in list of common merchants.
+6. The category used for the payee before.
+
+Your own choices and rules always come before the AI.
+
+## Turn AI on
+
+AI needs a model key on the server. Ask the person who runs your Worthnook server to turn it on. See [Privacy](./privacy.mdx) for what leaves the server when AI is on.

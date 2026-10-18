@@ -1,0 +1,54 @@
+{
+  "transaction": {
+    "id": "6bd82844-d269-5fb0-915b-ed4644a00fad",
+    "accountId": "9c05462d-3a0b-56fc-94b6-7a29d2371748",
+    "categoryId": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+    "payeeName": "Meghana Foods",
+    "amountCents": -166800,
+    "planAmountOverrideCents": null,
+    "planAmountCents": -166800,
+    "date": "2026-10-18",
+    "occurredAt": 1792339740000,
+    "notes": "iPhone fixture edit",
+    "cleared": false,
+    "reconciled": false,
+    "origin": "manual",
+    "originRef": null,
+    "transferAccountId": null,
+    "transferGroupId": null,
+    "bookingReference": null,
+    "documentReference": null,
+    "rewardPointsUsed": null,
+    "originalAmountCents": null,
+    "originalCurrency": null,
+    "createdAt": 1792326448000,
+    "updatedAt": 1792326449343,
+    "tags": [
+      {
+        "id": "014dc72a-f5ba-5001-9ad8-f07f1b018da1",
+        "name": "big-ticket",
+        "color": null
+      }
+    ],
+    "editableFields": [
+      "accountId",
+      "categoryId",
+      "payeeName",
+      "amountCents",
+      "date",
+      "occurredAt",
+      "notes",
+      "cleared",
+      "origin",
+      "originRef",
+      "transferAccountId",
+      "transferGroupId",
+      "bookingReference",
+      "documentReference",
+      "rewardPointsUsed",
+      "originalAmountCents",
+      "originalCurrency"
+    ]
+  },
+  "revision": "d9ec080c956b924d4e1f8a211c72b21102c0f89a4c8b801dfc1639b79fdb2109"
+}

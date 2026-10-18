@@ -1,0 +1,4 @@
+{
+  "error": "Unauthorized: log in, or send a valid API key.",
+  "code": "unauthorized"
+}

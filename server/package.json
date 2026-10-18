@@ -1,0 +1,48 @@
+{
+  "name": "worthnook-server",
+  "license": "AGPL-3.0-only",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "dev": "bun --env-file=.env --watch src/index.ts",
+    "start": "bun --env-file=.env src/index.ts",
+    "test": "vitest run",
+    "eval": "bun --env-file=.env eval/runner.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun src/db/migrate.ts",
+    "db:backup": "bun scripts/backup.ts",
+    "db:restore": "bun scripts/restore.ts",
+    "db:seed": "bun --env-file=.env scripts/seed-demo.ts",
+    "statement:fixtures": "bun scripts/statement-fixtures.ts",
+    "user:add": "bun --env-file=.env scripts/users.ts add",
+    "user:passwd": "bun --env-file=.env scripts/users.ts passwd",
+    "user:rename": "bun --env-file=.env scripts/users.ts rename",
+    "user:list": "bun --env-file=.env scripts/users.ts list",
+    "user:key": "bun --env-file=.env scripts/users.ts key",
+    "user:keys": "bun --env-file=.env scripts/users.ts keys",
+    "user:key-revoke": "bun --env-file=.env scripts/users.ts key-revoke",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.62",
+    "@better-auth/api-key": "1.7.7",
+    "@better-auth/cimd": "1.7.7",
+    "@better-auth/oauth-provider": "1.7.7",
+    "@napi-rs/canvas": "1.0.11",
+    "ai": "7.0.127",
+    "better-auth": "1.7.7",
+    "drizzle-orm": "0.45.2",
+    "hono": "4.13.8",
+    "read-excel-file": "9.3.12",
+    "unpdf": "1.9.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.2",
+    "drizzle-kit": "0.31.10",
+    "typescript": "7.0.2",
+    "vitest": "5.0.1"
+  }
+}

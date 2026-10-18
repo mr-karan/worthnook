@@ -1,0 +1,40 @@
+---
+title: Troubleshooting
+description: Fix the most common Worthnook problems, from sign-in and startup errors to bank messages, statements, and backups.
+---
+
+Start with the server log: `docker compose logs --tail=100 worthnook`. Settings in `docker-compose.yml` apply only after `docker compose up -d`.
+
+**Sign-in fails after you change the address.** The browser address does not match `WORTHNOOK_PUBLIC_URL`. Sign-in and saves then fail with "Cross-site request refused."
+Set `WORTHNOOK_PUBLIC_URL` to the exact address you open, including `https://` and any port. Then run `docker compose up -d`.
+
+**The server stops on start with "ledger currency is locked to".** `WORTHNOOK_DEFAULT_CURRENCY` does not match the ledger. A ledger cannot change currency.
+Set `WORTHNOOK_DEFAULT_CURRENCY` back to the currency in the message.
+
+**The server stops on start with "must use https".** `WORTHNOOK_PUBLIC_URL` starts with `http://` and the host is not `localhost` or `127.0.0.1`.
+Put an HTTPS proxy in front of Worthnook (see [Self-hosting](./self-hosting.mdx#https)), then use its `https://` address.
+
+**"Too many login attempts. Wait a minute, then try again."** Too many attempts came from one address. Behind a proxy, every user shares the proxy's address.
+Wait a minute. If the proxy is the only way in, set `WORTHNOOK_TRUST_PROXY=true`.
+
+**AI features are missing, or voice notes fail.** AI needs a model key. Voice notes need a second key.
+Set `WORTHNOOK_MODEL_API_KEY`, `WORTHNOOK_MODEL_BASE_URL`, and `WORTHNOOK_MODEL_ID` together. For voice notes, also set `WORTHNOOK_TRANSCRIBE_API_KEY`. See [AI](./ai.mdx).
+
+**A bank message shows "could not be read."** The server saved the message but found no amount, or AI is off. **Activity** shows one line: "1 bank message could not be read · Add it".
+Choose **Add it** and fill in the prefilled form. With AI on, check the model settings (see [AI](./ai.mdx)).
+
+**A statement upload is refused.** The message names the cause:
+- "Reading a statement needs AI": turn on AI (see above).
+- "A statement file can be at most 10 MB": upload a shorter period or a CSV or XLSX export.
+- "This PDF is protected" or "The password does not open this PDF": enter the PDF password when Worthnook asks. It is used for that upload only.
+- "has no text layer" with more than 10 pages, or a text PDF over 200 pages: upload one month at a time.
+- More than 2,000 rows: split the file by month.
+
+**A phone cannot reach the server.** The compose file publishes the port on `127.0.0.1`, so only this machine can reach it. The iPhone app also needs an `https://` address outside debug builds.
+Set up HTTPS (see [Self-hosting](./self-hosting.mdx#https)), then enter that exact address on the iPhone sign-in screen.
+
+**Backup fails with "stale lock exists".** A backup stopped before it finished and left its lock file. Every later backup refuses to run until you remove the file.
+If no backup is running, remove it: `docker exec worthnook rm /data/backups/.worthnook-backup.lock`.
+
+**The server stops on start with "is readable by other users".** The `session-secret` file in the data folder has permissions that are too open. The server needs owner-only access.
+Run `docker exec worthnook chmod 600 /data/session-secret`, then `docker compose restart worthnook`.

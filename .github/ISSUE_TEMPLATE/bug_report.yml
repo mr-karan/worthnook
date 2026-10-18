@@ -1,0 +1,63 @@
+name: Bug report
+description: File a bug report
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Describe the bug in as much detail as you can.
+    validations:
+      required: true
+  - type: textarea
+    id: what-expected
+    attributes:
+      label: What you expected
+      description: What should have happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Ordered steps that trigger the bug.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. Notice ...
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which component
+      options:
+        - ios
+        - server
+        - server/webapp
+        - cli
+        - mcp
+        - website
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How it was installed
+      options:
+        - Xcode device install
+        - built from source
+        - Docker Compose
+        - plain Docker
+        - Bun checkout
+        - Public demo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Server version and revision from /api/v1/health, or the checkout commit for an iPhone, CLI, MCP, or website issue.
+    validations:
+      required: true

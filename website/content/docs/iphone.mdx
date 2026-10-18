@@ -1,0 +1,50 @@
+---
+title: iPhone app
+description: Install the Worthnook iPhone app from Xcode, sign in with your web account, and use Home, Plan, Activity and Log on your phone.
+---
+
+The iPhone app is for checking your month and logging spending from your phone. It is not on the App Store. You install it yourself from Xcode.
+
+## Install
+
+1. Open the Worthnook project from the `ios` folder of the repository in Xcode 26 or later.
+2. Choose your Apple ID team for the three targets. If Xcode says an identifier is taken, give it your own prefix.
+3. Connect your iPhone, select it as the run destination, and click **Run**.
+4. If this is the first app you install from Xcode on this iPhone, trust the developer certificate in **Settings**, then **General**, then **VPN & Device Management**. Turn on Developer Mode.
+
+Your server must answer over HTTPS. A free Apple ID signs the app for 7 days. A paid developer account signs it for a year.
+
+## Sign in
+
+Sign in with the same username and password you use on the web. Enter the **Server address** you open in your browser, such as `https://money.example.org`. Then tap **Sign in**.
+
+The app keeps your session on the phone. It does not use an API key.
+
+## Screens
+
+<Screenshot name="ios/overview" alt="Home screen on iPhone showing the month, Ready to Assign and the cards due" width={260} />
+
+- **Home** shows the month, **Ready to Assign** and the cards due. Tap **Spending details** to see the spending for the month.
+- **Plan** shows your categories. Tap a category to assign money, set a target, or move money.
+- **Activity** lists your transactions. Search by payee, notes or reference. Open a transaction to edit it or delete it.
+- **Log** opens from the **Log an expense** bar above the tabs. Use it to add a transaction. See [Log](./log.mdx).
+
+The gear icon opens **Settings**. Use it for **Capture setup**, card bill reminders and App lock.
+
+## Home screen and Control Center
+
+- **Ready to Assign** widget: money waiting for a job, on your Home Screen or Lock Screen.
+- **Category Left** widget: what one category you choose has left this month.
+- **Log Expense** and **Log with Voice** controls: add them to Control Center, the Lock Screen or the Action button.
+
+## What the app does not do
+
+You create or change accounts, rules, household users and API keys on the web. **Settings** says so: **Accounts, rules and household settings are managed in the web client.** Insights reports are on the web too.
+
+The app can upload a statement. See [Statements](./statements.mdx). It can also book bank messages. See [Bank messages](./bank-messages.mdx).
+
+## When the server is unreachable
+
+- **Writes fail.** A new entry or a change shows a message such as **The server cannot be reached. Check its address and your connection.** Nothing is saved. Try again when the server is back.
+- **Bank messages wait.** A bank message from a shortcut is kept on the phone and sent when the server is reachable. This is the only thing that waits on the phone.
+- **Reading still works.** The app shows the last data it loaded. A banner reads **Reading from** the time of that data, with **server unreachable**.

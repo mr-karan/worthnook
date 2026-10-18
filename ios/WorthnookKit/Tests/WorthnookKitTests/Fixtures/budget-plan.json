@@ -1,0 +1,448 @@
+{
+  "month": "2026-02",
+  "period": {
+    "startDate": "2026-02-01",
+    "endDate": "2026-02-28",
+    "elapsedDays": 28,
+    "totalDays": 28
+  },
+  "readyToAssign": 10509216,
+  "readyToAssignParts": {
+    "cashCents": 31343895,
+    "availableCents": 20834679,
+    "creditOverspentCents": 0
+  },
+  "groups": [
+    {
+      "groupId": "664be5a7-69f2-5bac-86d8-b94ae0367366",
+      "groupName": "Essentials",
+      "categories": [
+        {
+          "categoryId": "68d0bcc0-dbc6-5bd1-b8f3-5d93f3caad0f",
+          "categoryName": "Rent",
+          "assignedCents": 3700000,
+          "activityCents": -3360000,
+          "availableCents": 3410000,
+          "spendingCents": 3360000,
+          "monthLeftCents": 340000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "b21f83fe-6ffc-5743-8df3-7e562a0ec70e",
+          "categoryName": "Groceries",
+          "assignedCents": 278200,
+          "activityCents": -2266300,
+          "availableCents": -100000,
+          "spendingCents": 2266300,
+          "monthLeftCents": -1988100,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 100000,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "overspent"
+        },
+        {
+          "categoryId": "d2a462b6-e441-5c8b-abd9-89619bcfe4cf",
+          "categoryName": "Utilities",
+          "assignedCents": 550000,
+          "activityCents": -349600,
+          "availableCents": 1510500,
+          "spendingCents": 349600,
+          "monthLeftCents": 200400,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "9b1e4446-d3f3-53a4-9f31-73809257caee",
+          "categoryName": "Mobile & Internet",
+          "assignedCents": 200000,
+          "activityCents": -179800,
+          "availableCents": 202000,
+          "spendingCents": 179800,
+          "monthLeftCents": 20200,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "a70fd676-d737-5f89-9d42-b5217664f901",
+          "categoryName": "Transport",
+          "assignedCents": 900000,
+          "activityCents": -901000,
+          "availableCents": 922200,
+          "spendingCents": 901000,
+          "monthLeftCents": -1000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "8b397b40-327f-514f-8a4b-662c86ebcbf1",
+          "categoryName": "Healthcare",
+          "assignedCents": 100000,
+          "activityCents": 0,
+          "availableCents": 737800,
+          "spendingCents": 0,
+          "monthLeftCents": 100000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": {
+            "kind": "monthly",
+            "behavior": "set_aside",
+            "amountCents": 500000,
+            "dueDay": 15
+          },
+          "targetProgress": {
+            "neededCents": 500000,
+            "toGoCents": 400000,
+            "dueDate": null,
+            "expired": false
+          },
+          "status": "underfunded"
+        },
+        {
+          "categoryId": "f47d88a2-2f43-5cfb-b0ec-197e02355246",
+          "categoryName": "Insurance",
+          "assignedCents": 400000,
+          "activityCents": -330000,
+          "availableCents": 805000,
+          "spendingCents": 330000,
+          "monthLeftCents": 70000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "dc0aef59-fb56-5b2d-8cac-49043f9ab488",
+          "categoryName": "Household Help",
+          "assignedCents": 1100000,
+          "activityCents": -1000000,
+          "availableCents": 1000000,
+          "spendingCents": 1000000,
+          "monthLeftCents": 100000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        }
+      ],
+      "totals": {
+        "assignedCents": 7228200,
+        "activityCents": -8386700,
+        "spendingCents": 8386700,
+        "monthLeftCents": -1158500,
+        "availableCents": 8487500
+      }
+    },
+    {
+      "groupId": "5a8df568-d697-5e43-bc73-d49532e89631",
+      "groupName": "Lifestyle",
+      "categories": [
+        {
+          "categoryId": "8b39839e-f352-5ce9-bcb2-319a5471c169",
+          "categoryName": "Dining Out",
+          "assignedCents": 1150000,
+          "activityCents": -964700,
+          "availableCents": 2272600,
+          "spendingCents": 964700,
+          "monthLeftCents": 185300,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "95bff411-e3ab-5cb2-ad34-02099cb4158c",
+          "categoryName": "Coffee & Snacks",
+          "assignedCents": 250000,
+          "activityCents": -204700,
+          "availableCents": 481000,
+          "spendingCents": 204700,
+          "monthLeftCents": 45300,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "bf3c2a5d-bc26-5d2c-8c13-5b9bc0c4263e",
+          "categoryName": "Shopping",
+          "assignedCents": 1550000,
+          "activityCents": -1319800,
+          "availableCents": 2649200,
+          "spendingCents": 1319800,
+          "monthLeftCents": 230200,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "ed7c7048-b04d-55f6-a34d-ed1c3a238344",
+          "categoryName": "Entertainment",
+          "assignedCents": 100000,
+          "activityCents": -51300,
+          "availableCents": 224400,
+          "spendingCents": 51300,
+          "monthLeftCents": 48700,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": {
+            "kind": "weekly",
+            "behavior": "refill",
+            "amountCents": 50000,
+            "weekday": 1
+          },
+          "targetProgress": {
+            "neededCents": 24300,
+            "toGoCents": 0,
+            "dueDate": null,
+            "expired": false
+          },
+          "status": "funded"
+        },
+        {
+          "categoryId": "aa60c627-9d90-5ec5-9d3f-506eacb169fc",
+          "categoryName": "Subscriptions",
+          "assignedCents": 200000,
+          "activityCents": -136600,
+          "availableCents": 634000,
+          "spendingCents": 136600,
+          "monthLeftCents": 63400,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "854c2694-b834-5099-8931-a09416b2e4e6",
+          "categoryName": "Fitness",
+          "assignedCents": 200000,
+          "activityCents": -149900,
+          "availableCents": 501000,
+          "spendingCents": 149900,
+          "monthLeftCents": 50100,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "a11a52e2-2a21-57fd-8832-c8971faabca4",
+          "categoryName": "Travel",
+          "assignedCents": 500000,
+          "activityCents": 0,
+          "availableCents": 1000000,
+          "spendingCents": 0,
+          "monthLeftCents": 500000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": {
+            "kind": "monthly",
+            "behavior": "refill",
+            "amountCents": 300000,
+            "dueDay": null
+          },
+          "targetProgress": {
+            "neededCents": 0,
+            "toGoCents": 0,
+            "dueDate": null,
+            "expired": false
+          },
+          "status": "funded"
+        },
+        {
+          "categoryId": "62c62052-39ec-5d85-aa4f-3f02c37dc0e3",
+          "categoryName": "Gifts & Festivals",
+          "assignedCents": 100000,
+          "activityCents": 0,
+          "availableCents": 1274000,
+          "spendingCents": 0,
+          "monthLeftCents": 100000,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": {
+            "kind": "by_date",
+            "amountCents": 1200000,
+            "dueDate": "2026-12-31",
+            "repeatMonths": 12
+          },
+          "targetProgress": {
+            "neededCents": 2364,
+            "toGoCents": 0,
+            "dueDate": "2026-12-31",
+            "expired": false
+          },
+          "status": "funded"
+        }
+      ],
+      "totals": {
+        "assignedCents": 4050000,
+        "activityCents": -2827000,
+        "spendingCents": 2827000,
+        "monthLeftCents": 1223000,
+        "availableCents": 9036200
+      }
+    },
+    {
+      "groupId": "c6009753-ada3-5372-b5fa-dfd3afce65a9",
+      "groupName": "Financial",
+      "categories": [
+        {
+          "categoryId": "4172a6de-f616-5e3b-8da3-1b8b062c0291",
+          "categoryName": "Investments",
+          "assignedCents": 0,
+          "activityCents": 0,
+          "availableCents": 0,
+          "spendingCents": 0,
+          "monthLeftCents": 0,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "empty"
+        },
+        {
+          "categoryId": "f4361055-0864-51e1-b3f7-64d6c437cd4c",
+          "categoryName": "Bank Fees",
+          "assignedCents": 100000,
+          "activityCents": -22700,
+          "availableCents": 928100,
+          "spendingCents": 22700,
+          "monthLeftCents": 77300,
+          "upcomingCents": 0,
+          "isCreditCardPayment": false,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": {
+            "kind": "by_date",
+            "amountCents": 100000,
+            "dueDate": "2026-01-15",
+            "repeatMonths": null
+          },
+          "targetProgress": {
+            "neededCents": 0,
+            "toGoCents": 0,
+            "dueDate": "2026-01-15",
+            "expired": true
+          },
+          "status": "funded"
+        }
+      ],
+      "totals": {
+        "assignedCents": 100000,
+        "activityCents": -22700,
+        "spendingCents": 22700,
+        "monthLeftCents": 77300,
+        "availableCents": 928100
+      }
+    },
+    {
+      "groupId": "03b8f156-4b83-522a-90ba-8ae8fc4867f6",
+      "groupName": "Credit card payments",
+      "categories": [
+        {
+          "categoryId": "d048f0ca-bc80-547e-b250-2f87e77c9518",
+          "categoryName": "Axis Credit Card",
+          "assignedCents": 0,
+          "activityCents": -322221,
+          "availableCents": 1509279,
+          "spendingCents": 0,
+          "monthLeftCents": 0,
+          "upcomingCents": 0,
+          "isCreditCardPayment": true,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        },
+        {
+          "categoryId": "015c6d82-020f-57b5-9d2c-f93ec02e9551",
+          "categoryName": "HDFC Millennia",
+          "assignedCents": 0,
+          "activityCents": -173800,
+          "availableCents": 873600,
+          "spendingCents": 0,
+          "monthLeftCents": 0,
+          "upcomingCents": 0,
+          "isCreditCardPayment": true,
+          "cashOverspentCents": 0,
+          "creditOverspentCents": 0,
+          "target": null,
+          "targetProgress": null,
+          "status": "funded"
+        }
+      ],
+      "totals": {
+        "assignedCents": 0,
+        "activityCents": -496021,
+        "spendingCents": 0,
+        "monthLeftCents": 0,
+        "availableCents": 2382879
+      }
+    }
+  ],
+  "totals": {
+    "assignedCents": 11378200,
+    "activityCents": -11732421,
+    "spendingCents": 11236400,
+    "monthLeftCents": 141800,
+    "availableCents": 20834679
+  },
+  "targetsNeededCents": 526664,
+  "underfundedCents": 400000
+}
