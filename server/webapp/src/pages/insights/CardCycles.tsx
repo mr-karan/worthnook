@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BAR_RADIUS, CHART_COLOUR, quiet } from "@/lib/chartTheme";
 import { fmtCents, fmtCompact } from "@/lib/money";
 import { formatRegisterDate } from "@/pages/transactions/filters";
 import { activityEvidenceUrl } from "@/pages/overview/evidence";
@@ -15,10 +16,10 @@ import type { InsightsSectionProps } from "./types";
 import { EvidenceTrigger } from "./EvidenceTrigger";
 
 const chartConfig = {
-  spendingCents: { label: "Spending", color: "var(--chart-1)" },
+  spendingCents: { label: "Spending", color: CHART_COLOUR.out },
 } satisfies ChartConfig;
 
-const PAST_CYCLE_FILL = "color-mix(in oklab, var(--chart-1) 50%, var(--muted))";
+const PAST_CYCLE_FILL = quiet(CHART_COLOUR.out);
 
 type CycleRow = CardCycleReport["cycles"][number];
 
@@ -92,10 +93,9 @@ function CardCycleChart({ card, asOf }: { card: CardCycleReport; asOf: string })
             axisLine={false}
             interval={0}
             tickFormatter={(value: string) => formatRegisterDate(value, { month: "short" })}
-            tick={{ fill: "var(--muted-foreground)" }}
           />
-          <YAxis width={44} tickLine={false} axisLine={false} tickCount={3} tickFormatter={(value: number) => fmtCompact(value)}
-            tick={{ fill: "var(--muted-foreground)" }} />
+          <YAxis width={48} tickLine={false} axisLine={false} tickCount={3} tickFormatter={(value: number) => fmtCompact(value)}
+            />
           <ChartTooltip
             cursor={false}
             content={
@@ -118,7 +118,7 @@ function CardCycleChart({ card, asOf }: { card: CardCycleReport; asOf: string })
           />
           <Bar
             dataKey="spendingCents"
-            radius={4}
+            radius={BAR_RADIUS}
             className="cursor-pointer"
             onClick={(_, index) => {
               const cycle = card.cycles[index];

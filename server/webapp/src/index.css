@@ -17,11 +17,6 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -88,23 +83,19 @@
     --positive: oklch(45% 0.13 150);
     --positive-foreground: oklch(100% 0 0);
     --transfer: oklch(48% 0.11 250);
-    --warning: oklch(52% 0.125 66);
+    --warning: oklch(55% 0.12 85);
     --warning-foreground: oklch(99% 0.004 88);
     --border: oklch(92.5% 0.004 95);
     --input: oklch(90% 0.005 95);
     --control-border: oklch(62% 0.006 95);
     --ring: oklch(52% 0.11 197);
-    /* Charts: colour carries meaning only. Teal money-in (the brand teal; sRGB
+    /* Charts (src/lib/chartTheme.ts): teal money-in (the brand teal; sRGB
      * cannot give it more chroma at text lightness), muted clay money-out (never
-     * alarm red), and a neutral ink ramp for categories and everything else.
-     * Every token clears 3:1 as a mark and 4.5:1 as text (see tokenContrast). */
+     * alarm red), eight category hues, and a neutral for "Other". Every token
+     * clears 3:1 as a mark; the money pair clears 4.5:1 as text (see tokenContrast). */
     --money-in: oklch(43% 0.08 197);
-    --money-out: oklch(54% 0.1 50);
-    --chart-1: oklch(34% 0.012 240);
-    --chart-2: oklch(41% 0.012 240);
-    --chart-3: oklch(48% 0.012 240);
-    --chart-4: oklch(55% 0.012 240);
-    --chart-5: oklch(62% 0.012 240);
+    --money-out: oklch(52% 0.12 35);
+    --chart-other: oklch(62% 0.012 240);
     --cat-1: oklch(62% 0.14 20);
     --cat-2: oklch(62% 0.14 55);
     --cat-3: oklch(62% 0.14 95);
@@ -156,14 +147,10 @@
     --control-border: oklch(62% 0.012 240);
     --ring: oklch(78% 0.1 197);
     /* Dark steps are selected, not flipped: in and out sit inside the dark mark
-     * band at equal chroma, and the ink ramp runs light to dark from step 1. */
+     * band at equal chroma. */
     --money-in: oklch(66% 0.1 197);
     --money-out: oklch(64% 0.1 48);
-    --chart-1: oklch(88% 0.008 240);
-    --chart-2: oklch(79% 0.008 240);
-    --chart-3: oklch(70% 0.01 240);
-    --chart-4: oklch(61% 0.01 240);
-    --chart-5: oklch(52% 0.012 240);
+    --chart-other: oklch(58% 0.012 240);
     --cat-1: oklch(78% 0.12 20);
     --cat-2: oklch(78% 0.12 55);
     --cat-3: oklch(78% 0.12 95);

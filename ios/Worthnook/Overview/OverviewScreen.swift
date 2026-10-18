@@ -377,7 +377,7 @@ struct OverviewScreen: View {
                     GeometryReader { geometry in
                         Capsule().fill(Tokens.muted)
                             .overlay(alignment: .leading) {
-                                Capsule().fill(Tokens.chart1)
+                                Capsule().fill(Tokens.moneyOut)
                                     .frame(width: geometry.size.width * (total > 0 ? min(1, max(0, Double(cents) / Double(total))) : 0))
                             }
                     }
@@ -435,18 +435,18 @@ struct OverviewScreen: View {
                     ForEach(months, id: \.month) { month in
                         BarMark(x: .value("Month", monthLabel(month.month)), y: .value("Amount", Double(month.spendingCents) * chartProgress))
                             .position(by: .value("Flow", "Spending"))
-                            .foregroundStyle(Tokens.chart1)
+                            .foregroundStyle(Tokens.moneyOut)
                         BarMark(x: .value("Month", monthLabel(month.month)), y: .value("Amount", Double(month.incomeCents) * chartProgress))
                             .position(by: .value("Flow", "Income"))
-                            .foregroundStyle(Tokens.positive)
+                            .foregroundStyle(Tokens.moneyIn)
                     }
                 }
                 .minimalCurrencyAxes(money: app.money)
                 .frame(height: 190)
                 .accessibilityLabel("Six-month spending and income history")
                 HStack(spacing: Theme.Spacing.group) {
-                    Label("Spending", systemImage: "square.fill").foregroundStyle(Tokens.chart1)
-                    Label("Income", systemImage: "square.fill").foregroundStyle(Tokens.positive)
+                    Label("Spending", systemImage: "square.fill").foregroundStyle(Tokens.moneyOut)
+                    Label("Income", systemImage: "square.fill").foregroundStyle(Tokens.moneyIn)
                 }
                 .font(Theme.Typography.helper)
             }

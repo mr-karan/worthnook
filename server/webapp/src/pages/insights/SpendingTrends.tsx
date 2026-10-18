@@ -4,9 +4,9 @@ import type { TrendsReport } from "@/api/insights";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { BAR_UP, categoryColours, CHART_COLOUR, LINE_HALO, LINE_WIDTH, REFERENCE_DASH, SEGMENT_GAP } from "@/lib/chartTheme";
 import { fmtCents, fmtCompact } from "@/lib/money";
 import { formatPeriodRange } from "../overview/periodDates";
-import { seriesColour } from "./chartColours";
 import { monthLabel, monthTick, type Grouping } from "./insightsFilters";
 import { LineSwatch } from "./LegendSwatch";
 import { BoxSwatch, fmtChange, ReportLayout, SeriesLegend, Stat } from "./reportParts";
@@ -14,21 +14,16 @@ import { BoxSwatch, fmtChange, ReportLayout, SeriesLegend, Stat } from "./report
 /** Named series in the stack; the rest fold into Other so the stack stays legible. */
 const SHOWN_SERIES = 5;
 const OTHER = "other";
-const OTHER_COLOUR = "color-mix(in oklab, var(--muted-foreground) 45%, transparent)";
 
-interface Series { key: string; id: string | null; label: string }
-
-/** Starts mid-ramp so the largest series is neither the darkest nor lightest mark. */
-function stackColour(index: number): string {
-  return seriesColour(index + 1);
-}
+interface Series { key: string; id: string | null; label: string; colour: string }
 
 function seriesFor(report: TrendsReport, grouping: Grouping): Series[] {
   const source = grouping === "groups"
     ? report.groups.map((group) => ({ id: group.groupId, label: group.name, cents: group.spendingCents }))
     : report.categories.map((category) => ({ id: category.categoryId, label: category.name, cents: category.spendingCents }));
-  return source.filter((entry) => entry.cents > 0).slice(0, SHOWN_SERIES)
-    .map((entry, index) => ({ key: `s${index}`, id: entry.id, label: entry.label }));
+  const shown = source.filter((entry) => entry.cents > 0).slice(0, SHOWN_SERIES);
+  const colours = categoryColours(shown.map((entry) => entry.id ?? "none"));
+  return shown.map((entry, index) => ({ key: `s${index}`, id: entry.id, label: entry.label, colour: colours[index] ?? CHART_COLOUR.other }));
 }
 
 type Point = Record<string, number | string>;
@@ -58,13 +53,13 @@ export function SpendingTrends({ report, grouping, onGrouping }: {
   const hasOther = data.some((point) => point[OTHER] !== 0);
   const withYear = report.startMonth.slice(0, 4) !== report.endMonth.slice(0, 4);
   const config: ChartConfig = Object.fromEntries([
-    ...series.map((entry, index) => [entry.key, { label: entry.label, color: stackColour(index) }]),
-    ...(hasOther ? [[OTHER, { label: grouping === "groups" ? "Other groups" : "Other categories", color: OTHER_COLOUR }]] : []),
+    ...series.map((entry) => [entry.key, { label: entry.label, color: entry.colour }]),
+    ...(hasOther ? [[OTHER, { label: grouping === "groups" ? "Other groups" : "Other categories", color: CHART_COLOUR.other }]] : []),
   ]);
   const keys = [...series.map((entry) => entry.key), ...(hasOther ? [OTHER] : [])];
   const legendSeries = [
-    ...series.map((entry, index) => ({ label: entry.label, colour: stackColour(index) })),
-    ...(hasOther ? [{ label: grouping === "groups" ? "Other groups" : "Other categories", colour: OTHER_COLOUR }] : []),
+    ...series.map((entry) => ({ label: entry.label, colour: entry.colour })),
+    ...(hasOther ? [{ label: grouping === "groups" ? "Other groups" : "Other categories", colour: CHART_COLOUR.other }] : []),
   ];
   const chart = (
     <div className="flex flex-col gap-4">
@@ -90,16 +85,16 @@ export function SpendingTrends({ report, grouping, onGrouping }: {
               </div>
             )} />} />
           {keys.map((key, index) => (
-            <Bar key={key} dataKey={key} stackId="spending" fill={`var(--color-${key})`} stroke="var(--card)" strokeWidth={2}
-              radius={index === keys.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />
+            <Bar key={key} dataKey={key} stackId="spending" fill={`var(--color-${key})`} {...SEGMENT_GAP}
+              radius={index === keys.length - 1 ? BAR_UP : 0} isAnimationActive={false} />
           ))}
-          <ReferenceLine y={report.averageCents} stroke="var(--card)" strokeWidth={4} />
-          <ReferenceLine y={report.averageCents} stroke="var(--foreground)" strokeWidth={2} strokeDasharray="4 3" />
+          <ReferenceLine y={report.averageCents} {...LINE_HALO} />
+          <ReferenceLine y={report.averageCents} stroke={CHART_COLOUR.ink} strokeWidth={LINE_WIDTH.primary} strokeDasharray={REFERENCE_DASH} />
         </BarChart>
       </ChartContainer>
       <SeriesLegend items={[
         ...legendSeries.map((entry) => ({ label: entry.label, swatch: <BoxSwatch colour={entry.colour} /> })),
-        { label: "Average", swatch: <LineSwatch colour="var(--foreground)" dash="4 3" /> },
+        { label: "Average", swatch: <LineSwatch colour={CHART_COLOUR.ink} dash={REFERENCE_DASH} /> },
       ]} />
     </div>
   );

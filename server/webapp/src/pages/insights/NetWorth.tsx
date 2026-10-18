@@ -4,6 +4,7 @@ import type { NetWorthReport } from "@/api/insights";
 import { Figure } from "@/components/Figure";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BAR_DOWN, BAR_UP, CHART_COLOUR, DOT, LINE_HALO, LINE_WIDTH } from "@/lib/chartTheme";
 import { fmtCents, fmtCentsSigned, fmtCompact } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { formatPeriodDate } from "../overview/periodDates";
@@ -14,9 +15,9 @@ import { BoxSwatch, ChangeFigure, EYEBROW, fmtChange, ReportLayout, SeriesLegend
 // Assets wear money-in and debts money-out; debts also draw below the axis, so
 // position and the legend name them without colour. The net line is thin ink.
 const config = {
-  assetsCents: { label: "Assets", color: "var(--money-in)" },
-  debtsNegativeCents: { label: "Debts", color: "var(--money-out)" },
-  netCents: { label: "Net worth", color: "var(--foreground)", icon: () => <LineSwatch colour="var(--foreground)" /> },
+  assetsCents: { label: "Assets", color: CHART_COLOUR.in },
+  debtsNegativeCents: { label: "Debts", color: CHART_COLOUR.out },
+  netCents: { label: "Net worth", color: CHART_COLOUR.ink, icon: () => <LineSwatch colour={CHART_COLOUR.ink} /> },
 } satisfies ChartConfig;
 const LABELS = new Map<string, string>(Object.entries(config).map(([key, entry]) => [key, entry.label]));
 
@@ -38,8 +39,8 @@ export function NetWorth({ report }: { report: NetWorthReport }) {
         <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} stackOffset="sign" accessibilityLayer>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="month" tickFormatter={(month: string) => monthTick(month, withYear)} tickLine={false} axisLine={false} minTickGap={12} />
-          <YAxis tickFormatter={(value: number) => fmtCompact(value)} tickLine={false} axisLine={false} width={60} />
-          <ReferenceLine y={0} stroke="var(--border)" />
+          <YAxis tickFormatter={(value: number) => fmtCompact(value)} tickLine={false} axisLine={false} width={56} />
+          <ReferenceLine y={0} stroke={CHART_COLOUR.axis} />
           <ChartTooltip content={<ChartTooltipContent labelFormatter={(label) => monthLabel(String(label))}
             formatter={(value, name) => (
               <div className="flex w-full justify-between gap-4">
@@ -47,18 +48,18 @@ export function NetWorth({ report }: { report: NetWorthReport }) {
                 <span className="font-mono tabular-nums">{fmtCentsSigned(Number(value))}</span>
               </div>
             )} />} />
-          <Bar dataKey="assetsCents" stackId="position" fill="var(--color-assetsCents)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-          <Bar dataKey="debtsNegativeCents" stackId="position" fill="var(--color-debtsNegativeCents)" radius={[0, 0, 4, 4]} isAnimationActive={false} />
-          <Line dataKey="netCents" type="linear" stroke="var(--card)" strokeWidth={5} dot={false} activeDot={false}
+          <Bar dataKey="assetsCents" stackId="position" fill="var(--color-assetsCents)" radius={BAR_UP} isAnimationActive={false} />
+          <Bar dataKey="debtsNegativeCents" stackId="position" fill="var(--color-debtsNegativeCents)" radius={BAR_DOWN} isAnimationActive={false} />
+          <Line dataKey="netCents" type="linear" {...LINE_HALO} dot={false} activeDot={false}
             legendType="none" tooltipType="none" isAnimationActive={false} />
-          <Line dataKey="netCents" type="linear" stroke="var(--color-netCents)" strokeWidth={2} isAnimationActive={false}
-            dot={{ r: 3, fill: "var(--color-netCents)", stroke: "var(--card)", strokeWidth: 1.5 }} />
+          <Line dataKey="netCents" type="linear" stroke="var(--color-netCents)" strokeWidth={LINE_WIDTH.primary} isAnimationActive={false}
+            dot={{ ...DOT, fill: "var(--color-netCents)" }} />
         </ComposedChart>
       </ChartContainer>
       <SeriesLegend items={[
         { label: "Assets", swatch: <BoxSwatch colour={config.assetsCents.color} /> },
         { label: "Debts", swatch: <BoxSwatch colour={config.debtsNegativeCents.color} /> },
-        { label: "Net worth", swatch: <LineSwatch colour="var(--foreground)" /> },
+        { label: "Net worth", swatch: <LineSwatch colour={CHART_COLOUR.ink} /> },
       ]} />
     </div>
   );

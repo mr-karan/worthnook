@@ -174,14 +174,14 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "transfer", "card", 3);
   });
 
-  // Chart marks are non-text: every ink-ramp step and both money tokens hold 3:1
+  // Chart marks are non-text: every category hue, Other and both money tokens hold 3:1
   // on both chart surfaces. The money tokens also colour key figures, so they
   // hold 4.5:1 as text, and stay apart by hue for colour-blind readers.
   test.each([
     ["light", light],
     ["dark", dark],
   ] as const)("%s theme chart colours stay visible and the money pair stays apart", (_theme, block) => {
-    for (const token of ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "money-in", "money-out"]) {
+    for (const token of ["chart-other", "money-in", "money-out", ...Array.from({ length: 8 }, (_, index) => `cat-${index + 1}`)]) {
       expectContrast(block, token, "card", 3);
       expectContrast(block, token, "background", 3);
     }
@@ -192,6 +192,8 @@ describe("principal UI token contrast", () => {
     }
     // 0.15 is the dataviz normal-vision floor (OKLab Delta E 15).
     expect(oklabDistance(oklabOf(block, "money-in"), oklabOf(block, "money-out")), "money-in vs money-out").toBeGreaterThanOrEqual(0.15);
+    // Plan bars and the burn-down put "behind" next to "overspent", so they must not read as one colour.
+    expect(oklabDistance(oklabOf(block, "warning"), oklabOf(block, "money-out")), "warning vs money-out").toBeGreaterThanOrEqual(0.1);
   });
 
   // Money chips use badgeVariants' exact weights, so a token or tint change fails

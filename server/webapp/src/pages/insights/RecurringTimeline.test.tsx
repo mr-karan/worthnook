@@ -60,12 +60,12 @@ test("scheduled income and payments share distinct colours and non-colour marks"
   const chart = await screen.findByRole("group", { name: "Scheduled dates, next 30 days" });
   const style = chart.querySelector("style");
   if (!style) throw new Error("Schedule series styles are missing");
-  expect(style.textContent).toContain("--color-out: var(--muted-foreground)");
+  expect(style.textContent).toContain("--color-out: var(--money-out)");
   expect(style.textContent).toContain("--color-in: var(--money-in)");
   const payment = screen.getByText("Scheduled payment").parentElement?.querySelector('[data-slot="scheduled-payment-swatch"]');
   const income = screen.getByText("Scheduled income").parentElement?.querySelector('[data-slot="scheduled-income-swatch"]');
   if (!payment || !income) throw new Error("Schedule legend marks are missing");
-  expect(payment.getAttribute("data-encoding")).toBe("outlined-square");
+  expect(payment.getAttribute("data-encoding")).toBe("solid-square");
   expect(income.getAttribute("data-encoding")).toBe("solid-circle");
   expect(income.getAttribute("style")).toContain("background-color: var(--money-in)");
   const chartText = chart.textContent ?? "";

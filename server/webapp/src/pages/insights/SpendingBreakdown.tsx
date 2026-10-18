@@ -4,6 +4,7 @@ import type { BreakdownReport } from "@/api/insights";
 import { CategoryMark } from "@/components/CategoryMark";
 import { Figure } from "@/components/Figure";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { categoryColours } from "@/lib/chartTheme";
 import { fmtCents } from "@/lib/money";
 import { activityEvidenceUrl } from "../overview/evidence";
 import { formatPeriodDate } from "../overview/periodDates";
@@ -42,9 +43,10 @@ function GroupingToggle({ grouping, onChange }: { grouping: Grouping; onChange: 
 /** A net refund has no bar; it says so instead. */
 function RankedRows({ rows: ranked, grouping }: { rows: Row[]; grouping: Grouping }) {
   const largest = Math.max(0, ...ranked.map((row) => row.spendingCents));
+  const colours = categoryColours(ranked.map((row) => row.key));
   return (
     <ol className="flex flex-col" aria-label={grouping === "groups" ? "Spending by group" : "Spending by category"}>
-      {ranked.map((row) => {
+      {ranked.map((row, index) => {
         const content = (
           <div className="grid min-h-12 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b py-2 text-sm">
             {grouping === "categories" ? <CategoryMark name={row.name} /> : <span aria-hidden="true" />}
@@ -56,7 +58,8 @@ function RankedRows({ rows: ranked, grouping }: { rows: Row[]; grouping: Groupin
             </span>
             {row.spendingCents > 0 && largest > 0 ? (
               <span aria-hidden="true" className="col-span-2 col-start-2 h-1 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-chart-2" style={{ width: `${(row.spendingCents / largest) * 100}%` }} />
+                <span className="block h-full rounded-full"
+                  style={{ width: `${(row.spendingCents / largest) * 100}%`, backgroundColor: colours[index] }} />
               </span>
             ) : null}
           </div>

@@ -14,7 +14,7 @@ afterEach(cleanup);
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 test("real cartesian axes expose tick values for the shared colour binding", async () => {
-  const view = render(<ChartContainer config={{ amount: { color: "var(--chart-1)" } }}>
+  const view = render(<ChartContainer config={{ amount: { color: "var(--money-out)" } }}>
     <BarChart width={320} height={200} data={[{ period: "Jan", amount: 10 }, { period: "Feb", amount: 20 }]}>
       <XAxis dataKey="period" />
       <YAxis />

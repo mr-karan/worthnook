@@ -3,6 +3,7 @@ import { Bar, BarChart, ReferenceLine, XAxis, YAxis, type BarShapeProps } from "
 
 import type { BudgetCategoryPlan, BudgetPlan } from "@/api/budget";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import { BAR_RADIUS, CHART_COLOUR, REFERENCE_DASH, SEGMENT_GAP } from "@/lib/chartTheme";
 import { fmtCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { activityEvidenceUrl } from "../overview/evidence";
@@ -11,16 +12,16 @@ import { PlanSection } from "./PlanSection";
 
 const MAX_SHARE = 1.5;
 const STATUS_COLOUR: Record<BurnDownStatus, string> = {
-  "over-budget": "var(--money-out)",
-  "over-pace": "var(--warning)",
-  "on-pace": "var(--chart-1)",
+  "over-budget": CHART_COLOUR.over,
+  "over-pace": CHART_COLOUR.behind,
+  "on-pace": CHART_COLOUR.onTrack,
 };
 const STATUS_TEXT: Record<BurnDownStatus, string> = {
   "over-budget": "text-money-out",
   "over-pace": "text-warning",
   "on-pace": "text-muted-foreground",
 };
-const chartConfig = { share: { label: "Spent", color: "var(--chart-1)" } } satisfies ChartConfig;
+const chartConfig = { share: { label: "Spent", color: CHART_COLOUR.onTrack } } satisfies ChartConfig;
 
 export function BudgetBurnDown({ categories, period }: { categories: BudgetCategoryPlan[]; period: BudgetPlan["period"] }) {
   const navigate = useNavigate();
@@ -79,7 +80,7 @@ export function BudgetBurnDown({ categories, period }: { categories: BudgetCateg
                   dataKey="barShare"
                   isAnimationActive={false}
                   className="cursor-pointer"
-                  background={{ fill: "var(--muted)", radius: 4 }}
+                  background={{ fill: CHART_COLOUR.track, radius: BAR_RADIUS }}
                   shape={(props: BarShapeProps) => {
                     const row = rows[props.originalDataIndex];
                     // The track spans the whole axis, so its right edge is the cap.
@@ -95,12 +96,12 @@ export function BudgetBurnDown({ categories, period }: { categories: BudgetCateg
                           data-status={row?.status ?? ""}
                           data-cut={cut || undefined}
                           x={props.x} y={props.y} width={width} height={props.height}
-                          rx={4} fill={row ? STATUS_COLOUR[row.status] : "var(--color-share)"}
+                          rx={BAR_RADIUS} fill={row ? STATUS_COLOUR[row.status] : "var(--color-share)"}
                         />
                         {cut ? (
                           <path
                             d={`M${edge - 7},${props.y - 1} l-4,${props.height + 2} m8,-${props.height + 2} l-4,${props.height + 2}`}
-                            stroke="var(--card)" strokeWidth={2} fill="none"
+                            {...SEGMENT_GAP} fill="none"
                           />
                         ) : null}
                       </g>
@@ -111,8 +112,8 @@ export function BudgetBurnDown({ categories, period }: { categories: BudgetCateg
                     if (row) void navigate(href(row.categoryId));
                   }}
                 />
-                {domainMax > 1 ? <ReferenceLine x={1} stroke="var(--border)" /> : null}
-                <ReferenceLine x={elapsed} stroke="var(--foreground)" strokeDasharray="3 3" ifOverflow="extendDomain" />
+                {domainMax > 1 ? <ReferenceLine x={1} stroke={CHART_COLOUR.axis} /> : null}
+                <ReferenceLine x={elapsed} stroke={CHART_COLOUR.ink} strokeDasharray={REFERENCE_DASH} ifOverflow="extendDomain" />
               </BarChart>
             </ChartContainer>
           </div>

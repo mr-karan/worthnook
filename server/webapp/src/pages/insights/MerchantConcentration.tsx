@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { BAR_RADIUS, CHART_COLOUR } from "@/lib/chartTheme";
 import { fmtCents, fmtCompact } from "@/lib/money";
 import { formatPeriodRange } from "../overview/periodDates";
 import { payeeSpendingUrl } from "./merchants";
@@ -17,8 +18,8 @@ import type { InsightsSectionProps } from "./types";
 import { EvidenceTrigger } from "./EvidenceTrigger";
 
 const chartConfig = {
-  spendingCents: { label: "Spending", color: "var(--chart-1)" },
-  other: { label: "Other payees", color: "color-mix(in oklab, var(--chart-1) 35%, var(--muted))" },
+  spendingCents: { label: "Spending", color: CHART_COLOUR.out },
+  other: { label: "Other payees", color: CHART_COLOUR.other },
 } satisfies ChartConfig;
 
 const ROW_HEIGHT = 30;
@@ -117,7 +118,7 @@ function MerchantBars({ rows }: { rows: MerchantBar[] }) {
       <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 56, bottom: 0, left: 0 }}>
         <XAxis type="number" dataKey="spendingCents" hide />
         <YAxis type="category" dataKey="tick" width="auto" tickLine={false} axisLine={false} interval={0}
-          tick={{ fill: "var(--muted-foreground)" }} />
+          />
         <ChartTooltip cursor={false} content={({ active, payload }) => {
           const row = payload?.[0]?.payload;
           if (!active || !isMerchantBar(row)) return null;
@@ -131,7 +132,7 @@ function MerchantBars({ rows }: { rows: MerchantBar[] }) {
             </TooltipBox>
           );
         }} />
-        <Bar dataKey="spendingCents" radius={3} barSize={18}
+        <Bar dataKey="spendingCents" radius={BAR_RADIUS} barSize={18}
           onClick={(_, index) => {
             const row = rows[index];
             if (row?.kind === "payee") void navigate(row.href);

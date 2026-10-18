@@ -5,15 +5,15 @@ import { Panel } from "@/components/Panel";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CHART_COLOUR, HIGHLIGHT_DOT, LINE_WIDTH, POINT_LABEL, quiet, REFERENCE_DASH } from "@/lib/chartTheme";
 import { fmtCents } from "@/lib/money";
 import { LineSwatch } from "@/pages/insights/LegendSwatch";
 import { hasPaceData, paceAxis, paceDate, paceDayTicks } from "./paceChart";
 
-const USUAL_DASH = "6 4";
 const SERIES = {
-  currentCents: { label: "This period", color: "var(--chart-1)" },
-  previousCents: { label: "Previous period", color: "var(--muted-foreground)" },
-  medianCents: { label: "Usual (median of last 6 periods)", color: "var(--chart-3)" },
+  currentCents: { label: "This period", color: CHART_COLOUR.out },
+  previousCents: { label: "Previous period", color: quiet(CHART_COLOUR.out) },
+  medianCents: { label: "Usual (median of last 6 periods)", color: CHART_COLOUR.ink },
 } satisfies ChartConfig;
 
 function PaceLegend() {
@@ -21,7 +21,7 @@ function PaceLegend() {
     <ul aria-label="Spending pace series" className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
       {Object.entries(SERIES).map(([key, series]) => (
         <li key={key} className="flex items-center gap-2">
-          <LineSwatch colour={series.color} dash={key === "medianCents" ? USUAL_DASH : undefined} />
+          <LineSwatch colour={series.color} dash={key === "medianCents" ? REFERENCE_DASH : undefined} />
           {series.label}
         </li>
       ))}
@@ -75,9 +75,9 @@ function PaceChart({ report }: { report: PaceResponse }) {
         <LineChart data={report.days} margin={{ top: 16, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="day" type="number" domain={[1, lastDay]} ticks={paceDayTicks(lastDay)}
-            tickLine={false} axisLine={false} interval={0} tick={{ fill: "var(--muted-foreground)" }} />
+            tickLine={false} axisLine={false} interval={0} />
           <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={axis.format}
-            tickLine={false} axisLine={false} width={Math.max(56, ...axis.ticks.map((tick) => axis.format(tick).length * 7 + 12))} tick={{ fill: "var(--muted-foreground)" }} />
+            tickLine={false} axisLine={false} width={Math.max(56, ...axis.ticks.map((tick) => axis.format(tick).length * 7 + 12))} />
           <ChartTooltip content={<ChartTooltipContent
             labelFormatter={(_, payload) => {
               const date = payload[0]?.payload?.date;
@@ -90,12 +90,12 @@ function PaceChart({ report }: { report: PaceResponse }) {
               </span>
             )}
           />} />
-          <Line dataKey="medianCents" stroke="var(--color-medianCents)" strokeWidth={1.5} strokeDasharray={USUAL_DASH} dot={false} isAnimationActive={false} />
-          <Line dataKey="previousCents" stroke="var(--color-previousCents)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-          <Line dataKey="currentCents" stroke="var(--color-currentCents)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+          <Line dataKey="medianCents" stroke="var(--color-medianCents)" strokeWidth={LINE_WIDTH.secondary} strokeDasharray={REFERENCE_DASH} dot={false} isAnimationActive={false} />
+          <Line dataKey="previousCents" stroke="var(--color-previousCents)" strokeWidth={LINE_WIDTH.secondary} dot={false} isAnimationActive={false} />
+          <Line dataKey="currentCents" stroke="var(--color-currentCents)" strokeWidth={LINE_WIDTH.primary} dot={false} isAnimationActive={false} />
           {latest?.currentCents !== null && latest?.currentCents !== undefined ? (
-            <ReferenceDot x={latest.day} y={latest.currentCents} r={4} fill="var(--chart-1)" stroke="var(--card)"
-              label={{ value: latest.date === report.period.today ? "Today" : paceDate(latest.date), position: "top", fill: "var(--foreground)", fontSize: 12 }} />
+            <ReferenceDot x={latest.day} y={latest.currentCents} {...HIGHLIGHT_DOT} fill={CHART_COLOUR.out}
+              label={{ value: latest.date === report.period.today ? "Today" : paceDate(latest.date), position: "top", ...POINT_LABEL }} />
           ) : null}
         </LineChart>
       </ChartContainer>

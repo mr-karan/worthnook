@@ -169,7 +169,7 @@ struct RegisterView: View {
                             SectionHeader(title: "Daily spending")
                             Chart(report.days, id: \.date.rawValue) { day in
                                 BarMark(x: .value("Day", day.date.rawValue), y: .value("Spending", chartAppeared ? day.spendingCents : 0))
-                                    .foregroundStyle(Tokens.chart1)
+                                    .foregroundStyle(Tokens.moneyOut)
                                     .cornerRadius(3)
                                     .accessibilityLabel(dateHeading(day.date.rawValue))
                                     .accessibilityValue(app.money.format(day.spendingCents))

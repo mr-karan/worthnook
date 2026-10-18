@@ -40,7 +40,7 @@ test("each envelope names its spending, plan and status in text, with a bar per 
   expect(bars.map((bar) => [bar.getAttribute("data-status"), bar.getAttribute("fill")])).toEqual([
     ["over-budget", "var(--money-out)"],
     ["over-pace", "var(--warning)"],
-    ["on-pace", "var(--chart-1)"],
+    ["on-pace", "var(--money-in)"],
   ]);
   expect(rendered.container.querySelector(".recharts-reference-line")).not.toBeNull();
   expect(rendered.container.textContent).toContain("15 of 31 days gone");

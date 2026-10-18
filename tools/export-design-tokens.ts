@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = 'server/webapp/src/index.css';
 const destination = 'ios/WorthnookKit/Sources/WorthnookKit/DesignTokens/Tokens.swift';
-const names = ['background', 'foreground', 'card', 'card-foreground', 'muted', 'muted-foreground', 'primary', 'primary-foreground', 'positive', 'warning', 'destructive', 'border', 'ring', 'money-in', 'money-out', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5', 'cat-6', 'cat-7', 'cat-8'] as const;
+const names = ['background', 'foreground', 'card', 'card-foreground', 'muted', 'muted-foreground', 'primary', 'primary-foreground', 'positive', 'warning', 'destructive', 'border', 'ring', 'money-in', 'money-out', 'chart-other', 'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5', 'cat-6', 'cat-7', 'cat-8'] as const;
 
 export function oklchToP3(lightness: number, chroma: number, hue: number): [number, number, number] {
   const angle = hue * Math.PI / 180;

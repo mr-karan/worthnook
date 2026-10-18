@@ -2,12 +2,13 @@ import { CartesianGrid, Line, LineChart, ReferenceDot, XAxis, YAxis } from "rech
 
 import type { AgeOfMoneyReport } from "@/api/insights";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { AXIS_LABEL, CHART_COLOUR, DOT, HIGHLIGHT_DOT, LINE_WIDTH } from "@/lib/chartTheme";
 import { formatPeriodDate } from "../overview/periodDates";
 import { monthLabel, monthTick } from "./insightsFilters";
 import { EYEBROW, ReportLayout } from "./reportParts";
 
-// The history is neutral ink; only the current figure and its point wear money-in.
-const config = { days: { label: "Age of Money", color: "var(--chart-3)" } } satisfies ChartConfig;
+// Older money is a gain, so the history wears money-in like the headline figure.
+const config = { days: { label: "Age of Money", color: CHART_COLOUR.in } } satisfies ChartConfig;
 
 function days(value: number): string {
   return `${value} ${value === 1 ? "day" : "days"}`;
@@ -37,7 +38,7 @@ export function AgeOfMoney({ report }: { report: AgeOfMoneyReport }) {
           <CartesianGrid vertical={false} />
           <XAxis dataKey="month" tickFormatter={(month: string) => monthTick(month, withYear)} tickLine={false} axisLine={false} minTickGap={12} padding={{ left: 12, right: 12 }} />
           <YAxis tickFormatter={(value: number) => `${value}`} tickLine={false} axisLine={false} width={40} allowDecimals={false}
-            label={{ value: "Days", angle: -90, position: "insideLeft", fill: "var(--muted-foreground)", fontSize: 12 }} />
+            label={{ value: "Days", angle: -90, position: "insideLeft", ...AXIS_LABEL }} />
           <ChartTooltip content={<ChartTooltipContent labelFormatter={(label) => monthLabel(String(label))}
             formatter={(value) => (
               <div className="flex w-full justify-between gap-4">
@@ -45,10 +46,10 @@ export function AgeOfMoney({ report }: { report: AgeOfMoneyReport }) {
                 <span className="font-mono tabular-nums">{days(Number(value))}</span>
               </div>
             )} />} />
-          <Line dataKey="days" type="linear" stroke="var(--color-days)" strokeWidth={2} connectNulls={false} isAnimationActive={false}
-            dot={{ r: 3, fill: "var(--color-days)", stroke: "var(--card)", strokeWidth: 1.5 }} />
+          <Line dataKey="days" type="linear" stroke="var(--color-days)" strokeWidth={LINE_WIDTH.primary} connectNulls={false} isAnimationActive={false}
+            dot={{ ...DOT, fill: "var(--color-days)" }} />
           {latest ? (
-            <ReferenceDot x={latest.month} y={latest.days} r={5} fill="var(--money-in)" stroke="var(--card)" strokeWidth={2} />
+            <ReferenceDot x={latest.month} y={latest.days} {...HIGHLIGHT_DOT} fill={CHART_COLOUR.in} />
           ) : null}
         </LineChart>
       </ChartContainer>

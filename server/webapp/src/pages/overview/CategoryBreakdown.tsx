@@ -4,6 +4,7 @@ import type { OverviewResponse } from "@/api/overview";
 import { CategoryMark } from "@/components/CategoryMark";
 import { Panel } from "@/components/Panel";
 import { buttonVariants } from "@/components/ui/button";
+import { categoryColours, CHART_COLOUR } from "@/lib/chartTheme";
 import { fmtCents } from "@/lib/money";
 import { activityEvidenceUrl } from "./evidence";
 import { categoryBars, CATEGORY_BAR_RELATIVE_COPY } from "./categoryBars";
@@ -11,6 +12,7 @@ import { categoryBars, CATEGORY_BAR_RELATIVE_COPY } from "./categoryBars";
 /** A net-credit row is labelled a refund, never drawn as spending. */
 export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
   const bars = categoryBars(data);
+  const colours = categoryColours(bars.rows.map((row) => row.categoryId ?? "none"));
   return (
     <Panel
       data-slot="overview-categories"
@@ -32,7 +34,7 @@ export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
             <p className="text-xs text-muted-foreground">{CATEGORY_BAR_RELATIVE_COPY}</p>
           ) : null}
           <div className="flex flex-col">
-            {bars.rows.map((row) => {
+            {bars.rows.map((row, index) => {
               const rowContent = (
                 <div className="grid min-h-12 grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 border-b py-2 text-sm">
                   <CategoryMark name={row.name} />
@@ -48,8 +50,8 @@ export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
                       <span
                         data-slot="overview-row-bar"
                         data-fill={row.fill}
-                        className="block h-full rounded-full bg-foreground/70"
-                        style={{ width: `${row.fill * 100}%` }}
+                        className="block h-full rounded-full"
+                        style={{ width: `${row.fill * 100}%`, backgroundColor: row.categoryId === undefined ? CHART_COLOUR.other : colours[index] }}
                       />
                     </span>
                   )}

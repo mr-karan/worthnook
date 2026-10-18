@@ -45,10 +45,10 @@ export function categoryIcon(name: string): LucideIcon {
   return ICONS.find(([fragments]) => fragments.some((fragment) => lower.includes(fragment)))?.[1] ?? Tag;
 }
 
-/** A category's glyph in muted ink. Colour carries meaning in this app
- *  (money in, deficits, warnings), so a category is told apart by its icon and
- *  its name, never by a hue. `icon` is for a row whose kind the server states,
- *  such as a card payment envelope. */
+/** A category's glyph in muted ink. Its hue lives only on chart marks
+ *  (`categoryColours`); here the icon and the name tell categories apart.
+ *  `icon` is for a row whose kind the server states, such as a card payment
+ *  envelope. */
 export function CategoryMark({ name, icon, className }: { name: string; icon?: LucideIcon; className?: string }) {
   const Icon = icon ?? categoryIcon(name);
   return (

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bar, CartesianGrid, ComposedChart, Line, Rectangle, Scatter, ScatterChart, XAxis, YAxis, ZAxis, type BarShapeProps } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts";
 
 import { type RecurringReport, useRecurringReport } from "@/api/reports_recurring";
 import { Panel } from "@/components/Panel";
@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/states";
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shortDate } from "@/lib/dates";
+import { BAR_UP, CHART_COLOUR, LINE_WIDTH, REFERENCE_DASH } from "@/lib/chartTheme";
 import { fmtCents, fmtCompact } from "@/lib/money";
 import { LineSwatch } from "./LegendSwatch";
 import { dateAfter, dayOffset, recurringFlagText, shortMonth } from "./recurring";
@@ -14,29 +15,28 @@ import type { InsightsSectionProps } from "./types";
 
 const UPCOMING_DAYS = 30;
 
-const COMMITTED_DASH = "4 3";
 
-// The strip contrasts payments with income, so it uses the in/out pair, not the ramp.
+// Payments and income differ by shape as well as by the in/out pair.
 function PaymentSwatch() {
-  return <span data-slot="scheduled-payment-swatch" data-encoding="outlined-square" aria-hidden="true"
-    className="size-3 rounded-[2px] border border-dashed border-foreground bg-muted-foreground" />;
+  return <span data-slot="scheduled-payment-swatch" data-encoding="solid-square" aria-hidden="true"
+    className="size-3 rounded-[2px]" style={{ backgroundColor: CHART_COLOUR.out }} />;
 }
 
 function IncomeSwatch() {
   return <span data-slot="scheduled-income-swatch" data-encoding="solid-circle" aria-hidden="true"
-    className="size-3 rounded-full" style={{ backgroundColor: "var(--money-in)" }} />;
+    className="size-3 rounded-full" style={{ backgroundColor: CHART_COLOUR.in }} />;
 }
 
 const timelineConfig = {
-  out: { label: "Scheduled payment", color: "var(--muted-foreground)", icon: PaymentSwatch },
-  in: { label: "Scheduled income", color: "var(--money-in)", icon: IncomeSwatch },
+  out: { label: "Scheduled payment", color: CHART_COLOUR.out, icon: PaymentSwatch },
+  in: { label: "Scheduled income", color: CHART_COLOUR.in, icon: IncomeSwatch },
 } satisfies ChartConfig;
 
 const monthlyConfig = {
-  actualCents: { label: "Paid to scheduled payees", color: "var(--muted-foreground)", icon: PaymentSwatch },
+  actualCents: { label: "Paid to scheduled payees", color: CHART_COLOUR.out, icon: PaymentSwatch },
   committedCents: {
-    label: "Current schedules, per month", color: "var(--foreground)",
-    icon: () => <LineSwatch colour="var(--foreground)" dash={COMMITTED_DASH} />,
+    label: "Current schedules, per month", color: CHART_COLOUR.ink,
+    icon: () => <LineSwatch colour={CHART_COLOUR.ink} dash={REFERENCE_DASH} />,
   },
 } satisfies ChartConfig;
 
@@ -74,7 +74,7 @@ function UpcomingStrip({ report }: { report: RecurringReport }) {
         <CartesianGrid horizontal={false} />
         <XAxis type="number" dataKey="day" domain={[0, UPCOMING_DAYS - 1]} ticks={[0, 7, 14, 21, 28]} interval={0}
           tickFormatter={(day: number) => shortDate(dateAfter(report.asOf, day))} tickLine={false} axisLine={false}
-          tick={{ fill: "var(--muted-foreground)" }} />
+          />
         <YAxis type="number" dataKey="lane" domain={[-0.5, 1.5]} hide />
         <ZAxis type="number" dataKey="size" range={[40, 480]} />
         <ChartTooltip cursor={false} content={({ active, payload }) => {
@@ -93,9 +93,8 @@ function UpcomingStrip({ report }: { report: RecurringReport }) {
         }} />
         <ChartLegend content={<ChartLegendContent nameKey="value" />}
           itemSorter={(item) => Object.keys(timelineConfig).indexOf(String(item.value))} />
-        <Scatter name="out" data={payments} fill="var(--color-out)" fillOpacity={0.75}
-          shape="square" stroke="var(--foreground)" strokeWidth={1} />
-        <Scatter name="in" data={income} fill="var(--color-in)" fillOpacity={0.75} shape="circle" />
+        <Scatter name="out" data={payments} fill="var(--color-out)" shape="square" />
+        <Scatter name="in" data={income} fill="var(--color-in)" shape="circle" />
       </ScatterChart>
     </ChartContainer>
   );
@@ -113,9 +112,9 @@ function MonthlyTotals({ report }: { report: RecurringReport }) {
       <ComposedChart data={report.monthly} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="month" tickFormatter={shortMonth} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8}
-          tick={{ fill: "var(--muted-foreground)" }} />
-        <YAxis tickFormatter={(cents: number) => fmtCompact(cents)} tickLine={false} axisLine={false} width={48}
-          tick={{ fill: "var(--muted-foreground)" }} />
+          />
+        <YAxis tickFormatter={(cents: number) => fmtCompact(cents)} tickLine={false} axisLine={false} width={56}
+          />
         <ChartTooltip content={({ active, label }) => {
           const row = typeof label === "string" ? byMonth.get(label) : undefined;
           if (!active || !row) return null;
@@ -131,10 +130,9 @@ function MonthlyTotals({ report }: { report: RecurringReport }) {
         }} />
         <ChartLegend content={<ChartLegendContent />}
           itemSorter={(item) => Object.keys(monthlyConfig).indexOf(String(item.dataKey))} />
-        <Bar dataKey="actualCents" fill="var(--color-actualCents)" radius={3}
-          shape={(props: BarShapeProps) => <Rectangle {...props} stroke="var(--foreground)" strokeDasharray="2 2" strokeWidth={1} />} />
-        <Line dataKey="committedCents" type="step" stroke="var(--color-committedCents)" strokeWidth={2}
-          strokeDasharray={COMMITTED_DASH} dot={false} activeDot={false} />
+        <Bar dataKey="actualCents" fill="var(--color-actualCents)" radius={BAR_UP} isAnimationActive={false} />
+        <Line dataKey="committedCents" type="step" stroke="var(--color-committedCents)" strokeWidth={LINE_WIDTH.primary}
+          strokeDasharray={REFERENCE_DASH} dot={false} activeDot={false} />
       </ComposedChart>
     </ChartContainer>
   );

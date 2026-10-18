@@ -92,11 +92,11 @@ public enum Tokens {
     #endif
     #if canImport(UIKit)
     public static let warning: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.94125336, green: 0.75974754, blue: 0.43825045, alpha: 1) : UIColor(displayP3Red: 0.56127846, green: 0.35341878, blue: 0.06482050, alpha: 1)
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.94125336, green: 0.75974754, blue: 0.43825045, alpha: 1) : UIColor(displayP3Red: 0.54697220, green: 0.42366614, blue: 0.09095830, alpha: 1)
     })
     #elseif canImport(AppKit)
     public static let warning: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.94125336, green: 0.75974754, blue: 0.43825045, alpha: 1) : NSColor(displayP3Red: 0.56127846, green: 0.35341878, blue: 0.06482050, alpha: 1)
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.94125336, green: 0.75974754, blue: 0.43825045, alpha: 1) : NSColor(displayP3Red: 0.54697220, green: 0.42366614, blue: 0.09095830, alpha: 1)
     })
     #endif
     #if canImport(UIKit)
@@ -137,56 +137,20 @@ public enum Tokens {
     #endif
     #if canImport(UIKit)
     public static let moneyOut: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.70505120, green: 0.48579489, blue: 0.35702885, alpha: 1) : UIColor(displayP3Red: 0.57887129, green: 0.37220435, blue: 0.23877739, alpha: 1)
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.70505120, green: 0.48579489, blue: 0.35702885, alpha: 1) : UIColor(displayP3Red: 0.59227176, green: 0.31487900, blue: 0.23508869, alpha: 1)
     })
     #elseif canImport(AppKit)
     public static let moneyOut: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.70505120, green: 0.48579489, blue: 0.35702885, alpha: 1) : NSColor(displayP3Red: 0.57887129, green: 0.37220435, blue: 0.23877739, alpha: 1)
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.70505120, green: 0.48579489, blue: 0.35702885, alpha: 1) : NSColor(displayP3Red: 0.59227176, green: 0.31487900, blue: 0.23508869, alpha: 1)
     })
     #endif
     #if canImport(UIKit)
-    public static let chart1: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.83085587, green: 0.84726547, blue: 0.86192110, alpha: 1) : UIColor(displayP3Red: 0.20282833, green: 0.22232841, blue: 0.23970295, alpha: 1)
+    public static let chartOther: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.46081546, green: 0.48303633, blue: 0.50286235, alpha: 1) : UIColor(displayP3Red: 0.50695154, green: 0.52954062, blue: 0.54969754, alpha: 1)
     })
     #elseif canImport(AppKit)
-    public static let chart1: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.83085587, green: 0.84726547, blue: 0.86192110, alpha: 1) : NSColor(displayP3Red: 0.20282833, green: 0.22232841, blue: 0.23970295, alpha: 1)
-    })
-    #endif
-    #if canImport(UIKit)
-    public static let chart2: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.71775628, green: 0.73373173, blue: 0.74799837, alpha: 1) : UIColor(displayP3Red: 0.27435144, green: 0.29475999, blue: 0.31295469, alpha: 1)
-    })
-    #elseif canImport(AppKit)
-    public static let chart2: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.71775628, green: 0.73373173, blue: 0.74799837, alpha: 1) : NSColor(displayP3Red: 0.27435144, green: 0.29475999, blue: 0.31295469, alpha: 1)
-    })
-    #endif
-    #if canImport(UIKit)
-    public static let chart3: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.60469155, green: 0.62407890, blue: 0.64138641, alpha: 1) : UIColor(displayP3Red: 0.34911295, green: 0.37032399, blue: 0.38924166, alpha: 1)
-    })
-    #elseif canImport(AppKit)
-    public static let chart3: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.60469155, green: 0.62407890, blue: 0.64138641, alpha: 1) : NSColor(displayP3Red: 0.34911295, green: 0.37032399, blue: 0.38924166, alpha: 1)
-    })
-    #endif
-    #if canImport(UIKit)
-    public static let chart4: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.49844554, green: 0.51718380, blue: 0.53390882, alpha: 1) : UIColor(displayP3Red: 0.42674147, green: 0.44867375, blue: 0.46824031, alpha: 1)
-    })
-    #elseif canImport(AppKit)
-    public static let chart4: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.49844554, green: 0.51718380, blue: 0.53390882, alpha: 1) : NSColor(displayP3Red: 0.42674147, green: 0.44867375, blue: 0.46824031, alpha: 1)
-    })
-    #endif
-    #if canImport(UIKit)
-    public static let chart5: Color = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.39314093, green: 0.41477284, blue: 0.43406925, alpha: 1) : UIColor(displayP3Red: 0.50695154, green: 0.52954062, blue: 0.54969754, alpha: 1)
-    })
-    #elseif canImport(AppKit)
-    public static let chart5: Color = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.39314093, green: 0.41477284, blue: 0.43406925, alpha: 1) : NSColor(displayP3Red: 0.50695154, green: 0.52954062, blue: 0.54969754, alpha: 1)
+    public static let chartOther: Color = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.46081546, green: 0.48303633, blue: 0.50286235, alpha: 1) : NSColor(displayP3Red: 0.50695154, green: 0.52954062, blue: 0.54969754, alpha: 1)
     })
     #endif
     #if canImport(UIKit)

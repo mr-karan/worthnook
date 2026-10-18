@@ -5,6 +5,7 @@ import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
 import type { GridLine, IncomeExpenseReport } from "@/api/insights";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BAR_UP, CHART_COLOUR, DOT, LINE_HALO, LINE_WIDTH } from "@/lib/chartTheme";
 import { fmtCents, fmtCentsSigned, fmtCompact } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { LineSwatch } from "./LegendSwatch";
@@ -12,9 +13,9 @@ import { monthLabel, monthTick } from "./insightsFilters";
 import { BoxSwatch, ReportLayout, SeriesLegend, Stat } from "./reportParts";
 
 const config = {
-  incomeCents: { label: "Income", color: "var(--money-in)" },
-  expenseCents: { label: "Expenses", color: "var(--money-out)" },
-  netCents: { label: "Net income", color: "var(--foreground)", icon: () => <LineSwatch colour="var(--foreground)" /> },
+  incomeCents: { label: "Income", color: CHART_COLOUR.in },
+  expenseCents: { label: "Expenses", color: CHART_COLOUR.out },
+  netCents: { label: "Net income", color: CHART_COLOUR.ink, icon: () => <LineSwatch colour={CHART_COLOUR.ink} /> },
 } satisfies ChartConfig;
 const LABELS = new Map<string, string>(Object.entries(config).map(([key, entry]) => [key, entry.label]));
 
@@ -88,12 +89,12 @@ export function IncomeExpense({ report }: { report: IncomeExpenseReport }) {
               <span className="font-mono tabular-nums">{fmtCentsSigned(Number(value))}</span>
             </div>
           )} />} />
-        <Bar dataKey="incomeCents" fill="var(--color-incomeCents)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-        <Bar dataKey="expenseCents" fill="var(--color-expenseCents)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-        <Line dataKey="netCents" type="linear" stroke="var(--card)" strokeWidth={5} dot={false} activeDot={false}
+        <Bar dataKey="incomeCents" fill="var(--color-incomeCents)" radius={BAR_UP} isAnimationActive={false} />
+        <Bar dataKey="expenseCents" fill="var(--color-expenseCents)" radius={BAR_UP} isAnimationActive={false} />
+        <Line dataKey="netCents" type="linear" {...LINE_HALO} dot={false} activeDot={false}
           legendType="none" tooltipType="none" isAnimationActive={false} />
-        <Line dataKey="netCents" type="linear" stroke="var(--color-netCents)" strokeWidth={2} isAnimationActive={false}
-          dot={{ r: 3, fill: "var(--color-netCents)", stroke: "var(--card)", strokeWidth: 1.5 }} />
+        <Line dataKey="netCents" type="linear" stroke="var(--color-netCents)" strokeWidth={LINE_WIDTH.primary} isAnimationActive={false}
+          dot={{ ...DOT, fill: "var(--color-netCents)" }} />
       </ComposedChart>
     </ChartContainer>
   );
@@ -101,7 +102,7 @@ export function IncomeExpense({ report }: { report: IncomeExpenseReport }) {
     <SeriesLegend items={[
       { label: "Income", swatch: <BoxSwatch colour={config.incomeCents.color} /> },
       { label: "Expenses", swatch: <BoxSwatch colour={config.expenseCents.color} /> },
-      { label: "Net income", swatch: <LineSwatch colour="var(--foreground)" /> },
+      { label: "Net income", swatch: <LineSwatch colour={CHART_COLOUR.ink} /> },
     ]} />
   );
   const stats = (
