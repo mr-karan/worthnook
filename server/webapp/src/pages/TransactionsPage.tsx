@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { Link, useSearchParams } from "react-router";
-import { ArrowLeft, CalendarClock, Download, FileUp, PencilLine, Scale } from "lucide-react";
+import { ArrowLeft, CalendarClock, Download, FileUp, PencilLine, Receipt, Scale, SearchX } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { cn } from "@/lib/utils";
@@ -662,6 +662,7 @@ export function TransactionsPage() {
           <RegisterSkeleton />
         ) : rows.length === 0 && upcoming.length === 0 ? (
           <EmptyState
+            icon={searchInput.trim() || hasActiveFilters ? SearchX : Receipt}
             title={
               searchInput.trim()
                 ? `No matches for "${searchInput.trim()}"`
@@ -672,7 +673,7 @@ export function TransactionsPage() {
             hint={
               searchInput.trim() || hasActiveFilters
                 ? "Clear the filters and search to see all rows."
-                : "Press N to log an expense."
+                : "Press N to log an expense, or upload a statement."
             }
             action={
               searchInput.trim() || hasActiveFilters

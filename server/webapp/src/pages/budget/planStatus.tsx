@@ -79,12 +79,12 @@ export function isOverspent(status: CategoryStatus): boolean {
   return status === "overspent" || status === "overspent_card";
 }
 
-const STATUS_VARIANT: Record<CategoryStatus, "money-out" | "warning" | "money-in" | "secondary"> = {
-  overspent: "money-out",
+const STATUS_VARIANT: Record<CategoryStatus, "soft-out" | "soft-warning" | "soft-in" | "secondary"> = {
+  overspent: "soft-out",
   // Card-only overspending is a warning: it does not come out of Ready to Assign.
-  overspent_card: "warning",
-  underfunded: "warning",
-  funded: "money-in",
+  overspent_card: "soft-warning",
+  underfunded: "soft-warning",
+  funded: "soft-in",
   empty: "secondary",
 };
 
@@ -100,10 +100,7 @@ export function AvailablePill({ category }: { category: BudgetCategoryPlan }) {
   return (
     <Badge
       variant={STATUS_VARIANT[category.status]}
-      className={cn("h-6 px-2.5 text-sm font-semibold tabular-nums",
-        // Only a balance that needs a decision keeps its chip.
-        (category.status === "funded" || category.status === "empty") && "bg-transparent px-0",
-        category.status === "empty" && "text-muted-foreground")}
+      className={cn("h-6 min-w-16 px-2.5 text-sm font-semibold tabular-nums", category.status === "empty" && "text-muted-foreground")}
       data-status={category.status}
       data-overspent={category.status === "overspent_card" ? "credit" : category.status === "overspent" ? "cash" : undefined}
     >

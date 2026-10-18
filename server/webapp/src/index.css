@@ -52,6 +52,11 @@
      * change; money-out marks outflows, debt and overspent. Nothing else. */
     --color-money-in: var(--money-in);
     --color-money-out: var(--money-out);
+    /* Status fills: a pale wash of the same meaning behind foreground ink, for
+     * Plan pills, the Ready to Assign banner and Bills chips. Never a mark colour. */
+    --color-money-in-soft: var(--money-in-soft);
+    --color-warning-soft: var(--warning-soft);
+    --color-money-out-soft: var(--money-out-soft);
 
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -96,6 +101,9 @@
     --money-in: oklch(43% 0.08 197);
     --money-out: oklch(52% 0.12 35);
     --chart-other: oklch(62% 0.012 240);
+    --money-in-soft: oklch(92% 0.04 192);
+    --warning-soft: oklch(92% 0.085 92);
+    --money-out-soft: oklch(91% 0.045 35);
     --cat-1: oklch(62% 0.14 20);
     --cat-2: oklch(62% 0.14 55);
     --cat-3: oklch(62% 0.14 95);
@@ -151,6 +159,9 @@
     --money-in: oklch(66% 0.1 197);
     --money-out: oklch(64% 0.1 48);
     --chart-other: oklch(58% 0.012 240);
+    --money-in-soft: oklch(34% 0.06 192);
+    --warning-soft: oklch(35% 0.055 95);
+    --money-out-soft: oklch(32% 0.065 30);
     --cat-1: oklch(78% 0.12 20);
     --cat-2: oklch(78% 0.12 55);
     --cat-3: oklch(78% 0.12 95);

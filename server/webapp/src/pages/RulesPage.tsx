@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Download, MoreHorizontal, Plus, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, ListFilter, MoreHorizontal, Plus, Trash2, Upload } from "lucide-react";
 
 import type {
   NotesMode,
@@ -305,8 +305,9 @@ export function RulesPage() {
         </div>
       ) : rules.length === 0 ? (
         <EmptyState
+          icon={ListFilter}
           title="No rules yet."
-          hint="Use New rule above to add one."
+          hint="A rule files matching rows for you. Use New rule to add one."
         />
       ) : (
         <Panel

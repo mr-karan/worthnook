@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Receipt } from "lucide-react";
 
 import { useAccounts } from "@/api/accounts";
 import { useCategories, useCategoryGroups } from "@/api/categories";
@@ -162,8 +162,9 @@ function RecentActivity({ data }: { data: OverviewResponse }) {
         <>
           <h2 className="font-heading text-base font-medium">Recent activity</h2>
           <EmptyState
+            icon={Receipt}
             title="No transactions in this period."
-            hint="Use Log expense to add one."
+            hint="Press N or use Log expense to add the first one."
           />
         </>
       ) : (

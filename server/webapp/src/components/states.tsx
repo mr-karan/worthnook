@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -5,23 +7,32 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 
-/** Quiet states: one sentence of muted copy, never an illustration. An action
- * appears only when there is something useful to do. */
+/** Empty states: a line icon, one title and one hint on a soft dashed panel.
+ * No illustration and no filled tile. An action appears only when there is
+ * something useful to do. */
 export function EmptyState({
   title,
   hint,
+  icon: Icon,
   action,
 }: {
   title: string;
   hint?: string;
+  icon?: LucideIcon;
   action?: { label: string; onClick: () => void };
 }) {
   return (
-    <Empty className="p-8">
+    <Empty className="border border-dashed bg-muted/40 p-8">
       <EmptyHeader>
+        {Icon ? (
+          <EmptyMedia>
+            <Icon className="size-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+          </EmptyMedia>
+        ) : null}
         <EmptyTitle className="text-base">{title}</EmptyTitle>
         {hint ? <EmptyDescription>{hint}</EmptyDescription> : null}
       </EmptyHeader>

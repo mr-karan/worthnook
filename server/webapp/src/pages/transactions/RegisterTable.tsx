@@ -114,8 +114,9 @@ export function RegisterTable({
 
   return (
     <div ref={tableRef} role="table" aria-label="Register"
-      className={cn("grid w-full min-w-0 border-t border-foreground/70 text-sm", gridTemplate(showAccount))}>
-      <div role="row" className={cn(ROW, "h-9 items-center border-b border-foreground/70")}>
+      className={cn("grid w-full min-w-0 text-sm", gridTemplate(showAccount))}>
+      {/* A filled header band, YNAB-style, instead of a heavy rule. */}
+      <div role="row" className={cn(ROW, "h-8 items-center rounded-md bg-muted")}>
         <span role="columnheader" className={cn(CELL, "justify-center")}>
           {selectableIds.length > 0 ? <Checkbox checked={allSelected}
             onCheckedChange={() => selection.setMany(selectableIds, !allSelected)}
@@ -204,7 +205,7 @@ const TableRow = memo(function TableRow({
   return (
     <div role="row" data-row-id={txn.id} data-selected={selected || undefined}
       onClick={(event) => { const column = columnUnder(event); if (column) onEdit(txn.id, column); }}
-      className={cn(ROW, "group/row min-h-10 cursor-default items-center border-b border-border py-1 hover:bg-muted/50",
+      className={cn(ROW, "group/row min-h-9 cursor-default items-center border-b border-border py-0.5 hover:bg-muted/50",
         selected && "bg-accent/60 hover:bg-accent/60")}>
       <span role="cell" className={cn(CELL, "justify-center")}>
         <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${title}`} />
@@ -220,8 +221,8 @@ const TableRow = memo(function TableRow({
           {title}
         </button>
       </span>
-      <span role="cell" data-col="category" className={cn(CELL, "text-muted-foreground [&_button]:text-sm")}>
-        {isTransfer ? <span title="Transfer between your accounts. Not spending or income.">Transfer</span> : (
+      <span role="cell" data-col="category" className={cn(CELL, "[&_button]:text-sm")}>
+        {isTransfer ? <span className="text-muted-foreground" title="Transfer between your accounts. Not spending or income.">Transfer</span> : (
           <span className={cn(ABOVE_ROW, "max-w-full")}>
             <CategoryCell transactionId={txn.id} categoryId={txn.categoryId}
               categoryName={categoryName(txn.categoryId)} groups={categoryGroups} />
@@ -511,7 +512,7 @@ function UpcomingTableRow({ occurrence, thisYear, categoryName, accountName, acc
   const payee = occurrence.payeeName || "Unknown";
   return (
     <div role="row" aria-label={`Scheduled · posts on ${occurrence.date}`}
-      className={cn(ROW, "min-h-10 items-center border-b border-border py-1 text-muted-foreground")}>
+      className={cn(ROW, "min-h-9 items-center border-b border-border py-0.5 text-muted-foreground")}>
       <span role="cell" />
       <span role="cell" className={cn(CELL, "tabular-nums")}>
         <time dateTime={occurrence.date}>{registerDate(occurrence.date, thisYear)}</time>

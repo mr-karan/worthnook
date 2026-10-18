@@ -32,6 +32,11 @@ const badgeVariants = cva(
           "bg-muted text-money-out focus-visible:ring-money-out/20 [a]:hover:bg-accent",
         warning:
           "bg-warning/10 text-warning focus-visible:ring-warning/20 [a]:hover:bg-warning/20",
+        // Status pills: foreground ink on a soft fill of the state's meaning.
+        // The word or the signed amount inside still carries the state.
+        "soft-in": "bg-money-in-soft text-foreground [a]:hover:bg-money-in-soft/80",
+        "soft-warning": "bg-warning-soft text-foreground [a]:hover:bg-warning-soft/80",
+        "soft-out": "bg-money-out-soft text-foreground [a]:hover:bg-money-out-soft/80",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:

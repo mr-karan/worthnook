@@ -214,6 +214,23 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "money-out", "muted");
   });
 
+  // Status pills put foreground ink on a soft fill. The fill must read as a
+  // shape on a card, and the three states must not read as one colour.
+  test.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)("%s theme status fills carry AA ink and stay apart", (_theme, block) => {
+    const fills = ["money-in-soft", "warning-soft", "money-out-soft"] as const;
+    for (const fill of fills) {
+      expectContrast(block, "foreground", fill, 7);
+      expectContrast(block, "muted-foreground", fill);
+      expect(contrast(oklch(block, fill), oklch(block, "card")), `${fill} against a card`).toBeGreaterThan(1.12);
+    }
+    for (const [first, second] of [[fills[0], fills[1]], [fills[1], fills[2]], [fills[0], fills[2]]] as const) {
+      expect(oklabDistance(oklabOf(block, first), oklabOf(block, second)), `${first} vs ${second}`).toBeGreaterThanOrEqual(0.06);
+    }
+  });
+
   // Mid-lightness categorical hues cannot clear AA against a wash of their own
   // hue, so the glyph uses foreground ink on a 15% wash.
   test.each([

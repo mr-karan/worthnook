@@ -30,10 +30,10 @@ export function UnreadCapturesLine({ enabled }: { enabled: boolean }) {
   return (
     <>
       {count > 0 ? (
-        <p data-slot="unread-captures" className="text-sm text-muted-foreground">
+        <p data-slot="unread-captures" className="w-fit rounded-lg bg-warning-soft px-3 py-1.5 text-sm">
           {more}{count} bank {count === 1 ? "message" : "messages"} could not be read
           <span aria-hidden="true"> · </span>
-          <Button variant="link" size="sm" className="h-auto p-0 align-baseline" onClick={() => setQueue(list)}>
+          <Button variant="link" size="sm" className="h-auto p-0 align-baseline font-semibold text-foreground underline" onClick={() => setQueue(list)}>
             {count === 1 ? "Add it" : "Add them"}
           </Button>
         </p>

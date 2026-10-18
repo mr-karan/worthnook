@@ -19,6 +19,9 @@ const chartConfig = {
   spendingCents: { label: "Spending", color: CHART_COLOUR.out },
 } satisfies ChartConfig;
 
+/** A statement due this close reads as due soon. RecurringTimeline uses the same window. */
+const DUE_SOON_DAYS = 7;
+
 const PAST_CYCLE_FILL = quiet(CHART_COLOUR.out);
 
 type CycleRow = CardCycleReport["cycles"][number];
@@ -168,16 +171,16 @@ function CardCycleChart({ card, asOf }: { card: CardCycleReport; asOf: string })
 function StatusBadge({ status }: { status: StatementStatus }) {
   switch (status.kind) {
     case "paid":
-      return <Badge variant="positive">Paid</Badge>;
+      return <Badge variant="soft-in">Paid</Badge>;
     case "due":
       return (
-        <Badge variant={status.daysLeft <= 3 ? "warning" : "outline"}>
+        <Badge variant={status.daysLeft <= DUE_SOON_DAYS ? "soft-warning" : "secondary"}>
           {status.daysLeft === 0 ? "Due today" : `Due in ${status.daysLeft} ${status.daysLeft === 1 ? "day" : "days"}`}
         </Badge>
       );
     case "overdue":
       return (
-        <Badge variant="destructive">
+        <Badge variant="soft-out">
           Overdue {status.daysOverdue} {status.daysOverdue === 1 ? "day" : "days"}
         </Badge>
       );
