@@ -120,11 +120,9 @@ export default function Page() {
       </Section>
 
       <Section title="See it">
-        <div className="grid gap-6 md:grid-cols-[2fr_1fr] md:items-start">
-          <div className="space-y-6">
-            <Screenshot name="landing/web-plan" alt="Plan on the web, with Ready to Assign at the top and category groups below" width={720} />
-            <Screenshot name="landing/web-overview" alt="Overview on the web, showing where the month stands and what needs action" width={720} />
-          </div>
+        <div className="space-y-6">
+          <Screenshot name="landing/web-plan" alt="Plan on the web, with Ready to Assign at the top and category groups below" width={1024} />
+          <Screenshot name="landing/web-overview" alt="Overview on the web, showing where the month stands and what needs action" width={1024} />
           <Screenshot name="landing/ios-log" alt="Log on the iPhone, with a typed line and the draft it produced" width={260} />
         </div>
       </Section>
