@@ -177,7 +177,7 @@ docker compose up -d
           <div>
             <p className="font-medium text-fd-foreground">Worthnook</p>
             <p>A self-hosted household budget.</p>
-            <p>© 2026 <a className="underline underline-offset-4" href="https://github.com/mr-karan">Karan Sharma</a>. AGPL-3.0.</p>
+            <p>© 2026 <a className="underline underline-offset-4" href="https://github.com/mr-karan/worthnook">Worthnook</a>. AGPL-3.0.</p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/docs/">Docs</Link>
