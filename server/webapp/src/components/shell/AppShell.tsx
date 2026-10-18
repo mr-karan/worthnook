@@ -83,6 +83,16 @@ function SignedInShell() {
     previousPath.current = location.pathname;
   }, [location.pathname, navigationType]);
 
+  // The installed app's "Log expense" shortcut lands on ?log=1; consume it so a reload does not reopen Log.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("log") !== "1") return;
+    setQuickAddOpen(true);
+    params.delete("log");
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
+
   // Lifted so the top-bar control and shortcuts drive one state.
   useEffect(() => {
     // A pending "g" starts a two-key jump and lapses quickly so a stray g never lies in wait.
