@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { type CardBillState, type Standing, useStanding } from "@/api/standing";
 import { Figure } from "@/components/Figure";
 import { ErrorState } from "@/components/states";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -133,6 +134,10 @@ const BILL_STATE: Record<CardBillState, { word: string; tone: Tone }> = {
   not_in_plan: { word: "Not in plan", tone: "muted" },
 };
 
+const TONE_BADGE: Record<Tone, "soft-out" | "soft-warning" | "soft-in" | "secondary"> = {
+  danger: "soft-out", warning: "soft-warning", ok: "soft-in", muted: "secondary",
+};
+
 /** The leading word states the tone, so colour is never the only signal. */
 function ActionRow({ to, tone, word, children }: { to: string; tone: Tone; word: string; children: ReactNode }) {
   return (
@@ -140,12 +145,10 @@ function ActionRow({ to, tone, word, children }: { to: string; tone: Tone; word:
       <Link
         to={to}
         data-tone={tone}
-        className="focus-ring group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-3 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
+        className="focus-ring group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
       >
-        <span className={cn("eyebrow col-span-2 sm:col-span-1",
-          tone === "danger" && "text-destructive", tone === "warning" && "text-warning", tone === "ok" && "text-positive",
-          tone === "muted" && "text-muted-foreground")}>
-          {word}
+        <span className="col-span-2 sm:col-span-1">
+          <Badge variant={TONE_BADGE[tone]}>{word}</Badge>
         </span>
         <span className="min-w-0">{children}</span>
         <ArrowRight className="size-4 shrink-0 self-center text-muted-foreground group-hover:text-foreground" aria-hidden="true" />

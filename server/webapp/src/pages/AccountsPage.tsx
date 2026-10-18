@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ChevronRight, FileUp, List, MoreHorizontal, PencilLine, Plus, Scale, Settings2 } from "lucide-react";
+import { ChevronRight, FileUp, Landmark, List, MoreHorizontal, PencilLine, Plus, Scale, Settings2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { fmtCents } from "@/lib/money";
@@ -120,7 +120,7 @@ export function AccountsPage() {
       ) : accountsQ.isLoading ? (
         <Skeleton className="h-88 w-full" />
       ) : active.length === 0 ? (
-        <EmptyState title="No accounts yet." hint="Add an account to see its balance."
+        <EmptyState icon={Landmark} title="No accounts yet." hint="Add a bank account, wallet or card to see its balance here."
           action={{ label: "Add account", onClick: () => setAddOpen(true) }} />
       ) : stacked ? (
         <AccountsList groups={groups} range={range} activity={activity} {...actions} />
@@ -168,7 +168,7 @@ function AccountsTable({ groups, range, activity, onReconcile, onUpdateBalance, 
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-0">Account</TableHead>
+            <TableHead>Account</TableHead>
             <TableHead className="w-44 text-right">Spent this month</TableHead>
             <TableHead className="w-44 text-right">Balance</TableHead>
             <TableHead className="w-20"><span className="sr-only">Account actions</span></TableHead>
@@ -177,15 +177,16 @@ function AccountsTable({ groups, range, activity, onReconcile, onUpdateBalance, 
         <TableBody>
           {groups.map((g) => (
             <Fragment key={g.key}>
-              <TableRow className="h-16 border-b-0 hover:bg-transparent [&>td]:pb-2 [&>td]:align-bottom">
-                <TableCell className="pl-0 font-semibold">{g.label}</TableCell>
-                <TableCell />
-                <BalanceCell display={balanceDisplay(g.key === "credit", g.totalCents)} quiet />
+              {/* A filled band per group carries the group's total, like Plan's category groups. */}
+              <TableRow className="bg-muted font-semibold hover:bg-muted">
+                <TableCell className="py-2">{g.label}</TableCell>
+                <TableCell className="py-2" />
+                <BalanceCell display={balanceDisplay(g.key === "credit", g.totalCents)} className="py-2" />
                 <TableCell />
               </TableRow>
               {g.accounts.map((a) => (
-                <TableRow key={a.id} className="h-14">
-                  <TableCell className="pl-0">
+                <TableRow key={a.id} className="h-12">
+                  <TableCell>
                     <Link data-slot="account-link" to={accountRegisterUrl(a.id, "all")} className="flex min-w-0 flex-col hover:underline">
                       <span className="truncate font-medium">{a.name}</span>
                       <span data-slot="account-kind" className="text-xs text-muted-foreground">{prettyKind(a.kind)}</span>
@@ -238,16 +239,16 @@ function AccountsList({ groups, range, activity, onReconcile, onUpdateBalance, o
       {groups.map((g) => {
         const total = balanceDisplay(g.key === "credit", g.totalCents);
         return (
-          <section key={g.key} aria-label={g.label} className="border-t border-foreground/70">
-            <header className="flex items-baseline justify-between gap-3 border-b py-2.5">
+          <section key={g.key} aria-label={g.label}>
+            <header className="flex items-baseline justify-between gap-3 rounded-md bg-muted px-3 py-2">
               <h2 className="font-semibold">{g.label}</h2>
-              <span className={cn("text-sm tabular-nums", total.negative ? "text-destructive" : "text-muted-foreground")}>{total.text}</span>
+              <span className={cn("text-sm font-semibold tabular-nums", total.negative && "text-destructive")}>{total.text}</span>
             </header>
             <ul className="flex flex-col divide-y">
               {g.accounts.map((a) => {
                 const balance = balanceDisplay(balanceIsOwed(a.kind), a.balanceCents);
                 return (
-                  <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 py-3">
+                  <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-3 py-3">
                     <div className="flex items-start justify-between gap-2">
                       <Link data-slot="account-link" to={accountRegisterUrl(a.id, "all")} className="flex min-w-0 flex-col py-1 hover:underline">
                         <span className="font-medium">{a.name}</span>
@@ -322,9 +323,9 @@ function SpendFigure({ account, range, activity }: { account: Account; range: Da
   );
 }
 
-function BalanceCell({ display, quiet = false }: { display: BalanceDisplay; quiet?: boolean }) {
+function BalanceCell({ display, className }: { display: BalanceDisplay; className?: string }) {
   return (
-    <TableCell className={cn("text-right tabular-nums", display.negative ? "text-destructive" : quiet && "text-muted-foreground")}>
+    <TableCell className={cn("text-right tabular-nums", display.negative && "text-destructive", className)}>
       {display.text}
     </TableCell>
   );

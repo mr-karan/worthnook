@@ -114,7 +114,7 @@ test("empty rules point to the single header create action", async () => {
     <MemoryRouter><RulesPage /></MemoryRouter>
   </QueryClientProvider>);
   expect(await screen.findByText("No rules yet.")).toBeTruthy();
-  expect(screen.getByText("Use New rule above to add one.")).toBeTruthy();
+  expect(screen.getByText("A rule files matching rows for you. Use New rule to add one.")).toBeTruthy();
   expect(screen.getAllByRole("button", { name: "New rule" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "New rule" }));
   expect(await screen.findByRole("dialog")).toBeTruthy();

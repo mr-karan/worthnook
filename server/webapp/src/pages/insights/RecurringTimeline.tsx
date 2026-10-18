@@ -4,17 +4,20 @@ import { Bar, CartesianGrid, ComposedChart, Line, Scatter, ScatterChart, XAxis, 
 import { type RecurringReport, useRecurringReport } from "@/api/reports_recurring";
 import { Panel } from "@/components/Panel";
 import { ErrorState } from "@/components/states";
+import { Badge } from "@/components/ui/badge";
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shortDate } from "@/lib/dates";
 import { BAR_UP, CHART_COLOUR, LINE_WIDTH, REFERENCE_DASH } from "@/lib/chartTheme";
 import { fmtCents, fmtCompact } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { LineSwatch } from "./LegendSwatch";
 import { dateAfter, dayOffset, recurringFlagText, shortMonth } from "./recurring";
 import type { InsightsSectionProps } from "./types";
 
 const UPCOMING_DAYS = 30;
-
+/** A payment this close reads as due soon, the window CardCycles uses for statements. */
+const DUE_SOON_DAYS = 7;
 
 // Payments and income differ by shape as well as by the in/out pair.
 function PaymentSwatch() {
@@ -100,6 +103,33 @@ function UpcomingStrip({ report }: { report: RecurringReport }) {
   );
 }
 
+/** Each upcoming date as a row with a due chip; the chip word carries the state. */
+function UpcomingList({ report }: { report: RecurringReport }) {
+  if (report.upcoming.length === 0) return null;
+  return (
+    <ul className="flex flex-col divide-y border-y text-sm" aria-label="Upcoming schedule dates">
+      {report.upcoming.map((occurrence) => {
+        const days = dayOffset(report.asOf, occurrence.date);
+        const out = occurrence.amountCents < 0;
+        const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+        return (
+          <li key={`${occurrence.recurrenceId}-${occurrence.date}`}
+            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2">
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-medium">{occurrence.payeeName ?? (out ? "Scheduled payment" : "Scheduled income")}</span>
+              <span className="truncate text-xs text-muted-foreground">{shortDate(occurrence.date)} · {occurrence.accountName}</span>
+            </span>
+            <Badge variant={out && days <= DUE_SOON_DAYS ? "soft-warning" : out ? "secondary" : "soft-in"}>
+              {out ? `Due ${when}` : `Expected ${when}`}
+            </Badge>
+            <span className={cn("w-24 text-right tabular-nums", !out && "text-money-in")}>{fmtCents(Math.abs(occurrence.amountCents))}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function MonthlyTotals({ report }: { report: RecurringReport }) {
   const byMonth = new Map(report.monthly.map((row) => [row.month, row]));
   // An all-zero series gives Recharts a zero-height domain, which it draws as
@@ -153,6 +183,7 @@ export function RecurringTimeline({ period }: InsightsSectionProps) {
           <section className="flex flex-col gap-2" aria-label="Next 30 days">
             <h3 className="text-sm font-medium">Next {UPCOMING_DAYS} days from {shortDate(query.data.asOf)}</h3>
             <UpcomingStrip report={query.data} />
+            <UpcomingList report={query.data} />
           </section>
           <section className="flex flex-col gap-2" aria-label="Last 12 months">
             <h3 className="text-sm font-medium">Last 12 months</h3>

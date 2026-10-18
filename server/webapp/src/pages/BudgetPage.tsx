@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CreditCard, MoveRight, RotateCcw, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CreditCard, FolderOpen, ListFilter, MoveRight, RotateCcw, X } from "lucide-react";
 import { useSearchParams } from "react-router";
 
 import { type BudgetCategoryPlan, type BudgetGroupPlan, type BudgetPlan, type CategoryStatus, useAssignBudget, useBudgetPlan } from "@/api/budget";
@@ -257,14 +257,15 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
       <div
         data-slot="ready-to-assign"
         data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        className="flex flex-col gap-2"
+        // The fill states the balance: teal money to assign, brick over-assigned, neutral when every rupee has a job.
+        className={cn("flex flex-col gap-2 rounded-2xl px-5 py-5 sm:px-6",
+          readyToAssign > 0 ? "bg-money-in-soft" : readyToAssign < 0 ? "bg-money-out-soft" : "bg-muted")}
       >
         <span className="eyebrow">{words.label}</span>
-        <strong className={cn("text-6xl font-light sm:text-7xl",
-          readyToAssign > 0 && "text-money-in", readyToAssign < 0 && "text-money-out")}>
+        <strong className="text-5xl font-light sm:text-6xl">
           <Figure cents={readyToAssign} />
         </strong>
-        <span className="text-sm text-muted-foreground">{words.hint}</span>
+        <span className="text-sm font-medium">{words.hint}</span>
         {!unstarted ? <BalanceEquation size="inline" label="How Ready to Assign adds up"
           terms={[
             { label: "Cash", cents: parts.cashCents },
@@ -302,18 +303,18 @@ function PlanGrid({ groups, allCategories, month, selectedId, onSelect }: { grou
   // Ask whether anything exists, not `unstarted`: a card-only plan still has a row to filter.
   if (count === 0) {
     return allCategories.length === 0
-      ? <EmptyState title="No categories to plan yet." hint="Categories come with plan setup." />
-      : <EmptyState title="No categories match this filter." hint="Select Show all to see every category." />;
+      ? <EmptyState icon={FolderOpen} title="No categories to plan yet." hint="Categories come with plan setup." />
+      : <EmptyState icon={ListFilter} title="No categories match this filter." hint="Select All to see every category." />;
   }
   return (
     <div className="w-full overflow-x-auto">
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-0 min-[42rem]:min-w-56">Category</TableHead>
+            <TableHead className="min-[42rem]:min-w-56">Category</TableHead>
             <TableHead className="w-32 text-right max-[42rem]:hidden">Assigned</TableHead>
             <TableHead className="w-32 text-right max-[54rem]:hidden">Activity</TableHead>
-            <TableHead className="w-34 pr-0 text-right">Available</TableHead>
+            <TableHead className="w-34 text-right">Available</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -331,8 +332,9 @@ function GroupRows({ group, categories, month, selectedId, onSelect }: { group: 
   const { assignedCents, activityCents, availableCents } = group.totals;
   return (
     <Fragment>
-      <TableRow data-slot="plan-group" className="border-b-0 font-semibold hover:bg-transparent has-aria-expanded:bg-transparent">
-        <TableCell className="pt-7 pl-0">
+      {/* A filled band per group, so its totals read as the sum of the rows below. */}
+      <TableRow data-slot="plan-group" className="bg-muted font-semibold hover:bg-muted has-aria-expanded:bg-muted">
+        <TableCell className="py-2">
           <Button
             type="button"
             variant="ghost"
@@ -354,9 +356,9 @@ function GroupRows({ group, categories, month, selectedId, onSelect }: { group: 
             </span>
           </Button>
         </TableCell>
-        <TableCell className="pt-7 text-right text-muted-foreground tabular-nums max-[42rem]:hidden"><span data-slot="plan-amount">{fmtCents(assignedCents)}</span></TableCell>
-        <ActivityCell cents={activityCents} className="pt-7" />
-        <TableCell className={cn("pt-7 pr-0 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
+        <TableCell className="py-2 text-right tabular-nums max-[42rem]:hidden"><span data-slot="plan-amount">{fmtCents(assignedCents)}</span></TableCell>
+        <ActivityCell cents={activityCents} className="py-2" />
+        <TableCell className={cn("py-2 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
           <span data-slot="plan-amount">{fmtCentsSigned(availableCents)}</span>
         </TableCell>
       </TableRow>
@@ -380,7 +382,7 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
       className={cn("cursor-pointer hover:bg-accent/50", selected && "bg-accent/60")}
       onClick={() => onSelect(category.categoryId)}
     >
-      <TableCell className={cn("relative pl-0 whitespace-normal", selected && "before:absolute before:inset-y-0 before:-left-3 before:w-0.5 before:bg-primary")}>
+      <TableCell className={cn("relative py-2 whitespace-normal", selected && "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}>
         <Button
           type="button"
           variant="ghost"
@@ -422,11 +424,11 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
           <span className="tabular-nums">Activity {fmtCentsSigned(category.activityCents)}</span>
         </div>
       </TableCell>
-      <TableCell className="text-right tabular-nums max-[42rem]:hidden">
+      <TableCell className="py-2 text-right tabular-nums max-[42rem]:hidden">
         <AssignedCell category={category} month={month} />
       </TableCell>
-      <ActivityCell cents={category.activityCents} />
-      <TableCell className="pr-0 text-right">
+      <ActivityCell cents={category.activityCents} className="py-2" />
+      <TableCell className="py-2 text-right">
         <MoveMoneyPopover open={moveOpen} onOpenChange={setMoveOpen} category={category} categories={categories} month={month}>
           <Button
             type="button"
