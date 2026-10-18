@@ -9,6 +9,7 @@
 <key>CFBundleDisplayName</key><string>Worthnook</string>
 <key>WorthnookKeychainAccessGroup</key><string>$(AppIdentifierPrefix)dev.mrkaran.worthnook</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>UILaunchScreen</key><dict/>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
