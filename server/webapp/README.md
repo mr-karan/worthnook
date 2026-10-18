@@ -32,7 +32,7 @@ refusal.
 
 ## Develop
 
-Use Bun 1.4.2. Run the [server](../README.md) alongside this command from
+Use Bun 1.4.3. Run the [server](../README.md) alongside this command from
 `server/webapp/`:
 
 ```bash

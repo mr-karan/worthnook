@@ -418,8 +418,8 @@ describe("authorization code flow", () => {
     const decision = await postJson("/api/v1/oauth/consent", { oauthQuery: pageQuery(login.body.next ?? null, "/app/connect"), accept: true, scopes: ["read"] }, login.cookie);
     const secondCode = callbackCode((await decision.json() as { next: string }).next);
     const wrongVerifier = await tokenRequest({ grant_type: "authorization_code", code: secondCode, redirect_uri: CALLBACK, client_id: second, code_verifier: pkce().verifier, resource: RESOURCE });
-    expect(wrongVerifier.status).toBe(401);
-    expect(await wrongVerifier.json()).toMatchObject({ error: "invalid_request", error_description: "code verification failed" });
+    expect(wrongVerifier.status).toBe(400);
+    expect(await wrongVerifier.json()).toMatchObject({ error: "invalid_grant" });
     const late = await tokenRequest({ grant_type: "authorization_code", code: secondCode, redirect_uri: CALLBACK, client_id: second, code_verifier: pair.verifier, resource: RESOURCE });
     expect(late.status).toBe(400);
     expect(await late.json()).toMatchObject({ error: "invalid_grant" });

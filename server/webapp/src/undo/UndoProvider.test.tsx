@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+/// <reference types="node" />
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

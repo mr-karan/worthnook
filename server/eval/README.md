@@ -1,6 +1,6 @@
 # Parser evaluation
 
-Run from `server/` (Bun 1.4.2, `bun install --frozen-lockfile`). This is an **offline scoring harness over the real `parseQuickEntry`, `categoriseWithModel` and `parseSms` functions**. It is not an HTTP ingest and it writes nothing to a ledger. The live runner is **not** part of `bun run test`, because it needs a model and costs tokens. `scoring.test.ts` runs in `bun run test` and scores fake recorded predictions only.
+Run from `server/` (Bun 1.4.3, `bun install --frozen-lockfile`). This is an **offline scoring harness over the real `parseQuickEntry`, `categoriseWithModel` and `parseSms` functions**. It is not an HTTP ingest and it writes nothing to a ledger. The live runner is **not** part of `bun run test`, because it needs a model and costs tokens. `scoring.test.ts` runs in `bun run test` and scores fake recorded predictions only.
 
 No database is loaded. Categories and accounts are the demo seed's (`ledger.ts`), under UUID-shaped IDs like a real ledger's. No learned payees or server rules are supplied, so a category score here is model-level accuracy, not end-to-end accuracy: in production, rules, learned payees, the merchant dictionary and payee history answer first.
 

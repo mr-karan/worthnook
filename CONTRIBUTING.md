@@ -7,7 +7,7 @@ change focused. Update the relevant guide for behavior that users can see.
 ## Set up and check
 
 Use the component READMEs for installation. Every TypeScript package (server,
-web app, CLI, MCP adapter) needs [Bun](https://bun.com) 1.4.2. Install with
+web app, CLI, MCP adapter) needs [Bun](https://bun.com) 1.4.3. Install with
 `bun install --frozen-lockfile` and run scripts with
 `bun run`. The docs site is Fumadocs on Next.js, exported as static files, so it
 also needs Node 20.9 or newer, and [uv](https://docs.astral.sh/uv/) runs its

@@ -6,7 +6,7 @@ Bun and uses Drizzle over Bun's synchronous `bun:sqlite`.
 
 ## Develop
 
-Use Bun 1.4.2. Bun is the package manager and the runtime. There is no Node
+Use Bun 1.4.3. Bun is the package manager and the runtime. There is no Node
 step. From `server/`:
 
 ```bash

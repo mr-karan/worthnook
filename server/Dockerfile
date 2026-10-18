@@ -2,7 +2,7 @@
 # docker build -f server/Dockerfile -t ghcr.io/mr-karan/worthnook:latest .
 
 # --- Stage 1: install server production deps ---------------------------------
-FROM oven/bun:1.4.2 AS install
+FROM oven/bun:1.4.3 AS install
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY server/package.json server/bun.lock server/bunfig.toml ./
 RUN bun install --frozen-lockfile --production
 
 # --- Stage 2: build the Vite + React SPA -------------------------------------
-FROM oven/bun:1.4.2 AS webapp
+FROM oven/bun:1.4.3 AS webapp
 
 WORKDIR /app/webapp
 
@@ -22,7 +22,7 @@ COPY --from=install /app/node_modules /app/node_modules
 RUN bun run build
 
 # --- Stage 3: runtime ---------------------------------------------------------
-FROM oven/bun:1.4.2-slim
+FROM oven/bun:1.4.3-slim
 
 # The build identity. CI and the host build pass the git SHA here, so
 # /api/v1/health can tell two builds of the same version apart and the image
