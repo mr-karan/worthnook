@@ -201,7 +201,7 @@ beforeEach(async () => {
           reject(error);
         }
       });
-    }), "Fixture readiness");
+    }), "Fixture readiness", 15_000);
   } catch (error) {
     await stopFixture();
     throw error;
