@@ -270,10 +270,11 @@ function AssistantBody({
           <Alert>
             <AlertTitle>The assistant is off</AlertTitle>
             <AlertDescription>
-              This server has no AI model connected, so there is nothing to ask. Everything else in
-              Worthnook works without it. To turn it on, an admin sets WORTHNOOK_MODEL_API_KEY
-              (and optionally WORTHNOOK_MODEL_BASE_URL and WORTHNOOK_MODEL_ID) on the server and
-              restarts it.
+              This server has no AI model connected. Everything else in Worthnook works without
+              it. Ask whoever runs this server to add a model key; the setup is in the{" "}
+              <a className="underline underline-offset-4" href="https://worthnook.app/docs/configuration/#ai" target="_blank" rel="noreferrer">
+                configuration guide
+              </a>.
             </AlertDescription>
           </Alert>
         </div>
