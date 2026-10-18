@@ -10,7 +10,9 @@ type ScreenshotProps = {
 /** One screenshot in its light and dark variants; CSS shows the one that matches the theme. */
 export function Screenshot({ name, alt, width = 720, height }: ScreenshotProps) {
   const src = `/docs/assets/${name}`;
-  const common = { width, height, loading: 'lazy' as const, decoding: 'async' as const };
+  // Width is the CSS size of the capture, so text shows at real size. Wide shots scroll on a phone instead of shrinking.
+  const style = { maxWidth: `min(100%, ${width}px)`, minWidth: width >= 500 ? '34rem' : undefined };
+  const common = { width, height, style, loading: 'lazy' as const, decoding: 'async' as const };
   return (
     <span className="wn-shot">
       {/* eslint-disable-next-line @next/next/no-img-element */}
