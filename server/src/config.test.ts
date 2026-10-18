@@ -8,7 +8,6 @@ import { isLoopbackHost, loadConfig, summarizeConfig, webSessionPolicy } from ".
 const KEYS = [
   "WORTHNOOK_PORT",
   "WORTHNOOK_HOST",
-  "WORTHNOOK_HTTP_API_KEY",
   "WORTHNOOK_REQUIRE_AUTH",
   "WORTHNOOK_DEMO_MODE",
   "WORTHNOOK_DEMO_USERNAME",
@@ -258,4 +257,33 @@ test("browser login trusts only the public origin, and cookies are Secure off lo
   expect(() => webSessionPolicy("http://192.168.1.5:8787", "0.0.0.0", 8787)).toThrow(/must use https/);
   expect(() => webSessionPolicy("https://user:pass@money.example.org", "0.0.0.0", 8787)).toThrow(/credentials/);
   expect(() => webSessionPolicy("money.example.org", "0.0.0.0", 8787)).toThrow(/must be a URL/);
+});
+
+test("a model key alone uses OpenRouter and the evaluated default model", () => {
+  process.env.WORTHNOOK_MODEL_API_KEY = "test-key";
+  const config = loadConfig();
+  expect(config.ai.enabled).toBe(true);
+  expect(config.modelBaseUrl).toBe("https://openrouter.ai/api/v1");
+  expect(config.modelId).toBe("anthropic/claude-haiku-5.5");
+});
+
+test("no model key leaves AI off and needs no model settings", () => {
+  process.env.WORTHNOOK_MODEL_BASE_URL = "http://ollama:11434/v1";
+  expect(loadConfig().ai.enabled).toBe(false);
+});
+
+test("another provider must name its model, so a guessed name never reaches it", () => {
+  process.env.WORTHNOOK_MODEL_API_KEY = "test-key";
+  process.env.WORTHNOOK_MODEL_BASE_URL = "http://ollama:11434/v1";
+  expect(() => loadConfig()).toThrow(/WORTHNOOK_MODEL_ID/);
+  process.env.WORTHNOOK_MODEL_ID = "qwen3:32b";
+  expect(loadConfig().modelId).toBe("qwen3:32b");
+});
+
+test("an ambient OpenAI key points at OpenAI and still needs a model name", () => {
+  process.env.WORTHNOOK_ALLOW_AMBIENT_MODEL_KEYS = "true";
+  process.env.OPENAI_API_KEY = "test-key";
+  expect(() => loadConfig()).toThrow(/WORTHNOOK_MODEL_ID/);
+  process.env.WORTHNOOK_MODEL_ID = "gpt-5.6-mini";
+  expect(loadConfig().modelBaseUrl).toBe("https://api.openai.com/v1");
 });

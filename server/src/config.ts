@@ -200,6 +200,18 @@ export function reasoningFormatForModel(
   return undefined;
 }
 
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+// The most accurate cheap model in the parser evaluation (server/eval).
+const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
+
+function isOpenRouter(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname === "openrouter.ai";
+  } catch {
+    throw new Error("config: WORTHNOOK_MODEL_BASE_URL is not a URL");
+  }
+}
+
 // Operationally-critical scalars get a schema so a bad value fails at boot.
 const criticalSchema = z.object({
   port: z.number().int().min(1).max(65535),
@@ -248,23 +260,17 @@ export function loadConfig(): AppConfig {
       ...(allowAmbientModelKeys
         ? ["OPENROUTER_BASE_URL", "OPENAI_BASE_URL"]
         : []),
-    ) ??
-    (openRouterApiKey
-      ? "https://openrouter.ai/api/v1"
-      : openAiApiKey
-        ? "https://api.openai.com/v1"
-        : "http://localhost:11434/v1");
+    ) ?? (openAiApiKey && !openRouterApiKey ? "https://api.openai.com/v1" : OPENROUTER_BASE_URL);
   // summarizeConfig prints this URL at boot, so credentials in it would leak into the log.
   if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i.test(modelBaseUrl)) {
     throw new Error("config: WORTHNOOK_MODEL_BASE_URL must not contain credentials");
   }
-  const modelId =
-    getFirstOptionalEnv("WORTHNOOK_MODEL_ID") ??
-    (openRouterApiKey
-      ? "google/gemini-3.5-flash"
-      : openAiApiKey
-        ? "gpt-4.1-mini"
-        : "gpt-oss:20b");
+  const explicitModelId = getFirstOptionalEnv("WORTHNOOK_MODEL_ID");
+  // Only OpenRouter gets a default model; a guessed name on another provider fails on the first request instead of at boot.
+  if (realModelApiKey && !explicitModelId && !isOpenRouter(modelBaseUrl)) {
+    throw new Error("config: set WORTHNOOK_MODEL_ID, because only OpenRouter has a default model");
+  }
+  const modelId = explicitModelId ?? DEFAULT_OPENROUTER_MODEL;
   const transcribeApiKey = getOptionalEnv("WORTHNOOK_TRANSCRIBE_API_KEY");
   const transcribeBaseUrl = getEnv("WORTHNOOK_TRANSCRIBE_BASE_URL", "https://api.openai.com/v1");
   if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i.test(transcribeBaseUrl)) {

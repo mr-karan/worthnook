@@ -14,9 +14,8 @@ services:
       WORTHNOOK_TIMEZONE: Asia/Kolkata
       # Locked at first start. Set it before you add data.
       WORTHNOOK_DEFAULT_CURRENCY: INR
-      # Optional AI drafts from typed lines, receipts and bank SMS.
-      # WORTHNOOK_MODEL_BASE_URL: https://openrouter.ai/api/v1
-      # WORTHNOOK_MODEL_ID: anthropic/claude-haiku-5.5
+      # Optional AI: an OpenRouter key turns on drafts from typed lines,
+      # receipts and bank SMS. Other providers: see the Configuration docs.
       # WORTHNOOK_MODEL_API_KEY: sk-or-...
     volumes:
       - worthnook-data:/data
