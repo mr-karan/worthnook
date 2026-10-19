@@ -29,6 +29,10 @@ test("one bank-reference check grounds spaced references but rejects short or in
   expect(verifiedBankRef("UPI Ref 522837.", "522837")).toBe("522837");
   expect(verifiedBankRef("UPI Ref 522837.", "999888777666")).toBeNull();
   expect(verifiedBankRef("Card XX6001", "6001")).toBeNull();
+  expect(verifiedBankRef("Rs 1,23,456.78 debited", "1,23,456.78")).toBeNull();
+  expect(verifiedBankRef("Rs 1234.50 debited", "Rs 1234.50")).toBeNull();
+  expect(verifiedBankRef("debited on 16-09-2026", "16-09-2026")).toBeNull();
+  expect(verifiedBankRef("debited on 16-Sep-2026", "16-Sep-2026")).toBeNull();
   expect(stableSmsId("BANK", "IMPS Ref no 6245 1234 5678.", { bankRef: "624512345678" }))
     .toBe("sms:ref:624512345678");
 });

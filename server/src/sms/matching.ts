@@ -26,9 +26,14 @@ export type DedupeMatch =
 /** A shorter string is a fragment (amount, date, card last-4) that appears in most messages and names no one payment. */
 const MIN_BANK_REF_CHARS = 6;
 
+/** Stripping punctuation turns "1,23,456.78" or "16-09-2026" into a plausible reference, so these shapes are refused first. */
+const AMOUNT_SHAPE = /^(?:(?:rs\.?|inr|₹)\s*)?(?:\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+\.\d{1,2})$/i;
+const DATE_SHAPE = /^\d{1,4}[-/.](?:\d{1,2}|[a-z]{3})[-/.]\d{2,4}$/i;
+
 /** Only a reference the raw SMS printed counts: a hallucinated model `bankRef` would become a source identity and collide distinct payments. */
 export function verifiedBankRef(body: string, bankRef: string | null): string | null {
   const ref = bankRef?.trim() ?? "";
+  if (AMOUNT_SHAPE.test(ref) || DATE_SHAPE.test(ref)) return null;
   const normalized = ref.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (normalized.length < MIN_BANK_REF_CHARS) return null;
   return body.toUpperCase().replace(/[^A-Z0-9]/g, "").includes(normalized) ? normalized : null;
