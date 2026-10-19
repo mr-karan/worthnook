@@ -7,6 +7,7 @@ import type { DbOrTx } from "../repos/command.ts";
 import { recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import {
+  RULE_WRITABLE_FIELDS,
   runRulesForWrite,
   type TxnLike,
 } from "../rules/engine.ts";
@@ -58,13 +59,10 @@ function mergeRuledFields(
 
 export type TransactionPatch = Partial<NewTransaction>;
 
-/** The reconcile freeze restores these non-annotation rule-writable fields. */
-const RULE_TOUCHED_FIELDS: readonly string[] = [
-  "accountId",
-  "categoryId",
-  "payeeName",
-  "notes",
-];
+/** The reconcile freeze restores these: a rule may still normalize an annotation on a locked row. */
+const RULE_FROZEN_ON_RECONCILED: readonly string[] = RULE_WRITABLE_FIELDS.filter(
+  (field) => !ANNOTATION_FIELDS.has(field),
+);
 
 /** Value-compared, so restating the row unchanged is not a financial edit. */
 function lockedFieldsAttempted(
@@ -152,10 +150,7 @@ export function patchTransaction(
   if (lockedOnReconciledRow) {
     const frozen = next as unknown as Record<string, unknown>;
     const stored = existing as unknown as Record<string, unknown>;
-    for (const field of RULE_TOUCHED_FIELDS) {
-      if (ANNOTATION_FIELDS.has(field)) continue;
-      frozen[field] = stored[field];
-    }
+    for (const field of RULE_FROZEN_ON_RECONCILED) frozen[field] = stored[field];
   }
   const ruleChangedTransaction =
     next.accountId !== beforeRules.accountId ||

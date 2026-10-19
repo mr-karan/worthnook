@@ -91,6 +91,44 @@ describe("patchTransaction rules", () => {
     expect(outcome.ok).toBe(true);
     expect(outcome.ok && outcome.transaction.categoryId).toBe("cat-other");
   });
+
+  test("a rule on a reconciled row changes only its notes", () => {
+    db.insert(schema.accounts)
+      .values({ id: "acc-2", name: "acc-2", openingBalanceCents: 0, createdAt: at })
+      .run();
+    db.insert(schema.transactions)
+      .values(newRow({ categoryId: "cat-other", reconciled: true, cleared: true }))
+      .run();
+    db.insert(schema.rules)
+      .values({
+        id: "rule-all",
+        name: "Every field",
+        enabled: true,
+        stage: "main",
+        priority: 100,
+        triggerType: "manual",
+        triggerPayload: JSON.stringify({ match: "all", conditions: [] }),
+        actionPayload: JSON.stringify({
+          actions: [
+            { type: "set_account", value: "acc-2" },
+            { type: "set_payee", value: "Renamed" },
+            { type: "set_category", value: "cat-groc" },
+            { type: "set_notes", value: { mode: "append", text: "ruled" } },
+          ],
+        }),
+        createdAt: at,
+        updatedAt: at,
+      })
+      .run();
+    const outcome = patchTransaction(db, "txn-1", { notes: "typed" });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.ok && outcome.transaction).toMatchObject({
+      accountId: "acc-1",
+      payeeName: "Blinkit",
+      categoryId: "cat-other",
+      notes: "typed",
+    });
+  });
 });
 
 /** A create is one operation: a partial failure must leave nothing, or the client retries and double-books. */
