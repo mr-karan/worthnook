@@ -7,9 +7,9 @@ Your household data lives on the server your household runs. Worthnook has no an
 
 ## Where data lives
 
-- **The server** keeps the ledger, the plan, accounts, rules and logins. Passwords are stored as hashes.
+- **The server** keeps the ledger, the plan, accounts, rules and the accounts people log in with. Passwords are stored as hashes.
 - **Everyone in your household** sees the same **Activity**, including bank messages that booked into it.
-- **Your iPhone** holds no ledger. It keeps a read-only copy of recent screens so the app opens fast. It clears that copy when you sign out. It also holds a bank message until the server accepts it.
+- **Your iPhone** holds no ledger. It keeps a read-only copy of recent screens so the app opens fast. It clears that copy when you log out. It also holds a bank message until the server accepts it.
 
 ## What is not kept
 
@@ -36,8 +36,8 @@ Each feature sends only this data:
 - **Log lines and receipt photos**: the text or image, today's date, your currency, and the names of your accounts, categories and payees.
 - **Voice notes**: the recording and the names of your payees and categories, to the speech-to-text provider. The text that comes back then goes to the AI model as a Log line.
 - **Bank messages**: the sender, the message text, the time it arrived, your currency, any note you typed about the message, and the names of your categories and payees. Every bank message goes to the AI model, even when your rules already know the category.
-- **Statements**: the text lines of the file, or page images for a scanned PDF. For each row that your rules, the built-in merchant list and payee history cannot categorise, Worthnook also asks for a category, with the same data as a category suggestion but no similar rows.
-- **Category suggestions** (**Suggest categories** on **Activity**): for each row with no category, its payee, notes, amount, date and account type. Also your category and group names, up to three rows with a similar payee and the category you gave them, and up to three bank-message drafts with a similar payee whose category you changed. Worthnook asks only about rows that your rules, the built-in merchant list and payee history cannot categorise. Bank messages and Log lines use a different order; see [AI features](./ai.mdx#how-worthnook-picks-a-category). When the category-decisions provider is on, Worthnook asks it first and sends the same data without the date. If that call fails, it asks the AI model.
+- **Statements**: the text lines of the file, or page images for a scanned PDF. For each transaction that your rules, the built-in merchant list and payee history cannot categorise, Worthnook also asks for a category, with the same data as a category suggestion but no similar transactions.
+- **Category suggestions** (**Suggest categories** on **Activity**): for each transaction with no category, its payee, notes, amount, date and account type. Also your category and group names, up to three transactions with a similar payee and the category you gave them, and up to three bank-message drafts with a similar payee whose category you changed. Worthnook asks only about transactions that your rules, the built-in merchant list and payee history cannot categorise. Bank messages and Log lines use a different order; see [AI features](./ai.mdx#how-worthnook-picks-a-category). When the category-decisions provider is on, Worthnook asks it first and sends the same data without the date. If that call fails, it asks the AI model.
 - **Suggested rules**: up to three payee names for each pattern it finds, with the category name you gave them.
 - **Assistant**: today's date, your currency, the messages in your chat and the results of the tools it used.
 

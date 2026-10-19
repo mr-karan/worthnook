@@ -12,15 +12,15 @@ const rows = [
 
 const claims = [
   ['Plan the month', 'Assign all of Ready to Assign to categories. Set targets and let Auto-Assign fund them. Cash overspending comes out of next month. Card overspending stays card debt.', '/docs/plan/', 'How Plan works'],
-  ['Log fast, fix in place', 'Type one line or speak a note, then check the form and save it. A bank alert that names one account books itself. Statement rows checked against the file book when you upload it. Edit any row that is wrong.', '/docs/ai/', 'What books on its own'],
+  ['Log fast, fix in place', 'Type one line or speak a note, then check the form and save it. A bank alert that names one account books itself. Statement transactions checked against the file book when you upload it. Edit any transaction that is wrong.', '/docs/ai/', 'What books on its own'],
   ['Totals you can trust', 'A refund reduces spending and is never income. A card payment is a transfer.', '/docs/plan/', 'How totals work'],
 ] as const;
 
 const clients = [
-  ['Web app', 'The full surface: Overview, Activity, Plan, Accounts and Rules. Each person has a login.'],
+  ['Web app', 'The full surface: Overview, Activity, Plan, Accounts and Rules. Each person has an account.'],
   ['iPhone app', 'Home, Plan, Activity and Log, plus bank message capture and statement upload. Accounts, rules and people are set up on the web. Native SwiftUI, installed with Xcode. It is not on the App Store.'],
   ['CLI', 'Quick checks and scripts.'],
-  ['Assistants', 'Connect Claude or another assistant. It can record a row you dictate and change the fields you dictate on a row. It never converts a card payment or links two rows you already have. In the web app, every change the Assistant panel proposes waits for your approval.'],
+  ['Assistants', 'Connect Claude or another assistant. It can record a transaction you dictate and change the fields you dictate on a transaction. It never converts a card payment or links two transactions you already have. In the web app, every change the Assistant panel proposes waits for your approval.'],
 ] as const;
 
 const composeUrl = 'https://raw.githubusercontent.com/mr-karan/worthnook/main/docker-compose.yml';
@@ -170,7 +170,7 @@ export default function Page() {
             </p>
             <p>
               Open <code className="rounded bg-fd-muted px-1.5 py-0.5 text-[13px]">/app/setup</code> to create the first admin
-              login. Put HTTPS in front before you sign in from a phone.
+              account. Put HTTPS in front before you log in from a phone.
             </p>
             <p className="flex flex-wrap gap-x-6 gap-y-2">
               <TextLink href="/docs/self-hosting/">Read the setup guide</TextLink>

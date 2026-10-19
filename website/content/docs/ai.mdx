@@ -13,8 +13,8 @@ The server owner turns AI on. Until they do, the features below are off.
 - **Receipt photos**: photograph a receipt. Worthnook fills in a form for you to check and save.
 - **Voice notes**: record up to 60 seconds of speech. Worthnook turns it into text, then into a form. Voice notes need a speech-to-text key on the server, which is separate from the AI key.
 - **Bank messages**: a bank text message from your iPhone books straight into **Activity** when it names one account and its amount and direction agree with the text. If Worthnook cannot book the message, **Activity** shows one line: "1 bank message could not be read · Add it". Click **Add it** to open a form that is filled in from the message.
-- **Statements**: upload a PDF, CSV or XLSX statement. Worthnook adds the rows that it checked against the file and that are missing from **Activity**. It shows a summary, such as "Added 12 · already there 40". Rows it cannot check, such as rows from a scanned PDF, are listed with an **Add these** button.
-- **Category suggestions**: on **Activity**, **Suggest categories** suggests a category for each row that has none. A suggestion is saved only when you click it, or **Apply all high-confidence**.
+- **Statements**: upload a PDF, CSV or XLSX statement. Worthnook adds the transactions that it checked against the file and that are missing from **Activity**. It shows a summary, such as "Added 12 · already there 40". Transactions it cannot check, such as transactions from a scanned PDF, are listed with an **Add these** button.
+- **Category suggestions**: on **Activity**, **Suggest categories** suggests a category for each transaction that has none. A suggestion is saved only when you click it, or **Apply all high-confidence**.
 - **Suggested rules**: on **Rules**, **Find suggested rules** proposes payee rules from the categories you already chose. A rule is saved only when you click **Accept**.
 - **Assistant**: a chat panel in the web app. It answers questions from your ledger. Each change it proposes waits for your approval.
 
@@ -22,25 +22,25 @@ The server owner turns AI on. Until they do, the features below are off.
 
 Two AI results go into **Activity** without a click from a person:
 
-- **A bank message** that names one account and agrees with its own text. If the payment is already in **Activity**, the message fills in that row. If not, it adds a new row. The message is bank evidence, so the row is marked cleared.
-- **Statement rows** that Worthnook checked against the file, after you upload the file.
+- **A bank message** that names one account and agrees with its own text. If the payment is already in **Activity**, the message fills in that transaction. If not, it adds a new transaction. The message is bank evidence, so the transaction is marked cleared.
+- **Statement transactions** that Worthnook checked against the file, after you upload the file.
 
-Edit or delete a row in **Activity** if it is wrong.
+Edit or delete a transaction in **Activity** if it is wrong.
 
 ## What waits for a person
 
 Everything else waits for you:
 
-- A one-line **Log** entry, a receipt or a voice note opens a form. Nothing is saved until you click save.
+- A one-line **Log** description, a receipt or a voice note opens a form. Nothing is saved until you click save.
 - A bank message that names no single account, or whose amount or direction disagrees with its text, waits behind **Add it**. A message that arrives while AI is off or the model fails waits there too.
-- Statement rows that Worthnook cannot check, and rows that may already be in **Activity**, are listed under **Add these** or **Maybe already there**. They are added only when you choose to add them.
+- Statement transactions that Worthnook cannot check, and transactions that may already be in **Activity**, are listed under **Add these** or **Maybe already there**. They are added only when you choose to add them.
 - The Assistant's changes run only after you approve them.
 
 ## How Worthnook picks a category
 
 Two features pick a category, and they use different orders.
 
-**Bank messages and one-line Log entries.** The AI reads every message and every line, so the text always goes to the AI model. Worthnook then takes the first answer it finds in this order:
+**Bank messages and one-line Log descriptions.** The AI reads every message and every line, so the text always goes to the AI model. Worthnook then takes the first answer it finds in this order:
 
 1. Your own choice.
 2. Your payee rules.
@@ -49,9 +49,9 @@ Two features pick a category, and they use different orders.
 5. The built-in list of common merchants.
 6. The category used for the payee before.
 
-Statement rows that a connected assistant adds use the same order, with the assistant's suggestion in step 4.
+Statement transactions that a connected assistant adds use the same order, with the assistant's suggestion in step 4.
 
-**Statement uploads and Suggest categories.** This order is for the rows of a statement you upload, and for **Suggest categories** in **Activity**, which suggests a category for rows that have none. Worthnook asks the AI only when the first three steps give no answer:
+**Statement uploads and Suggest categories.** This order is for the transactions of a statement you upload, and for **Suggest categories** in **Activity**, which suggests a category for transactions that have none. Worthnook asks the AI only when the first three steps give no answer:
 
 1. Your payee rules, including what Worthnook has learned about the payee.
 2. The built-in list of common merchants.

@@ -1,6 +1,6 @@
 ---
 title: iPhone app
-description: Install the Worthnook iPhone app from Xcode, sign in with your web account, and use Home, Plan, Activity and Log on your phone.
+description: Install the Worthnook iPhone app from Xcode, log in with your web account, and use Home, Plan, Activity and Log on your phone.
 ---
 
 The iPhone app is for checking your month and logging spending from your phone. It is not on the App Store. You install it yourself from Xcode.
@@ -14,9 +14,9 @@ The iPhone app is for checking your month and logging spending from your phone. 
 
 Your server must answer over HTTPS. A free Apple ID signs the app for 7 days. A paid developer account signs it for a year.
 
-## Sign in
+## Log in
 
-Sign in with the same username and password you use on the web. Enter the **Server address** you open in your browser, such as `https://money.example.org`. Then tap **Sign in**.
+Log in with the same username and password you use on the web. Enter the **Server address** you open in your browser, such as `https://money.example.org`. Then tap **Log in**.
 
 The app keeps your session on the phone. It does not use an API key.
 
@@ -27,7 +27,7 @@ The app keeps your session on the phone. It does not use an API key.
 - **Home** shows the month, **Ready to Assign** and the cards due. Tap **Spending details** to see the spending for the month.
 - **Plan** shows your categories. Tap a category to assign money, set a target, or move money.
 - **Activity** lists your transactions. Search by payee, notes or reference. Open a transaction to edit it or delete it.
-- **Log** opens from the **Log an expense** bar above the tabs. Use it to add a transaction. See [Log](./log.mdx).
+- **Log** opens from the **Log expense** bar above the tabs. Use it to add a transaction. See [Log](./log.mdx).
 
 The gear icon opens **Settings**. Use it for **Capture setup**, card bill reminders and App lock.
 
@@ -41,10 +41,10 @@ The gear icon opens **Settings**. Use it for **Capture setup**, card bill remind
 
 You create or change accounts, rules, household users and API keys on the web. **Settings** says so: **Accounts, rules and household settings are managed in the web client.** Insights reports are on the web too.
 
-The app can upload a statement. See [Statements](./statements.mdx). It can also book bank messages. See [Bank messages](./bank-messages.mdx).
+The app can upload statements. See [Statements](./statements.mdx). It can also book bank messages. See [Bank messages](./bank-messages.mdx).
 
 ## When the server is unreachable
 
-- **Writes fail.** A new entry or a change shows a message such as **The server cannot be reached. Check its address and your connection.** Nothing is saved. Try again when the server is back.
+- **Writes fail.** A new transaction or a change shows a message such as **The server cannot be reached. Check its address and your connection.** Nothing is saved. Try again when the server is back.
 - **Bank messages wait.** A bank message from a shortcut is kept on the phone and sent when the server is reachable. This is the only thing that waits on the phone.
 - **Reading still works.** The app shows the last data it loaded. A banner reads **Reading from** the time of that data, with **server unreachable**.

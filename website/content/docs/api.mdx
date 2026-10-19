@@ -35,7 +35,7 @@ curl -s https://budget.example.com/api/v1/accounts \
 
 `GET /api/v1/health` is public. Use it to check that a server is up. It does not check your key.
 
-Do not give a `write` key to an AI agent. Connect agents through [Connect an assistant](./assistants.mdx), which never forces a write past a reconciled row, never adjusts a balance, and marks every row it creates.
+Do not give a `write` key to an AI agent. Connect agents through [Connect an assistant](./assistants.mdx), which never forces a write past a reconciled transaction, never adjusts a balance, and marks every transaction it creates.
 
 ## Values
 
@@ -63,7 +63,7 @@ Common codes:
 | --- | --- | --- |
 | 401 | `unauthorized` | The key or session is missing, unknown, or revoked. |
 | 403 | `insufficient_scope` | The key does not have the scope this route needs. |
-| 409 | `source_identity_conflict` | Another row on the account already holds that `originRef`. |
+| 409 | `source_identity_conflict` | Another transaction on the account already holds that `originRef`. |
 | 422 | `projection_invalid` | The change breaks a ledger rule. The message names the rule. |
 
 ## Totals and lists
@@ -117,4 +117,4 @@ Run `worthnook <command> --help` for every flag.
 
 Exit codes: `0` for success, `1` for a server or connection failure, `2` for invalid use.
 
-Write rows from an agent through the MCP connection, not the CLI.
+Write transactions from an agent through the MCP connection, not the CLI.

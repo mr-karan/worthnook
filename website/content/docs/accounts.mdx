@@ -5,7 +5,7 @@ description: Add accounts, update tracking balances by hand, set credit card bil
 
 Use **Accounts** to see every account and its balance. Add an account, update a balance, or reconcile an account against your bank.
 
-<Screenshot name="web/accounts" alt="Accounts page with the Net position figure above the Cash and Credit groups" width={785} />
+<Screenshot name="web/accounts" alt="Accounts page with the Net position figure above the Bank and cash and Credit groups" width={785} />
 
 ## Add an account
 
@@ -17,7 +17,7 @@ Use **Accounts** to see every account and its balance. Add an account, update a 
 
 The account types are:
 
-- **Cash**: **Checking**, **Savings**, **Cash in hand**, and **Wallet**. These are part of the Plan.
+- **Bank and cash**: **Current account**, **Savings account**, **Cash in hand**, and **Wallet**. These are part of the Plan.
 - **Credit**: **Credit card**. This is part of the Plan.
 - **Loans**: **Loan**. This is not part of the Plan.
 - **Tracking**: **Asset** and **Liability**. These are not part of the Plan.
@@ -26,9 +26,9 @@ The dialog says whether the type is part of the Plan.
 
 ## Accounts in the Plan and tracking accounts
 
-**Cash** and **Credit** accounts are in the Plan. Their money goes into [Plan](./plan.mdx).
+**Bank and cash** and **Credit** accounts are in the Plan. Their money goes into [Plan](./plan.mdx).
 
-**Loans** and **Tracking** accounts are not in the Plan. A tracking account holds one value that you update by hand. Use an **Asset** for something you own, such as a house or gold. Use a **Liability** for something you owe. Tracking accounts count in **Net position**. They take no spending entries.
+**Loans** and **Tracking** accounts are not in the Plan. A tracking account holds one value that you update by hand. Use an **Asset** for something you own, such as a house or gold. Use a **Liability** for something you owe. Tracking accounts count in **Net position**: what you own minus what you owe, across all accounts. They take no spending transactions.
 
 To update a tracking account:
 
@@ -59,22 +59,22 @@ If a merchant showed a price in another currency, you can record it on the trans
 
 ## Reconcile an account
 
-Reconciling checks your balance in Worthnook against your bank. A match locks the entries it covers, so they cannot change by mistake.
+Reconciling checks your balance in Worthnook against your bank. A match locks the transactions it covers, so they cannot change by mistake.
 
 1. Click the scale icon on the account row. Its label reads **Reconcile**.
 2. Enter the balance your bank shows today in **Bank balance**. For a credit card or loan, enter the amount you owe.
 3. Click **Compare and lock matches**.
 
-When the balances match, cleared entries lock. A locked entry keeps its amount, date, payee, category, and cleared status. Notes, references, reward points, and the price abroad stay editable.
+When the balances match, cleared transactions lock. A locked transaction keeps its amount, date, payee, category, and cleared status. Notes, references, reward points, and the price abroad stay editable.
 
-When the balances differ, the dialog shows **Off by** and the difference. If you can see a missing entry, cancel, record it, and reconcile again. If you want the difference recorded, tick **Add a ₹X adjustment**, then click **Add adjustment and lock**. Worthnook adds one adjustment and locks the entries. The adjustment changes the balance. It is not spending or income.
+When the balances differ, the dialog shows **Off by** and the difference. If you can see a missing transaction, cancel, record it, and reconcile again. If you want the difference recorded, tick **Add a ₹X adjustment**, then click **Add adjustment and lock**. Worthnook adds one adjustment and locks the transactions. A reconciliation adjustment is a transaction that corrects an account balance to match the bank. It is not spending or income.
 
 Tracking accounts do not reconcile. Use **Update balance** instead.
 
-## Upload a statement
+## Upload statement
 
-Click **Upload statement** to open [Statements](./statements.mdx). Worthnook adds the rows the statement has and you do not, and marks a logged row as cleared when the statement matches it.
+Click **Upload statement** to open [Statements](./statements.mdx). Worthnook adds the transactions the statement has and you do not, and marks a logged transaction as cleared when the statement matches it.
 
 ## Archived accounts
 
-An archived account leaves the Accounts list, the account lists in forms, and the totals. Its past entries stay in **Activity**. The web app has no control to archive an account.
+An archived account leaves the Accounts list, the account lists in forms, and the totals. Its past transactions stay in **Activity**. The web app has no control to archive an account.

@@ -42,7 +42,7 @@ Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected
 | `POST /accounts` | `write` | Creates an account, or updates the account matching `id`. |
 | `PATCH /accounts/{id}` | `write` | Updates named fields of an account. |
 | `DELETE /accounts/{id}` | `write` | Deletes an account, its transactions (including paired transfer legs), and its recurrences. |
-| `POST /accounts/{id}/reconcile` | `write` | Reconciles an on-budget account to `targetBalanceCents` through `asOf`, and locks cleared rows. |
+| `POST /accounts/{id}/reconcile` | `write` | Reconciles an on-budget account to `targetBalanceCents` through `asOf`, and locks cleared transactions. |
 | `POST /accounts/{id}/balance` | `write` | Sets a tracking account's (`asset` or `liability`) balance through `asOf` as a reconciliation adjustment. |
 | `GET /category-groups` | `read` | Lists category groups ordered by `sortOrder`. |
 | `POST /category-groups` | `write` | Creates or updates a category group. |
@@ -62,13 +62,13 @@ Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected
 | --- | --- | --- |
 | `GET /transactions/search` | `read` | Searches the ledger with keyset cursor pagination, and computes register or account totals on request. |
 | `GET /transactions/export.csv` | `read` | Streams all transactions matching the search filters as CSV. |
-| `GET /transactions/suggest-category` | `read` | Returns the category a new entry for `payeeName` and `notes` would receive (`rule`, `dictionary`, or `history`). |
-| `GET /transactions/{id}` | `read` | Returns one transaction with its tags, `revision`, `ETag` header, and `cardPayment` when the row reads like a card payment. |
+| `GET /transactions/suggest-category` | `read` | Returns the category a new transaction for `payeeName` and `notes` would receive (`rule`, `dictionary`, or `history`). |
+| `GET /transactions/{id}` | `read` | Returns one transaction with its tags, `revision`, `ETag` header, and `cardPayment` when the transaction reads like a card payment. |
 | `POST /transactions` | `write` | Creates a transaction, or both legs of a transfer when `transferAccountId` is set. |
 | `PATCH /transactions/{id}` | `write` | Updates fields on a transaction in one command. With a new `categoryId` and `relearn: true` it also teaches the payee's learned rule. |
 | `DELETE /transactions/{id}` | `write` | Deletes a transaction (both legs for a transfer). A booked SMS capture keeps its status, so the message does not book again. |
 | `PUT /transactions/{id}/tags` | `write` | Replaces the tag set on a transaction. |
-| `POST /transactions/{id}/convert-to-transfer` | `write` | Makes the row one leg of a card payment transfer with `counterpartAccountId`, linking the one opposite row or creating the other leg uncleared. |
+| `POST /transactions/{id}/convert-to-transfer` | `write` | Makes the transaction one leg of a card payment transfer with `counterpartAccountId`, linking the one opposite transaction or creating the other leg uncleared. |
 
 ## Budget and recurring payments
 
@@ -120,7 +120,7 @@ Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected
 
 ## AI drafts
 
-These routes return unsaved drafts or text and write no ledger rows. They return 503 when the required AI key is not configured, and 429 past `WORTHNOOK_AI_RATE_PER_MIN`.
+These routes return unsaved drafts or text and write no transactions. They return 503 when the required AI key is not configured, and 429 past `WORTHNOOK_AI_RATE_PER_MIN`.
 
 | Method and path | Scope | What it does |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ These routes return unsaved drafts or text and write no ledger rows. They return
 
 | Method and path | Scope | What it does |
 | --- | --- | --- |
-| `POST /sms/ingest` | `write` | Stores a bank SMS in `sms_captures`, parses it if AI is enabled, and books it or links it to the row that already records it. Rejects OTPs before insert. |
+| `POST /sms/ingest` | `write` | Stores a bank SMS in `sms_captures`, parses it if AI is enabled, and books it or links it to the transaction that already records it. Rejects OTPs before insert. |
 | `GET /captures` | `read` | Lists SMS captures with keyset cursor pagination; by default the `pending` and `unreadable` ones the server could not book. |
 | `GET /captures/{id}` | `read` | Returns one SMS capture. |
 | `POST /captures/{id}/confirm` | `write` | Books a message the server could not book, from the fields sent, as a cleared transaction with `origin: "sms"`. |
@@ -144,8 +144,8 @@ These routes return unsaved drafts or text and write no ledger rows. They return
 
 | Method and path | Scope | What it does |
 | --- | --- | --- |
-| `POST /import/statements` | `write` | Extracts and reconciles rows from one PDF, CSV, or XLSX statement file. Stores nothing. |
-| `GET /import/coverage` | `read` | Returns statement-origin row counts and date bounds per household month for an account. |
+| `POST /import/statements` | `write` | Extracts and reconciles transactions from one PDF, CSV, or XLSX statement file. Stores nothing. |
+| `GET /import/coverage` | `read` | Returns statement-origin transaction counts and date bounds per household month for an account. |
 | `POST /import/reconcile` | `write` | Classifies structured statement lines against the ledger without writing. |
 | `POST /import/confirm` | `write` | Books the selected missing statement lines in one command. |
 | `POST /import/insights` | `write` | Computes card due date, recurrence candidates, and emergency-fund figures without writing. |
