@@ -213,3 +213,29 @@ test("net position rejects a bad count and unknown keys", async () => {
     expect((await app.request(path)).status, path).toBe(400);
   }
 });
+
+test("a card in credit counts as an asset, never as a negative debt", async () => {
+  const { app } = makeApp();
+  await send(app, "POST", "/api/v1/accounts", { id: "bank", name: "Bank", kind: "savings", openingBalanceCents: 10_000_00 });
+  await send(app, "POST", "/api/v1/accounts", { id: "card", name: "Card", kind: "credit_card", openingBalanceCents: 3_000_00 });
+
+  const position = netPositionResponse.parse(await json(app, "/api/v1/net-position?months=1"));
+  expect(position).toMatchObject({ assetsCents: 13_000_00, debtsCents: 0, netCents: 13_000_00 });
+  expect(position.accounts.find((row) => row.id === "card")?.side).toBe("asset");
+  expect(position.months.at(-1)).toMatchObject({ assetsCents: 13_000_00, debtsCents: 0, netCents: 13_000_00 });
+  const standing = await json(app, "/api/v1/standing") as { netPosition: unknown };
+  expect(standing.netPosition).toEqual({ assetsCents: 13_000_00, debtsCents: 0, netCents: 13_000_00 });
+});
+
+test("the net position is as of today: a row dated later does not move it", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const before = netPositionResponse.parse(await json(app, "/api/v1/net-position?months=1"));
+  db.insert(schema.transactions).values({ id: "later", accountId: "bank", amountCents: -5_000_00, date: "2026-06-21" }).run();
+
+  const after = netPositionResponse.parse(await json(app, "/api/v1/net-position?months=1"));
+  expect(after).toEqual(before);
+  expect(after.asOf).toBe(TODAY);
+  const standing = await json(app, "/api/v1/standing") as { netPosition: unknown };
+  expect(standing.netPosition).toEqual({ assetsCents: before.assetsCents, debtsCents: before.debtsCents, netCents: before.netCents });
+});

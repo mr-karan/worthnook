@@ -53,6 +53,7 @@ import { tagsRouter } from "./routes/tags.ts";
 import { keysRouter } from "./routes/keys.ts";
 import { isOAuthProtocolPath, oauthProtocolRouter, oauthSessionRouter } from "./routes/oauth.ts";
 import { webRouter } from "./routes/web.ts";
+import { plainIssueText } from "./validation_text.ts";
 
 export type AppEnv = {
   Bindings: AppBindings;
@@ -216,9 +217,10 @@ export function createApp(ctx: AppContext) {
         path: i.path.join("."),
         message: i.message,
       }));
-      const fields = issues
+      // `issues` keeps the validator's words for clients that map fields; the message is for people.
+      const fields = error.issues
         .slice(0, 5)
-        .map((i) => (i.path ? `${i.path}: ${i.message}` : i.message))
+        .map((i) => (i.path.length > 0 ? `${i.path.join(".")}: ${plainIssueText(i)}` : plainIssueText(i)))
         .join("; ");
       return jsonError(c, 400, "validation_failed", `Invalid request: ${fields}${issues.length > 5 ? "; …" : ""}`, { issues });
     }

@@ -236,7 +236,7 @@ export function netWorth(db: Db, range: InsightsRange, today: string, accountIds
   return {
     ...rangeHeader(range),
     asOf: today,
-    ...netPosition(db, accountIds),
+    ...netPosition(db, today, accountIds),
     months: netPositionHistory(db, range.monthCount, range.endMonth, today, accountIds),
   };
 }

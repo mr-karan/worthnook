@@ -106,7 +106,7 @@ export function computeStanding(db: Db, today: string) {
     ? null
     : Math.floor((Math.max(0, liquidCents) * 10) / averageMonthlySpendingCents) / 10;
 
-  const position = netPosition(db);
+  const position = netPosition(db, today);
   return {
     month,
     today,

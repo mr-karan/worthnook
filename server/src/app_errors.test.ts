@@ -72,6 +72,28 @@ test("zod validation failure names the failing fields", async () => {
   expect(Array.isArray(body.issues)).toBe(true);
 });
 
+test("validation failure text is plain English per field, and issues keep the validator's words", async () => {
+  const app = makeApp();
+  const cases: Array<[Record<string, unknown>, string]> = [
+    [{ name: "x".repeat(201), kind: "savings" }, "name: use at most 200 characters"],
+    [{ name: "", kind: "savings" }, "name: must not be empty"],
+    [{ kind: "savings" }, "name: is required"],
+    [{ name: "Bank", kind: "savings", openingBalanceCents: 1.5 }, "openingBalanceCents: must be a whole number"],
+    [{ name: "Bank", kind: "savings", onBudget: "yes" }, "onBudget: must be true or false"],
+    [{ name: "Bank", kind: "shoebox" }, "kind: must be one of savings, checking, credit_card, cash, wallet, loan, asset, liability"],
+    [{ name: "Bank", kind: "savings", statementDay: 0 }, "statementDay: must be at least 1"],
+    [{ name: "Bank", kind: "savings", colour: "red" }, "unknown field: colour"],
+  ];
+  for (const [payload, expected] of cases) {
+    const body = await expectErrorShape(await app.request("/api/v1/accounts", json("POST", payload)), 400);
+    expect(body.error, JSON.stringify(payload)).toBe(`Invalid request: ${expected}`);
+  }
+  const tooLong = await app.request("/api/v1/accounts", json("POST", { name: "x".repeat(201), kind: "savings" }));
+  expect(((await tooLong.json()) as Body).issues).toEqual([
+    { path: "name", message: "Too big: expected string to have <=200 characters" },
+  ]);
+});
+
 test("AI: provider 402 surfaces the provider's message", async () => {
   const app = makeApp();
   vi.mocked(chatJson).mockRejectedValue(

@@ -14,7 +14,7 @@ import { withBalances } from "../accounts/balances.ts";
 import { accountKindSchema, isTrackingKind } from "../accounts/kinds.ts";
 import { updateTrackingBalance } from "../accounts/tracking.ts";
 import { todayInTimezone } from "../time.ts";
-import { nameField, ymdField, createdJson } from "./_fields.ts";
+import { nameField, transactionDateField, createdJson } from "./_fields.ts";
 import { readJson, registerContracts } from "./_fields.ts";
 import { accountResponse, deletedResponse } from "./_responses.ts";
 
@@ -55,13 +55,13 @@ const patchSchema = z.strictObject({
 
 const balanceSchema = z.strictObject({
   balanceCents: z.number().int(),
-  asOf: ymdField.optional(),
+  asOf: transactionDateField.optional(),
 });
 
 const reconcileSchema = z.strictObject({
   targetBalanceCents: z.number().int(),
   createAdjustment: z.boolean().optional(),
-  asOf: ymdField.optional(),
+  asOf: transactionDateField.optional(),
 });
 
 function unknownOwner(db: Db, ownerUserId: string | null | undefined): boolean {

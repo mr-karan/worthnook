@@ -79,3 +79,14 @@ export function monthsBetween(from: string, to: string): number {
   const [toYear, toNumber] = to.split("-").map(Number);
   return (toYear! * 12 + toNumber!) - (fromYear! * 12 + fromNumber!);
 }
+
+/** The earliest date a transaction may carry. */
+export const EARLIEST_TRANSACTION_DATE = "1900-01-01";
+
+/** Days past today a transaction may be dated: a year of scheduled rows, plus one day for timezones ahead of UTC. */
+const TRANSACTION_FUTURE_DAYS = 367;
+
+/** The latest date a transaction may carry, at least a year after today in every household timezone. */
+export function latestTransactionDate(now = new Date(nowMs())): string {
+  return addDays(formatYmdUtc(now), TRANSACTION_FUTURE_DAYS);
+}

@@ -11,7 +11,7 @@ import {
   confirmStatementReconciliation,
 } from "../statements/reconciliation.ts";
 import { buildStatementInsights } from "../statements/insights.ts";
-import { accountExists, monthField, originalAmountField, originalCurrencyField, readJson, registerContracts, ymdField } from "./_fields.ts";
+import { accountExists, monthField, originalAmountField, originalCurrencyField, readJson, registerContracts, transactionDateField, ymdField } from "./_fields.ts";
 import { confirmationResponse, insightsResponse, reconciliationResponse } from "./_responses.ts";
 import { jsonError } from "../errors.ts";
 
@@ -20,7 +20,7 @@ const MAX_LINES = 2_000;
 const lineSchema = z.strictObject({
   lineId: z.string().min(1).max(256),
   importedId: z.string().min(1).max(256),
-  date: ymdField,
+  date: transactionDateField,
   amountCents: z.number().int().safe(),
   payee: z.string().max(512).nullable(),
   notes: z.string().max(4_096).nullable(),

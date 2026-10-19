@@ -5,7 +5,7 @@ import { z } from "zod";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { createApp } from "../app.ts";
 import type { AppConfig } from "../config.ts";
@@ -1107,4 +1107,30 @@ test("a category the server fills in from payee history teaches no rule", async 
     expect(rowById(db, id)?.categoryId).toBe("cat-snacks");
   }
   expect(db.select().from(schema.rules).where(eq(schema.rules.triggerType, "learned")).all()).toHaveLength(0);
+});
+
+test("a date before 1900 or more than a year ahead is a 400 naming date, and books nothing", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-19T12:00:00Z"));
+  try {
+    const { app, db } = makeApp();
+    addAccount(db, "a1");
+    addTxn(db, "t1", "a1", -100_00, "2026-10-01");
+    for (const [date, message] of [
+      ["9999-12-31", "date: must be on or before 2027-10-21"],
+      ["2027-10-22", "date: must be on or before 2027-10-21"],
+      ["1899-12-31", "date: must be on or after 1900-01-01"],
+    ] as const) {
+      const created = await postTxn(app, { accountId: "a1", amountCents: -1_00, date });
+      expect(created.status, date).toBe(400);
+      const body = (await created.json()) as { code: string; error: string; issues: Array<{ path: string }> };
+      expect(body).toMatchObject({ code: "validation_failed", error: `Invalid request: ${message}`, issues: [{ path: "date" }] });
+      expect((await patchTxn(app, "t1", { date })).status, date).toBe(400);
+    }
+    expect(db.select().from(schema.transactions).all().map((row) => row.date)).toEqual(["2026-10-01"]);
+    expect((await postTxn(app, { accountId: "a1", amountCents: -1_00, date: "1900-01-01" })).status).toBe(201);
+    expect((await postTxn(app, { accountId: "a1", amountCents: -1_00, date: "2027-10-19" })).status).toBe(201);
+  } finally {
+    vi.useRealTimers();
+  }
 });

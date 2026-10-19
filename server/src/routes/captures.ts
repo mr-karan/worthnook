@@ -12,7 +12,7 @@ import { SourceIdentityConflictError } from "../transactions/source_identity.ts"
 import { stableSmsId, verifiedBankRef } from "../sms/matching.ts";
 import { pairOwnTransfer } from "../transactions/own_transfers.ts";
 import { captureView, parseCapture } from "./sms.ts";
-import { originalAmountField, originalCurrencyField, readJson, registerContracts, ymdField } from "./_fields.ts";
+import { originalAmountField, originalCurrencyField, readJson, registerContracts, transactionDateField } from "./_fields.ts";
 import { captureEnvelope, captureResponse, deletedResponse, ignoredSmsResponse, transactionEnvelope } from "./_responses.ts";
 import { jsonError } from "../errors.ts";
 
@@ -27,7 +27,7 @@ const querySchema = z.strictObject({
 });
 const confirmBody = z.strictObject({
   accountId: z.string().min(1), amountCents: z.number().int().safe(),
-  date: ymdField,
+  date: transactionDateField,
   payeeName: z.string().min(1).max(200).optional(),
   categoryId: z.string().min(1).optional(),
   notes: z.string().max(2000).optional(),

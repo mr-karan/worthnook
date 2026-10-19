@@ -20,7 +20,7 @@ import { attachEditableFields } from "../transactions/editable.ts";
 import { attachTransactionTags, setTransactionTags } from "../transactions/tags.ts";
 import { createTransferPair } from "../transactions/transfers.ts";
 import { ACTIVITY_METRICS } from "../transactions/activity_metrics.ts";
-import { booleanParam, forceFlag, nameField, originalAmountField, originalCurrencyField, queryParam, readJson, registerContracts, repeatedParam, textField, withoutForce, ymdField, createdJson } from "./_fields.ts";
+import { booleanParam, forceFlag, nameField, originalAmountField, originalCurrencyField, queryParam, readJson, registerContracts, repeatedParam, textField, withoutForce, transactionDateField, createdJson } from "./_fields.ts";
 import { deletedResponse, revisedTransactionEnvelope, searchResponse, transactionEnvelope, transactionResponse, cardPaymentHintResponse } from "./_responses.ts";
 import { jsonError, outcomeError } from "../errors.ts";
 
@@ -32,7 +32,7 @@ const createSchema = z.strictObject({
   categoryHintId: z.string().min(1).optional(),
   payeeName: nameField.nullable().optional(),
   amountCents: z.number().int(),
-  date: ymdField,
+  date: transactionDateField,
   occurredAt: z.number().int().safe().nullable().optional(),
   notes: textField.nullable().optional(),
   // A person logging a row saw the money move, so omitted means cleared. Server-built legs set false themselves.
@@ -56,7 +56,7 @@ const patchSchema = z.strictObject({
   categoryId: z.string().nullable().optional(),
   payeeName: nameField.nullable().optional(),
   amountCents: z.number().int().optional(),
-  date: ymdField.optional(),
+  date: transactionDateField.optional(),
   occurredAt: z.number().int().safe().nullable().optional(),
   notes: textField.nullable().optional(),
   cleared: z.boolean().optional(),

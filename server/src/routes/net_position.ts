@@ -22,18 +22,18 @@ netPositionRouter.get("/", (c) => {
   const db = c.get("db");
   const today = todayInTimezone(c.get("config").timezone);
   const currentMonth = monthContaining(today, salaryDay(db));
-  return c.json({ asOf: today, ...netPosition(db), months: netPositionHistory(db, months, currentMonth, today) });
+  return c.json({ asOf: today, ...netPosition(db, today), months: netPositionHistory(db, months, currentMonth, today) });
 });
 
 const cents = z.number().int();
 
 export const netPositionResponse = z.object({
-  asOf: z.string(),
-  assetsCents: cents.describe("On-budget cash plus tracking assets."),
-  debtsCents: cents.describe("Card, loan and tracking liability balances owed, positive while owed."),
+  asOf: z.string().describe("The household's today. Rows dated after it are left out."),
+  assetsCents: cents.describe("On-budget cash plus tracking assets, plus any card, loan or liability in credit."),
+  debtsCents: cents.describe("Card, loan and tracking liability balances owed, positive while owed. Never holds a credit."),
   netCents: cents.describe("assetsCents minus debtsCents."),
   accounts: z.array(z.object({
-    id: z.string(), name: z.string(), kind: z.string(), side: z.enum(["asset", "debt"]), balanceCents: cents.describe("In the account currency."), balancePlanCents: cents.describe("In the plan currency; the figure the totals add."),
+    id: z.string(), name: z.string(), kind: z.string(), side: z.enum(["asset", "debt"]).describe("A card, loan or liability in credit reads as asset."), balanceCents: cents.describe("In the account currency."), balancePlanCents: cents.describe("In the plan currency; the figure the totals add."),
   })),
   months: z.array(z.object({
     month: z.string(), asOf: z.string(), assetsCents: cents, debtsCents: cents, netCents: cents,

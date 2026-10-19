@@ -6,7 +6,7 @@ import type { AppEnv } from "../app.ts";
 import type { Db } from "../db/index.ts";
 import { accounts } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { dayDiff, isValidYm, isValidYmd } from "../time.ts";
+import { dayDiff, EARLIEST_TRANSACTION_DATE, isValidYm, isValidYmd, latestTransactionDate } from "../time.ts";
 
 export interface RouteError {
   description: string;
@@ -65,6 +65,19 @@ export const monthField = z.string().refine(isValidYm, "month must be a valid YY
 
 export const ymdField = z.string().refine(isValidYmd, "must be a valid YYYY-MM-DD date")
   .meta({ type: "string", format: "date", description: "A real YYYY-MM-DD calendar date." });
+
+/** The date a row is booked on: a real date from 1900-01-01 to about a year after today. */
+export const transactionDateField = z.string().superRefine((value, ctx) => {
+  if (!isValidYmd(value)) {
+    ctx.addIssue({ code: "custom", message: "must be a valid YYYY-MM-DD date" });
+  } else if (value < EARLIEST_TRANSACTION_DATE) {
+    ctx.addIssue({ code: "custom", message: `must be on or after ${EARLIEST_TRANSACTION_DATE}` });
+  } else {
+    const latest = latestTransactionDate();
+    if (value > latest) ctx.addIssue({ code: "custom", message: `must be on or before ${latest}` });
+  }
+}).meta({ type: "string", format: "date",
+  description: `A real YYYY-MM-DD calendar date, from ${EARLIEST_TRANSACTION_DATE} to about a year after today.` });
 
 const MAX_REPORT_WINDOW_DAYS = 731;
 

@@ -57,8 +57,10 @@ function counted(db: Db, accountIds?: readonly string[]): Array<AccountRow & { s
     });
 }
 
-function positionOf(db: Db, rows: Array<AccountRow & { side: NetPositionSide }>, throughDate?: string): NetPosition {
-  const balances = withBalances(db, rows, throughDate);
+function positionOf(db: Db, rows: Array<AccountRow & { side: NetPositionSide }>, throughDate: string): NetPosition {
+  // A debt account in credit (a card overpaid) is money held, so debtsCents never holds a credit.
+  const balances = withBalances(db, rows, throughDate)
+    .map((row) => row.side === "debt" && row.balancePlanCents > 0 ? { ...row, side: "asset" as const } : row);
   const total = (side: NetPositionSide) => balances.filter((row) => row.side === side)
     .reduce((sum, row) => sum + row.balancePlanCents, 0);
   const assetsCents = total("asset");
@@ -74,12 +76,12 @@ function positionOf(db: Db, rows: Array<AccountRow & { side: NetPositionSide }>,
   };
 }
 
-/** The one net position; every surface that shows a net figure reads it so they cannot disagree. */
-export function netPosition(db: Db, accountIds?: readonly string[]): NetPosition {
-  return positionOf(db, counted(db, accountIds));
+/** The one net position, as of today: a row dated later has not moved money yet. Every surface that shows a net figure reads it so they cannot disagree. */
+export function netPosition(db: Db, today: string, accountIds?: readonly string[]): NetPosition {
+  return positionOf(db, counted(db, accountIds), today);
 }
 
-/** The current month reads the live balance; the month before the first is read too, so every month has a change. */
+/** The current month reads as of today; the month before the first is read too, so every month has a change. */
 export function netPositionHistory(db: Db, months: number, endMonth: string, today: string,
   accountIds?: readonly string[]): NetPositionMonth[] {
   const rows = counted(db, accountIds);
@@ -91,7 +93,7 @@ export function netPositionHistory(db: Db, months: number, endMonth: string, tod
     const month = addMonths(endMonth, -offset);
     const isCurrent = month === currentMonth;
     const endDate = monthWindow(month, startDay).endDate;
-    const { assetsCents, debtsCents, netCents } = positionOf(db, rows, isCurrent ? undefined : endDate);
+    const { assetsCents, debtsCents, netCents } = positionOf(db, rows, isCurrent ? today : endDate);
     history.push({ month, asOf: isCurrent ? today : endDate, assetsCents, debtsCents, netCents, changeCents: netCents - previousNet });
     previousNet = netCents;
   }
