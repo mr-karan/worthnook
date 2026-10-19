@@ -77,7 +77,71 @@ body {
 .wn-shot {
   display: block;
   margin-block: 1.25rem;
+  container: wn-shot / inline-size;
+}
+
+/* Content wider than its box scrolls sideways; a hint and an edge fade show that it does. */
+.wn-scroll {
+  display: block;
   overflow-x: auto;
+}
+.wn-scroll-hint {
+  display: none;
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--color-fd-muted-foreground);
+}
+.wn-table-frame {
+  container: wn-table / inline-size;
+}
+@container wn-shot (width < 34rem) {
+  .wn-scroll-hint {
+    display: block;
+  }
+}
+@container wn-table (width < 44.25rem) {
+  .wn-scroll-hint {
+    display: block;
+  }
+}
+@property --wn-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --wn-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes wn-scroll-fade {
+  0% {
+    --wn-fade-start: 0px;
+    --wn-fade-end: 2.5rem;
+  }
+  10% {
+    --wn-fade-start: 2.5rem;
+  }
+  90% {
+    --wn-fade-end: 2.5rem;
+  }
+  100% {
+    --wn-fade-start: 2.5rem;
+    --wn-fade-end: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .wn-scroll {
+    animation: wn-scroll-fade linear both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--wn-fade-start),
+      #000 calc(100% - var(--wn-fade-end)),
+      transparent
+    );
+  }
 }
 .wn-shot img {
   max-width: 100%;

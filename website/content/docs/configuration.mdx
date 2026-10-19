@@ -13,7 +13,7 @@ Where the Docker image sets its own value, the **Default** column shows it.
 
 | Name | Required | Default | Description |
 | --- | --- | --- | --- |
-| `WORTHNOOK_PUBLIC_URL` | Yes, to sign in from other devices | Not set | The address you open Worthnook at, such as `https://money.example.org`. Browser sign-in works only from this address. It must use `https://` unless the host is `localhost`. |
+| `WORTHNOOK_PUBLIC_URL` | Yes, to log in from other devices | Not set | The address you open Worthnook at, such as `https://money.example.org`. Browser login works only from this address. It must use `https://` unless the host is `localhost`. |
 | `WORTHNOOK_TIMEZONE` | No | `Asia/Kolkata` | Your household time zone. It decides what "today" and each month mean. |
 | `WORTHNOOK_DEFAULT_CURRENCY` | No | `INR` | The currency your **Plan** and every total use. It locks on first start, so set it before you add data. |
 | `WORTHNOOK_HOST` | No | `0.0.0.0` in the image, `127.0.0.1` otherwise | The address the server listens on. |
@@ -36,8 +36,8 @@ The server backs up its database on a schedule. Backups sit on the same disk as 
 
 | Name | Required | Default | Description |
 | --- | --- | --- | --- |
-| `WORTHNOOK_REQUIRE_AUTH` | No | `true`, unless the host is `127.0.0.1` or `localhost` | Every request needs a sign-in or an API key. Set `false` only to run a reachable server open on purpose. |
-| `WORTHNOOK_TRUST_PROXY` | No | `false` | Read the client address from `X-Forwarded-For` for the sign-in rate limit. Set `true` only behind a reverse proxy that overwrites that header. |
+| `WORTHNOOK_REQUIRE_AUTH` | No | `true`, unless the host is `127.0.0.1` or `localhost` | Every request needs a login session or an API key. Set `false` only to run a reachable server open on purpose. |
+| `WORTHNOOK_TRUST_PROXY` | No | `false` | Read the client address from `X-Forwarded-For` for the login rate limit. Set `true` only behind a reverse proxy that overwrites that header. |
 
 ## AI
 
@@ -76,10 +76,10 @@ An optional second model that suggests categories. It sends the payee, notes and
 
 ## Demo mode
 
-For a public demo with fake data. The login page fills in the demo sign-in.
+For a public demo with fake data. The login page fills in the demo login.
 
 | Name | Required | Default | Description |
 | --- | --- | --- | --- |
-| `WORTHNOOK_DEMO_MODE` | No | `false` | Show the demo banner and publish the demo sign-in. |
+| `WORTHNOOK_DEMO_MODE` | No | `false` | Show the demo banner and publish the demo login. |
 | `WORTHNOOK_DEMO_USERNAME` | When demo mode is on | Not set | The demo login name. |
 | `WORTHNOOK_DEMO_PASSWORD` | When demo mode is on | Not set | The demo login password. Use only for a throwaway demo account. |

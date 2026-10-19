@@ -14,35 +14,32 @@ Run Worthnook on a machine you control. The ledger stays in one database file on
    curl -O https://raw.githubusercontent.com/mr-karan/worthnook/main/docker-compose.yml
    ```
 
-2. Set the household values in [Configuration](#configuration). Then start the server.
+2. Open `docker-compose.yml` and set these values in the `environment` section. Do this before the first start: the server locks the currency when it first starts, and a ledger cannot change currency later.
+
+   - `WORTHNOOK_DEFAULT_CURRENCY`: the ledger currency, such as `INR`.
+   - `WORTHNOOK_TIMEZONE`: your household time zone, such as `Asia/Kolkata`. It decides what "today" and each month mean.
+   - `WORTHNOOK_PUBLIC_URL`: the address you open Worthnook at. Keep `http://localhost:8787` for this machine only. Change it when you add HTTPS (see [HTTPS](#https)). Browser login accepts only this address.
+   - `WORTHNOOK_MODEL_API_KEY` (optional): an [OpenRouter](https://openrouter.ai) key, such as `sk-or-...`, turns on AI. See [AI features](./ai.mdx) and [Privacy](./privacy.mdx).
+
+3. Start the server.
 
    ```bash
    docker compose up -d
    ```
 
-3. Open `http://localhost:8787/app/`. An empty install shows **Set up Worthnook**.
-4. Enter your name, a username, and a password of 8 to 128 characters.
-5. Click **Create admin**. Worthnook signs you in and opens **Overview**.
+4. Open `http://localhost:8787/app/`. An empty install shows **Set up Worthnook**.
+5. Enter your name, a username, and a password of 8 to 128 characters.
+6. Click **Create admin**. Worthnook signs you in and opens **Overview**.
 
-Keep a new server private until you finish step 5. The first person to submit that form becomes the admin.
+Keep a new server private until you finish step 6. The first person to submit that form becomes the admin.
 
 The compose file publishes port 8787 on `127.0.0.1` only. Other devices cannot reach the server until you add HTTPS (see [HTTPS](#https)).
 
 ## Configuration
 
-Set these three first, in the `environment` section of `docker-compose.yml`, then run `docker compose up -d` again:
+To change a setting later, edit `docker-compose.yml` and run `docker compose up -d` again. The time zone, address and AI key can change. The currency cannot.
 
-- `WORTHNOOK_PUBLIC_URL`: the address you open Worthnook at, such as `https://money.example.org`. Browser sign-in accepts only this address.
-- `WORTHNOOK_TIMEZONE`: your household time zone, such as `Asia/Kolkata`.
-- `WORTHNOOK_DEFAULT_CURRENCY`: the ledger currency, such as `INR`. It locks on first start, so set it before you add data.
-
-To turn on AI, add an [OpenRouter](https://openrouter.ai) key:
-
-```yaml
-WORTHNOOK_MODEL_API_KEY: sk-or-...
-```
-
-That is all AI needs. For other providers, backups, access and every other setting, see [Configuration](./configuration.mdx).
+For other AI providers, backups, access and every other setting, see [Configuration](./configuration.mdx).
 
 ## HTTPS
 

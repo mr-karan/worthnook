@@ -3,9 +3,9 @@ title: What Worthnook is
 description: Worthnook is a shared household budget for the web and iPhone. This page shows what each screen is for.
 ---
 
-Worthnook keeps your household money in one shared ledger. Everyone signs in to the same server, sees the same numbers, and works from the same **Plan**.
+Worthnook keeps your household money in one shared ledger. Everyone logs in to the same server, sees the same numbers, and works from the same **Plan**.
 
-Worthnook is a zero-based budget. You give each rupee a job. Money with no job stays in **Ready to Assign** until you give it one.
+Worthnook is a zero-based budget. You assign all your money to categories. Money that no category holds stays in **Ready to Assign** until you assign it.
 
 ## What it does for a household
 
@@ -14,17 +14,28 @@ Worthnook is a zero-based budget. You give each rupee a job. Money with no job s
 - Bank messages and statements book into **Activity**. If a row is wrong, you edit it there.
 - You read the month in **Overview** and the reports in **Insights**.
 
-You can use the web app or the iPhone app. The web app has every screen. The iPhone app covers **Log**, **Overview** and **Activity**.
+You can use the web app or the iPhone app. The web app has every screen. The iPhone app covers **Home**, **Plan**, **Activity** and **Log**. It also captures bank messages and uploads statements. You set up accounts, rules and people on the web, and you read **Insights** there.
 
 ## Screens at a glance
 
 <Screenshot name="web/overview" alt="Overview on the web showing Ready to Assign and what needs action" width={785} />
 
 - **Overview**: the month at a glance. A new ledger shows [First steps](./first-steps.mdx) here.
-- **Plan**: where each rupee gets a job. See [Plan](./plan.mdx).
+- **Plan**: where you assign money to categories. See [Plan](./plan.mdx).
 - **Activity**: every transaction, with search and filters. See [Activity](./activity.mdx).
 - **Accounts**: the balance of each bank account, card, loan and tracked asset. See [Accounts](./accounts.mdx).
 - **Insights**: spending, income, net worth and Age of Money reports. See [Insights](./insights.mdx).
 - **Rules**: payee rules that pick a category for future spending. See [Rules](./rules.mdx).
 - **Settings**: people, your login, API keys and the month start day. See [People and logins](./household.mdx).
 - **iPhone app**: the same ledger on your phone. See [iPhone app](./iphone.mdx).
+
+## Get your data out
+
+- **Activity**: click **Export CSV**. Worthnook downloads the rows that match the current filters as a CSV file.
+- **The ledger file**: the whole ledger is one SQLite file, `worthnook.db`, in the data volume. Take a backup and copy it off the host (see [Back up](./backups-upgrades.mdx#back-up)). Each backup holds a copy of `worthnook.db` that any SQLite tool can open.
+
+## Cost and contact
+
+Worthnook is free and open source under AGPL-3.0. You run it on your own server. It is made by [mr-karan](https://github.com/mr-karan). The code and issues are on [GitHub](https://github.com/mr-karan/worthnook).
+
+To report a security problem, open a [private security advisory](https://github.com/mr-karan/worthnook/security/advisories/new) on GitHub. Do not open a public issue.

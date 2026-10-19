@@ -21,15 +21,28 @@ Your household data lives on the server your household runs. Worthnook has no an
 
 ## What leaves the server when AI is on
 
-With AI off, the server sends nothing to an AI provider. When AI is on, only these features send data, to the provider the server owner chose:
+With AI off, the server sends nothing to an AI provider. The server owner turns on each provider with its own key. Up to three providers can receive data:
+
+| Provider | Turned on by | Default address and model | Features |
+| --- | --- | --- | --- |
+| AI model | `WORTHNOOK_MODEL_API_KEY` | [OpenRouter](https://openrouter.ai) at `https://openrouter.ai/api/v1`, model `anthropic/claude-haiku-5.5` | Log lines, receipts, bank messages, statements, category suggestions, suggested rules, Assistant |
+| Speech to text | `WORTHNOOK_TRANSCRIBE_API_KEY` | OpenAI at `https://api.openai.com/v1`, model `gpt-transcribe` | Voice notes |
+| Category decisions | `WORTHNOOK_DECISIONS_API_KEY` | OpenRouter at `https://openrouter.ai/api/alpha`, model `perplexity/pplx-decider-v1.1-27b-20261006` | Category suggestions, statement categories |
+
+OpenRouter is a relay. It passes each request to the company that runs the model, so that company also receives the data. The server owner can change each address and model. See [Configuration](./configuration.mdx#ai).
+
+Each feature sends only this data:
 
 - **Log lines and receipt photos**: the text or image, today's date, your currency, and the names of your accounts, categories and payees.
-- **Bank messages**: the sender, the message text, and the names of your categories and payees.
-- **Statements**: the text lines of the file, or page images for a scanned PDF.
-- **Category suggestions**: payee names that have no category, and your category names.
-- **Assistant**: the messages in your chat and the results of the tools it used.
-- **Voice notes**: the recording.
+- **Voice notes**: the recording and the names of your payees and categories, to the speech-to-text provider. The text that comes back then goes to the AI model as a Log line.
+- **Bank messages**: the sender, the message text, the time it arrived, your currency, any note you typed about the message, and the names of your categories and payees. Every bank message goes to the AI model, even when your rules already know the category.
+- **Statements**: the text lines of the file, or page images for a scanned PDF. For each row that your rules, the built-in merchant list and payee history cannot categorise, Worthnook also asks for a category, with the same data as a category suggestion but no similar rows.
+- **Category suggestions** (**Suggest categories** on **Activity**): for each row with no category, its payee, notes, amount, date and account type. Also your category and group names, up to three rows with a similar payee and the category you gave them, and up to three bank-message drafts with a similar payee whose category you changed. Worthnook asks only about rows that your rules, the built-in merchant list and payee history cannot categorise. Bank messages and Log lines use a different order; see [AI features](./ai.mdx#how-worthnook-picks-a-category). When the category-decisions provider is on, Worthnook asks it first and sends the same data without the date. If that call fails, it asks the AI model.
+- **Suggested rules**: up to three payee names for each pattern it finds, with the category name you gave them.
+- **Assistant**: today's date, your currency, the messages in your chat and the results of the tools it used.
 
-A model on your own network keeps this data at home. Ask the person who runs your server which provider it uses.
+A model on your own network keeps this data at home. Ask the person who runs your server which providers it uses.
+
+An assistant you connect through MCP (see [Connect an assistant](./assistants.mdx)) receives the results of the tools it calls. That data goes to the company that runs the assistant, not to the providers above.
 
 The built-in API reference page loads one script from a public content network when you open it. Nothing else leaves the server.

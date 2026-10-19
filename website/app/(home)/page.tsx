@@ -11,17 +11,29 @@ const rows = [
 ] as const;
 
 const claims = [
-  ['Plan the month', 'Give every rupee in Ready to Assign a job. Set targets and let Auto-Assign fund them. Cash overspending comes out of next month. Card overspending stays card debt.', '/docs/plan/', 'How Plan works'],
-  ['Log fast, confirm by hand', 'Type one line, speak a note, upload a statement or forward a bank alert. Each one lands in Activity. Edit any row that is wrong.', '/docs/log/', 'Ways to log'],
+  ['Plan the month', 'Assign all of Ready to Assign to categories. Set targets and let Auto-Assign fund them. Cash overspending comes out of next month. Card overspending stays card debt.', '/docs/plan/', 'How Plan works'],
+  ['Log fast, fix in place', 'Type one line or speak a note, then check the form and save it. A bank alert that names one account books itself. Statement rows checked against the file book when you upload it. Edit any row that is wrong.', '/docs/ai/', 'What books on its own'],
   ['Totals you can trust', 'A refund reduces spending and is never income. A card payment is a transfer.', '/docs/plan/', 'How totals work'],
 ] as const;
 
 const clients = [
   ['Web app', 'The full surface: Overview, Activity, Plan, Accounts and Rules. Each person has a login.'],
-  ['iPhone app', 'Log, plan and read. Native SwiftUI, installed with Xcode. It is not on the App Store.'],
+  ['iPhone app', 'Home, Plan, Activity and Log, plus bank message capture and statement upload. Accounts, rules and people are set up on the web. Native SwiftUI, installed with Xcode. It is not on the App Store.'],
   ['CLI', 'Quick checks and scripts.'],
-  ['Assistants', 'Connect Claude or another assistant. It can record what you dictate. It cannot link or change a row you already have.'],
+  ['Assistants', 'Connect Claude or another assistant. It can record a row you dictate and change the fields you dictate on a row. It never converts a card payment or links two rows you already have. In the web app, every change the Assistant panel proposes waits for your approval.'],
 ] as const;
+
+const composeUrl = 'https://raw.githubusercontent.com/mr-karan/worthnook/main/docker-compose.yml';
+
+/** Lets a long URL wrap only after a slash, so "mr-karan" never splits at its hyphen. */
+function BreakAtSlashes({ text }: { text: string }) {
+  return text.split(/(?<=\/)(?!\/)/).map((part, index) => (
+    <span key={index}>
+      {index > 0 ? <wbr /> : null}
+      <span className="whitespace-nowrap">{part}</span>
+    </span>
+  ));
+}
 
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
@@ -64,8 +76,8 @@ export default function Page() {
             Try the live demo
           </a>
         </div>
-        <figure className="mt-12">
-          <div tabIndex={0} role="region" aria-label="Example ledger register" className="overflow-x-auto rounded-lg border border-fd-border bg-fd-card">
+        <figure className="wn-table-frame mt-12">
+          <div tabIndex={0} role="region" aria-label="Example ledger register" className="wn-scroll rounded-lg border border-fd-border bg-fd-card">
             <table className="w-full min-w-[44rem] border-collapse text-sm tabular-nums">
               <caption className="sr-only">An example ledger with fictional data</caption>
               <thead>
@@ -101,6 +113,7 @@ export default function Page() {
               </tfoot>
             </table>
           </div>
+          <p className="wn-scroll-hint" aria-hidden="true">Scroll sideways to see every column.</p>
           <figcaption className="mt-3 text-sm text-fd-muted-foreground">
             The server adds this up, so every screen shows the same number. The data is fictional.
           </figcaption>
@@ -148,8 +161,12 @@ export default function Page() {
         <div className="grid gap-10 md:grid-cols-2">
           <div className="space-y-4">
             <p>
-              Worthnook is one Docker image and one SQLite volume. It sends no telemetry. AI stays off until you set a model
-              key. The code is open source under AGPL-3.0.
+              Worthnook is one Docker image and one SQLite volume. It is free and open source under AGPL-3.0, and you run
+              it yourself. It sends no telemetry. AI stays off until you set a model key.
+            </p>
+            <p>
+              Set the currency in <code className="rounded bg-fd-muted px-1.5 py-0.5 text-[13px]">docker-compose.yml</code>{' '}
+              before the first start. It cannot change later.
             </p>
             <p>
               Open <code className="rounded bg-fd-muted px-1.5 py-0.5 text-[13px]">/app/setup</code> to create the first admin
@@ -161,11 +178,14 @@ export default function Page() {
               <a href={repoUrl} className="inline-block font-medium text-fd-primary underline underline-offset-4 decoration-fd-primary/40 hover:decoration-fd-primary">GitHub</a>
             </p>
           </div>
-          <CodeBlock title="Terminal">
-            <Pre>{`mkdir worthnook && cd worthnook
-curl -O https://raw.githubusercontent.com/mr-karan/worthnook/main/docker-compose.yml
-docker compose up -d
-# Open http://localhost:8787`}</Pre>
+          <CodeBlock title="Terminal" className="min-w-0">
+            <Pre className="w-full px-4 whitespace-pre-wrap [overflow-wrap:anywhere] *:block">
+              <code>
+                {'mkdir worthnook && cd worthnook\ncurl -O '}
+                <BreakAtSlashes text={composeUrl} />
+                {'\n# Set WORTHNOOK_DEFAULT_CURRENCY in docker-compose.yml first\ndocker compose up -d\n# Open http://localhost:8787/app/'}
+              </code>
+            </Pre>
           </CodeBlock>
         </div>
       </Section>
@@ -175,7 +195,7 @@ docker compose up -d
           <div>
             <p className="font-medium text-fd-foreground">Worthnook</p>
             <p>A self-hosted household budget.</p>
-            <p>© 2026 <a className="underline underline-offset-4" href="https://github.com/mr-karan/worthnook">Worthnook</a>. AGPL-3.0.</p>
+            <p>© 2026 <a className="underline underline-offset-4" href="https://github.com/mr-karan">mr-karan</a>. Free under AGPL-3.0.</p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/docs/">Docs</Link>
@@ -185,6 +205,7 @@ docker compose up -d
             <a href={repoUrl}>GitHub</a>
             <a href="https://demo.worthnook.app/api/v1/docs">API reference</a>
             <a href={`${repoUrl}/blob/main/LICENSE`}>Licence</a>
+            <a href={`${repoUrl}/security/advisories/new`}>Report a security issue</a>
           </nav>
         </div>
       </footer>

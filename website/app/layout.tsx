@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'Worthnook', template: '%s | Worthnook' },
   description:
-    'A self-hosted household budget. Give every rupee a job, log spending in one line, and keep the ledger on your own server.',
+    'A self-hosted household budget. Plan every rupee, log spending in one line, and keep the ledger on your own server.',
   icons: { icon: '/docs/assets/brand/favicon.png' },
 };
 
