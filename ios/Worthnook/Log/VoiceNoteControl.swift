@@ -3,8 +3,7 @@ import WorthnookKit
 
 enum VoicePhase: Equatable {
     case idle
-    /// `held` is true while a finger holds the mic; false after a VoiceOver or
-    /// Shortcuts start, where a tap ends the note.
+    /// False after a VoiceOver or Shortcuts start, where a tap ends the note.
     case recording(held: Bool)
     case sending
 }

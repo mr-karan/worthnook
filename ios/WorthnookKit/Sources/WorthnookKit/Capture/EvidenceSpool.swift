@@ -1,7 +1,6 @@
 import Foundation
 
-/// Bank messages that wait on this phone until their server accepts them. Each
-/// message names the server and user it was captured for and goes nowhere else.
+/// Each message names the server and user it was captured for and goes nowhere else.
 public actor EvidenceSpool {
     public struct Message: Codable, Sendable, Identifiable {
         public let id: UUID
@@ -9,8 +8,7 @@ public actor EvidenceSpool {
         public let body: String
         public let receivedAt: Int
         public let capturedBy: String
-        /// Nil only in messages spooled before sign-in replaced API keys. Their
-        /// destination cannot be proven, so they are held and never sent.
+        /// Nil in messages spooled under API-key auth; their destination cannot be proven, so they are held and never sent.
         public let server: ServerOrigin?
         public let createdAt: Date
         public var attemptCount: Int
@@ -64,9 +62,7 @@ public actor EvidenceSpool {
         return messages.filter { $0.destination != identity }.count + unreadable
     }
 
-    /// Sends the messages for `identity`, oldest first. A failure counts an
-    /// attempt and moves on; a temporary one stops the drain. A signed-out or
-    /// unreadable session stops it without counting an attempt and rethrows.
+    /// A failure counts an attempt and moves on; a temporary one stops the drain; an ended or unreadable session rethrows uncounted.
     public func drain(for identity: SessionIdentity, send: @Sendable (Message) async throws -> Void) async throws {
         for var message in try pending(for: identity) {
             do {

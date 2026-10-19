@@ -1,7 +1,6 @@
 import Foundation
 
-/// Where the household's money stands, from `GET /api/v1/standing`. Every
-/// figure is the server's; the app renders it and adds nothing.
+/// Every figure is the server's; the app renders it and adds nothing.
 public struct Standing: Codable, Sendable, Hashable {
     public let currencyCode: String
     public let month: String
@@ -72,8 +71,7 @@ public struct Standing: Codable, Sendable, Hashable {
     }
 
     public struct CardBill: Codable, Sendable, Hashable, Identifiable {
-        /// How the bill stands against its payment envelope. The server decides
-        /// it: `overdue` wins, and `notInPlan` is an off-budget card.
+        /// The server decides it: `overdue` wins, and `notInPlan` is an off-budget card.
         public enum State: String, Codable, Sendable, Hashable {
             case overdue, short, covered
             case notInPlan = "not_in_plan"

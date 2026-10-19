@@ -1,13 +1,9 @@
 import SwiftUI
 import WorthnookKit
 
-/// Adds the bank messages the server could not book, one at a time. Each opens
-/// the Log form prefilled from what the server read; Save books it and
-/// "Not spending" removes it.
 struct BankMessageSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    /// The message to show first, for example the one a notification named.
     var firstCaptureID: String?
     @State private var queue: [Capture] = []
     @State private var position = 0

@@ -1,7 +1,6 @@
 import Foundation
 
-/// One local reminder for one unpaid card bill. The phone holds no bill: it
-/// words the server's `actions.cardBills` row and asks iOS to show it later.
+/// The phone holds no bill: it words the server's `actions.cardBills` row and asks iOS to show it later.
 public struct CardBillReminder: Hashable, Sendable {
     public let identifier: String
     /// 09:00 household time, three days before the due date.
@@ -15,14 +14,12 @@ public enum CardBillReminders {
     static let leadDays = 3
     static let hour = 9
 
-    /// Stable per account and due date, so rescheduling replaces a reminder
-    /// instead of adding a second one.
+    /// Stable per account and due date, so rescheduling replaces a reminder instead of adding a second one.
     public static func identifier(accountId: String, dueDate: LedgerDate) -> String {
         "\(identifierPrefix)\(accountId)-\(dueDate.rawValue)"
     }
 
-    /// The reminders the server's bills ask for now. An overdue bill, or one
-    /// whose reminder time has passed, gets none: Home already shows it.
+    /// An overdue bill, or one whose reminder time has passed, gets none: Home already shows it.
     public static func plan(bills: [Standing.CardBill], now: Date, timezone: String, money: MoneyFormatter) -> [CardBillReminder] {
         let calendar = HouseholdCalendar(timezone: timezone).calendar
         return bills.compactMap { bill in

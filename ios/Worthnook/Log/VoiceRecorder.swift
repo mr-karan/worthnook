@@ -2,8 +2,7 @@ import AVFoundation
 import Foundation
 import Observation
 
-/// The file is deleted when the recording stops or is cancelled, so the only
-/// copy is the one in memory that the Log sheet sends to the server.
+/// The file is deleted when recording stops or is cancelled, so the only copy is the one in memory.
 @MainActor @Observable
 final class VoiceRecorder {
     enum StartFailure: Error { case denied, unavailable, cancelled }

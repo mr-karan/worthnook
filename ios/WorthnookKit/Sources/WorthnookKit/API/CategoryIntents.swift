@@ -2,8 +2,7 @@
 import AppIntents
 import Foundation
 
-/// A plan category, for Siri, Shortcuts, widgets and Spotlight. It carries the
-/// name only; every figure is read from `/budget/plan` when it is asked for.
+/// Carries the name only; every figure is read from `/budget/plan` when it is asked for.
 public struct CategoryEntity: AppEntity, IndexedEntity, Hashable {
     public static var typeDisplayRepresentation: TypeDisplayRepresentation { "Category" }
     public static var defaultQuery: CategoryEntityQuery { CategoryEntityQuery() }
@@ -28,8 +27,7 @@ public struct CategoryEntity: AppEntity, IndexedEntity, Hashable {
         }
     }
 
-    /// The household month's categories. Names may come from the cache when
-    /// the server is unreachable; figures never do.
+    /// Names may come from the cache when the server is unreachable; figures never do.
     static func current() async throws -> [CategoryEntity] {
         let client = try signedInClient()
         do { return all(in: try await client.budgetPlan()) }

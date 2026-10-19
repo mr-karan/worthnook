@@ -1,10 +1,6 @@
 import XCTest
 
-///
-/// Every statement is read by the model, so this test needs
-/// `WORTHNOOK_TEST_STATEMENT_MODEL=1 ios/scripts/run-uitest.sh`, which points the
-/// server at ios/scripts/statement-model-stub.ts. The server still grounds and
-/// reconciles every row for real.
+/// Needs `WORTHNOOK_TEST_STATEMENT_MODEL=1 ios/scripts/run-uitest.sh`, because every statement is read by the model.
 final class ImportUITests: XCTestCase {
     private let base = ProcessInfo.processInfo.environment["WORTHNOOK_TEST_URL"] ?? "http://127.0.0.1:18999"
     private let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "Fixtures/statement.csv")

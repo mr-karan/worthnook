@@ -52,9 +52,7 @@ final class OverviewUITests: XCTestCase {
         add(activity)
     }
 
-    /// An Overview cached before household months has no `period.month`. The
-    /// period reports must load from it, and History must load once the fresh
-    /// response brings the month.
+    /// A cached Overview without `period.month` must still load the period reports, and History once the fresh response brings it.
     @MainActor
     func testBreakdownsLoadOverCachedOverviewWithoutMonth() async throws {
         #if !targetEnvironment(simulator)
@@ -104,8 +102,7 @@ final class OverviewUITests: XCTestCase {
         return partition
     }
 
-    /// The runner has no App Group entitlement, so `containerURL` returns nil.
-    /// The simulator does not sandbox it, so find the group by its metadata.
+    /// The runner has no App Group entitlement, so `containerURL` is nil; the simulator does not sandbox it, so find the group by its metadata.
     private func appGroupContainer() throws -> URL {
         let group = "group.dev.mrkaran.worthnook"
         let groups = URL(fileURLWithPath: NSHomeDirectory())

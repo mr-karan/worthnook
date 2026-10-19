@@ -4,8 +4,7 @@ import FoundationNetworking
 #endif
 
 public enum SessionStoreError: Error, Sendable, Equatable {
-    /// The Keychain or the shared container could not be read or written, for
-    /// example before the phone's first unlock. This is not "signed out".
+    /// The Keychain or shared container is unreadable, for example before first unlock; this is not signed out.
     case storageUnavailable
     case storageInconsistent
 }
@@ -79,8 +78,7 @@ public struct SessionStore: Sendable {
         _ = try? keychain.update(generation.uuidString, data)
     }
 
-    /// Throws `storageUnavailable` and keeps the cache partition when the
-    /// Keychain item could not be deleted.
+    /// Keeps the cache partition when the Keychain item could not be deleted.
     func end(_ generation: UUID) throws {
         try storage { try keychain.delete(generation.uuidString) }
         try? removePartition(generation)
@@ -90,8 +88,7 @@ public struct SessionStore: Sendable {
         cacheRoot.appending(path: generation.uuidString, directoryHint: .isDirectory)
     }
 
-    /// Signs in with the person's web username and password. Sends no cookie and
-    /// no API key. The password is used only to encode the request body.
+    /// Sends no cookie and no API key; the password only encodes the request body.
     public func signIn(server: ServerOrigin, username: String, password: String) async throws -> Session {
         try await requireLoginAvailable(server)
         var request = URLRequest(url: server.baseURL.appending(path: "api/v1/auth/login"))
@@ -118,8 +115,7 @@ public struct SessionStore: Sendable {
         return session
     }
 
-    /// Ends `session` on this phone first, then asks the server to end it.
-    /// Throws only when this phone could not forget it; then nothing is sent.
+    /// Forgets `session` on this phone before the server call; throws only when forgetting fails, and then sends nothing.
     public func signOut(_ session: Session) async throws -> SignOutResult {
         guard let stored = try record(session.generation) else { return .revoked }
         try storage { try keychain.delete(session.generation.uuidString) }
@@ -143,9 +139,7 @@ public struct SessionStore: Sendable {
         }
     }
 
-    /// Deletes everything in the response cache except `generation`'s partition:
-    /// the unpartitioned cache from before sign-in, and partitions whose session
-    /// has ended. Call only while no sign-in runs.
+    /// Keeps only `generation`'s partition; call only while no sign-in runs.
     public func removeCache(except generation: UUID?) {
         let entries = (try? FileManager.default.contentsOfDirectory(at: cacheRoot, includingPropertiesForKeys: nil)) ?? []
         for entry in entries where entry.lastPathComponent != generation?.uuidString {
@@ -153,9 +147,7 @@ public struct SessionStore: Sendable {
         }
     }
 
-    /// Recreates the cache partition of the stored `session` when it is missing,
-    /// for example after a reinstall kept the Keychain item. Call only while no
-    /// sign-in runs. A session that has ended gets no partition.
+    /// For example after a reinstall kept the Keychain item; call only while no sign-in runs, and an ended session gets none.
     public func restorePartition(of session: Session) throws {
         guard try record(session.generation) != nil else { return }
         let partition = partition(for: session.generation)

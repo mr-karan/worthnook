@@ -1,7 +1,6 @@
 import Foundation
 
-/// The words Home, widgets and Siri put beside a server figure. Each one
-/// states a figure or the server's state word; none decides a state.
+/// Each phrase states a server figure or the server's state word; none decides a state.
 public struct GlanceWording: Sendable {
     public let money: MoneyFormatter
     public init(money: MoneyFormatter) { self.money = money }

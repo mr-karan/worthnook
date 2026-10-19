@@ -10,8 +10,6 @@ struct LogRequest: Identifiable {
     var listen = false
 }
 
-/// Home answers "where do I stand"; Plan and Activity are where a person
-/// acts, and Log is the always-present bottom action.
 enum AppTab: Hashable {
     case home, plan, activity
 }
@@ -198,7 +196,6 @@ struct WorthnookApp: App {
                                 listen: defaults?.bool(forKey: "intentLogVoice") == true)
         defaults?.removeObject(forKey: "intentLogVoice")
     }
-
 
     private func unlock() async {
         guard !unlocking else { return }

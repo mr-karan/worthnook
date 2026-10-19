@@ -1,8 +1,7 @@
 import Foundation
 import WorthnookKit
 
-// Calendar-day labels are relative to the server's household date, never the
-// phone's local clock. Calendar calculations use the household's timezone.
+// Day labels follow the server's household date and timezone, never the phone's clock.
 enum HumanDate {
     private static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",

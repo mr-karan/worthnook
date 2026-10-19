@@ -1,13 +1,4 @@
-// A stand-in for the model API, for UI tests and fixtures only. It answers the
-// server's statement_rows call by reading the numbered lines it was sent as
-// "Date | Narration | Ref | Amount | DR or CR | Balance" cells, the layout of
-// ios/WorthnookUITests/Fixtures/statement.csv. The server still grounds every
-// row against the file and reconciles it against the ledger. Every other route
-// gets an empty answer, so the server treats it as "no suggestion", except a
-// bank message: it reads "Rs <amount> ... at <payee>." and names no account, so
-// the server cannot book it and keeps it for a person to add. A Quick Entry
-// note reads "<amount> <payee> ... [yesterday] [from <account>]".
-//
+// A fake model for UI tests: it reads statement.csv-shaped cells, and its SMS answer names no account so the server keeps the message for a person.
 // Usage: bun ios/scripts/statement-model-stub.ts --port <port>
 import { parseArgs } from "node:util";
 

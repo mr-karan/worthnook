@@ -9,9 +9,7 @@ public struct CaptureSubmission: Sendable {
     public let spool: EvidenceSpool
     public init(spool: EvidenceSpool) { self.spool = spool }
 
-    /// Sends a bank message as `client`'s user. When the server cannot take it
-    /// now, the message waits on this phone for that same server and user.
-    /// A signed-out or unreadable session spools nothing.
+    /// When the server cannot take it now, it waits on this phone for that same server and user; a signed-out session spools nothing.
     public func submit(sender: String, body: String, receivedAt: Int, using client: APIClient) async throws -> CaptureSubmissionResult {
         guard let identity = client.identity else { throw APIError.signedOut }
         do {

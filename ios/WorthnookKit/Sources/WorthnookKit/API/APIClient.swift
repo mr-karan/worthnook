@@ -18,11 +18,9 @@ public enum DocumentRefusal: Sendable, Equatable {
 public enum APIError: Error, Sendable, Equatable {
     case validation([ValidationIssue]), notFound, conflict(sourceIdentity: String?), conflictCandidates([String]), projectionInvalid(rule: String?)
     case rateLimited(retryAfter: Int?), aiUnavailable, unreachable, server(String, status: Int? = nil)
-    /// The session ended: the server answered 401 or deleted the cookie, it
-    /// expired, or this phone signed out or in as someone else. Sign in again.
+    /// A 401, a deleted or expired cookie, or a sign-in as someone else ended this session.
     case signedOut
-    /// The phone could not read its saved sign-in, for example before first unlock.
-    /// Not a sign-out: nothing is ended and no cached data is shown.
+    /// The Keychain is unreadable, for example before first unlock; not a sign-out, so nothing ends and no cache shows.
     case storageUnavailable
     case document(DocumentRefusal)
 
@@ -65,12 +63,7 @@ public enum APIError: Error, Sendable, Equatable {
 }
 private struct ErrorEnvelope: Decodable { let error: String; let code: String?; let issues: [ValidationIssue]?; let transactionId: String?; let rule: String?; let candidates: [String]? }
 
-/// Sends requests as one signed-in session and nobody else.
-///
-/// Before every request it reads that session's cookie from the Keychain, so a
-/// sign-out or a new sign-in in any process stops this client's next request.
-/// It sends the cookie and the exact `Origin`, never an API key, and applies the
-/// renewal or deletion cookie of every response to its own session only.
+/// Reads the cookie from the Keychain before every request, so a sign-out in any process stops the next one; never sends an API key.
 public actor APIClient {
     private struct Binding: Sendable {
         let session: Session
@@ -150,8 +143,7 @@ public actor APIClient {
         if method == "GET" { try Task.checkCancellation() }
         guard (200..<300).contains(http.statusCode) else { throw APIError.map(status: http.statusCode, data: data, retryAfter: http.value(forHTTPHeaderField: "Retry-After")) }
         if method != "GET" {
-            // The server committed the write, so a session that ended or storage
-            // that cannot be read now only skips the cache work.
+            // The server committed the write, so an ended session or unreadable storage only skips the cache work.
             if (try? binding.store.cookie(for: binding.session.generation)) != nil {
                 for prefix in invalidating { try? await binding.cache.invalidate(pathPrefix: prefix) }
             }
@@ -247,8 +239,7 @@ public actor APIClient {
     public func dismissCapture(_ id: String) async throws -> CaptureDelete {
         try await send("POST", "captures/\(id)/dismiss", body: EmptyBody(), invalidating: ["captures"])
     }
-    /// The server reads the file for this request and keeps nothing; the password is sent only when given.
-    /// Reading runs a model over every chunk, so it may take far longer than an ordinary request.
+    /// The server keeps nothing from the file or password, and its model reads every chunk, so the timeout is long.
     public func uploadStatement(_ file: StatementFile, accountId: String, password: String? = nil) async throws -> StatementUpload {
         var form = MultipartForm()
         form.append(name: "accountId", value: accountId)

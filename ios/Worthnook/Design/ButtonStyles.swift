@@ -1,8 +1,7 @@
 import SwiftUI
 import WorthnookKit
 
-// Liquid Glass stays on the system bars and floating controls, so
-// content buttons read the same with or without transparency.
+// Liquid Glass stays on system bars and floating controls, so content buttons read the same without transparency.
 
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled

@@ -1,7 +1,6 @@
 import SwiftUI
 import WorthnookKit
 
-/// Opens the bank messages the server could not book, starting at `captureID` when one is named.
 struct BankMessageRequest: Identifiable {
     let id = UUID()
     var captureID: String?
@@ -53,7 +52,6 @@ struct CouldNotReadCount: Equatable {
     let more: Bool
 }
 
-/// One quiet line above the register while some bank messages are not in the ledger.
 struct CouldNotReadLine: View {
     let count: CouldNotReadCount
     let open: () -> Void

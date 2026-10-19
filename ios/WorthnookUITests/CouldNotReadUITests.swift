@@ -1,7 +1,5 @@
 import XCTest
 
-/// A bank message the server could not book shows as one line in Activity.
-/// The person adds it through the Log form or says it is not spending.
 final class CouldNotReadUITests: XCTestCase {
     private var base: String { ProcessInfo.processInfo.environment["WORTHNOOK_TEST_URL"] ?? "http://127.0.0.1:18999" }
 

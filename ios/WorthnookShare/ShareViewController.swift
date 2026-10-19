@@ -25,9 +25,7 @@ final class ShareViewController: UIViewController {
         Task { await draft.load(items: extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []) }
     }
 
-    /// A share extension has no API to open its app, so this asks the app object in the
-    /// responder chain. It returns false when none answers; the app then finds the
-    /// statement the next time it opens.
+    /// A share extension has no API to open its app, so this asks the responder chain; on false the app finds the file next launch.
     private func openContainingApp(_ url: URL) -> Bool {
         let selector = NSSelectorFromString("openURL:options:completionHandler:")
         var responder: UIResponder? = self

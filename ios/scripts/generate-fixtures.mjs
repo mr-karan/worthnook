@@ -39,8 +39,7 @@ async function errorFixture(name, path, expectedStatus, options = {}) {
   if (expectedStatus === 429) json.retryAfter = response.headers.get('Retry-After');
   writeFileSync(join(fixtureDir, `${name}.json`), `${JSON.stringify(json, null, 2)}\n`);
 }
-// A second server on the same ledger reads bank messages with the stub model, whose
-// answer is not an SMS parse, so the message lands unreadable for the could-not-read list.
+// The stub model's answer is not an SMS parse, so this message lands unreadable for the could-not-read list.
 async function ingestUnreadable() {
   const free = () => new Promise((resolve, reject) => { const socket = net.createServer(); socket.once('error', reject); socket.listen(0, '127.0.0.1', () => { const value = socket.address().port; socket.close(() => resolve(value)); }); });
   const [modelPort, aiPort] = [await free(), await free()];

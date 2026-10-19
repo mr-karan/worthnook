@@ -127,8 +127,7 @@ public struct StatementConfirmation: Decodable, Sendable, Equatable {
     public let createdIds: [String]
 }
 
-/// A line sent to `/import/confirm`. A selected new row carries the category the person saw;
-/// `.uncategorised` books it with no category. Every other line goes back exactly as the server read it.
+/// A selected new row carries the category the person saw; every other line goes back exactly as the server read it.
 public struct StatementConfirmLine: Encodable, Sendable, Equatable {
     public enum Category: Sendable, Equatable { case uncategorised, id(String) }
     public let line: StatementLine

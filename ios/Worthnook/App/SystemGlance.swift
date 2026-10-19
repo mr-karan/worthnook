@@ -6,8 +6,7 @@ import WorthnookKit
 
 private let log = Logger(subsystem: "dev.mrkaran.worthnook", category: "glance")
 
-/// Local card bill reminders from the server's `actions.cardBills`. Nothing is
-/// stored: each refresh replaces the pending set with what the bills ask for.
+/// Stores nothing: each refresh replaces the pending reminders with what the server's bills ask for.
 enum CardBillReminderScheduler {
     static func reschedule(_ bills: [Standing.CardBill], timezone: String, money: MoneyFormatter) async {
         let center = UNUserNotificationCenter.current()
@@ -35,8 +34,7 @@ enum CardBillReminderScheduler {
     }
 }
 
-/// Category names for Spotlight and the Siri phrase. Names only; a figure is
-/// read from the server when someone asks for it.
+/// Names only; a figure is read from the server when someone asks for it.
 enum CategoryIndex {
     static func update(_ entities: [CategoryEntity]) async {
         do {

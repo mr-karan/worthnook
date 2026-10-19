@@ -54,8 +54,7 @@ final class QuickCaptureUITests: XCTestCase {
         XCTAssertTrue(camera.exists)
         if camera.isEnabled {
             camera.tap()
-            // VisionKit's document camera finds, crops and flattens the receipt. The Simulator has no camera
-            // image to scan, so only opening and cancelling the scanner is checked here.
+            // The Simulator has no camera image for VisionKit to scan, so only opening and cancelling the scanner is checked.
             let cancel = app.buttons["Cancel"]
             XCTAssertTrue(cancel.waitForExistence(timeout: 10), "Camera should open the document camera")
             screenshot(app, name: "log-document-camera")
@@ -125,8 +124,7 @@ final class QuickCaptureUITests: XCTestCase {
         // A first-run Safari tip swallows the first touch on the page.
         let tipClose = safari.buttons["Close"].firstMatch
         if tipClose.waitForExistence(timeout: 3) { tipClose.tap() }
-        // A long press over page text selects one word, so the page holds the sentence in a text area and the test selects all of it.
-        // The edit menu opens and closes on taps, so act on what it shows: Select All, then Share.
+        // A long press selects one word, so the page uses a text area; the edit menu toggles on taps, so act on what it shows.
         let shareItem = menuEntry("Share…", in: safari)
         let selectAll = menuEntry("Select All", in: safari)
         let more = menuEntry("Forward", in: safari)
