@@ -10,14 +10,13 @@ import {
 import type { Db } from "../db/index.ts";
 import {
   accounts,
-  budgets,
   categories,
   transactions,
 } from "../db/schema.ts";
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import { DomainError } from "../errors.ts";
 import { monthContaining, monthKeySql, monthWindow } from "../month.ts";
-import { budgetReadWindow } from "../repos/budget_window.ts";
+import { cardPaymentEnvelope } from "../repos/budget.ts";
 import { salaryDay } from "../repos/salary_day.ts";
 import { addMonths, dayDiff, isValidYmd } from "../time.ts";
 import { isOrdinaryFlow } from "../transactions/predicates.ts";
@@ -55,9 +54,6 @@ export type UpcomingDueInsight =
       paymentDueDate: string;
       paymentCategoryId: string;
       calculationMonth: string;
-      cumulativeAssignedCents: number;
-      categorizedCardSpendCents: number;
-      cardPaymentsCents: number;
       availableCents: number;
       gapCents: number;
       daysRemaining: number;
@@ -204,85 +200,7 @@ function buildUpcomingDue(
   // A past-due statement is evaluated at the as-of month, otherwise at its due month.
   const startDay = salaryDay(db);
   const calculationMonth = monthContaining(input.paymentDueDate > input.asOf ? input.paymentDueDate : input.asOf, startDay);
-  const { endDate, freshStartDate, budgetStartMonth } = budgetReadWindow(db, calculationMonth, startDay);
-  const cumulativeAssignedCents =
-    db
-      .select({
-        cents: sql<number>`COALESCE(SUM(${budgets.assignedCents}), 0)`,
-      })
-      .from(budgets)
-      .where(
-        and(
-          eq(budgets.categoryId, paymentCategoryId),
-          gte(budgets.month, budgetStartMonth),
-          lte(budgets.month, calculationMonth),
-        ),
-      )
-      .get()?.cents ?? 0;
-
-  // Mirrors repos/budget.ts: only categorized, on-budget card spend earmarks payment money.
-  const categorizedCardSpendSigned =
-    db
-      .select({
-        cents: sql<number>`COALESCE(SUM(${transactions.planAmountCents}), 0)`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(
-        and(
-          eq(accounts.id, account.id),
-          eq(accounts.kind, "credit_card"),
-          eq(accounts.onBudget, true),
-          sql`${transactions.categoryId} IS NOT NULL`,
-          isOrdinaryFlow(),
-          gte(transactions.date, freshStartDate),
-          lte(transactions.date, endDate),
-        ),
-      )
-      .get()?.cents ?? 0;
-  const categorizedCardSpendCents = -categorizedCardSpendSigned;
-
-  const cardAccountIds = new Set(
-    db
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(eq(accounts.kind, "credit_card"))
-      .all()
-      .map((row) => row.id),
-  );
-  const paymentLegs = db
-    .select({
-      amountCents: transactions.planAmountCents,
-      transferAccountId: transactions.transferAccountId,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-    .where(
-      and(
-        eq(accounts.id, account.id),
-        eq(accounts.kind, "credit_card"),
-        eq(accounts.onBudget, true),
-        sql`${transactions.transferGroupId} IS NOT NULL`,
-        sql`${transactions.planAmountCents} > 0`,
-        gte(transactions.date, freshStartDate),
-        lte(transactions.date, endDate),
-      ),
-    )
-    .all();
-  const cardPaymentsCents = paymentLegs.reduce((sum, leg) => {
-    if (
-      leg.transferAccountId === null ||
-      cardAccountIds.has(leg.transferAccountId)
-    ) {
-      return sum;
-    }
-    return sum + leg.amountCents;
-  }, 0);
-
-  const availableCents =
-    cumulativeAssignedCents +
-    categorizedCardSpendCents -
-    cardPaymentsCents;
+  const availableCents = cardPaymentEnvelope(db, account.id, calculationMonth)?.availableCents ?? 0;
   const gapCents = Math.max(0, input.statementTotalCents - availableCents);
   const daysRemaining = dayDiff(due.value, asOf.value);
   const status: DueDateStatus =
@@ -298,15 +216,12 @@ function buildUpcomingDue(
     paymentDueDate: input.paymentDueDate,
     paymentCategoryId,
     calculationMonth,
-    cumulativeAssignedCents,
-    categorizedCardSpendCents,
-    cardPaymentsCents,
     availableCents,
     gapCents,
     daysRemaining,
     status,
     fundingStatus: gapCents === 0 ? "funded" : "gap",
-    formula: `${cumulativeAssignedCents} assigned + ${categorizedCardSpendCents} categorized card spend - ${cardPaymentsCents} card payments = ${availableCents} available; max(0, ${input.statementTotalCents} due - ${availableCents} available) = ${gapCents} gap.`,
+    formula: `${availableCents} available in the plan's card payment envelope for ${calculationMonth}; max(0, ${input.statementTotalCents} due - ${availableCents} available) = ${gapCents} gap.`,
   };
 }
 
