@@ -77,3 +77,11 @@ test("a signed-out visit redirects without an expired-session warning", async ()
   expect(screen.getByTestId("location").textContent)
     .toBe('/login {"from":"/transactions?q=coffee","expired":false}');
 });
+
+test("the shell and its scroll area are positioned, so an sr-only label in a row cannot grow the page", async () => {
+  mount();
+  await screen.findByText("Activity body");
+  const main = document.getElementById("main-content");
+  expect(main?.classList.contains("relative")).toBe(true);
+  expect(main?.parentElement?.closest(".overflow-hidden")?.classList.contains("relative")).toBe(true);
+});

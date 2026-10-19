@@ -146,7 +146,7 @@ function SignedInShell() {
   }, [navigate, singleKeys]);
 
   const content = (
-    <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none" ref={canvasRef}
+    <main id="main-content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none" ref={canvasRef}
       onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
       <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-8 px-4 py-6 sm:px-10 sm:py-8">
         <Suspense fallback={<RouteFallback />}>
@@ -170,7 +170,7 @@ function SignedInShell() {
   ) : null;
 
   return (
-    <div className="flex h-[calc(100svh-var(--demo-banner-height,0px))] overflow-hidden bg-background">
+    <div className="relative flex h-[calc(100svh-var(--demo-banner-height,0px))] overflow-hidden bg-background">
       <SkipLink />
       {isDesktop ? (
         <>
