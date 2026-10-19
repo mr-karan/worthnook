@@ -64,7 +64,6 @@ export function requireString(values: FlagValues, flag: string): string {
   return v;
 }
 
-/** Read an optional non-empty string flag. */
 export function optionalString(values: FlagValues, flag: string): string | undefined {
   const v = values[flag];
   if (typeof v !== "string") return undefined;

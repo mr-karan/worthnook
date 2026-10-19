@@ -1,5 +1,3 @@
-// Labels follow the web app's Plan page.
-
 import { apiRequest } from "../api.ts";
 import type { CliConfig } from "../config.ts";
 import { ensureMonth } from "../date.ts";
