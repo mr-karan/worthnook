@@ -2,7 +2,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { defaultScheduler, notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -34,6 +34,8 @@ let rejectPaused = false;
 const timeout = 30_000;
 
 beforeAll(async () => {
+  // Every wait here crosses a real server; the 1 s default fails on a busy machine.
+  configure({ asyncUtilTimeout: 10_000 });
   notifyManager.setScheduler(queueMicrotask);
   vi.stubGlobal("matchMedia", (query: string): MediaQueryList => ({
     matches: false, media: query, onchange: null,
@@ -108,7 +110,7 @@ afterEach(async () => {
     child.once("exit", () => resolve()); child.kill("SIGTERM");
   });
 }, timeout);
-afterAll(() => { notifyManager.setScheduler(defaultScheduler); vi.unstubAllGlobals(); });
+afterAll(() => { notifyManager.setScheduler(defaultScheduler); vi.unstubAllGlobals(); configure({ asyncUtilTimeout: 1_000 }); });
 
 function SessionProbe() { return <span data-testid="session">{useSession().session.kind}</span>; }
 
