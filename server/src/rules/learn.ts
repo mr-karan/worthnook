@@ -1,8 +1,3 @@
-// Auto-learns payee to category rules: when a payee's recent history shows a clear habit, record a
-// LEARNED rule (triggerType='learned', payee 'is' condition plus set_category) in the same `rules`
-// table as user rules. Best-effort: learning must never break a categorize, so the entry point
-// swallows and logs errors.
-
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "../db/index.ts";
 import { categories, rules, transactions } from "../db/schema.ts";
@@ -72,10 +67,7 @@ function learnCategoryImpl(db: Db, args: LearnCategoryArgs): void {
   upsertLearnedRule(db, payeeName, topCategory);
 }
 
-/**
- * Force-relearn a payee's rule, bypassing LEARN_THRESHOLD: the correct-and-relearn path for a fixed
- * categorisation. Only LEARNED rules are repointed; user rules are never rewritten.
- */
+/** Bypasses LEARN_THRESHOLD after a person fixes a category; only LEARNED rules are repointed, never user rules. */
 export function relearnCategory(
   db: DbOrTx,
   args: { payeeName: string; categoryId: string },
@@ -86,8 +78,7 @@ export function relearnCategory(
   upsertLearnedRule(db, payeeName, categoryId);
 }
 
-/** Upserts the single learned rule for a payee: triggerType='learned', one condition
- *  {field:'payee', op:'is', value:<normalized name>}. */
+/** One learned rule per payee, with the single condition {field:'payee', op:'is', value:<normalized name>}. */
 function upsertLearnedRule(
   db: DbOrTx,
   payeeName: string,

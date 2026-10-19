@@ -97,11 +97,7 @@ function ledgerFacts(path: string): LedgerFacts {
   }
 }
 
-/**
- * A stopped server's crash leftovers: a ledger whose last three commits live only in its WAL,
- * copied with autocheckpoint off so closing the connection cannot fold them in. Returns the facts
- * it holds.
- */
+/** Leaves the last three commits only in the WAL, copied with autocheckpoint off so closing cannot fold them in. */
 async function crashImage(root: string, target: string): Promise<LedgerFacts> {
   const livePath = join(root, "crashed-live.db");
   const live = seedLedger(livePath);
@@ -143,8 +139,7 @@ async function backUp(root: string, source: string): Promise<string> {
   return join(outputDir, "generations", manifest.generation);
 }
 
-// Restores copy and checksum whole ledgers; under a busy full-suite run they
-// can pass the 5 s default, so the suite gets room instead of flaking.
+// Whole-ledger copies and checksums can pass the 5 s default under a busy full-suite run.
 describe("restore", { timeout: 20_000 }, () => {
   test("a backed-up ledger restores to a new path with the same rows and money", async () => {
     const root = await workspace();

@@ -44,10 +44,7 @@ function realDir(path: string): string {
   return existsSync(path) ? realpathSync(path) : resolve(path);
 }
 
-/**
- * Seeding a known password is allowed only under the dev ledger or temp directory. A symlinked
- * database path is refused (SQLite would follow it); an existing file is judged by its real path.
- */
+/** A known password seeds only under the dev or temp directory; a symlinked path is refused because SQLite would follow it. */
 export function isThrowawayDatabase(dbPath: string, devDir: string): boolean {
   const path = resolve(dbPath);
   const stat = lstatSync(path, { throwIfNoEntry: false });

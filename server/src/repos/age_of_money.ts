@@ -5,8 +5,7 @@ import { accounts, transactions } from "../db/schema.ts";
 import { dayDiff } from "../time.ts";
 import { isOrdinaryFlow } from "../transactions/predicates.ts";
 
-// FIFO over on-budget cash: each outflow spends the oldest inflow first, and Age of Money averages the last 10 covered outflows.
-// Card purchases do not spend cash, paying the card does, so a cash to card transfer counts as an outflow.
+// FIFO over on-budget cash; card purchases spend no cash but paying the card does, so a cash to card transfer is an outflow.
 
 export interface AgeOfMoney {
   days: number | null;
@@ -55,7 +54,6 @@ export function computeAgeOfMoney(db: Db, today: string): AgeOfMoney {
       need -= take;
       if (batch.remaining === 0) queue.shift();
     }
-    // Only fully-covered outflows contribute to the metric.
     if (need === 0 && consumed > 0) {
       coveredAges.push(weightedDays / consumed);
     }

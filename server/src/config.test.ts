@@ -3,8 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
 import { isLoopbackHost, loadConfig, summarizeConfig, webSessionPolicy } from "./config.ts";
 
-// loadConfig reads process.env; snapshot and restore the keys we touch so tests
-// don't leak into each other.
+// loadConfig reads process.env, so each test restores the keys it touches.
 const KEYS = [
   "WORTHNOOK_PORT",
   "WORTHNOOK_HOST",
@@ -148,7 +147,6 @@ test("invalid model reasoning effort fails fast", () => {
   process.env.WORTHNOOK_MODEL_PARSER_REASONING_EFFORT = "turbo";
   expect(() => loadConfig()).toThrow(/PARSER_REASONING_EFFORT must be one of/);
 });
-
 
 test("loopback detection covers the forms a bind address takes", () => {
   for (const host of ["127.0.0.1", "127.0.0.2", "localhost", "LOCALHOST", "::1", "[::1]", "::ffff:127.0.0.1"]) {

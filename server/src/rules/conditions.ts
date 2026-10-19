@@ -1,6 +1,4 @@
-// Condition evaluation. Conditions are pure and total: they never throw, and a malformed value or
-// unknown op is "no match", so one bad rule cannot wedge the engine or crash ingest. Money is
-// integer minor units; dates are YYYY-MM-DD text.
+// Conditions never throw: a malformed value or unknown op is "no match", so one bad rule cannot wedge ingest.
 
 import { log } from "../log.ts";
 
@@ -42,9 +40,7 @@ function asArray(v: unknown): unknown[] | null {
   return Array.isArray(v) ? v : null;
 }
 
-// Guardrails for user-authored regex on the SMS ingest hot path: catastrophic backtracking or a
-// long subject can pin the event loop, so reject long patterns and cap input length. A rejected
-// pattern is a no-match.
+// User regex runs on the SMS ingest hot path, so long patterns are rejected and input is capped against catastrophic backtracking.
 const MAX_REGEX_PATTERN_LENGTH = 256;
 const MAX_REGEX_INPUT_LENGTH = 4096;
 let loggedOverlongPattern = false;

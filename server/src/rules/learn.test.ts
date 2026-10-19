@@ -124,7 +124,6 @@ describe("learnCategory", () => {
     addTxn(db, { payeeName: "Zomato", categoryId: "cat-X" });
     learnCategory(db, { payeeName: "Zomato", categoryId: "cat-X" });
 
-    // A brand-new, uncategorized txn for the same payee gets categorized.
     const out = runRules(db, { payeeName: "Zomato", categoryId: null });
     expect(out.categoryId).toBe("cat-X");
   });

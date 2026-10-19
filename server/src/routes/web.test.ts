@@ -6,8 +6,7 @@ import { createApp } from "../app.ts";
 import type { AppConfig } from "../config.ts";
 import type { Db } from "../db/index.ts";
 
-// The server suite runs before the web build in CI. Supply only its index
-// document so routing behavior stays independent of generated output.
+// CI runs this suite before the web build, so only an index document is supplied and routing ignores generated output.
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<{ readFileSync: typeof readFileSync }>();
   return {

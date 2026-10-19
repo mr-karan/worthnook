@@ -17,10 +17,7 @@ interface Snapshot {
   close(): void;
 }
 
-/**
- * A read transaction on its own connection keeps one WAL snapshot, so a row edited
- * mid-download is neither repeated nor lost. An in-memory database cannot be opened twice.
- */
+/** Its own connection holds one WAL snapshot, so a mid-download edit is neither repeated nor lost; SQLite cannot open :memory: twice. */
 function openSnapshot(db: Db): Snapshot {
   const main = db.$client;
   if (main.filename === ":memory:") return { db, close: () => {} };

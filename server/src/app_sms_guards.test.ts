@@ -123,8 +123,7 @@ test("the API key gate still runs ahead of the cost guards", async () => {
   mockParseSms.mockReset();
   mockParseSms.mockResolvedValue(notATxn());
 
-  // Repeated unauthenticated attempts stay 401: an attacker must not learn the
-  // limiter's state, and a rejected request must not consume a real caller's budget.
+  // Still 401: an attacker must not learn the limiter state, and a rejected request must not spend a real caller's budget.
   expect((await ingest(app, BANK_SMS)).status).toBe(401);
   expect((await ingest(app, BANK_SMS)).status).toBe(401);
   expect((await ingest(app, BANK_SMS, key)).status).toBe(200);

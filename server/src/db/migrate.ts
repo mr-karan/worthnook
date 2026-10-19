@@ -23,7 +23,7 @@ function pendingMigrationTags(sqlite: Database, migrationsFolder: string): strin
       .get();
     appliedThrough = row?.created_at ?? 0;
   } catch {
-    appliedThrough = 0; // table doesn't exist yet
+    appliedThrough = 0;
   }
   const journal = JSON.parse(
     readFileSync(join(migrationsFolder, "meta", "_journal.json"), "utf8"),

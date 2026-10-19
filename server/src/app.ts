@@ -122,7 +122,6 @@ export function createApp(ctx: AppContext) {
 
   app.route("/mcp", mcpRouter((request, bindings) => app.fetch(request, bindings)));
 
-  // Credential gate (src/auth/): open only when WORTHNOOK_REQUIRE_AUTH is off.
   app.use("*", apiAuth({ enforce: ctx.config.requireAuth, web: ctx.web }));
 
   app.use("/api/v1/auth/setup", requireTrustedOrigin);
@@ -133,8 +132,7 @@ export function createApp(ctx: AppContext) {
   }));
   app.use("/api/v1/admin/*", requireTrustedOrigin);
 
-  // Cost guard on every paid-model surface, mounted after the key gate so unauthenticated callers
-  // cannot spend a real caller's budget. Separate buckets stop phone capture and webapp AI starving each other.
+  // Mounted after the key gate so unauthenticated callers cannot spend a real caller's budget; separate buckets keep phone and webapp AI apart.
   const trustProxy = ctx.config.trustProxy;
   const modelCostGuard = (bucket: string) =>
     rateLimit({

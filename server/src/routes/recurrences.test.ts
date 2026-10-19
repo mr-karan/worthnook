@@ -61,8 +61,7 @@ test("recurrence routes default, persist, and patch the interval", async () => {
 test.each([
   { interval: 0 },
   { interval: 1.5 },
-  // Reminders were removed because nothing delivered them. A client that
-  // still sends them must fail loudly instead of believing one was saved.
+  // A client that still sends reminders must fail loudly instead of believing one was saved.
   { reminderEnabled: true },
   { reminderLeadDays: 1 },
 ])("recurrence routes reject invalid settings: %j", async (invalid) => {

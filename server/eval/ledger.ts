@@ -1,6 +1,4 @@
-/// The demo seed's categories and accounts (scripts/seed-demo.ts). IDs are
-/// UUID-shaped like a real ledger's, so the model sees the same kind of
-/// payload it sees in production.
+/// UUID-shaped IDs from the demo seed, so the model sees the same kind of payload it sees in production.
 const GROUPS: Record<string, string[]> = {
   Income: ["Salary", "Interest"],
   Essentials: ["Rent", "Groceries", "Utilities", "Mobile & Internet", "Transport", "Healthcare", "Insurance", "Household Help"],

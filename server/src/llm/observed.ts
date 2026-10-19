@@ -1,8 +1,6 @@
 import { log } from "../log.ts";
 
-/// One call to an AI provider, with its deadline, outcome and the single log
-/// line every AI call writes. The line carries route, model, timing, status,
-/// outcome and counts only: never a prompt, a body or a transcript.
+// The AI log line carries route, model, timing, status and counts only: never a prompt, a body or a transcript.
 
 type CallOutcome = "ok" | "timeout" | "transport_error" | "http_error" | "output_error";
 

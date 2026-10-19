@@ -88,8 +88,7 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** A movie or media header: version, then timescale and duration. `size` is
- *  the payload length: 100 for a v0 mvhd, 24 for a v0 mdhd. */
+/** `size` is the payload length: 100 for a v0 mvhd, 24 for a v0 mdhd. */
 function header(version: 0 | 1, timescale: number, ticks: number, size = version === 1 ? 112 : 100): Uint8Array {
   const bytes = new Uint8Array(size);
   const view = new DataView(bytes.buffer);
@@ -104,8 +103,7 @@ function header(version: 0 | 1, timescale: number, ticks: number, size = version
   return bytes;
 }
 
-/** ftyp, an mdat, then moov last, the order AVAudioRecorder writes. The
- *  track's sample table carries `seconds`; the movie header may claim less. */
+/** moov last, the order AVAudioRecorder writes; the sample table carries `seconds` and the movie header may claim less. */
 function m4a(seconds: number, options: { version?: 0 | 1; claimedSeconds?: number; fragmented?: boolean } = {}): Uint8Array {
   const timescale = 44_100;
   const version = options.version ?? 0;
@@ -167,8 +165,7 @@ test("an m4a note reaches the provider once with the household vocabulary and re
   const file = call!.form.get("file") as File;
   expect(file.name).toBe("note.m4a");
   expect(new Uint8Array(await file.arrayBuffer())).toEqual(audio);
-  // Most-used payee first, unsafe characters folded, hidden categories and
-  // case-insensitive repeats left out.
+  // Most-used payee first, unsafe characters folded, hidden categories and case-insensitive repeats left out.
   expect(call!.form.getAll("keywords[]")).toEqual(["Chaayos", "Rarely Used Shop", "Eating Out"]);
   expect(String(call!.form.get("prompt"))).toMatch(/Indian English/);
 

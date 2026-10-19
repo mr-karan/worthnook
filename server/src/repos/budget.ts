@@ -102,8 +102,7 @@ const CCPAY_GROUP_NAME = "Credit card payments";
 // Sorts the payments group after the user's own groups.
 const CCPAY_GROUP_SORT_ORDER = 1_000_000;
 
-// Budgeted money spent on a card moves into the card's payment envelope so the bill is fully funded.
-// Idempotent: the id derives from the account, so a second run writes nothing.
+// Budgeted card spending moves into the card's payment envelope; idempotent because the id derives from the account.
 function ensureCreditCardPaymentCategories(db: Db, cards: { id: string; name: string; sortOrder: number }[]): void {
   if (cards.length === 0) return;
 

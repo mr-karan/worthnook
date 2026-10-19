@@ -19,10 +19,7 @@ export interface StatementFile {
   bytes: Uint8Array;
 }
 
-/**
- * The file as raw lines or page images. Nothing here knows a bank's layout:
- * the model structures the rows and grounding checks them against these lines.
- */
+/** No bank layout lives here: the model structures the rows and grounding checks them against these lines. */
 export type StatementDocument =
   | { kind: "lines"; lines: SourceLine[] }
   | { kind: "pages"; pngBase64: string[] };
@@ -33,10 +30,7 @@ function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
   return signature.every((byte, index) => bytes[index] === byte);
 }
 
-/**
- * The file's kind from its bytes. The name only separates CSV from other
- * text, so a renamed file is read as what it is, and anything else is refused.
- */
+/** Read from the bytes, so a renamed file is read as what it is; the name only separates CSV from other text. */
 function fileKind(file: StatementFile): FileKind {
   if (startsWith(file.bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) return "pdf";
   if (startsWith(file.bytes, [0x50, 0x4b, 0x03, 0x04])) return "xlsx";
@@ -73,11 +67,6 @@ interface TextItem {
   width: number;
 }
 
-/**
- * Rebuild a page's printed lines from positioned text: items that share a
- * baseline form one line, left to right, and a wide gap between two items
- * becomes a column break so a table row reads as its cells.
- */
 /** Where pdf.js placed an item: the translation part of its transform. */
 function origin(item: TextItem): { x: number; y: number } {
   const [, , , , x = 0, y = 0] = item.transform;

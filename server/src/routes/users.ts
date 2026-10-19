@@ -40,8 +40,7 @@ usersRouter.get("/", (c) => {
   } satisfies z.input<typeof usersResponse>);
 });
 
-// Who this request acts as: the session's user or the API key's owner. A phone
-// or an agent learns its own user from its key here, so it never picks one.
+// A phone or an agent learns its user from its credential here, so it never picks one.
 usersRouter.get("/me", (c) => {
   const userId = c.get("userId");
   const user = userId === null ? undefined : findUser(c.get("db"), userId);

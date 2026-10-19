@@ -59,8 +59,7 @@ test.each(["month"] as const)("the %s pace line ends on the hero's net spending,
   expect(body.days[0]?.date).toBe(overview.period.startDate);
   expect(body.days.at(-1)?.date).toBe(overview.period.cycleEnd);
 
-  // Gross 10,400 less the 2,000 refund; the transfer, income and
-  // reconciliation adjustment add nothing.
+  // Gross 10,400 less the 2,000 refund; the transfer, income and reconciliation adjustment add nothing.
   expect(overview.flows.spendingCents).toBe(8_400_00);
   const last = body.days.find((day) => day.date === "2026-06-20");
   expect(last?.currentCents).toBe(overview.flows.spendingCents);

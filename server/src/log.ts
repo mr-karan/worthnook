@@ -1,9 +1,4 @@
-/** Structured logger used instead of raw `console.*`: one JSON line {time, level, event, ...fields}.
- *
- * Level comes from WORTHNOOK_LOG_LEVEL (debug < info < warn < error), default info. Every line is
- * scanned for the live value of any secret-looking env var (key/secret/token/password/credential)
- * and redacts it, whatever the field name.
- */
+// Every line is scanned for the live value of any secret-looking env var and redacts it, whatever the field name.
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 

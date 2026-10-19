@@ -86,8 +86,7 @@ test("money and structural invariants named in the ledger contract fail closed",
   expect(() => validateProjectedState(db)).toThrow(/not a real YYYY-MM-DD date/);
 });
 
-// integer("amount_cents") is an affinity, not a constraint: SQLite stores 0.5 as a REAL.
-// Request schemas reject fractions, so writers that bypass them need the rule here.
+// integer() is an SQLite affinity, not a constraint, so a 0.5 stored by a writer that bypasses request schemas needs this rule.
 
 test("a fractional transaction amount is refused and really is stored as a REAL", () => {
   db.insert(schema.accounts)

@@ -96,11 +96,7 @@ function figureOnLine(line: SourceLine, minorUnits: number, minorDigits: number)
   return (line.cells ?? []).some((cell) => parseMoney(cell, minorDigits)?.minorUnits === minorUnits);
 }
 
-/**
- * The date must be written on the amount's line. A layout that prints the
- * date one or two lines above is checked there only when the amount's line
- * carries no date at all.
- */
+/** Some layouts print the date one or two lines above, so look there only when the amount's line has no date. */
 function dateOnLine(lines: readonly SourceLine[], line: number, date: string): boolean {
   const own = datesInText(lines[line - 1]?.text ?? "");
   if (own.length > 0) return own.includes(date);
@@ -149,11 +145,7 @@ function figure(value: string | null, minorDigits: number): number | null {
   return parsed ? (parsed.sign ?? 1) * parsed.minorUnits : null;
 }
 
-/**
- * Ask the model for the rows in `lines`, a chunk at a time, and keep only the
- * rows whose amount, balance and date are written on the line they cite. A
- * refused row is reported with its text; nothing is repaired.
- */
+/** Keeps only rows whose amount, balance and date are written on the cited line; a refused row is reported, never repaired. */
 export async function readRowsFromText(
   config: AppConfig,
   lines: readonly SourceLine[],
@@ -205,10 +197,7 @@ export async function readRowsFromText(
   return { rows, refused, openingBalanceCents, closingBalanceCents };
 }
 
-/**
- * A scan has no text to ground against, so its rows come back unverified:
- * only their shape is checked here, and a person must look at each one.
- */
+/** A scan has no text to ground against, so its rows come back unverified for a person to check. */
 export async function readRowsFromImages(
   config: AppConfig,
   pngBase64: readonly string[],

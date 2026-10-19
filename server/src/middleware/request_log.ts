@@ -3,8 +3,7 @@ import type { MiddlewareHandler } from "hono";
 import type { AppEnv } from "../app.ts";
 import { log } from "../log.ts";
 
-/** One line per request: method, path template, status, duration, request id. Health is pinged
- * every few seconds, so it logs at debug. */
+/** One line per request; health is pinged every few seconds, so it logs at debug. */
 export function requestLog(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const start = Date.now();

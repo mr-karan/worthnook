@@ -52,8 +52,7 @@ function wavDuration(bytes: Uint8Array): number | null {
       const sampleRate = view.getUint32(body + 4, true);
       const blockAlign = view.getUint16(body + 12, true);
       const bits = view.getUint16(body + 14, true);
-      // The decoder plays frames at sampleRate, so byteRate must follow from
-      // the frame layout; a header that disagrees could claim a short duration.
+      // The decoder plays frames at sampleRate, so a byteRate that disagrees could claim a short duration.
       if (!WAV_FIXED_FRAME_FORMATS.has(format) || channels === 0 || bits === 0 || bits % 8 !== 0
         || blockAlign !== channels * (bits / 8) || sampleRate < 8_000 || sampleRate > 192_000
         || view.getUint32(body + 8, true) !== sampleRate * blockAlign) return null;
@@ -69,11 +68,7 @@ function wavDuration(bytes: Uint8Array): number | null {
   return null;
 }
 
-/** The longest track's sample time. The movie header's own duration is not
- *  trusted, and a fragmented file is refused because its samples live outside
- *  `moov`. This stops an ordinary long recording; a hand-forged sample table
- *  can still understate one, and then MAX_AUDIO_BYTES and the AI rate limit
- *  bound the cost. */
+/** The movie header's duration is untrusted and fragmented files keep samples outside `moov`; MAX_AUDIO_BYTES bounds a forged table. */
 function mp4Duration(bytes: Uint8Array): number | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const moov = childBoxes(bytes, view, 0, bytes.length).find((box) => box.type === "moov");

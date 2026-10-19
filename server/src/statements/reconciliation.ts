@@ -18,7 +18,6 @@ import {
   detectCardPayment,
 } from "../transactions/card_payments.ts";
 
-/** The canonical fields reconciliation needs, independent of the source adapter. */
 export interface ReconcileLineInput {
   lineId: string;
   date: string;
@@ -168,10 +167,7 @@ function transferCandidates(
     .filter((row) => !claimed.has(row.id));
 }
 
-/**
- * Reconciled rows this line could name. The fuzzy window skips them (#42), which would report an already-locked payment missing and let it be booked twice.
- * Recognition is safe only inside the lock, where the bank balance would have exposed a genuine second payment. The payee is required: an equal amount alone would suppress a real second payment.
- */
+/** The fuzzy window skips locked rows (#42), so recognise them here or a reconciled payment books twice; the payee must agree. */
 function reconciledCandidates(
   db: Db,
   accountId: string,

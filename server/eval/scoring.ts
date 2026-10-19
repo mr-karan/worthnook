@@ -28,8 +28,7 @@ export const corpusRow = z.discriminatedUnion("task", [
   z.object({ id: z.string().min(1), task: z.literal("sms"), provenance: z.string().min(1), sender: z.string(), body: z.string(), receivedAt: z.number().int(), expected: smsExpected }),
   z.object({ id: z.string().min(1), task: z.literal("quickEntry"), provenance: z.string().min(1), text: z.string(), today: z.string(), expected: quickExpected }),
   z.object({ id: z.string().min(1), task: z.literal("categorise"), provenance: z.string().min(1), payee: z.string(), notes: z.string().nullable(), amountCents: z.number().int().refine((n) => n !== 0), expected: categoriseExpected }),
-  // A statement line as an agent hands it over before any payee cleanup:
-  // the bank's narration is the payee.
+  // Before any payee cleanup, the bank's narration is the payee.
   z.object({ id: z.string().min(1), task: z.literal("statementRow"), provenance: z.string().min(1), narration: z.string(), amountCents: z.number().int().refine((n) => n !== 0), accountKind, expected: categoriseExpected }),
 ]);
 export type CorpusRow = z.infer<typeof corpusRow>;
@@ -224,13 +223,7 @@ export interface ThresholdChoice {
   coverage: number;
 }
 
-/**
- * Review thresholds for a categoriser: a suggestion is shown only when its
- * probability is at least `minProbability` and it leads the runner-up by at
- * least `minMargin`; otherwise the row is left for a person. Returns the most
- * accurate pair whose wrong-shown rate stays within `maxWrongShown`. Chat
- * models report no margin, so only their confidence is swept.
- */
+/** Returns the most accurate (minProbability, minMargin) pair within `maxWrongShown`; chat models report no margin, so only confidence is swept. */
 export function chooseThresholds(cases: readonly RecordedCase[], maxWrongShown: number): ThresholdChoice | null {
   // Every row counts: a failed answer shows nothing, which is right only where no category was expected.
   const rows = cases.filter((row) => row.task === "categorise" || row.task === "statementRow");

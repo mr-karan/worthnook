@@ -34,8 +34,7 @@ const patchSchema = z.strictObject({
 
 const exportQuery = z.strictObject({ includeLearned: z.enum(["true", "false"]).optional() });
 
-// One rule in an export file. Envelopes are validated so a bad file cannot seed an inert or match-all rule.
-// A rule without `id` gets a fresh one; a re-import into the same install upserts in place.
+// Envelopes are validated so a bad file cannot seed an inert or match-all rule; a re-import with ids upserts in place.
 const importRuleSchema = createSchema.extend({
   id: z.string().min(1).optional(),
 });
@@ -110,8 +109,7 @@ export const rulesRouter = new Hono<AppEnv>();
 
 rulesRouter.get("/", (c) => {
   const db = c.get("db");
-  // Stage isn't a column, so order by priority in SQL then stable-sort by stage
-  // in JS to get the pre → main → post, priority-asc order the engine uses.
+  // Stage is not a column, so SQL orders by priority and a stable sort applies the engine's pre, main, post order.
   const rows = db.select().from(rules).orderBy(rules.priority, rules.createdAt).all();
   const out = rows
     .map(serialize)
@@ -144,7 +142,6 @@ rulesRouter.get("/export", (c) => {
   return c.json({ version: RULES_EXPORT_VERSION, rules: exported });
 });
 
-// Each rule's envelopes are validated; a rule with an id upserts in place, one without gets a fresh id.
 rulesRouter.post("/import", async (c) => {
   const db = c.get("db");
   const body = importSchema.parse(await readJson(c));

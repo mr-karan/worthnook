@@ -31,8 +31,7 @@ import {
 import type { Db } from "../src/db/index.ts";
 import { createKeySchema } from "../src/routes/keys.ts";
 
-// Usage: bun run user:<command> -- <flags>. Passwords come from an echo-off prompt
-// or --password-stdin, never argv or env. stdout carries only data a caller captures.
+// Passwords come from an echo-off prompt or --password-stdin, never argv or env; stdout carries only data a caller captures.
 
 const PIPE_REFUSED = "Refusing to read a password from a pipe or a file without --password-stdin. Run this in a terminal and type the password when asked, or add --password-stdin and send the password as one line on stdin.";
 

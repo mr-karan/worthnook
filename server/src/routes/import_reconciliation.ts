@@ -25,11 +25,9 @@ const lineSchema = z.strictObject({
   payee: z.string().max(512).nullable(),
   notes: z.string().max(4_096).nullable(),
   categoryHint: z.string().max(80).optional(),
-  // A person's category choice for a new row; it outranks rules and the hint.
-  // Null books the row with no category.
+  // A person's category choice for a new row outranks rules and the hint; null books it uncategorised.
   categoryId: z.string().min(1).max(256).nullable().optional(),
-  // The price the card showed abroad, when the statement line prints it. An
-  // annotation: `amountCents` stays what the bank billed in the account currency.
+  // An annotation: the price shown abroad, while `amountCents` stays what the bank billed in the account currency.
   originalAmountCents: originalAmountField.optional(),
   originalCurrency: originalCurrencyField.optional(),
 });
@@ -50,8 +48,7 @@ const reconcileSchema = z.strictObject({
 const confirmSchema = reconcileSchema.extend({
   selectedMissingLineIds: z.array(z.string().min(1).max(256)).max(MAX_LINES),
   enrichMatched: z.boolean().default(true),
-  // A caller that must not give verdicts sets this: a selected line whose
-  // fresh report links a stored row is then a 409, not a conversion.
+  // Set by a caller that must not give verdicts: a line that would link a stored row is a 409, not a conversion.
   refuseConversions: z.boolean().default(false),
 });
 

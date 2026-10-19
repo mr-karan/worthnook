@@ -77,8 +77,7 @@ export const categories = sqliteTable("categories", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-// Who produced a row. `transfer` is a synthetic card leg, `reconcile` a
-// balance adjustment, `recurrence` a booked schedule.
+// Who produced a row: `transfer` is a synthetic card leg, `reconcile` a balance adjustment, `recurrence` a booked schedule.
 export const TRANSACTION_ORIGINS = ["manual", "sms", "statement", "mcp", "transfer", "reconcile", "recurrence"] as const;
 export type TransactionOrigin = (typeof TRANSACTION_ORIGINS)[number];
 
@@ -107,13 +106,11 @@ export const transactions = sqliteTable(
       .notNull()
       .default(false),
     origin: text("origin", { enum: TRANSACTION_ORIGINS }).notNull().default("manual"),
-    // THE source identity: the id the producer knows the row by (SMS bank reference or content hash, statement line hash, CSV FITID). NULL for a typed row.
-    // Account-scoped, it drives import dedupe and retried ingestion; a claimed SMS row is not an unclaimed fuzzy match.
+    // THE source identity, account-scoped: the id the producer knows the row by, NULL for a typed row; it drives import dedupe and retried ingestion.
     originRef: text("origin_ref"),
     transferAccountId: text("transfer_account_id"),
     transferGroupId: text("transfer_group_id"),
-    // Booking facts are ANNOTATIONS (ANNOTATION_FIELDS in transactions/annotations.ts): a reconciled row must accept them because a reference arrives long after the statement settled. None changes what the row is worth.
-    //
+    // Booking facts are ANNOTATIONS (ANNOTATION_FIELDS): a reconciled row accepts them because a reference arrives after the statement settled.
     // PNR, booking id or confirmation number, e.g. `FZ4R4P`; searchable.
     bookingReference: text("booking_reference"),
     // Key of the source document, e.g. `QLSSHHND`. Not a Drive/Paperless URL: those leak storage layout and rot.
@@ -133,10 +130,7 @@ export const transactions = sqliteTable(
     byCategory: index("idx_tx_category").on(t.categoryId),
     byTransferGroup: index("idx_tx_transfer_group").on(t.transferGroupId)
       .where(sql`transfer_group_id IS NOT NULL`),
-    // A source id is claimed once PER ACCOUNT, across origins. Partial, so manual rows stay unconstrained.
-    // Not global: origin_ref is opaque to this server and a bank reference names BOTH transfer legs, so a global
-    // constraint would make a legitimate second row unwritable.
-    // `originRef` leads so it also serves the cross-account hint read in `routes/sms.ts`.
+    // Per account, not global, because a bank reference names BOTH transfer legs; originRef leads so the sms.ts cross-account hint uses it.
     byOriginRef: uniqueIndex("idx_tx_origin_ref")
       .on(t.originRef, t.accountId)
       .where(sql`origin_ref IS NOT NULL`),
@@ -144,9 +138,7 @@ export const transactions = sqliteTable(
   }),
 );
 
-// Captured bank text is shared household evidence. A booked or linked capture keeps its status when its row is deleted,
-// so the same message from a second phone does not book again.
-// pending: not parsed yet. unreadable: needs a person to add it. linked: matched a stored row. confirmed: booked a row.
+// A booked or linked capture keeps its status when its row is deleted, so the same message from a second phone does not book again.
 export const CAPTURE_STATUSES = ["pending", "unreadable", "linked", "confirmed"] as const;
 export type CaptureStatus = (typeof CAPTURE_STATUSES)[number];
 
@@ -194,9 +186,7 @@ export const transactionTags = sqliteTable(
   (t) => [primaryKey({ columns: [t.transactionId, t.tagId] })],
 );
 
-// Server-owned rules engine. triggerPayload is JSON [{field, op, value}], actionPayload JSON [{type, value}].
-// triggerType is 'user' or 'learned'; stage runs 'pre' (payee normalization), 'main' (categorization), then 'post';
-// lower priority runs first within a stage.
+// triggerPayload is JSON [{field, op, value}], actionPayload JSON [{type, value}]; stages run pre, main, post, lower priority first.
 export const rules = sqliteTable("rules", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -221,10 +211,7 @@ export const budgets = sqliteTable(
   (t) => [primaryKey({ columns: [t.categoryId, t.month] })],
 );
 
-// One funding target per envelope; it never moves money. `kind` picks the columns (shapes in src/budget/targets.ts):
-//   monthly  behavior set_aside|refill, dueDay 1..31 or NULL for the last day
-//   weekly   behavior set_aside|refill, dueDay 0..6 (Sunday = 0)
-//   by_date  behavior NULL, dueDate YYYY-MM-DD, repeatMonths NULL or 1..120
+// One funding target per envelope; it never moves money. `kind` picks the columns, shapes in src/budget/targets.ts.
 export const categoryTargets = sqliteTable("category_targets", {
   categoryId: text("category_id").primaryKey(),
   kind: text("kind").notNull(),
@@ -268,8 +255,7 @@ export type Tag = typeof tags.$inferSelect;
 export type TransactionTag = typeof transactionTags.$inferSelect;
 export type Rule = typeof rules.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
-// Owned by better-auth (src/auth/sessions.ts); property names are its field names. `username` is stored lowercase.
-// `email` is a placeholder the library requires. Stored rows name the user id (`owner_user_id`, `captured_by`).
+// Owned by better-auth: property names are its field names, `username` is stored lowercase, and `email` is a placeholder it requires.
 export const authUsers = sqliteTable("auth_users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -336,9 +322,7 @@ export const authVerifications = sqliteTable(
   (t) => [index("idx_auth_verifications_identifier").on(t.identifier)],
 );
 
-// Owned by better-auth's API Key plugin (src/auth/sessions.ts), which stores only a key hash. `reference_id` is the acting user.
-// `permissions` holds our scopes under one resource, `{"worthnook": ["read", ...]}`. A revoked key stays with `enabled` false
-// so its name and last use remain inspectable.
+// Owned by better-auth's API Key plugin: it stores only a key hash, scopes sit under `{"worthnook": [...]}`, and a revoked key keeps `enabled` false.
 export const authApiKeys = sqliteTable(
   "auth_api_keys",
   {
@@ -372,8 +356,7 @@ export const authApiKeys = sqliteTable(
   ],
 );
 
-// Owned by better-auth's OAuth Provider plugin (src/auth/oauth.ts), plugin 1.7.7 fields and migration rules: NOT NULL unless
-// the plugin marks it optional, references without their own rule cascade, lists and JSON are JSON text.
+// Owned by better-auth's OAuth Provider plugin 1.7.7: NOT NULL unless it marks a field optional, references cascade, lists and JSON are text.
 export const authOAuthClients = sqliteTable(
   "auth_oauth_clients",
   {

@@ -8,8 +8,6 @@ import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { memoryDatabase } from "../db/test_database.ts";
 
-// HTTP-layer validation of /api/v1/budget/move: the status codes the webapp depends on. Repo-level behavior is in repos/budget.test.ts.
-
 function makeApp() {
   const sqlite = memoryDatabase();
   const db: Db = drizzle(sqlite, { schema });
@@ -192,8 +190,7 @@ test("budget plan returns authoritative category-classified group and month tota
 test("a cash overspend resets the next month and leaves Ready to Assign instead", async () => {
   const { app, db } = makeApp();
   seed(db);
-  // March overspends food in cash by 14,000. April starts food at zero, and
-  // the deficit comes out of Ready to Assign.
+  // March overspends food in cash by 14,000; April starts food at zero and the deficit comes out of Ready to Assign.
   db.insert(schema.budgets).values([
     { month: "2026-03", categoryId: "food", assignedCents: 1_000 },
     { month: "2026-04", categoryId: "food", assignedCents: 10_000 },

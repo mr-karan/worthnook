@@ -10,8 +10,7 @@ export interface BackupScheduler {
   stop(): Promise<void>;
 }
 
-/** A due backup waits this long after boot, so it does not compete with
- *  startup migrations and planner maintenance. */
+/** A due backup waits this long after boot so it does not compete with startup migrations. */
 export const STARTUP_DELAY_MS = 30_000;
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -22,12 +21,7 @@ const unrefTimer: SetTimer = (callback, delayMs) => {
   return () => clearTimeout(timer);
 };
 
-/**
- * Backs up `dbPath` every `schedule.intervalHours`, then prunes to `schedule.keep`. The age of
- * `current.json` sets the first run, so a restart does not reset the clock and no job table is
- * needed. The next timer arms only after a run settles, so runs never overlap in-process (the lock
- * file covers other processes). A failure is logged and waits for the next interval.
- */
+/** The age of `current.json` sets the first run, so a restart keeps the clock with no job table; the next timer arms only after a run settles. */
 export async function startBackupScheduler(options: {
   dbPath: string;
   schedule: BackupSchedule;

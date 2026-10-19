@@ -10,7 +10,7 @@ import type { WebAuth } from "./sessions.ts";
 
 const SCOPE_RESOURCE = "worthnook";
 
-// Keys made before scopes were read and write only reached changes, so they read as `write`.
+// Retired scopes reached only changes, so a key that still holds one reads as `write`.
 const RETIRED_WRITE_SCOPES = ["capture", "judge", "admin"] as const;
 
 const permissionsField = z.object({

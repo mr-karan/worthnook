@@ -4,12 +4,7 @@ import type { AppConfig } from "../config.ts";
 import { LlmHttpError, LlmOutputError } from "./client.ts";
 import { observedCall } from "./observed.ts";
 
-/// Decision models: calibrated probabilities for closed judgements, not extraction (amounts,
-/// payees and dates stay with chatJson). Callers fall back to chatJson on any error thrown here.
-///
-/// Two wire shapes behind one interface, chosen by base URL: OpenRouter's `POST {base}/decisions`
-/// under /api/alpha (questions keyed by name, `criteria` per option) and OpenAI's under /v1
-/// (questions array, `choices` with descriptions).
+// Closed judgements only, never extraction; callers fall back to chatJson on any error thrown here.
 
 export type DecisionQuestion =
   | { type: "choice"; name: string; instructions: string; options: { value: string; guidance: string }[] }

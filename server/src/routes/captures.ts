@@ -146,8 +146,7 @@ capturesRouter.post("/:id/reparse", async (c) => {
   if (capture.status === "confirmed" || capture.status === "linked") {
     return jsonError(c, 409, "capture_linked", "Linked captures cannot be reparsed");
   }
-  // Keep the latest draft while the model evaluates the new parse hint;
-  // an outage does not stop the person adding the message from it.
+  // Keep the latest draft while the model reads the new hint, so an outage does not stop the person adding the message.
   const awaiting = recordCommand(db, (tx) => tx.update(smsCaptures).set({
     parseHint, updatedAt: nowMs(),
   }).where(eq(smsCaptures.id, capture.id)).returning().get());

@@ -1,8 +1,4 @@
-/**
- * RFC 4180 rows: quoted fields may hold the delimiter, doubled quotes and
- * line breaks. The delimiter is whichever of comma, semicolon or tab splits
- * the first lines most often, because banks export all three.
- */
+/** RFC 4180; the delimiter is whichever of comma, semicolon or tab splits the first lines most, because banks export all three. */
 export function parseCsv(input: string): string[][] {
   const text = input.replace(/^﻿/, "");
   const delimiter = detectDelimiter(text);

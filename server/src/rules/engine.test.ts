@@ -212,8 +212,7 @@ describe("runRulesForWrite", () => {
         { type: "set_notes", value: { mode: "replace", text: "groceries run" } },
       ],
     });
-    // categoryId is explicit → protected; but the engine still threaded through
-    // (saw its own intermediate cat-groc) so the notes rule fills notes.
+    // categoryId is explicit and protected, but the engine still saw its own cat-groc, so the notes rule fills notes.
     const out = runRulesForWrite(
       db,
       { payeeName: "Blinkit", categoryId: "user", notes: null },
@@ -290,8 +289,7 @@ describe("runRulesForWriteTraced", () => {
       conditions: [{ field: "payee", op: "contains", value: "blink" }],
       actions: [{ type: "set_category", value: "cat-groceries" }],
     });
-    // categoryId is explicit → the rule's category must not be claimed as
-    // provenance, even though the engine still ran.
+    // categoryId is explicit, so provenance must not claim the rule's category even though the engine ran.
     const { txn, trace } = runRulesForWriteTraced(
       db,
       { payeeName: "Blinkit", categoryId: "user-chose" },

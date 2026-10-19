@@ -208,9 +208,7 @@ oauthProtocolRouter.post("/oauth2/register", async (c) => {
     const error = field.startsWith("redirect_uris") ? "invalid_redirect_uri" : "invalid_client_metadata";
     return protocolError(c, 400, error, `${field}: ${issue?.message ?? "refused"}`);
   }
-  // A client whose every callback is on loopback http is a native app
-  // (RFC 8252). Desktop assistants often leave application_type out, and the
-  // library would read that as a web client and refuse loopback callbacks.
+  // Loopback-only callbacks mean a native app (RFC 8252); without application_type the library would refuse them as a web client.
   const { application_type, ...client } = registration.data;
   const native = registration.data.redirect_uris.every(isLoopbackHttp);
   return forward(c, server, "/oauth2/register", {

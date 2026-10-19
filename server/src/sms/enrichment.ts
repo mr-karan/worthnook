@@ -5,11 +5,7 @@ import { recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { writableTransaction } from "../transactions/source_identity.ts";
 
-/**
- * Conservative enrichment of a recorded transaction an SMS matched: fills only empty fields, never
- * overwrites a user-set payee/category/amount, never changes money, stamps the stable originRef and
- * clears the row, because the bank message is evidence the money moved.
- */
+/** Fills only empty fields and never changes money; it stamps originRef and clears the row, because the bank message is evidence. */
 export function enrichMatchedTransaction(
   db: Db,
   target: typeof transactions.$inferSelect,

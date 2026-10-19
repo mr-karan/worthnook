@@ -177,8 +177,8 @@ describe("matches regex guardrails (#59)", () => {
 
   test("a pattern longer than 256 chars is rejected as a no-match", () => {
     // A pattern that WOULD match, padded past the 256-char cap: still no-match.
-    const atCap = "a".repeat(256); // 256 → allowed
-    const overCap = "a".repeat(257); // 257 → rejected
+    const atCap = "a".repeat(256);
+    const overCap = "a".repeat(257);
     expect(ev("payee", "matches", atCap, { payeeName: "a".repeat(256) })).toBe(
       true,
     );
@@ -193,12 +193,12 @@ describe("matches regex guardrails (#59)", () => {
 
   test("the tested input is truncated to 4096 chars before .test()", () => {
     // Target sits entirely within the first 4096 chars → matches.
-    const withinBody = `${"a".repeat(4090)}TARGET`; // length 4096
+    const withinBody = `${"a".repeat(4090)}TARGET`;
     expect(ev("smsBody", "matches", "TARGET", { smsBody: withinBody })).toBe(
       true,
     );
     // Target pushed past char 4096 → truncated away → no-match.
-    const beyondBody = `${"a".repeat(4096)}TARGET`; // length 4102
+    const beyondBody = `${"a".repeat(4096)}TARGET`;
     expect(ev("smsBody", "matches", "TARGET", { smsBody: beyondBody })).toBe(
       false,
     );

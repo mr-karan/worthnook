@@ -74,8 +74,7 @@ export function assistantRouter(appFetch: AppFetch) {
 
     const start = Date.now();
     const toolNames: string[] = [];
-    // Route, model, timing, tool names and token counts only. Never message,
-    // tool argument or tool result text.
+    // Route, model, timing, tool names and token counts only; never message, argument or result text.
     const record = (outcome: string, fields: Record<string, unknown> = {}) =>
       log[outcome === "ok" ? "info" : "warn"]("ai_call", {
         route: "assistant_chat", model: config.modelId, latencyMs: Date.now() - start, outcome, tools: toolNames, ...fields,

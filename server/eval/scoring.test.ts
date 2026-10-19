@@ -31,8 +31,7 @@ describe("recorded-run scorer (no model)", () => {
     expect(scores.fields.direction).toEqual({ correct: 2, total: 4, accuracy: 0.5 });
     expect(scores.fields.category).toEqual({ correct: 2, total: 4, accuracy: 0.5 });
     expect(scores.exact).toEqual({ correct: 3, total: 8, accuracy: 3 / 8 });
-    // A wrong category alone does not make a confident draft wrong; a wrong
-    // direction and a hallucinated OTP spend do.
+    // A wrong category alone does not make a confident draft wrong; a wrong direction and a hallucinated OTP spend do.
     expect(scores.wrongConfident).toEqual({ count: 2, confident: 4, rate: 2 / 8 });
     expect(scores.notATransaction).toEqual({ truePositive: 1, falsePositive: 1, falseNegative: 1, precision: 0.5, recall: 0.5 });
     expect(scores.foreignCurrency).toEqual({ correct: 1, total: 2, accuracy: 0.5 });

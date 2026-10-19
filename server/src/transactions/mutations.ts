@@ -58,7 +58,7 @@ function mergeRuledFields(
 
 export type TransactionPatch = Partial<NewTransaction>;
 
-/** Mirrors RULE_WRITABLE_FIELDS in rules/engine.ts; the reconcile freeze restores the non-annotation ones. */
+/** The reconcile freeze restores these non-annotation rule-writable fields. */
 const RULE_TOUCHED_FIELDS: readonly string[] = [
   "accountId",
   "categoryId",
@@ -177,7 +177,6 @@ export function patchTransaction(
           "Transfer sibling is reconciled (locked). Pass force=true to override.",
       };
     }
-    // Keep in sync with editableFields in editable.ts.
     const frozen = next as unknown as Record<string, unknown>;
     const stored = existing as unknown as Record<string, unknown>;
     for (const field of TRANSFER_LINK_FIELDS) frozen[field] = stored[field];
@@ -231,12 +230,7 @@ export function patchTransaction(
   return { ok: true, transaction: finalTransaction, before: existing };
 }
 
-/**
- * Rules, insert and card-payment conversion share one command: a split left a failed POST
- * with the debit booked as an expense, and the retry booked it twice.
- * `explicit` names the rule-writable fields the caller chose; those beat rules.
- * Does not handle transfers.
- */
+/** One command for rules, insert and card conversion, so a failed POST cannot leave a booked expense a retry books twice; `explicit` fields beat rules. */
 export function createTransaction(
   db: Db,
   row: NewTransaction,

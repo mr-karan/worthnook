@@ -7,10 +7,7 @@ import type { AppConfig } from "../config.ts";
 import * as schema from "../db/schema.ts";
 import { memoryDatabase } from "../db/test_database.ts";
 
-/**
- * Overview and Reports share one spending definition: gross minus refunds, refunds excluded from income.
- * Summary is a raw sign split for its webapp callers, so it reconciles by arithmetic, not equality.
- */
+/** One spending definition, gross minus refunds; Summary is a raw sign split, so it reconciles by arithmetic, not equality. */
 
 const START = "2026-06-01";
 const END = "2026-06-30";

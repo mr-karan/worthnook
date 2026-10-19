@@ -1,6 +1,3 @@
-// Orchestrates rules by stage (pre, main, post) then priority. Rules are server-owned
-// configuration, not financial resources.
-
 import { eq } from "drizzle-orm";
 
 import { rules } from "../db/schema.ts";
@@ -107,12 +104,7 @@ export function compileEnabled(db: DbOrTx): CompiledRule[] {
     );
 }
 
-/**
- * Runs enabled rules by stage, then priority ascending, then createdAt, returning the txn and a
- * trace. A RuleApplication is recorded only for a rule that changed a RULE_WRITABLE_FIELD;
- * `before`/`after` bracket that rule alone, so later overwrites get their own entry (provenance.ts
- * resolves the final value).
- */
+/** Records a RuleApplication only for a rule that changed a RULE_WRITABLE_FIELD; `before`/`after` bracket that rule alone. */
 export function runRulesTraced(
   db: DbOrTx,
   txn: TxnLike,
@@ -149,19 +141,11 @@ export function runRulesTraced(
   return { txn: out, trace };
 }
 
-/** Runs the enabled rules and discards the trace. */
 export function runRules(db: DbOrTx, txn: TxnLike): TxnLike {
   return runRulesTraced(db, txn).txn;
 }
 
-/**
- * Runs the engine for a transaction write. A field the caller explicitly named in THIS request
- * wins over any rule: after the full engine runs (so chaining still works), each explicit field
- * is stamped back to its pre-rule value. Add no further precedence here.
- *
- * Callers MUST run this inside the recordCommand transaction so a rule's effect commits
- * atomically with the write.
- */
+/** A field the caller named in THIS request wins over any rule; run it inside recordCommand so rule effects commit with the write. */
 export function runRulesForWrite(
   db: DbOrTx,
   txn: TxnLike,
@@ -170,11 +154,7 @@ export function runRulesForWrite(
   return runRulesForWriteTraced(db, txn, explicit).txn;
 }
 
-/**
- * Traced twin of runRulesForWrite. Applies the same explicit-field stamping and drops trace
- * entries for those fields, so provenance never claims a rule set a caller-chosen value. An
- * application left with no changes is removed.
- */
+/** Drops trace entries for caller-named fields, so provenance never claims a rule set a value the caller chose. */
 export function runRulesForWriteTraced(
   db: DbOrTx,
   txn: TxnLike,

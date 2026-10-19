@@ -19,9 +19,7 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
-// Every error goes through jsonError (src/errors.ts) or a thrown DomainError,
-// so no handler can answer { error } without a code. The OAuth protocol's own
-// { error, error_description } bodies follow RFC 6749 and are the one exception.
+// No handler may answer { error } without a code; OAuth's RFC 6749 { error, error_description } bodies are the one exception.
 test("no handler builds an error body by hand", () => {
   const offenders = sourceFiles(SOURCE).flatMap((file) => {
     if (file.endsWith("/errors.ts")) return [];

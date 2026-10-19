@@ -11,7 +11,6 @@ export const MATCH_WINDOW_DAYS = 7;
 
 type TxnRow = typeof transactions.$inferSelect;
 
-/** The `origin` a row booked from that feed carries. */
 export type EvidenceSource = "sms" | "statement";
 
 export type DedupeMatch =
@@ -24,17 +23,10 @@ export type DedupeMatch =
     }
   | { matched: false; ambiguous?: false };
 
-/**
- * Shortest string read as a bank reference. UPI Ref, RRN and UTR are 12-16 characters; shorter
- * fragments (amount, date, card last-4) appear in most messages and name no one payment.
- */
+/** A shorter string is a fragment (amount, date, card last-4) that appears in most messages and names no one payment. */
 const MIN_BANK_REF_CHARS = 6;
 
-/**
- * The bank reference, only when the raw SMS printed it. `bankRef` comes from the LLM and becomes
- * an exact source identity in {@link stableSmsId}, so a hallucinated one would collide distinct
- * payments. Only the message text is evidence.
- */
+/** Only a reference the raw SMS printed counts: a hallucinated model `bankRef` would become a source identity and collide distinct payments. */
 export function verifiedBankRef(body: string, bankRef: string | null): string | null {
   const ref = bankRef?.trim() ?? "";
   const normalized = ref.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -42,10 +34,7 @@ export function verifiedBankRef(body: string, bankRef: string | null): string | 
   return body.toUpperCase().replace(/[^A-Z0-9]/g, "").includes(normalized) ? normalized : null;
 }
 
-/**
- * Stable import-dedupe key for an SMS: the bank reference when the message carries it, else a
- * content hash of sender and body.
- */
+/** The bank reference when the message carries it, else a content hash of sender and body. */
 export function stableSmsId(
   sender: string,
   body: string,
@@ -57,10 +46,7 @@ export function stableSmsId(
   return `sms:${hash}`;
 }
 
-/**
- * Resolves an accountId only when `accountHint` normalizes to exactly one account name; a fuzzy
- * guess would enrich the wrong account.
- */
+/** Resolves only when the hint normalizes to exactly one account name; a fuzzy guess would enrich the wrong account. */
 export function resolveAccountId(
   accts: { id: string; name: string }[],
   hint: string | null,
@@ -75,21 +61,7 @@ function normalizeName(v: string | null | undefined): string {
   return (v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/**
- * Finds the existing row this SMS describes so the caller can enrich it instead of booking it twice.
- *
- * Pass 1 is exact originRef with no date window, because the fuzzy window cannot see a correction
- * re-sent weeks later; `idx_tx_origin_ref` allows at most one row per (account, originRef). Pass 2
- * is the fuzzy window: same account, within MATCH_WINDOW_DAYS, top-level rows.
- *
- * `matchType` says how far the caller may trust the result:
- *   - "exact" is an evidence identity, so a caller may dedupe on it silently.
- *   - "fuzzy-amount" is a guess: equal debits days apart at different shops look identical, so a
- *     writer needs more evidence (the SMS path needs the same payee within two days). A row another feed
- *     identified stays in the pool only when the payee agrees; `opts.source` separates that from
- *     this feed's own next payment.
- * A fuzzy-date claim (any amount in the window) is reported as no-match.
- */
+/** "exact" is an evidence identity a caller may dedupe on silently; "fuzzy-amount" is a guess that needs more evidence before a write. */
 export function findDedupeMatch(
   db: Db,
   opts: {
@@ -104,6 +76,7 @@ export function findDedupeMatch(
   },
 ): DedupeMatch {
   const claimed = opts.claimedIds ?? new Set<string>();
+  // No date window: the fuzzy window cannot see a correction re-sent weeks later.
   if (opts.originRef) {
     const exactRows = db
       .select()
@@ -166,10 +139,7 @@ export function findDedupeMatch(
   // Nothing has identified these rows, so an equal amount alone is enough to offer one.
   const unclaimed = availableRows.filter((row) => !row.originRef && eligible(row));
 
-  // A row holds ONE source identity, so an SMS and a statement line for one purchase can never
-  // agree on it; refusing to look books the payment twice. Equal amounts cannot tell two shops
-  // apart, so cross-feed pairing needs the payee to agree. A row this feed identified is never a
-  // candidate: its next line is its next payment.
+  // A row holds one source identity, so another feed's row pairs only when the payee agrees; this feed's own row is its next payment.
   const otherFeed = availableRows.filter(
     (row) =>
       row.originRef !== null &&

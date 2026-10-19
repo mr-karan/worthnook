@@ -7,13 +7,7 @@ import {
   readBackupPointer,
 } from "./online_backup.ts";
 
-/**
- * Deletes the oldest generations so at most `keep` remain, returning the names deleted. This
- * removes data, so a candidate must be a real directory named exactly as `createOnlineBackup`
- * names one, directly in `<outputDir>/generations`. Symlinks, hand-made directories and a
- * `generations` resolving elsewhere are left alone, and so is the generation `current.json`
- * points to.
- */
+/** Deletes only real directories named as `createOnlineBackup` names them, never symlinks or the generation `current.json` points to. */
 export async function pruneGenerations(
   outputDir: string,
   keep: number,

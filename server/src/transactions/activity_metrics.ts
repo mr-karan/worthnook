@@ -11,12 +11,7 @@ export type ActivityMetric = typeof ACTIVITY_METRICS[number];
 export const activityContributions = and(isNotReconciliation(), sql`${transactions.accountId} NOT IN
   (select a.id from accounts a where a.kind in (${sql.raw(TRACKING_KINDS_SQL)}))`)!;
 
-
-/**
- * The category decides before the sign: a positive expense amount is a refund, a negative
- * income amount reduces income. Misreading a clawed-back salary as spending breaks both
- * components while net cash still looks right. Uncategorised inflows are provisionally income.
- */
+/** The category decides before the sign: a positive expense is a refund, a negative income reduces income; uncategorised inflows count as income. */
 export const activityBucket = sql<string>`case
   when ${transactions.transferGroupId} is not null then
     case when ${transactions.planAmountCents} >= 0 then 'transfer_in'

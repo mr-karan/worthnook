@@ -1,7 +1,4 @@
-/**
- * The single definition of "this row looks like a card payment": pure and fail-closed.
- * The legs arrive independently with unrelated wording, often a day apart.
- */
+// The one card-payment classifier, fail-closed: the legs arrive independently with unrelated wording, often a day apart.
 
 export type CardPaymentSide = "bank_debit" | "card_credit";
 export type CardPaymentConfidence = "strong" | "weak";
@@ -11,7 +8,6 @@ export interface CardPaymentSignal {
   confidence: CardPaymentConfidence;
   /** Issuer / card wording found in the text ("axis magnus", "american express"). */
   issuerHint: string | null;
-  /** Which rule fired, for the review UI's evidence line. */
   matchedOn: string;
 }
 

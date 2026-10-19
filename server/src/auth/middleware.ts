@@ -47,10 +47,7 @@ function unauthorized(c: Context<AppEnv>) {
   return jsonError(c, 401, "unauthorized", "Unauthorized: log in, or send a valid API key.");
 }
 
-/**
- * Hono's CSRF check: an unsafe request a browser form can send must come from WORTHNOOK_PUBLIC_URL.
- * JSON needs a CORS preflight, which never lets another origin send a cookie, and the session cookie is SameSite=Strict.
- */
+/** Hono's CSRF check covers form-sendable requests; JSON needs a CORS preflight and the session cookie is SameSite=Strict. */
 export async function crossSiteRefusal(c: Context<AppEnv>): Promise<Response | undefined> {
   try {
     await csrf({ origin: [...c.get("config").webSession.trustedOrigins] })(c, async () => {});
@@ -79,10 +76,7 @@ export interface ApiAuthOptions {
   web: WebAuth | undefined;
 }
 
-/**
- * The API credential gate. A key acts as its owner and needs a route scope (a route missing from
- * ROUTE_SCOPES is refused); a session acts as its user with every scope.
- */
+/** A key acts as its owner and needs its route's scope (an unlisted route is refused); a session has every scope. */
 export function apiAuth({ enforce, web }: ApiAuthOptions): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const path = c.req.path;

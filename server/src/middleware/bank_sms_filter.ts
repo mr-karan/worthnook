@@ -3,21 +3,14 @@ import type { MiddlewareHandler } from "hono";
 import type { AppEnv } from "../app.ts";
 import { log } from "../log.ts";
 
-/// Deterministic pre-filter for SMS ingest, which hands text a stranger can send to a paid model.
-/// A bank alert always states an amount and speaks banking, so text with neither is refused
-/// before a model call is billed. Everything else passes to the parser untouched: this removes
-/// the obvious and never decides what is a transaction.
-
 /** Currency symbols in wide use; one beside a digit makes a message money-shaped for any household currency. */
 const MONEY_SYMBOL = /[₹$€£¥₩₽₪₫฿]/;
 
-// Transaction alerts often append "Never share OTP/PIN" as a footer, so only a delivered code
-// beside the auth wording is rejected.
+// Alerts often append a "Never share OTP/PIN" footer, so only a delivered code beside the auth wording is rejected.
 const AUTH_CODE =
   /\b(?:\d{4,8}\s+is\s+(?:(?:your|the)\s+)?(?:otp|one[\s-]?time password|verification code)|(?:otp|one[\s-]?time password|verification code)\s*(?:is|:)?\s*\d{4,8}|(?:otp|one[\s-]?time password|verification code)\b[^\n]{0,160}?\bis\s*:?\s*\d{4,8}|\d{4,8}\s+to\s+(?:authenticate|authori[sz]e|verify|complete))\b/i;
 
-/// Banking vocabulary, written broad on purpose: a false positive costs one
-/// model call, a false negative silently drops a real transaction.
+// Broad on purpose: a false positive costs one model call, a false negative silently drops a real transaction.
 const BANK_LANGUAGE = new RegExp(
   "\\b(?:" +
     [
@@ -37,10 +30,7 @@ const BANK_LANGUAGE = new RegExp(
   "i",
 );
 
-/**
- * True when the message is worth a model call: a digit AND a money or banking marker.
- * `currencyCode` is the household's ISO code, so a non-INR ledger recognises its bank's wording.
- */
+/** Text a stranger can send reaches a paid model, so only text with a digit and a money or banking marker passes. */
 export function looksLikeBankSms(body: string, currencyCode: string): boolean {
   if (!/\d/.test(body)) return false;
   if (MONEY_SYMBOL.test(body)) return true;
@@ -48,10 +38,7 @@ export function looksLikeBankSms(body: string, currencyCode: string): boolean {
   return new RegExp(`\\b${currencyCode}\\b`, "i").test(body);
 }
 
-/**
- * Answers obvious non-bank text with the acknowledgement the route gives a model-rejected message,
- * so a phone or Shortcut does not retry. An unreadable request is left to the route's validation.
- */
+/** Answers obvious non-bank text like a model-rejected message so a phone does not retry; never decides what is a transaction. */
 export function bankSmsFilter(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     let payload: unknown;

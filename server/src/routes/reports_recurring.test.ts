@@ -81,8 +81,7 @@ test("a monthly schedule on the 31st clamps to short months and recovers, every 
     recurrenceId: "rent", date: "2026-12-31", payeeName: "Landlord", amountCents: -25_000_00, accountId: "a1",
     accountName: "Checking", categoryId: "subs", notes: "flat 4", cadence: "monthly", interval: 2,
   }]);
-  // Two months on from 31 Dec is 28 Feb, and two more is 30 Apr: the anchor
-  // clamps to each month's length instead of drifting to the 28th.
+  // 31 Dec, 28 Feb, 30 Apr: the anchor clamps to each month's length instead of drifting to the 28th.
   expect((await report(app, "2027-02-01")).upcoming.map((row) => row.date)).toEqual(["2027-02-28"]);
   expect((await report(app, "2027-04-10")).upcoming.map((row) => row.date)).toEqual(["2027-04-30"]);
   expect((await report(app, "2027-06-05")).upcoming.map((row) => row.date)).toEqual(["2027-06-30"]);
@@ -99,8 +98,7 @@ test("monthly actuals count only spending on scheduled payees, beside the monthl
   const { app, db } = makeApp();
   schedule(db, { id: "netflix", payeeName: "Netflix", amountCents: -649_00, nextDate: "2026-10-05", anchorDay: 5 });
   schedule(db, { id: "gym", payeeName: "Gym", amountCents: -500_00, cadence: "weekly", nextDate: "2026-10-05" });
-  // Incoming schedules are not commitments, and one that names no payee has
-  // nothing the bars could match, so the line leaves it out too.
+  // Incoming schedules are not commitments, and one with no payee has nothing to match, so the line leaves both out.
   schedule(db, { id: "pay", payeeName: "Employer", amountCents: 90_000_00, nextDate: "2026-10-01" });
   schedule(db, { id: "sip", amountCents: -25_000_00, nextDate: "2026-10-05" });
 
