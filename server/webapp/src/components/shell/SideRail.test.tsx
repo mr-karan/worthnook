@@ -36,7 +36,6 @@ test("changing workflow does not expand or scroll the sidebar", () => {
   expect(scroll).not.toHaveBeenCalled();
 });
 
-// Creation belongs to the one labelled top-bar action; a second filled call here would be the "competing shell" the redesign removed.
 test("the rail carries navigation only, with account drill-down disclosed", () => {
   render(<ThemeProvider><MemoryRouter initialEntries={["/overview"]}><SideRail onOpenAddAccount={() => {}} /></MemoryRouter></ThemeProvider>);
   expect(screen.queryByRole("button", { name: /log expense/i })).toBeNull();

@@ -30,17 +30,13 @@ export interface FilterControlsProps extends FilterState {
   onPayees: (names: string[]) => void; onTags: (ids: string[]) => void; onStatuses: (statuses: TransactionStatus[]) => void;
   onTypes: (types: TransactionType[]) => void;
   onMoneyFlow: (flow: MoneyFlow) => void; onToggleUncategorized: () => void; onSearch: (value: string) => void;
-  /** Drops every criterion the picker owns (and only those) in one URL update. */
   onClearCriteria: () => void;
 }
 
-// Shared label maps, so the chip reads back the wording picked here.
 const STATUS_CHOICES: Choice[] = STATUS_ORDER.map((id) => ({ id, label: STATUS_LABELS[id] }));
 const TYPE_CHOICES: Choice[] = TRANSACTION_TYPES.map((id) => ({ id, label: TYPE_LABELS[id] }));
 const MONEY_FLOW_CHOICES: Choice[] = MONEY_FLOW_ORDER.map((id) => ({ id, label: MONEY_FLOW_LABELS[id] }));
 
-/** Period, search and the uncategorised shortcut have their own controls, so
- *  they are not dimensions. */
 function pickerDimensions(props: FilterControlsProps): FilterDimension[] {
   const { accountIds, categoryIds, payeeNames, tagIds, statuses, types, moneyFlow, accounts, categoryGroups, payees, tags, showAccount, onAccounts, onCategories, onPayees, onTags, onStatuses, onTypes, onMoneyFlow } = props;
   const categories = categoryGroups.flatMap((group) => group.categories.map((category) => ({ id: category.id, label: category.name, detail: group.group })));
@@ -56,8 +52,7 @@ function pickerDimensions(props: FilterControlsProps): FilterDimension[] {
   return dimensions;
 }
 
-/** The shared popover never restores focus: return it to the opener unless an
- *  outside click focused another control. */
+/** The shared popover never restores focus, so return it to the opener unless an outside click focused another control. */
 function useReturnFocus(open: boolean, trigger: RefObject<HTMLButtonElement | null>) {
   const wasOpen = useRef(open);
   useEffect(() => {
@@ -71,8 +66,6 @@ function periodLabel(rangeKey: RangeKey, customStart: string, customEnd: string)
   return RANGE_OPTIONS.find((option) => option.key === rangeKey)?.label ?? "This month";
 }
 
-/** Native date controls keep the phone date picker available without another
- *  application popover. Commit only valid dates inside the chosen range. */
 function IsoDateInput({ label, value, min, max, onValueChange }: { label: string; value: string; min?: string; max?: string; onValueChange: (value: string) => void }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => { setDraft(value); }, [value]);
@@ -160,8 +153,6 @@ function PeriodControl({ rangeKey, customStart, customEnd, onRange, onCustom }: 
   );
 }
 
-/** Hidden when inactive with a zero count; an engaged one stays visible and
- *  removable even when it matches nothing. */
 function UncategorisedToggle({ uncategorizedCount, uncategorizedOnly, onToggleUncategorized }: Pick<FilterControlsProps, "uncategorizedCount" | "uncategorizedOnly" | "onToggleUncategorized">) {
   if (uncategorizedCount === 0 && !uncategorizedOnly) return null;
   return (
@@ -196,7 +187,6 @@ function SearchField({ search, onSearch, className }: Pick<FilterControlsProps, 
   );
 }
 
-/** Radio chips for the phone sheet: every value in view, one tap, no menu. */
 function ChipRadios<T extends string>({ name, value, options, onChange }: { name: string; value: T; options: { key: T; label: string }[]; onChange: (next: T) => void }) {
   return (
     <RadioGroup
@@ -273,7 +263,6 @@ export function FilterControls(props: FilterControlsProps) {
                 <UncategorisedToggle uncategorizedCount={uncategorizedCount} uncategorizedOnly={uncategorizedOnly} onToggleUncategorized={onToggleUncategorized} />
               </SheetSection>
             </div>
-            {/* Pinned so the way back stays reachable however tall the picker grows. */}
             <SheetFooter className="border-t">
               <SheetClose render={<Button className="w-full" />}>Show results</SheetClose>
             </SheetFooter>

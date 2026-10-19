@@ -1,6 +1,4 @@
-/** The one look every chart shares. Colour says what money did: money in,
- *  money out, budget health, or which category. A chart that needs another
- *  meaning adds it here, not in its own file. */
+/** Colour means money in, money out, budget health or category; a new meaning goes here, not in one chart. */
 export const CHART_COLOUR = {
   in: "var(--money-in)",
   out: "var(--money-out)",
@@ -8,12 +6,10 @@ export const CHART_COLOUR = {
   onTrack: "var(--money-in)",
   behind: "var(--warning)",
   over: "var(--money-out)",
-  /** Totals, averages and targets are drawn in ink. */
   ink: "var(--foreground)",
   /** Everything folded into "Other". */
   other: "var(--chart-other)",
   track: "var(--muted)",
-  /** The zero line and other axis rules. */
   axis: "var(--border)",
 } as const;
 
@@ -48,9 +44,7 @@ function hash(text: string): number {
   return value >>> 0;
 }
 
-/** Colours for categories (or groups) listed largest first. Each id starts at
- *  its own hue, so a category keeps its colour from chart to chart; a clash
- *  takes the next free hue, so neighbours in one chart never match. */
+/** Each id hashes to its own hue so a category keeps its colour across charts; a clash takes the next free hue. */
 export function categoryColours(ids: ReadonlyArray<string>): string[] {
   const used = new Set<number>();
   return ids.map((id) => {

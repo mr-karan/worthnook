@@ -9,12 +9,6 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group"
 
-/**
- * The shadcn AI Elements Prompt Input pattern, reduced to what one-line entry
- * needs and built on this project's Base UI input group. There are no
- * attachments and no model picker: the text is the whole message.
- */
-
 function PromptInput({
   className,
   onSubmit,
@@ -39,8 +33,7 @@ function PromptInput({
   )
 }
 
-/** Enter submits; Shift+Enter is ignored, because an entry is one line. An
- *  IME composition is never submitted half-typed. */
+/** Enter submits and Shift+Enter is ignored, because an entry is one line; an IME composition never submits half-typed. */
 function PromptInputTextarea({
   className,
   onKeyDown,
@@ -59,7 +52,6 @@ function PromptInputTextarea({
         if (!event.shiftKey) event.currentTarget.form?.requestSubmit()
       }}
       onChange={(event) => {
-        // A pasted newline would make a second line the parser never sees as one.
         if (event.target.value.includes("\n")) event.target.value = event.target.value.replace(/\s*\n\s*/g, " ")
         onChange?.(event)
       }}

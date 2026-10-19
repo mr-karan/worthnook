@@ -62,35 +62,20 @@ function rememberAccount(id: string): void {
 
 const DIRECTIONS: readonly Direction[] = ["out", "in", "transfer"];
 
-/** The server's `nameField` and `textField` limits. */
 const PAYEE_MAX = 200;
 const NOTES_MAX = 2000;
-/** The quick-entry parser's `text` limit. */
 const LINE_MAX = 2000;
 
-/** One verb for the dialog and its save button, so In and Transfer never say "expense". */
 const LOG_LABEL: Record<Direction, string> = { out: "Log expense", in: "Log income", transfer: "Log transfer" };
 
-// Request keys the server may refuse, and the field name a person sees.
 const SERVER_FIELD_LABEL: Readonly<Record<string, string>> = {
   amountCents: "Amount", payeeName: "Payee", notes: "Notes", date: "Date", accountId: "Account", transferAccountId: "To",
 };
 const DRAFT_DIRECTIONS: readonly Direction[] = ["out", "in"];
 
-/**
- * With AI on it opens on a one-sentence line the server reads into a draft.
- * With AI off, or an unreadable line, it is the structured form, so there is
- * always a way to save.
- */
 type Stage = "line" | "draft" | "form";
 
-/**
- * What this entry will record, signed, or the one thing still missing. The
- * amount is typed unsigned and the direction sets its sign, so this shows the
- * figure the ledger will hold. A `hint` is an unfilled field, an `error` a
- * present bad value. Not a live region (it changes per keystroke): submit points
- * at it with aria-describedby.
- */
+/** The amount is typed unsigned and the direction sets its sign, so this shows the figure the ledger will hold. */
 export function quickAddGuidance({
   direction,
   amount,
@@ -105,7 +90,6 @@ export function quickAddGuidance({
   direction: Direction;
   /** The typed amount, read at the account currency's scale. */
   amount: MajorUnitReading;
-  /** The scale the amount was read at, for the error text. */
   digits: number;
   currencyCode: string;
   accountName: string | null;
@@ -152,7 +136,6 @@ export function QuickAddDialog({
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  /** A one-line entry to start from, such as the assistant's "450 swiggy yesterday". */
   initialLine?: string;
 }) {
   const connected = useSignedIn();
@@ -174,12 +157,9 @@ export function QuickAddDialog({
   const [stage, setStage] = useState<Stage>("form");
   const autoStage: Stage = users.aiEnabled ? "line" : "form";
   const [openSeen, setOpenSeen] = useState(false);
-  // True once the person or a parse moved the entry; before that the stage follows
-  // whether AI is on, which can arrive after the dialog opens.
   const [stageChosen, setStageChosen] = useState(false);
   // Set before the request, so an Enter and a click in the same close animation book one row.
   const logged = useRef(false);
-  // The stage is chosen during the opening render so the first frame and initial focus are right.
   if (open !== openSeen) {
     setOpenSeen(open);
     if (open) {
@@ -217,13 +197,11 @@ export function QuickAddDialog({
   const [serverAmountError, setServerAmountError] = useState(false);
   const [serverDateError, setServerDateError] = useState<string | null>(null);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
-  // The account just added from inside Log, which Log selects when it reopens.
   const addedAccountId = useRef<string | null>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const isTransfer = direction === "transfer";
 
-  // Live default category for this payee, as the server applies on save.
   const suggestion = useCategorySuggestion(isTransfer ? "" : payee, notes, open && connected).data;
   useEffect(() => {
     // Only fill a field the person has not touched, and never overwrite a pick.
@@ -312,7 +290,6 @@ export function QuickAddDialog({
     onOpenChange(nextOpen);
   }
 
-  // A link inside the dialog, such as the category picker's way to Plan, leaves the page, so Log closes.
   const shownPath = useRef(pathname);
   useEffect(() => {
     if (shownPath.current === pathname) return;
@@ -325,7 +302,6 @@ export function QuickAddDialog({
     setAddAccountOpen(true);
   }
 
-  // Focus goes where the next keystroke belongs: the line, Save on a fresh draft, Amount on the form.
   const focusOnStage = useRef(false);
   useEffect(() => {
     if (!focusOnStage.current) return;
@@ -380,7 +356,6 @@ export function QuickAddDialog({
       },
       onError: (error) => {
         if (generation !== draftGeneration.current) return;
-        // A refusal has a reason the person can act on; a server or model failure only has a status.
         const message = error instanceof ApiError && error.status < 500 ? error.message : "The model is not available.";
         setUnreadLine({ line: text, message });
         goTo("form");
@@ -441,7 +416,6 @@ export function QuickAddDialog({
             children: "View",
             onClick: () => navigate(`/transactions?range=custom&start=${date}&end=${date}&transaction=${transaction.id}`),
           } });
-          // Tags and the relearn need the stored row, so they follow the create.
           if (tagIds.length > 0) {
             setTags.mutate({ id: transaction.id, tagIds }, {
               onError: (err) => toast.add({ title: err instanceof Error ? err.message : "Tags not saved. Add them to the transaction.", type: "error" }),
@@ -457,7 +431,6 @@ export function QuickAddDialog({
           logged.current = false;
           const placed = formErrors(err, Object.fromEntries(Object.keys(SERVER_FIELD_LABEL).map((key) => [key, key])),
             "Could not log the transaction. Try again.");
-          // The date has its own line under the field; the rest are named in the footer.
           const named = Object.entries(placed.fields).filter(([key]) => key !== "date")
             .map(([key, message]) => `${SERVER_FIELD_LABEL[key]}: ${message}`);
           setServerAmountError(placed.fields.amountCents !== undefined);

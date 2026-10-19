@@ -40,7 +40,6 @@ import { orderPlanGroups } from "./budget/planUtils";
 import { AvailablePill, STATUS_LABEL, categoryNote, fundedPercent, isOverspent } from "./budget/planStatus";
 import { TargetCard } from "./budget/TargetCard";
 
-/** Below this width an inline panel lands under the whole table, so selection opens a sheet. One breakpoint keeps layout and interaction in step. */
 const PLAN_STACKED_QUERY = "(width < 82rem)";
 const PLAN_TREE_INDENT = "pl-6";
 const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-6.5rem)] min-[82rem]:overflow-y-auto min-[82rem]:transform-gpu";
@@ -94,7 +93,6 @@ export function BudgetPage() {
     if (previous) document.getElementById(categoryTriggerId(previous))?.focus();
   }, [selectedId]);
 
-  // `?category=<id>` opens that envelope once, then leaves the URL clean.
   const requestedCategory = searchParams.get("category");
   useEffect(() => {
     if (!requestedCategory || !allCategories.some((category) => category.categoryId === requestedCategory)) return;
@@ -156,7 +154,6 @@ export function BudgetPage() {
           <section className="min-w-0 min-[82rem]:col-start-1" aria-label={`${monthTitle(anchor)} plan`}>
             <PlanGrid groups={visibleGroups} allCategories={allCategories} month={month} selectedId={selectedId} onSelect={selectCategory} />
           </section>
-          {/* Stacked, a selection opens the sheet below, so the month summary stays put. */}
           {selected && !stacked
             ? <CategoryInspector category={selected} month={month} readyToAssign={planQ.data.readyToAssign} allCategories={allCategories} onClose={closeCategoryInspector} />
             : !unstarted
@@ -258,7 +255,6 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
       <div
         data-slot="ready-to-assign"
         data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        // The fill states the balance: teal money to assign, brick over-assigned, neutral when all money is assigned.
         className={cn("flex flex-col gap-2 rounded-2xl px-5 py-5 sm:px-6",
           readyToAssign > 0 ? "bg-money-in-soft" : readyToAssign < 0 ? "bg-money-out-soft" : "bg-muted")}
       >
@@ -333,7 +329,6 @@ function GroupRows({ group, categories, month, selectedId, onSelect }: { group: 
   const { assignedCents, activityCents, availableCents } = group.totals;
   return (
     <Fragment>
-      {/* A filled band per group, so its totals read as the sum of the rows below. */}
       <TableRow data-slot="plan-group" className="bg-muted font-semibold hover:bg-muted has-aria-expanded:bg-muted">
         <TableCell className="py-2">
           <Button
@@ -419,7 +414,6 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
             />
           </div>
         ) : null}
-        {/* The amount editor stays outside the category's button. */}
         <div className={cn("flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground min-[54rem]:hidden", PLAN_TREE_INDENT)}>
           <span className="flex items-center gap-1 min-[42rem]:hidden">Assigned <AssignedCell category={category} month={month} /></span>
           <span className="tabular-nums">Activity {fmtCentsSigned(category.activityCents)}</span>
@@ -496,7 +490,6 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
   );
 }
 
-/** `variant` changes only the frame: the sheet already has a surface and title. */
 function CategoryInspector({ category, month, readyToAssign, allCategories, variant = "panel", onClose }: { category: BudgetCategoryPlan; month: string; readyToAssign: number; allCategories: BudgetCategoryPlan[]; variant?: "panel" | "sheet"; onClose?: () => void }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const note = categoryNote(category);
@@ -533,7 +526,6 @@ function CategoryInspector({ category, month, readyToAssign, allCategories, vari
             </div>
           ) : null}
         </dl>
-        {/* The sheet is already an overlay, so the form opens in place. */}
         {variant === "sheet" ? (
           moveOpen ? (
             <div className="border-t pt-3">
@@ -587,7 +579,6 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
         aria-label={`Assigned to ${category.categoryName}`}
         value={draft}
         onClick={(event) => event.stopPropagation()}
-        // Select the old amount so typing replaces it instead of appending to "0.00".
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
@@ -598,7 +589,6 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       />
     );
   }
-  // Until the server answers, show the typed amount; an error drops it and the stored amount returns.
   const savingCents = assign.isPending ? assign.variables.assignedCents : null;
   const shownCents = savingCents ?? category.assignedCents;
   return (

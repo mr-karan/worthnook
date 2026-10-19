@@ -166,7 +166,6 @@ function deferredPost() {
   };
 }
 
-// The cursor sat after "100.00", so typing 5000 gave "100.005000".
 test("opening the Assigned editor selects the current amount so typing replaces it", async () => {
   const input = await openAssignedEditor();
   expect(input.value).toBe("100.00");
@@ -174,7 +173,6 @@ test("opening the Assigned editor selects the current amount so typing replaces 
   expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
 });
 
-// The cell snapped back to the old amount for the whole round trip.
 test("an Assigned edit shows the typed amount while it saves", async () => {
   const pending = deferredPost();
   const input = await openAssignedEditor();
@@ -204,7 +202,6 @@ test("a refused Assigned edit goes back to the stored amount", async () => {
   expect(cell?.textContent).toBe("₹100.00");
 });
 
-// "12.345" said only "Enter a valid amount.", not why.
 test("an Assigned amount with too many decimals names the reason and saves nothing", async () => {
   const shown = vi.spyOn(toast, "add");
   const input = await openAssignedEditor();

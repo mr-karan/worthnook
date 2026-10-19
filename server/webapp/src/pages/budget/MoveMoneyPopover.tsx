@@ -116,7 +116,6 @@ export function MoveMoneyForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canMove || cents === null) return;
-    // Needed to undo a move sourced from unallocated cash.
     const previousToAssignedCents =
       categories.find((c) => c.categoryId === to)?.assignedCents ?? 0;
     const fromCategoryId = from === RTA_VALUE ? null : from;

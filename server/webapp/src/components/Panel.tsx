@@ -3,14 +3,7 @@ import type { ReactNode } from "react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-/** One containment layer for a working surface. Nested cards waste space and
- * obscure hierarchy, so a Panel never contains another Panel. A titled Panel
- * is a page section, so its title is an h2 under the page's h1.
- *
- * `flush` drops the content padding so a register table can sit against the
- * panel edge. Overflow is clipped, not hidden: `hidden` would make the panel a
- * scroll container and a sticky table header would stick to the panel instead
- * of the page. */
+/** Overflow is clipped, not hidden: `hidden` makes a scroll container, so a sticky table header would stick to the panel. */
 export function Panel({
   title,
   right,

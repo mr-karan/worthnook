@@ -10,7 +10,6 @@ import { MerchantConcentration } from "./insights/MerchantConcentration";
 import { RecurringTimeline } from "./insights/RecurringTimeline";
 import { PeriodNavigation } from "./overview/PeriodNavigation";
 
-/** Insights reports have no view of payees or due dates, so these keep their own page. */
 export function BillsPage() {
   const connected = useSignedIn();
   const [params] = useSearchParams();

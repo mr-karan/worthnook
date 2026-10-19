@@ -78,7 +78,6 @@ export interface StatementConfirmResult {
   enriched: number;
   skipped: number;
   createdIds: string[];
-  /** Which line booked which row. */
   createdRows: Array<{ lineId: string; transactionId: string; categoryId: string | null }>;
 }
 

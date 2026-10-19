@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 
-/** The five Insights reports. Every figure is the server's; the web adds up
- * nothing it would have to classify. */
+/** Every Insights figure is the server's; the web adds up nothing it would have to classify. */
 
 export interface InsightsQuery {
   /** Omitted: from the first recorded month (All Dates). */
@@ -93,7 +92,6 @@ function search(query: InsightsQuery, filters: readonly Filters[]): string {
 function useInsightsReport<T>(path: string, query: InsightsQuery, filters: readonly Filters[], enabled: boolean) {
   const qs = search(query, filters);
   return useQuery({
-    // Ledger mutations invalidate ["summary"], so report reads live under it.
     queryKey: ["summary", "insights", path, qs],
     enabled,
     queryFn: () => api.get<T>(`/api/v1/reports/${path}?${qs}`),

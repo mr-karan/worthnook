@@ -34,10 +34,7 @@ export interface DateFieldProps {
   "aria-label"?: string;
 }
 
-/**
- * Locale-independent date entry. The visible and submitted value is always
- * YYYY-MM-DD; the calendar is an optional aid, never the source of formatting.
- */
+/** The visible and submitted value is always YYYY-MM-DD, whatever the locale. */
 export function DateField({
   id,
   value,

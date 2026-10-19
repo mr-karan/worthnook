@@ -160,8 +160,6 @@ function describedBy(id: string, hint: boolean, error: string | undefined, notic
   return [hint ? `${id}-help` : "", notice ? `${id}-saved` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
 }
 
-/** The username field with the stored form shown live under it, so a trim or
- *  lowercase never changes a login without saying so. */
 function UsernameInput({ id, value, disabled, error, onChange }: {
   id: string; value: string; disabled: boolean; error: string | undefined; onChange: (value: string) => void;
 }) {

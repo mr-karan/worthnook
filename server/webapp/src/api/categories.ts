@@ -35,12 +35,6 @@ export interface CreateCategoryGroupVars {
   sortOrder: number;
 }
 
-/**
- * Create a category group (POST /api/v1/category-groups). The server assigns
- * the id and returns the created row, so callers can immediately hang
- * categories off it. Groups are the plan's top level, so the budget tree is
- * invalidated alongside the group/category lists.
- */
 export function useCreateCategoryGroup() {
   const client = useQueryClient();
   return useMutation({
@@ -60,7 +54,6 @@ export interface CreateCategoryVars {
   sortOrder: number;
 }
 
-/** Create a category (POST /api/v1/categories) inside an existing group. */
 export function useCreateCategory() {
   const client = useQueryClient();
   return useMutation({

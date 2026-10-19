@@ -26,7 +26,6 @@ function suggestedUsername(state: unknown): string | undefined {
   return typeof state.username === "string" ? state.username : undefined;
 }
 
-/** True when the server ended the session, not a plain visit. */
 function sessionExpired(state: unknown): boolean {
   return typeof state === "object" && state !== null && "expired" in state && state.expired === true;
 }
@@ -54,7 +53,6 @@ export function LoginPage() {
       setError("Enter your username and password.");
       return;
     }
-    // Setup refuses these lengths, so no login can hold them; say so instead of the server's validator text.
     if (username.trim().length > MAX_USERNAME_LENGTH) {
       setError(`A username has at most ${MAX_USERNAME_LENGTH} characters.`);
       return;
@@ -203,8 +201,6 @@ function useSameSiteContinuation(oauthQuery: string | undefined, sessionKind: "c
 
 export const LOADING_TEXT = "Loading Worthnook…";
 
-/** Held while the session check runs, so no page flashes before login. On a slow
- *  link this can last many seconds, so it says in words that the app is loading. */
 export function SessionPending() {
   return (
     <div aria-label="Loading" aria-busy="true" className="flex min-h-[calc(100svh-var(--demo-banner-height,0px))] flex-col gap-4 p-6">

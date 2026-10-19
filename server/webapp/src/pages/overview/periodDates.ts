@@ -1,6 +1,5 @@
 import { formatRegisterDate } from "@/pages/transactions/filters";
 
-/** Such as "26 Sept 2026". */
 export function formatPeriodDate(date: string): string {
   return formatRegisterDate(date, { day: "numeric", month: "short", year: "numeric" });
 }

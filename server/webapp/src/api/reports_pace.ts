@@ -25,7 +25,6 @@ export interface PaceResponse {
 export function useSpendingPace(asOf: string | undefined, enabled = true) {
   const query = asOf ? `?${new URLSearchParams({ asOf })}` : "";
   return useQuery({
-    // Ledger mutations invalidate ["summary"], so report reads live under it.
     queryKey: ["summary", "reports", "pace", asOf ?? "today"],
     enabled,
     queryFn: () => api.get<PaceResponse>(`/api/v1/reports/pace${query}`),

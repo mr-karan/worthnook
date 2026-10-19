@@ -53,12 +53,10 @@ function directionOf(amountCents: number): Direction {
   return amountCents >= 0 ? "in" : "out";
 }
 
-/** Reconciliation freezes what the bank said, not what the payment was for,
- *  so notes and tags stay writable. */
+/** Reconciliation freezes what the bank said, not what the payment was for, so notes and tags stay writable. */
 export const RECONCILED_LOCK_COPY = "Reconciled. You can change notes and tags only.";
 
-/** The server refuses a leg's patch when the OTHER leg is reconciled, which the
- *  register payload cannot show, so warn rather than promise the edit. */
+/** The server refuses a leg's patch when the OTHER leg is reconciled, which the register payload cannot show. */
 const RECONCILED_TRANSFER_LEG_COPY = " If the other side is reconciled, notes are locked too.";
 
 function deleteCopy(transaction: Transaction): string {
@@ -88,8 +86,7 @@ interface SmsEvidence {
   sender: string;
 }
 
-/** Read-only facts, collapsed below the form. Booking points never add to a
- *  cash figure. */
+/** Booking points never add to a cash figure. */
 function SourceDetails({
   transaction,
   evidence,
@@ -134,7 +131,6 @@ function SourceDetails({
   );
 }
 
-/** Values a person typed in the row editor and did not save, carried into Details. */
 export interface UnsavedRowEdits {
   date?: string;
   payeeName?: string;
@@ -156,7 +152,6 @@ export function TransactionDetailDialog({
   onRepeat,
 }: {
   transaction: Transaction | null;
-  /** Unsaved row-editor values that start the form, so opening Details loses no typing. */
   unsaved?: UnsavedRowEdits | null;
   accounts: Account[];
   categories: Category[];
@@ -164,7 +159,6 @@ export function TransactionDetailDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
-  /** Starts a schedule from this row. Absent where schedules cannot be made. */
   onRepeat?: (transaction: Transaction) => void;
 }) {
   const update = useUpdateTransaction();
@@ -198,13 +192,10 @@ export function TransactionDetailDialog({
       `/api/v1/captures?transactionId=${encodeURIComponent(transaction?.id ?? "")}&status=confirmed&status=linked&limit=1`,
     ),
   });
-  // Under the "transactions" prefix so any ledger write refreshes it.
   const detail = useQuery({ ...transactionQuery(transaction?.id ?? null, open), retry: false });
   const cardPayment = detail.data?.cardPayment ?? null;
 
   const openCurrency = transaction ? currencyOf(transaction.accountId) : undefined;
-  // Each open starts from the selected row, including when the user moves from
-  // one transaction to another without unmounting this dialog.
   useEffect(() => {
     displayedTransactionId.current = open && transaction ? transaction.id : null;
     if (!open || !transaction) return;
@@ -258,8 +249,7 @@ export function TransactionDetailDialog({
   const isReconciled = Boolean(committed.reconciled);
   const isTransfer = Boolean(committed.transferGroupId);
   const mutating = update.isPending || del.isPending;
-  // Mirrors server ANNOTATION_FIELDS: financial fields freeze on reconcile;
-  // notes and tags stay editable, without force.
+  // Mirrors server ANNOTATION_FIELDS: financial fields freeze on reconcile; notes and tags stay editable without force.
   const financialFieldsLocked = isReconciled;
   const title = rowTitle(committed, accountName);
   const flow = rowFlow(committed, committed.amountCents);
@@ -290,8 +280,6 @@ export function TransactionDetailDialog({
     setSaved(false);
   };
 
-  // An explicit correction with relearn repoints this payee's learned rule; a
-  // hand-written user rule is never rewritten.
   const fixAndRelearn = () => {
     if (recategorise.isPending) return;
     if (!categoryId) {
@@ -380,8 +368,6 @@ export function TransactionDetailDialog({
         onSuccess: (result, vars) => {
           if (displayedTransactionId.current !== vars.id) return;
 
-          // Register the undo only for the transaction still on screen, so a
-          // stale undo never targets a row the user has moved off.
           trackTxnEdit({
             transactionId: vars.id,
             previousPatch,
@@ -493,8 +479,6 @@ export function TransactionDetailDialog({
                   id="txn-dialog-summary"
                   className="overflow-hidden text-xs tabular-nums"
                 >
-                  {/* Each part leads with "·" and the row is pulled left under a
-                      clip, so a wrap never leaves a dangling separator. */}
                   <span className="-ml-4 flex flex-wrap items-center">
                     {summaryParts.map((part) => (
                       <span key={part} className="inline-flex items-center gap-1 whitespace-nowrap before:w-3 before:text-center before:content-['·']">

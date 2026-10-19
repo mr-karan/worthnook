@@ -4,10 +4,6 @@ import { useLocation } from "react-router";
 import { useDocumentTitle } from "./shell/documentTitle";
 import { hasWorkflowTabs, secondaryViewLabel, WorkflowNav, type Workflow } from "./WorkflowNav";
 
-/** Every route uses the same title, tab and action slots, loading and error
- * states included; page content never determines header geometry. A workflow
- * with several views puts its tabs on the title row; one view shows no tabs. A
- * secondary view (Insights) leads the document title with its own name. */
 export function PageHeader({ title, actions, workflow }: {
   title: string;
   actions?: ReactNode;

@@ -59,8 +59,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// Base UI reads each Select trigger's text from `items`, so options are declared
-// twice: once as data and once as rendered SelectItems.
+// Base UI reads each Select trigger's text from `items`, so options are declared as data and as SelectItems.
 
 const MATCH_MODE_ITEMS = [
   { label: "all", value: "all" },
@@ -215,7 +214,6 @@ export function RulesPage() {
     setDialogOpen(true);
   }
 
-  // Learned rules are this install's habits, so export leaves them out.
   async function handleExport() {
     if (exporting) return;
     setExporting(true);
@@ -236,7 +234,6 @@ export function RulesPage() {
     }
   }
 
-  // The server validates each rule, so a malformed file is rejected there.
   async function handleImportFile(file: File) {
     let payload: RulesExport;
     try {

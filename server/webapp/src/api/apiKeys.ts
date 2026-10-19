@@ -4,8 +4,7 @@ import { api } from "@/lib/api";
 
 import { qk } from "./keys";
 
-// The signed-in user's API keys, for clients that are not this browser (CLI,
-// MCP, iPhone, SMS Shortcut). A key acts only as the user who created it.
+// A key acts only as the user who created it.
 
 export const API_KEY_SCOPES = ["read", "write"] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];

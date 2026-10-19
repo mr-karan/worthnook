@@ -32,8 +32,6 @@ export function TopBar({
           <Sparkles data-icon="inline-start" />
           <span className="max-lg:sr-only">Assistant</span>
         </Button>
-        {/* Labelled so it reads as "log an expense"; the label collapses to the icon
-            below ~13", so the name is stated too and matches the visible text. */}
         <Button onClick={onOpenQuickAdd} aria-label="Log expense">
           <Plus data-icon="inline-start" />
           <span className="max-lg:sr-only">Log expense</span>

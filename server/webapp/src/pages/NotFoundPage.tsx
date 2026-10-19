@@ -6,7 +6,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useSignedIn } from "@/hooks/useSession";
 
-/** An unknown address stays on screen so the person can correct it. */
 export function NotFoundPage() {
   useDocumentTitle("Page not found");
   const pathname = window.location.pathname;

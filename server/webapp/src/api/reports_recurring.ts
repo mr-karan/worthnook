@@ -13,8 +13,7 @@ export interface RecurringReport {
   flags: RecurringFlag[];
 }
 
-/** One projected schedule date over the next 30 days from `asOf`, today
- * included. Signed like a transaction: negative is money out. */
+/** A projected schedule date within 30 days of `asOf`, today included; negative is money out. */
 export interface UpcomingOccurrence {
   recurrenceId: string; date: string; payeeName: string | null; amountCents: number;
   accountId: string; accountName: string; categoryId: string | null; notes: string | null;
@@ -30,7 +29,6 @@ export type RecurringFlag =
 export function useRecurringReport(asOf: string, enabled = true) {
   return useQuery({
     enabled,
-    // Ledger mutations invalidate ["summary"], so report reads live under it.
     queryKey: ["summary", "reports", "recurring", asOf],
     queryFn: () => api.get<RecurringReport>(`/api/v1/reports/recurring?${new URLSearchParams({ asOf })}`),
   });

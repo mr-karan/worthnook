@@ -3,8 +3,6 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import { api } from "@/lib/api";
 import { invalidateLedger } from "./invalidateLedger";
 
-// GET /plan and POST /assign return the same BudgetPlan, so an assign refreshes the whole month atomically.
-
 export type TargetBehavior = "set_aside" | "refill";
 
 export type CategoryTarget =
@@ -19,9 +17,7 @@ export interface TargetProgress {
   expired: boolean;
 }
 
-/** The server's word for an envelope's state; the client never derives it.
- *  `overspent_card` is overspending that is only card debt: a warning, because
- *  it does not come out of Ready to Assign. */
+/** Server-derived; `overspent_card` is card debt only, so it does not come out of Ready to Assign. */
 export type CategoryStatus = "overspent" | "overspent_card" | "underfunded" | "funded" | "empty";
 
 export interface BudgetCategoryPlan {
@@ -30,8 +26,7 @@ export interface BudgetCategoryPlan {
   assignedCents: number;
   activityCents: number;
   availableCents: number;
-  // Net spending charged to the envelope this month; zero for a card payment
-  // envelope, whose activity is a derived move rather than spending.
+  // Zero for a card payment envelope, whose activity is a derived move, not spending.
   spendingCents: number;
   // Planned minus spending for this month alone; availableCents is the rolling balance.
   monthLeftCents: number;
@@ -64,15 +59,13 @@ export interface BudgetGroupPlan {
 
 export interface BudgetPlan {
   month: string;
-  /** The month as dates, and how many of its days have passed on the
-   *  household's today (all of a past month, none of a future one). */
+  /** `elapsedDays` counts to household today: all of a past month, none of a future one. */
   period: { startDate: string; endDate: string; elapsedDays: number; totalDays: number };
   readyToAssign: number;
   /** The server's terms: cashCents - availableCents - creditOverspentCents = readyToAssign. */
   readyToAssignParts: { cashCents: number; availableCents: number; creditOverspentCents: number };
   groups: BudgetGroupPlan[];
   totals: BudgetTotals;
-  /** What every target asks of this month ("Cost to Be Me"). */
   targetsNeededCents: number;
   underfundedCents: number;
 }
@@ -87,8 +80,6 @@ export function useBudgetPlan(month: string, enabled = true) {
   });
 }
 
-/** Assign an envelope. The POST returns the refreshed plan, written straight
- * into the cache; every other ledger read refreshes. */
 export function useAssignBudget() {
   const client = useQueryClient();
   return useMutation({
@@ -101,11 +92,7 @@ export function useAssignBudget() {
   });
 }
 
-/** Move money between two envelopes for a month. `fromCategoryId === null`
-    pulls the amount from Ready-to-Assign (only the destination is written).
-    The cached plan keeps the server's last figures until the response lands;
-    nothing is projected locally, because a projection cannot keep the group
-    and plan totals in step with the rows. */
+/** `fromCategoryId: null` draws from Ready to Assign; the plan is never projected locally, only replaced by the response. */
 export interface MoveBudgetVars {
   month: string;
   fromCategoryId: string | null;
@@ -126,8 +113,6 @@ export function useMoveBudget() {
 }
 
 
-/** A target write returns the month's plan. Only the plan and its Auto-Assign
- *  preview depend on targets, so nothing else in the ledger refreshes. */
 function targetWritten(client: QueryClient) {
   return (plan: BudgetPlan, vars: { month: string }) => {
     client.setQueryData(budgetKey(vars.month), plan);
@@ -167,8 +152,7 @@ export interface AutoAssignPreview {
   strategies: { strategy: AutoAssignStrategy; deltaCents: number }[];
 }
 
-/** What each strategy would change, for the whole month or one category. The
- *  plan's own key prefix means any plan write refreshes it. */
+/** `categoryId: null` previews the whole month. */
 export function useAutoAssignPreview(month: string, categoryId: string | null, enabled = true) {
   return useQuery({
     queryKey: [...budgetKey(month), "auto-assign", categoryId] as const,

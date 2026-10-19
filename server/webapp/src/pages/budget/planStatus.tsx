@@ -44,7 +44,6 @@ export function targetSentence(target: CategoryTarget): string {
   }
 }
 
-/** States the status in words, so the pill's colour is never the only signal. */
 export function categoryNote(category: BudgetCategoryPlan): string | null {
   const progress = category.targetProgress;
   switch (category.status) {

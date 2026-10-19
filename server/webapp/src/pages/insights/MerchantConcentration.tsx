@@ -23,7 +23,6 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 const ROW_HEIGHT = 30;
-/** Phone labels stay short so the bar track keeps its room. */
 const LABEL_CHARS = { compact: 14, wide: 26 } as const;
 
 interface MerchantBarBase {
@@ -108,7 +107,6 @@ function TooltipBox({ children }: { children: ReactNode }) {
   );
 }
 
-/** Bars, not a treemap: phone-width treemap tiles cannot hold a payee name. */
 function MerchantBars({ rows }: { rows: MerchantBar[] }) {
   const navigate = useNavigate();
 

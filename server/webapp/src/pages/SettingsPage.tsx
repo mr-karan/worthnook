@@ -78,7 +78,6 @@ export function SettingsPage() {
   );
 }
 
-/** A whole day from 1 to 28. Later days do not exist in every month. */
 function parseSalaryDay(value: string): number | null {
   const trimmed = value.trim();
   if (!/^\d+$/.test(trimmed)) return null;
@@ -260,7 +259,6 @@ function ApiKeysPanel() {
 const MAX_NAME_LENGTH = 64;
 const MAX_EXPIRY_DAYS = 365;
 
-/** Empty means no expiry. Anything else must be a whole number of days from 1 to 365. */
 function parseExpiryDays(value: string): number | null | "invalid" {
   const trimmed = value.trim();
   if (trimmed === "") return null;

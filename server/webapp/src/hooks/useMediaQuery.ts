@@ -16,7 +16,6 @@ export function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-/** Desktop = the >=1024px breakpoint where the permanent side rail lives. */
 export function useIsDesktop(): boolean {
   return useMediaQuery("(min-width: 1024px)");
 }

@@ -4,11 +4,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 
-/**
- * The shadcn AI Elements Confirmation pattern: the approval a tool call waits
- * for, and afterwards the answer the person gave. Children choose what each
- * stage shows; the stage comes from the tool part, never local state.
- */
+/** The stage comes from the tool part, never local state. */
 
 type ToolState = ToolUIPart["state"]
 type Approval = { id: string; approved?: boolean; reason?: string } | undefined

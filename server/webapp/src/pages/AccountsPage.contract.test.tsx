@@ -169,11 +169,9 @@ test("the net position shows the server's figures", async () => {
   const view = mount();
   const section = await screen.findByRole("region", { name: "Net position" });
   const slot = (name: string) => view.container.querySelector(`[data-slot=${name}]`)?.textContent;
-  // The headline sets its minor digits apart, so it is read as one text run.
   await waitFor(() => expect(slot("net-position-net")).toBe("₹2,22,480.00"));
   expect(slot("net-position-assets")).toBe("₹2,62,480.00");
   expect(slot("net-position-debts")).toBe("₹40,000.00");
-  // A past month-end is named as a net position, never read as the date a balance was typed.
   expect(section.textContent).toContain("Net position on Jul 25, 2026: ₹2,00,000.00");
 });
 

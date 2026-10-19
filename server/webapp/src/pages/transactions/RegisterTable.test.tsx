@@ -31,14 +31,13 @@ const locked = row({ id: "locked", payeeName: "Rent Co", amountCents: -30_000_00
 const ramen = row({ id: "ramen", payeeName: "Ichiran", amountCents: -3_500, accountId: "tokyo" });
 const groceriesTag: TransactionTag = { id: "tag-groceries", name: "Groceries", color: null };
 const knownTags: TransactionTag[] = [groceriesTag];
-/** The rows the last render showed; GET /transactions/{id} answers from them. */
 let served: Transaction[] = [];
 
 beforeEach(() => {
   setActiveCurrencyMetadata("INR", 2);
   setCurrencyRegistry([{ code: "INR", minorDigits: 2 }, { code: "JPY", minorDigits: 0 }]);
   trackTxnEdit.mockReset();
-  // The tag picker's command list measures itself.
+  // jsdom has no ResizeObserver, and the tag picker's command list measures itself.
   vi.stubGlobal("ResizeObserver", class {
     observe() {}
     unobserve() {}
@@ -176,7 +175,6 @@ test("the Outflow and Inflow toggle sets the sign, so nobody types a minus", asy
   fireEvent.submit(editor);
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/transactions/spend", { amountCents: 300_00 }, { "If-Match": "\"rev-spend\"" }));
   await waitFor(() => expect(screen.queryByRole("row", { name: /^Editing/ })).toBeNull());
-  // A toggle press never submits the row on its own.
   expect(patch).toHaveBeenCalledTimes(1);
 
   patch.mockClear();

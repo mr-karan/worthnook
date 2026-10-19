@@ -28,8 +28,7 @@ beforeEach(() => {
     addEventListener: () => {}, removeEventListener: () => {},
     addListener: () => {}, removeListener: () => {}, dispatchEvent: () => true,
   } satisfies MediaQueryList));
-  // JSDOM has no cookie jar for Node fetch. Forward real HTTP calls to the
-  // fixture server and retain its session cookie, without replacing responses.
+  // JSDOM has no cookie jar for Node fetch, so forward real calls to the fixture server and keep its session cookie.
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     headers.set("Origin", origin);

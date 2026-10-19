@@ -34,7 +34,6 @@ vi.mock("@/api/accounts", () => ({
   }),
 }));
 
-// The footer's user chip and theme toggle are not under test; their data sources are stubbed.
 vi.mock("@/api/users", () => ({
   useUsers: () => ({ data: [], isLoading: false, isError: false }),
 }));
@@ -87,7 +86,6 @@ function openDrawer(onOpenAddAccount = vi.fn()) {
 }
 
 describe("mobile accounts drawer", () => {
-  // AddAccountDialog was desktop-only once an account existed or the bar was dismissed, leaving phones no way to add one.
   test("offers Add account in the accounts section and opens the dialog", () => {
     const { onOpenAddAccount } = openDrawer();
 

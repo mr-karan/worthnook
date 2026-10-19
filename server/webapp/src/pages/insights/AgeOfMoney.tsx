@@ -7,7 +7,6 @@ import { formatPeriodDate } from "../overview/periodDates";
 import { monthLabel, monthTick } from "./insightsFilters";
 import { EYEBROW, ReportLayout } from "./reportParts";
 
-// Older money is a gain, so the history wears money-in like the headline figure.
 const config = { days: { label: "Age of Money", color: CHART_COLOUR.in } } satisfies ChartConfig;
 
 function days(value: number): string {

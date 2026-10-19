@@ -3,8 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
-// No primitive may opt out of the stylesheet's pointer cursor with `cursor-default`:
-// utilities come last and would beat its base layer.
+// Tailwind utilities come last, so `cursor-default` would beat the base layer's pointer cursor.
 const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 const uiDir = fileURLToPath(new URL("../components/ui", import.meta.url));
 

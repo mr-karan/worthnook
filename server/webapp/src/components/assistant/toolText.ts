@@ -1,6 +1,4 @@
-// What a tool call does, in words a person checks before approving it. The
-// assistant's arguments are model output: names shown here come from the
-// household's own lists, and an id the lists do not hold is shown as unknown.
+// Arguments are model output, so names come from the household's own lists and an id they do not hold shows as unknown.
 
 import { fmtCents, fmtOther } from "@/lib/money";
 
@@ -63,7 +61,6 @@ function categoryName(id: unknown, lookup: Lookup): string {
   return lookup.category(id) ?? "an unknown category";
 }
 
-/** One line naming what the call does. For a write it is the approval question's subject. */
 export function toolTitle(name: string, args: Args, lookup: Lookup): string {
   const read = READ_TITLES[name];
   if (read) return read;

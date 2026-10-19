@@ -34,14 +34,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 
-/** What a new schedule starts from, such as the row a person chose to repeat. */
 export type ScheduleDraft = Partial<Pick<RecurrenceInput, "accountId" | "categoryId" | "payeeName" | "amountCents" | "notes">>;
 
 const DIRECTIONS: readonly Direction[] = ["out", "in"];
 
 type Cadence = Pick<Recurrence, "cadence" | "interval">;
 
-/** The common repeat choices that the server's cadence and interval can hold. */
 const PRESETS: readonly Cadence[] = [
   { cadence: "daily", interval: 1 },
   { cadence: "weekly", interval: 1 },
@@ -66,12 +64,7 @@ function scheduleName(schedule: Pick<Recurrence, "payeeName" | "notes">): string
   return schedule.payeeName?.trim() || schedule.notes?.trim() || "this schedule";
 }
 
-/**
- * Creates or edits one schedule. Mount it only while open, so each opening
- * starts from the schedule or draft it was given.
- */
 export function ScheduleDialog({ schedule, draft, onClose }: {
-  /** The stored schedule to edit, or null to create one. */
   schedule: Recurrence | null;
   draft?: ScheduleDraft;
   onClose: () => void;
@@ -114,7 +107,6 @@ export function ScheduleDialog({ schedule, draft, onClose }: {
   const accountOptions = useMemo(() => activeAccounts.map((item) => ({ id: item.id, label: item.name })), [activeAccounts]);
   const payeeOptions = useMemo(() => (payeesQ.data ?? []).map((item) => item.name), [payeesQ.data]);
   const categoryGroups = buildCategoryGroups(categoriesQ.data ?? [], groupsQ.data ?? []);
-  // A schedule saved through the API may hold a cadence the presets do not name.
   const cadenceItems = useMemo(() => {
     const list = PRESETS.some((item) => cadenceKey(item) === cadenceKey(cadence)) ? PRESETS : [...PRESETS, cadence];
     return list.map((item) => ({ value: cadenceKey(item), label: capitalise(recurrenceCadenceLabel(item)) }));
@@ -138,7 +130,6 @@ export function ScheduleDialog({ schedule, draft, onClose }: {
       cadence: cadence.cadence,
       interval: cadence.interval,
       nextDate,
-      // A new date also sets a new day of the month; the server reads it from the date.
       ...(schedule && schedule.nextDate !== nextDate ? { anchorDay: null } : {}),
     };
     const done = {
@@ -250,7 +241,7 @@ export function ScheduleDialog({ schedule, draft, onClose }: {
   );
 }
 
-/** Confirms and deletes one schedule. Recorded transactions stay. */
+/** Deleting a schedule keeps its recorded transactions. */
 export function DeleteScheduleDialog({ schedule, onClose, onDeleted }: {
   schedule: Recurrence;
   onClose: () => void;

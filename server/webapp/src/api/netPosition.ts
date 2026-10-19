@@ -33,7 +33,6 @@ export interface NetPositionResponse {
 
 export function useNetPosition(enabled = true, months = 12) {
   return useQuery({
-    // Ledger mutations invalidate ["summary"], so report reads live under it.
     queryKey: ["summary", "net-position", months],
     enabled,
     queryFn: () => api.get<NetPositionResponse>(`/api/v1/net-position?${new URLSearchParams({ months: String(months) })}`),

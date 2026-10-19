@@ -2,9 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { api } from "@/lib/api";
 
-// Mirrors the server `recurrences` table. Money is integer minor units;
-// dates are YYYY-MM-DD text. The server projects future dates from cadence
-// (`GET /api/v1/reports/recurring`); the client never does.
+// Money is integer minor units; the server projects future dates, never the client.
 export interface Recurrence {
   id: string;
   accountId: string;
@@ -24,8 +22,7 @@ interface RecurrencesResponse {
   recurrences: Recurrence[];
 }
 
-/** The body of `POST /api/v1/recurrences`. `nextDate` is what the person
- *  picks; the server never advances it and the client never computes one. */
+/** `nextDate` is the person's pick; the server never advances it and the client never computes one. */
 export interface RecurrenceInput {
   accountId: string;
   categoryId: string | null;
@@ -43,7 +40,6 @@ interface RecurrenceResponse {
   recurrence: Recurrence;
 }
 
-/** A schedule feeds the list, the upcoming report (under ["summary"]) and the plan's upcoming column. */
 function invalidateSchedules(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: ["recurrences"] });
   void client.invalidateQueries({ queryKey: ["summary"] });

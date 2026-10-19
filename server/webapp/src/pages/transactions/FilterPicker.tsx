@@ -10,9 +10,7 @@ import { Separator } from "@/components/ui/separator";
 
 export type Choice = { id: string; label: string; detail?: string };
 
-/** One criterion the picker can set. `multi` dimensions hold any number of
- *  values (OR within the criterion); a `single` dimension holds exactly one,
- *  with `emptyValue` meaning "no criterion". */
+/** `multi` values OR within the criterion; a `single` dimension's `emptyValue` means no criterion. */
 export interface FilterDimension {
   key: string;
   label: string;
@@ -23,7 +21,6 @@ export interface FilterDimension {
   emptyValue?: string;
 }
 
-/** Lists this long get a search box above the choices. */
 const SEARCHABLE_FROM = 8;
 
 const OPTION_ROW = "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent";
@@ -42,7 +39,6 @@ function summarise(dimension: FilterDimension): string {
   return `${dimension.selected.length} selected`;
 }
 
-/** Criterion, then its choices, in one panel: never a menu inside a menu. */
 export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
   dimensions: FilterDimension[];
   onClearAll: () => void;
@@ -60,8 +56,6 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
   const active = dimensions.find((dimension) => dimension.key === activeKey) ?? null;
   const anySet = dimensions.some(isDimensionSet);
 
-  // Focus moves only on navigation, never on a value change, which rebuilds
-  // `dimensions` without changing the key.
   useEffect(() => {
     if (activeKey !== null) return;
     const key = returnTo.current ?? (autoFocus ? firstKey : undefined);

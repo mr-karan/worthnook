@@ -70,14 +70,12 @@ test("each envelope shows this month's Available in the server's status tone", a
   render(<Picker />);
   expect(plan.months).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Uncategorised" }));
-  // The first Food is the Everyday one; Home's Food has no envelope here.
   const [food] = await screen.findAllByRole("option", { name: /^Food/ });
   expect(plan.months).toContain("2026-10");
   const foodAvailable = food?.querySelector("[data-slot=category-available]");
   expect(foodAvailable?.textContent).toBe("-₹450.00");
   expect(foodAvailable?.className).toContain("text-destructive");
   expect((await screen.findByRole("option", { name: /^Rent/ })).textContent).toContain("₹12,000.00");
-  // A category outside the plan, such as one with no envelope this month, shows no figure.
   expect((await screen.findByRole("option", { name: /^Fuel/ })).querySelector("[data-slot=category-available]")).toBeNull();
 });
 

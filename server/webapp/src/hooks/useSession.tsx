@@ -17,11 +17,7 @@ import {
 } from "@/lib/api";
 import type { User } from "@/lib/types";
 
-/**
- * Who is using this browser. "checking" lasts until the server answers.
- * Offline, the last known person stays logged in so cached reads still show;
- * the server decides again on the next request that reaches it.
- */
+/** Offline, the last known person stays logged in so cached reads show; the server decides on the next request that reaches it. */
 export type SessionState =
   | { kind: "checking" }
   | { kind: "signedIn"; user: User }
@@ -114,8 +110,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession({ kind: "signedIn", user });
   }, [client]);
 
-  // Only the server can delete an HttpOnly cookie, so a logout that did not
-  // reach it fails instead of pretending.
+  // Only the server can delete an HttpOnly cookie, so a logout that did not reach it fails.
   const logOut = useCallback(async () => {
     await authApi.logout();
     endLocally();

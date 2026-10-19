@@ -140,7 +140,6 @@ test("a field the server refuses is shown on that field", async () => {
   expect(screen.getByLabelText("Username").getAttribute("aria-describedby")).toBe("setup-username-help setup-username-saved setup-username-error");
 });
 
-// A maxLength cut a pasted 5,000-character password to 128 without a word, and login then refused the paste.
 test("over-long values are refused with the server's limits, never cut", async () => {
   mount();
   await screen.findByLabelText("Username");

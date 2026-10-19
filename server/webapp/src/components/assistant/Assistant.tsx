@@ -66,10 +66,7 @@ function failureText(error: Error): string {
 
 type Handlers = { deps: ClientToolDeps; onWrite: () => void };
 
-/**
- * One conversation per browser tab. The Chat instance outlives the panel's
- * open and close, and the server keeps no copy: a reload starts afresh.
- */
+/** One conversation per browser tab; the server keeps no copy, so a reload starts afresh. */
 function createChat(handlers: React.RefObject<Handlers>) {
   const chat: Chat<UIMessage> = new Chat<UIMessage>({
     transport: new DefaultChatTransport({

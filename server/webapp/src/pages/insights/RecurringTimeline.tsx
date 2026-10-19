@@ -16,10 +16,8 @@ import { dateAfter, dayOffset, recurringFlagText, shortMonth } from "./recurring
 import type { InsightsSectionProps } from "./types";
 
 const UPCOMING_DAYS = 30;
-/** A payment this close reads as due soon, the window CardCycles uses for statements. */
 const DUE_SOON_DAYS = 7;
 
-// Payments and income differ by shape as well as by the in/out pair.
 function PaymentSwatch() {
   return <span data-slot="scheduled-payment-swatch" data-encoding="solid-square" aria-hidden="true"
     className="size-3 rounded-[2px]" style={{ backgroundColor: CHART_COLOUR.out }} />;
@@ -58,7 +56,6 @@ function TooltipBox({ children }: { children: ReactNode }) {
   );
 }
 
-/** Points are schedule plans, not posted transactions. */
 function UpcomingStrip({ report }: { report: RecurringReport }) {
   const points = (lane: "out" | "in"): TimelinePoint[] => report.upcoming
     .filter((row) => (row.amountCents < 0) === (lane === "out"))
@@ -103,7 +100,6 @@ function UpcomingStrip({ report }: { report: RecurringReport }) {
   );
 }
 
-/** Each upcoming date as a row with a due chip; the chip word carries the state. */
 function UpcomingList({ report }: { report: RecurringReport }) {
   if (report.upcoming.length === 0) return null;
   return (
@@ -132,8 +128,7 @@ function UpcomingList({ report }: { report: RecurringReport }) {
 
 function MonthlyTotals({ report }: { report: RecurringReport }) {
   const byMonth = new Map(report.monthly.map((row) => [row.month, row]));
-  // An all-zero series gives Recharts a zero-height domain, which it draws as
-  // a column of identical "₹0" ticks.
+  // Recharts draws an all-zero series as a column of identical "₹0" ticks.
   if (report.monthly.every((row) => row.actualCents === 0 && row.committedCents === 0)) {
     return <p className="text-sm text-muted-foreground">No spending on scheduled payees in these months.</p>;
   }
@@ -168,9 +163,7 @@ function MonthlyTotals({ report }: { report: RecurringReport }) {
   );
 }
 
-/** The flags are questions for a person and change nothing. */
 export function RecurringTimeline({ period }: InsightsSectionProps) {
-  // A schedule knows only its next date, so this reads from today in any period.
   const query = useRecurringReport(period.today);
   return (
     <Panel title="Recurring payments">

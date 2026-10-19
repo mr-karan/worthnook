@@ -6,9 +6,6 @@ import {
 
 import { cn } from "@/lib/utils";
 
-/** Name fragments to an icon, first match wins. Order matters where one name
- *  holds two fragments: "Credit card payments" is a card, not a payment. The
- *  icon only decorates; the category name beside it is the label. */
 const ICONS: ReadonlyArray<readonly [readonly string[], LucideIcon]> = [
   [["uncategor"], CircleHelp],
   [["credit card", "card"], CreditCard],
@@ -45,10 +42,6 @@ export function categoryIcon(name: string): LucideIcon {
   return ICONS.find(([fragments]) => fragments.some((fragment) => lower.includes(fragment)))?.[1] ?? Tag;
 }
 
-/** A category's glyph in muted ink. Its hue lives only on chart marks
- *  (`categoryColours`); here the icon and the name tell categories apart.
- *  `icon` is for a row whose kind the server states, such as a card payment
- *  envelope. */
 export function CategoryMark({ name, icon, className }: { name: string; icon?: LucideIcon; className?: string }) {
   const Icon = icon ?? categoryIcon(name);
   return (

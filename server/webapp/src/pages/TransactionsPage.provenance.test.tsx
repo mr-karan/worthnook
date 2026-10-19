@@ -19,7 +19,6 @@ vi.mock("@/api/rules", () => ({
   useRecategorise: () => ({ isPending: false, mutate: rulesMock.recategorise }),
 }));
 
-// A card statement row, an uncleared SMS row and a typed row.
 const data = vi.hoisted(() => ({
   accounts: [
     { id: "savings", name: "HDFC Savings", kind: "savings", openingBalanceCents: 0, reconciledBalanceCents: null, reconciledAt: null, balanceCents: 0, onBudget: true, archived: false, sortOrder: 1 },
@@ -244,7 +243,6 @@ describe("register layout and keyboard affordances", () => {
       return evidenceSource.totals;
     };
     const view = renderRegister("/transactions?group=none");
-    // The retired grouping never reaches the server.
     expect(requested.length).toBeGreaterThan(0);
     expect(requested.some((filters) => new URLSearchParams(filters).has("filterGrouping"))).toBe(false);
     view.getByRole("heading", { name: /\b10\b.*Jun|Jun.*\b10\b/ });
@@ -368,7 +366,6 @@ describe("correct-and-relearn in the detail dialog", () => {
 
   test("offers relearn on an editable row and fires recategorise with the chosen category", () => {
     const view = renderDialog();
-    // The server keeps no run-log, so the dialog cannot claim which rule fired.
     expect(view.baseElement.textContent).toContain("Fresh Mart");
     expect(view.baseElement.textContent).not.toContain("Categorised as");
 

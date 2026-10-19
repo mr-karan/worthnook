@@ -30,7 +30,6 @@ test("dayHeading names the weekday and keeps today and yesterday relative", () =
 });
 
 test("formatTimeOfDay reads the instant on the household clock", () => {
-  // 2026-09-24T05:12:00Z is 10:42 in Asia/Kolkata and 01:12 in New York.
   const instant = Date.UTC(2026, 8, 24, 5, 12);
   expect(formatTimeOfDay(instant, "Asia/Kolkata")).toMatch(/10:42/);
   expect(formatTimeOfDay(instant, "America/New_York")).toMatch(/1:12/);

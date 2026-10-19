@@ -40,13 +40,11 @@ import {
   ownershipPayload,
 } from "./AccountSettingsDialog";
 
-// Account types mirror the server's kinds; the choice also decides plan participation.
-// Each kind has one name, used here and on the Accounts page.
+// The kind also decides plan participation.
 export interface AccountTypeOption {
   label: string;
   kind: string;
   onBudget: boolean;
-  /** One line that says what the type holds and, when it is so, that it stays out of the Plan. */
   hint: string;
 }
 
@@ -82,7 +80,6 @@ const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
   },
 ];
 
-/** The one name of a server account kind; an unknown kind reads as its own words. */
 export function accountKindLabel(kind: string): string {
   for (const group of ACCOUNT_TYPE_GROUPS) {
     const option = group.options.find((candidate) => candidate.kind === kind);
@@ -98,7 +95,6 @@ const ACCOUNT_TYPE_ITEMS = ACCOUNT_TYPE_GROUPS.flatMap((group) =>
 
 const DEFAULT_KIND = "checking";
 
-/** The server's `nameField` limit. */
 export const ACCOUNT_NAME_MAX = 200;
 
 /** Kinds whose balance is normally money owed: typed positive, stored negative. */
@@ -122,7 +118,6 @@ export function AddAccountDialog({
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  /** Runs after the account saves, with the stored account. */
   onCreated?: (account: Account) => void;
 }) {
   const connected = useSignedIn();
@@ -188,7 +183,6 @@ export function AddAccountDialog({
     if (!canSubmit || openingBalanceCents === null) return;
     setFailure(null);
     setServerErrors({});
-    // Append with an explicit sortOrder so new accounts are not all tied at 0.
     const highestSortOrder = (accounts.data ?? []).reduce(
       (highest, account) => Math.max(highest, account.sortOrder),
       -1,
@@ -219,8 +213,6 @@ export function AddAccountDialog({
 
   const shownNameError = (submitted ? nameError : null) ?? serverErrors.name ?? null;
   const shownBalanceError = (submitted ? balanceError : null) ?? serverErrors.balance ?? null;
-  // aria-invalid alone never says what is wrong: the message needs an id the
-  // control points at and alert semantics, since submit does not move focus. Axe passes either way.
   const NAME_ERROR_ID = "aa-name-error";
   const BALANCE_ERROR_ID = "aa-balance-error";
   const balanceLabel = owed ? "Amount owed" : isCard ? "Amount in credit" : "Starting balance";

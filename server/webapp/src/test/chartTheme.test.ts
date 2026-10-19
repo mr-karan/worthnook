@@ -17,8 +17,7 @@ function chartFiles(dir: string): string[] {
 }
 
 test("every chart takes its colours, dashes, radii and widths from chartTheme", () => {
-  // `var(--color-<key>)` reads a ChartContainer config entry, which itself comes from the theme;
-  // `--burn-down-row-height` is layout, not paint.
+  // `var(--color-<key>)` comes from ChartContainer config built on the theme; `--burn-down-row-height` is layout.
   const literal = /var\(--(?!color-|burn-down-)[\w-]+\)|strokeDasharray="|radius=\{\d|rx=\{\d|strokeWidth=\{[\d.]+\}/g;
   const violations = chartFiles(sourceRoot)
     .filter((path) => !path.endsWith(join("components", "ui", "chart.tsx")))

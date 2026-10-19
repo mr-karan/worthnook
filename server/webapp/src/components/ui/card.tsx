@@ -3,10 +3,6 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cn } from "cn"
 
-/** Two framings. A `section` is the default: a working area marked by a rule
- *  above it and space around it, with its content on the page's own edge. A
- *  `surface` is a raised sheet for content that stands alone on an empty page,
- *  such as the login form. */
 function Card({
   className,
   size = "default",

@@ -90,7 +90,6 @@ test("a pending move keeps server figures until the complete plan arrives", asyn
   expect(client.getQueryData(["budget", "2026-08"])).toEqual(after);
 });
 
-// The rest of the app calls this source Ready to Assign; "Unallocated cash" read as a second pot.
 test("an overspent category with no donor draws from Ready to Assign by that name", async () => {
   http.session.mockResolvedValue({ id: "person", name: "Dev", username: "dev" });
   const overspent = category("Rent", -500_00);

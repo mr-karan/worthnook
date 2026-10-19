@@ -17,8 +17,7 @@ const STATUS_TONE: Record<CategoryStatus, string> = {
   empty: "text-muted-foreground",
 };
 
-/** This month's Available per envelope, read from the plan only while the
- *  picker is open. Income categories are not envelopes and have none. */
+/** Income categories are not envelopes, so they have no Available. */
 function useAvailable(open: boolean) {
   const today = useHouseholdToday(open);
   const plan = useBudgetPlan(today.month ?? "", open && today.month !== null);
@@ -83,7 +82,6 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
               </CommandGroup>
             ))}
           </CommandList>
-          {/* Categories are made in Plan, so an empty ledger says where to go. */}
           {all.length === 0 ? (
             <p data-slot="category-empty" className="border-t px-3 py-3 text-sm text-muted-foreground">
               No categories yet.{" "}

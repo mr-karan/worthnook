@@ -11,9 +11,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 
-/** Empty states: a line icon, one title and one hint on a soft dashed panel.
- * No illustration and no filled tile. An action appears only when there is
- * something useful to do. */
 export function EmptyState({
   title,
   hint,
@@ -47,8 +44,6 @@ export function EmptyState({
   );
 }
 
-/** A failure is a decision the user has to make, so it keeps the destructive
- * tone and states what it could not do rather than showing an empty result. */
 export function ErrorState({
   title = "Could not load data.",
   message,

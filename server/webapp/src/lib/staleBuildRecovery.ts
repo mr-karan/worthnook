@@ -16,9 +16,7 @@ type RecoveryOptions = {
   };
 };
 
-/** Recover an open tab whose hashed lazy-route asset is unavailable after a
- * deployment. Update the service worker and reload once; the session guard
- * preserves the visible error boundary if recovery fails. */
+/** A deploy removed this tab's hashed lazy-route asset; reload once, and the session guard stops a reload loop. */
 export async function recoverFromStaleBuild(options: RecoveryOptions = {}): Promise<boolean> {
   const now = options.now ?? Date.now;
   const reload = options.reload ?? (() => window.location.reload());
@@ -28,8 +26,7 @@ export async function recoverFromStaleBuild(options: RecoveryOptions = {}): Prom
   try {
     recoveredValue = storage.getItem(RECOVERY_KEY);
   } catch {
-    // Without a durable loop guard, leave recovery to the visible error
-    // boundary instead of risking a refresh loop in hardened browser modes.
+    // Hardened browser modes deny storage, and without a loop guard a reload could repeat forever.
     return false;
   }
   const recoveredAt = recoveredValue === null ? Number.NaN : Number(recoveredValue);
@@ -49,8 +46,7 @@ export async function recoverFromStaleBuild(options: RecoveryOptions = {}): Prom
     await registration?.update();
     registration?.waiting?.postMessage({ type: "SKIP_WAITING" });
   } catch {
-    // A reload still recovers non-PWA tabs and remains the safest fallback if
-    // the update check is offline or the browser denies service-worker access.
+    // A reload still recovers when the update check is offline or service workers are denied.
   }
 
   reload();

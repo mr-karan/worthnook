@@ -23,7 +23,7 @@ function showToast() {
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-// On a phone the hover stays where the finger lifted, so the toast stayed 86 s.
+// A touch screen keeps its hover where the finger lifted.
 test("a hover on a touch screen does not hold the toast", async () => {
   stubPointer(true);
   const viewport = showToast();

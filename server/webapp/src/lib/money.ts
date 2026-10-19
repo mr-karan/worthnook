@@ -1,5 +1,4 @@
-// The single display boundary for money: integer minor units in, text out.
-// INR keeps lakh/crore grouping via en-IN; other currencies use Intl.NumberFormat.
+// The one money display boundary: integer minor units in, text out; INR keeps lakh/crore grouping via en-IN.
 
 interface ActiveCurrency {
   code: string;
@@ -53,8 +52,7 @@ function build(code: string, configuredMinorDigits?: number): ActiveCurrency {
 }
 
 let active: ActiveCurrency = build(DEFAULT_CODE);
-// A default formatter keeps chrome legible while booting, but no write may be
-// authored until the server supplies currency metadata: never assume INR/2 digits.
+// The boot formatter only keeps chrome legible; no write is authored until the server sends currency metadata.
 let currencyMetadataValidated = false;
 
 function validCurrencyMetadata(
@@ -175,11 +173,7 @@ export type MajorUnitReading = { ok: true; minor: number } | { ok: false; error:
 const WHOLE = String.raw`\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}`;
 const AMOUNT = new RegExp(`^(-?)(${WHOLE})(?:\\.(\\d+))?$`);
 
-/**
- * Read typed major-unit money exactly into minor units, or say why it is not
- * an amount. Stricter than parseFloat: no exponents, suffixes, excess precision
- * or rounding. Digit grouping commas are allowed. Sign policy stays explicit.
- */
+/** Exact major-unit text to minor units, or the reason it is not one: no exponents, suffixes, excess precision or rounding. */
 export function readMajorUnitsAt(
   raw: string,
   digits: number,

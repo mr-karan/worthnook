@@ -19,14 +19,12 @@ const chartConfig = {
   spendingCents: { label: "Spending", color: CHART_COLOUR.out },
 } satisfies ChartConfig;
 
-/** A statement due this close reads as due soon. RecurringTimeline uses the same window. */
 const DUE_SOON_DAYS = 7;
 
 const PAST_CYCLE_FILL = quiet(CHART_COLOUR.out);
 
 type CycleRow = CardCycleReport["cycles"][number];
 
-/** The period's last day, or today while the period is still running. */
 function cycleAsOf(period: InsightsSectionProps["period"]): string {
   return period.endDate < period.today ? period.endDate : period.today;
 }

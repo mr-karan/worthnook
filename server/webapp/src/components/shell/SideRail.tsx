@@ -21,8 +21,6 @@ import {
   type NavItem,
 } from "./nav";
 
-// Disclosure state is the user's and survives reloads; nothing opens itself. An
-// open group keeps no fill: a fill means "current page".
 const DISCLOSURE_TRIGGER = <Button variant="ghost" size="sm" className="w-full justify-start px-2 text-xs text-muted-foreground aria-expanded:bg-transparent" />;
 
 export function SideRail({ onOpenAddAccount }: { onOpenAddAccount: () => void }) {
@@ -54,7 +52,6 @@ export function SideRail({ onOpenAddAccount }: { onOpenAddAccount: () => void })
           {PRIMARY_NAV.map((item) => (
             <SpineLink
               item={item}
-              // When a workflow's destination is also a rail link, the link is the current page and the workflow only the section.
               active={isItemActive(item, location.pathname, currentAccountId)
                 ? (destinationInRail ? "section" : "page")
                 : false}
@@ -67,7 +64,6 @@ export function SideRail({ onOpenAddAccount }: { onOpenAddAccount: () => void })
           {ASSET_NAV.map((item) => (
             <SpineLink item={item} active={location.pathname === item.to && "page"} key={item.to} />
           ))}
-          {/* The balance tree is a disclosure; only stored state opens it, never a route change. */}
           <Collapsible open={balancesOpen} onOpenChange={setBalancesOpen}>
             <CollapsibleTrigger render={DISCLOSURE_TRIGGER}>
               <span>Balances</span>
@@ -116,8 +112,6 @@ export function SideRail({ onOpenAddAccount }: { onOpenAddAccount: () => void })
   );
 }
 
-/** "page" is the destination the user is on; "section" is the workflow that
- * owns it, marked quietly so only one entry claims to be the current page. */
 type SpineState = "page" | "section" | false;
 
 function SpineLink({ item, active }: { item: NavItem; active: SpineState }) {
@@ -211,7 +205,6 @@ function readStoredOpen(key: string): boolean | null {
     if (raw === "1") return true;
     if (raw === "0") return false;
   } catch {
-    // Treated as "no stored preference".
   }
   return null;
 }

@@ -7,13 +7,11 @@ import { FilterControls, type FilterControlsProps } from "./FilterControls";
 
 afterEach(cleanup);
 
-/** Checked state on the shared Checkbox/RadioGroupItem is `aria-checked`. */
 function isChecked(element: HTMLElement): boolean {
   return element.getAttribute("aria-checked") === "true";
 }
 
-/** The overlays restore focus asynchronously after they close, so a dismissal
- *  has to be flushed before the focus assertion that follows it. */
+/** The overlays restore focus asynchronously, so flush a dismissal before asserting focus. */
 async function dismiss(run: () => void) {
   await act(async () => { run(); });
 }
@@ -83,7 +81,6 @@ describe("Activity filter toolbar", () => {
     travel.focus();
     fireEvent.click(travel);
     expect(onCategories).toHaveBeenLastCalledWith(["groceries", "travel"]);
-    // A value change rebuilds the dimensions but must not move focus away.
     view.rerender(<FilterControls {...props({ categoryIds: ["groceries", "travel"], onCategories })} />);
     expect(document.activeElement).toBe(view.getByRole("checkbox", { name: /Travel/ }));
     fireEvent.click(view.getByRole("checkbox", { name: /Groceries/ }));
@@ -179,7 +176,6 @@ describe("Activity filter toolbar", () => {
     const onCustom = vi.fn();
     view.rerender(<FilterControls {...props({ rangeKey: "custom", customStart: "2026-08-01", customEnd: "2026-08-15", onRange, onCustom })} />);
     fireEvent.click(view.getByRole("button", { name: "Period: 2026-08-01 → 2026-08-15" }));
-    // Native date inputs: no application calendar stacked inside the popover.
     const start = view.getByLabelText("Start date");
     const end = view.getByLabelText("End date");
     expect(view.queryByRole("button", { name: /calendar/i })).toBeNull();

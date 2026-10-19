@@ -10,8 +10,6 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
-        // A caveat that changes the meaning of a total stays visible and is not
-        // red: red is reserved for errors, deficits and decisions.
         warning:
           "border-warning/30 bg-warning/5 text-warning *:data-[slot=alert-description]:text-warning/90 *:[svg]:text-current",
       },

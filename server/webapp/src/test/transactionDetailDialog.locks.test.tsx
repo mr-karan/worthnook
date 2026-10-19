@@ -56,7 +56,6 @@ vi.mock("@/api/transactions", async (importOriginal) => ({
 vi.mock("@/api/tags", () => ({
   useCreateTag: () => ({ isPending: false, mutate: vi.fn() }),
 }));
-// Stub the correct-and-relearn mutation so lock tests need no server.
 vi.mock("@/api/rules", () => ({
   useRecategorise: () => ({ isPending: false, mutate: vi.fn() }),
 }));
@@ -170,7 +169,6 @@ describe("reconciled transaction: annotation stays writable", () => {
     const notes = view.getByLabelText("Notes") as HTMLTextAreaElement;
     expect(notes.disabled).toBe(false);
 
-    // A blanket "tags are read-only" dead end pushed the trip tag onto the uncleared SMS duplicate.
     const addTag = view.getByRole("button", { name: "Add tag" }) as HTMLButtonElement;
     expect(addTag.disabled).toBe(false);
     fireEvent.click(addTag);

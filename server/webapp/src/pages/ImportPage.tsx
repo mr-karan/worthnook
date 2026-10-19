@@ -26,7 +26,6 @@ import { cn } from "@/lib/utils";
 import { BookingFailed, StatementSummary } from "./import/StatementSummary";
 
 const STEPS = ["Reading the file", "Finding rows", "Matching against Worthnook"] as const;
-// The server does all three steps in one request; the timer only shows progress.
 const STEP_MS = 900;
 
 type Phase =
@@ -112,7 +111,6 @@ function errorText(error: unknown): string {
 export function ImportPage() {
   const [params, setParams] = useSearchParams();
   const accountsQ = useAccounts();
-  // The same AI switch the Assistant and Log read. The server reads every statement with the model.
   const users = useUsers();
   const aiOff = users.isSuccess && !users.aiEnabled;
   const upload = useUploadStatement();
@@ -135,7 +133,6 @@ export function ImportPage() {
     const chosen = new Set(lineIds);
     confirm.mutate({
       accountId: result.accountId,
-      // A new row books the category the server read for it.
       lines: rows.map(({ line, status, categoryId }) =>
         chosen.has(line.lineId) && status === "new" ? { ...line, categoryId } : line),
       selectedMissingLineIds: lineIds,

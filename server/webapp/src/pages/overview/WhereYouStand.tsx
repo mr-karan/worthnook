@@ -95,7 +95,6 @@ function Runway({ runway, months }: { runway: Standing["runway"]; months: number
   );
 }
 
-/** Words never take the figure style. */
 function NoRunway({ runway }: { runway: Standing["runway"] }) {
   const noHistory = runway.averageMonthlySpendingCents === null;
   const reason = noHistory ? "Runway shows after one full month of spending." : "No runway: average spending is not above zero.";
@@ -138,7 +137,6 @@ const TONE_BADGE: Record<Tone, "soft-out" | "soft-warning" | "soft-in" | "second
   danger: "soft-out", warning: "soft-warning", ok: "soft-in", muted: "secondary",
 };
 
-/** The leading word states the tone, so colour is never the only signal. */
 function ActionRow({ to, tone, word, children }: { to: string; tone: Tone; word: string; children: ReactNode }) {
   return (
     <li className="border-b first:border-t">

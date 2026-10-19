@@ -11,7 +11,6 @@ import { RegisterList } from "@/pages/transactions/RegisterList";
 
 import { groupByDate, registerBlocks } from "./filters";
 
-// CategoryCell needs the undo provider, which these tests do not exercise.
 vi.mock("@/undo/UndoProvider", () => ({
   useUndo: () => ({ trackTxnCategory: vi.fn(), trackTxnEdit: vi.fn() }),
 }));
@@ -23,7 +22,6 @@ const accountNames: Record<string, string> = {
 
 const transactions: Transaction[] = [
   {
-    // An app-made transfer: no payee, both legs share a transferGroupId.
     id: "cc-bill-out",
     date: "2026-09-16",
     occurredAt: null,
@@ -120,8 +118,6 @@ function renderRegister() {
   );
 }
 
-/** The register renders one row form at every width, so each row's text
- *  appears once. */
 describe("what a register row is called", () => {
   test("names a transfer leg for the account it moved between, not 'Unknown'", () => {
     const view = renderRegister();
@@ -144,7 +140,6 @@ describe("the amount marks which way the money went", () => {
 
   test("every transaction row carries one flow-marked amount", () => {
     const view = renderRegister();
-    // Day nets are not transactions and carry no flow mark.
     expect([...view.container.querySelectorAll("[data-flow]")].map((node) => node.getAttribute("data-flow")).sort())
       .toEqual(["in", "out", "out", "transfer", "transfer"]);
   });
@@ -232,7 +227,6 @@ describe("the row opens its details and selection stays available", () => {
 
   test("an uncategorised row offers the category picker in words", () => {
     const view = renderRegister();
-    // Acme Payroll and the unnamed row have no category. Transfers never do.
     expect(view.getAllByRole("button", { name: "Uncategorised" })).toHaveLength(2);
   });
 
@@ -284,7 +278,6 @@ describe("dates live in the headings", () => {
     expect(bars).toHaveLength(3);
     for (const bar of bars) {
       expect(bar?.className).toContain("sticky");
-      // The opaque page ground the list sits on, so scrolled rows never show through.
       expect(bar?.className).toMatch(/\bbg-background\b/);
     }
     expect(bars[1]?.textContent).toContain("+₹1,18,800.00");

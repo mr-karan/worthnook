@@ -106,7 +106,6 @@ describe("starter plan", () => {
     ]);
   });
 
-  // One level down: starter categories land after a reused group's existing 0..n.
   test("appends categories after the highest order already in their group", async () => {
     const { deps, recorded } = harness({
       existingGroups: [{ id: "existing-daily", name: "Daily Living", sortOrder: 4 }],
@@ -177,7 +176,6 @@ describe("starter plan", () => {
     expect(recorded.categories).toHaveLength(7);
   });
 
-  // Sixteen sequential requests took about 35 s on a slow link.
   test("creates a group's categories a few at a time, never more than the bound", async () => {
     const { deps } = harness();
     let inFlight = 0;

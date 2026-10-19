@@ -17,8 +17,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import type { Account } from "@/lib/types";
 
-/** A liability is typed as a positive amount owed and stored negative, like a card.
- * The server books the difference as one adjustment. */
+/** A liability is typed as a positive amount owed and stored negative; the server books the difference as one adjustment. */
 export function UpdateBalanceDialog({
   account,
   onClose,

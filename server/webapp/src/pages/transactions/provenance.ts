@@ -1,5 +1,4 @@
-// Row provenance, derived only from fields the transactions endpoint returns.
-// Nothing is inferred from a score.
+// Derived only from fields the transactions endpoint returns; nothing is inferred from a score.
 
 import type { Transaction, TransactionOrigin } from "@/lib/types";
 
@@ -7,9 +6,7 @@ export type SourceKind = TransactionOrigin;
 
 export interface SourceBadge {
   kind: SourceKind;
-  /** Register-density label: one short word. */
   label: string;
-  /** The longer sentence, used as the badge title and in the detail dialog. */
   description: string;
 }
 
@@ -38,8 +35,7 @@ export function transactionSource(
   return { kind, ...SOURCE_BADGES[kind] };
 }
 
-/** `cleared` means the money moved; `reconciled` means matched to a bank
- *  balance and frozen. Never read them as the same. */
+/** `cleared` means the money moved; `reconciled` means matched to a bank balance and frozen. */
 export type BookkeepingState = "reconciled" | "cleared" | "uncleared";
 
 export function bookkeepingState(
@@ -78,8 +74,6 @@ export function clearingDescription(
 }
 
 
-/** Sources that change what a row is or who wrote it, so a row names them.
- *  Every row has a source; other kinds stay in the summary, dialog and filters. */
 const NOTABLE_SOURCE_KINDS: ReadonlySet<SourceKind> = new Set<SourceKind>([
   "reconcile",
   "transfer",
@@ -90,8 +84,6 @@ export function isNotableSource(kind: SourceKind): boolean {
   return NOTABLE_SOURCE_KINDS.has(kind);
 }
 
-/** Always rendered, visually hidden where the row prints only exceptions, so
- *  assistive technology keeps the complete reading. */
 export function rowProvenanceSummary(
   transaction: Pick<Transaction, "origin" | "cleared" | "reconciled">,
 ): string {

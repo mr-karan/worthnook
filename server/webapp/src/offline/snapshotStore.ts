@@ -1,7 +1,3 @@
-/**
- * Storage boundary for encrypted browser snapshots. Keeping this small makes
- * the cache usable in tests without a browser or an IndexedDB polyfill.
- */
 export interface SnapshotRecord {
   cacheVersion: number;
   pathDigest: string;
@@ -68,8 +64,7 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-/** Browser adapter. It intentionally stores only encrypted snapshot records;
- * the separate metadata store contains the random, non-secret per-install salt. */
+/** Stores only encrypted snapshot records; the metadata store holds only the random, non-secret per-install salt. */
 export class IndexedDbSnapshotStore implements SnapshotStore {
   private readonly database = openDatabase();
 

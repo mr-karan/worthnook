@@ -53,7 +53,6 @@ describe("what a register row prints and what it only announces", () => {
     for (const origin of ["reconcile", "transfer"] as const) {
       expect(isNotableSource(transactionSource(transaction({ origin })).kind), origin).toBe(true);
     }
-    // Capture provenance is on nearly every row, so the row does not stamp it.
     for (const origin of ["manual", "statement", "sms", "recurrence"] as const) {
       expect(isNotableSource(transactionSource(transaction({ origin })).kind), origin).toBe(false);
     }

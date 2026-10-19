@@ -29,7 +29,6 @@ beforeEach(() => {
       : json({ error: "Not logged in", code: "unauthorized" }, 401);
     if (path === "/api/v1/auth/status") return json({ loginEnabled: true, setupRequired: false });
     if (path === "/api/v1/session-probe") return json({ error: "Session ended", code: "unauthorized" }, 401);
-    // Ledger reads fail in this fixture. The auth session remains available.
     return json({ error: "Unavailable", code: "unavailable" }, 503);
   });
   vi.stubGlobal("matchMedia", (query: string) => ({

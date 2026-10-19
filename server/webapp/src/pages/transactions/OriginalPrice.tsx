@@ -8,8 +8,7 @@ import { api } from "@/lib/api";
 import { fmtOther, formatMajorUnitsAt, parseMajorUnitsAt } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
 
-/** An annotation never added to any total, so a reconciled row keeps it
- *  editable. Saves on its own like tags, outside the form's draft. */
+/** An annotation never added to any total, so a reconciled row keeps it editable. */
 export function OriginalPrice({ transaction, onSaved }: { transaction: Transaction; onSaved?: (next: Transaction) => void }) {
   const update = useUpdateTransaction();
   const [editing, setEditing] = useState(false);
@@ -26,8 +25,7 @@ export function OriginalPrice({ transaction, onSaved }: { transaction: Transacti
       return;
     }
     try {
-      // The server owns each currency's scale, so a currency the ledger has not
-      // met yet is parsed the way the server will freeze it.
+      // The server owns each currency's scale, so parse a currency the ledger has not met the way the server will freeze it.
       const scale = await api.get<{ code: string; minorDigits: number }>(`/api/v1/currencies/${upper}`);
       const cents = parseMajorUnitsAt(amount, scale.minorDigits);
       if (cents === null) {

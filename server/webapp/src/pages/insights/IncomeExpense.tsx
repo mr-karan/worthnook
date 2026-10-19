@@ -23,8 +23,6 @@ const STICKY = "sticky left-0 z-10 bg-background";
 
 function Cells({ line, signed = false, className }: { line: GridLine; signed?: boolean; className?: string }) {
   const format = signed ? fmtCentsSigned : fmtCents;
-  // A zero is a real figure, set quiet so the months with money read first; a
-  // negative net income is not debt, so its minus sign carries it in ink.
   const tone = (cents: number) => cents === 0 ? "text-muted-foreground" : undefined;
   return (
     <>

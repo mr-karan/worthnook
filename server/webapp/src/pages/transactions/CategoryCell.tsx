@@ -10,8 +10,6 @@ import { useUndo } from "@/undo/UndoProvider";
 
 import type { CatGroup } from "./filters";
 
-/** Leave cached read models intact while the server decides the category;
- * refetch every affected window after success or failure. */
 function useSetCategory() {
   const client = useQueryClient();
   return useMutation({

@@ -117,7 +117,6 @@ test("a read statement books every verified new row and card payment at once, th
   const [path, body] = boundary.post.mock.calls[0]!;
   expect(path).toBe("/api/v1/import/confirm");
   expect(body).toMatchObject({ accountId: "hdfc", selectedMissingLineIds: ["line-2", "line-3", "line-4"] });
-  // A new row books the category the server read; other lines go back unchanged.
   expect((body as ConfirmBody).lines.map((item) => item.categoryId)).toEqual([undefined, null, undefined, "eating"]);
   expect(screen.getByText("The rows add up to the closing balance.")).toBeTruthy();
   expect(screen.getByText("1 line was not read")).toBeTruthy();

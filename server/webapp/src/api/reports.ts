@@ -17,7 +17,6 @@ export interface ReportPeriodResponse {
 
 export function useReportPeriod(startDate: string, endDate: string) {
   return useQuery({
-    // Ledger mutations invalidate ["summary"], so report reads live under it.
     queryKey: ["summary", "reports", "period", startDate, endDate],
     queryFn: () => api.get<ReportPeriodResponse>(
       `/api/v1/reports/period?${new URLSearchParams({ startDate, endDate })}`,

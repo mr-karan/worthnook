@@ -22,7 +22,6 @@ export interface Capture {
   receivedAt: number;
   status: "pending" | "unreadable" | "linked" | "confirmed";
   draft: CaptureDraft | null;
-  /** One sentence on why the server could not book it. */
   parseError: string | null;
   transactionId: string | null;
   updatedAt: number;
@@ -37,7 +36,6 @@ export interface CaptureFields {
   notes?: string;
 }
 
-/** The server's page bound; a longer list says "at least" this many. */
 const UNREAD_LIMIT = 200;
 
 /** Bank messages the server could not book: GET /captures with its default filter. */

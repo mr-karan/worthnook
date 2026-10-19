@@ -15,8 +15,7 @@ function candidateIds(error: unknown): string[] | null {
   return Array.isArray(candidates) && candidates.length > 0 && candidates.every((id) => typeof id === "string") ? candidates : null;
 }
 
-/** A row that reads like a card payment can become one leg of a transfer.
- *  When several rows could be the other leg, the person picks one. */
+/** A row that reads like a card payment can become one transfer leg; with several candidate legs, the person picks one. */
 export function CardPaymentAction({ transaction, hint, accounts, onConverted }: {
   transaction: Transaction;
   hint: CardPaymentHint;

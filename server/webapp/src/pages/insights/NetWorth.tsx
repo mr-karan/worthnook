@@ -12,8 +12,6 @@ import { LineSwatch } from "./LegendSwatch";
 import { monthLabel, monthTick } from "./insightsFilters";
 import { BoxSwatch, ChangeFigure, EYEBROW, fmtChange, ReportLayout, SeriesLegend, Stat } from "./reportParts";
 
-// Assets wear money-in and debts money-out; debts also draw below the axis, so
-// position and the legend name them without colour. The net line is thin ink.
 const config = {
   assetsCents: { label: "Assets", color: CHART_COLOUR.in },
   debtsNegativeCents: { label: "Debts", color: CHART_COLOUR.out },

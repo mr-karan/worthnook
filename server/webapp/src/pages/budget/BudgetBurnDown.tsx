@@ -28,7 +28,6 @@ export function BudgetBurnDown({ categories, period }: { categories: BudgetCateg
   const rows = burnDownRows(categories, period);
   if (rows.length === 0) return null;
   const elapsed = elapsedShare(period);
-  // Cap the scale at 150% so one runaway envelope does not flatten the rest.
   const domainMax = Math.min(MAX_SHARE, Math.max(1, ...rows.map((row) => row.barShare)));
   const clipped = rows.some((row) => row.barShare > MAX_SHARE);
   const href = (categoryId: string) => activityEvidenceUrl(period, "spending", categoryId);
@@ -66,7 +65,6 @@ export function BudgetBurnDown({ categories, period }: { categories: BudgetCateg
                 </Link>
               ))}
             </div>
-            {/* Hidden: the bars repeat the amounts and status beside them. */}
             <ChartContainer
               config={chartConfig}
               aria-hidden="true"
@@ -83,7 +81,6 @@ export function BudgetBurnDown({ categories, period }: { categories: BudgetCateg
                   background={{ fill: CHART_COLOUR.track, radius: BAR_RADIUS }}
                   shape={(props: BarShapeProps) => {
                     const row = rows[props.originalDataIndex];
-                    // The track spans the whole axis, so its right edge is the cap.
                     const edge = props.background?.x == null
                       ? props.x + props.width
                       : props.background.x + props.background.width;

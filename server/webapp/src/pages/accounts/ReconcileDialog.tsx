@@ -135,7 +135,6 @@ export function ReconcileDialog({
               <div className="flex flex-col gap-2 rounded-lg border bg-muted/50 p-3">
                 <p className="text-sm">
                   Off by{" "}
-                  {/* The sign carries the meaning; the tone only repeats it. */}
                   <span className={cn("tabular-nums", diff < 0 ? "text-destructive" : "text-positive")}>
                     {fmtCentsSigned(diff)}
                   </span>

@@ -186,7 +186,6 @@ describe("Budget rendered accessibility", () => {
     expect(screen.queryByRole("button", { name: "Review overspending" })).toBeNull();
   });
 
-  // Nothing set up yet: no "Everything planned" and no month summary.
   test("an unstarted plan suppresses the zero-value furniture", async () => {
     plan = { month: "2026-08", period: basePlan.period, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
     const view = render(<MemoryRouter><BudgetPage /></MemoryRouter>);
@@ -200,16 +199,13 @@ describe("Budget rendered accessibility", () => {
     expect(screen.queryByRole("group", { name: "Plan filters" })).toBeNull();
     expect(text).not.toContain("0 overspent");
 
-    // The empty state stays, without instructing an action this page cannot do.
     expect(screen.getByText("No categories yet.")).toBeTruthy();
-    // Name the first-run bar's real button, not a "plan setup" that does not exist.
     expect(screen.getByText("Use a starter plan below to add them.")).toBeTruthy();
     expect(text).not.toContain("Add category groups");
     await expectNoSeriousAxeViolations(view.container);
   });
 
-  // A credit card alone leaves /categories empty while the plan reports a
-  // synthesised payment group; that must not count as a plan.
+  // A lone card leaves /categories empty while the plan reports a synthesised payment group.
   test("a plan holding only the synthesised card-payment category is still unstarted", async () => {
     const cards = required(basePlan.groups[0], "Card group");
     plan = { month: "2026-08", period: basePlan.period, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [cards], totals: cards.totals };
@@ -234,8 +230,7 @@ describe("Budget rendered accessibility", () => {
     expect(screen.queryByRole("button", { name: /Auto-Assign/ })).toBeNull();
   });
 
-  // Over-assigning is not overspending: unallocated goes negative while every
-  // category has money, so the review button must not be offered.
+  // Over-assigning is not overspending: unallocated goes negative while every category has money.
   test("over-assigning without an overspent category offers no empty review", () => {
     plan = {
       ...basePlan,
@@ -327,9 +322,7 @@ test("the grid shows Assigned, Activity and Available, with the balance as a sta
   expect(within(row).getByText("Overspent ₹41,159.00")).toBeTruthy();
 });
 
-// Below 82rem the inline category panel renders under the whole table, off-screen
-// on a phone, so selection opens a sheet. The sheet is portaled out of the
-// container, so assertions query the document.
+// Below 82rem the inline panel lands off-screen, so selection opens a sheet portaled out of the container.
 describe("stacked Plan: a selected category answers in a sheet", () => {
   const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 
@@ -349,8 +342,7 @@ describe("stacked Plan: a selected category answers in a sheet", () => {
     // The sheet reframes the panel's figures, it does not recompute them.
     expect(inspector.textContent).toContain("Overspent ₹120.00");
     expect(within(inspector).queryByRole("button", { name: /^Plan ₹/ })).toBeNull();
-    // Tapping a row must not blank the summary; the modal sheet makes the page
-    // inert, so the summary only has to stay rendered.
+    // The modal sheet makes the page inert, so the summary only has to stay rendered.
     expect(view.container.querySelector("aside[aria-label$='plan summary']")).toBeTruthy();
     await expectNoSeriousAxeViolations(view.baseElement);
   });
@@ -370,8 +362,7 @@ describe("stacked Plan: a selected category answers in a sheet", () => {
     expect(mutation.mutate).not.toHaveBeenCalled();
   });
 
-  // One overlay at a time: the Available chip opens only its form; the sheet's
-  // Cover overspending renders it inside the sheet.
+  // One overlay at a time: the sheet's Cover overspending renders the form inside the sheet.
   test("the Available chip opens the move-money form without selecting the row", () => {
     viewport.stacked = true;
     render(<MemoryRouter><BudgetPage /></MemoryRouter>);

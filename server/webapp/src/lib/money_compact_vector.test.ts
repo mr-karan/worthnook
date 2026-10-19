@@ -3,12 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import { fmtCompact, setActiveCurrencyMetadata } from "./money";
 
-/**
- * Pins this file's compact-money rendering against the cross-runtime fixture
- * (`cross_runtime_vectors/money_compact.json`). The fixture records the
- * outputs currently used by the checked-in renderers; this test guards the
- * webapp output without claiming that every renderer uses the same rounding.
- */
+// Guards the webapp against cross_runtime_vectors/money_compact.json; it does not claim every renderer rounds the same.
 
 interface Vectors {
   format: string;
