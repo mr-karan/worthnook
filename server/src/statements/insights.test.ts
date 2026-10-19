@@ -212,7 +212,7 @@ describe("statement insight reconciliation gate", () => {
 });
 
 describe("upcoming card due", () => {
-  test("reports the existing envelope's funded amount and nonnegative gap", () => {
+  test("reports the plan's payment envelope Available and a nonnegative gap", () => {
     const db = makeDb();
     addAccount(db, "bank");
     addAccount(db, "card", { kind: "credit_card" });
@@ -231,6 +231,7 @@ describe("upcoming card due", () => {
           month: "2026-07",
           assignedCents: 1_000,
         },
+        { categoryId: "food", month: "2026-07", assignedCents: 3_000 },
       ])
       .run();
     addTxn(db, "spend", {
@@ -270,14 +271,14 @@ describe("upcoming card due", () => {
     );
     expect(result.ready).toBe(true);
     if (!result.ready) return;
+    // 3,000 carried and assigned, plus the 3,000 of food spend food had money for, minus the 2,000 paid.
+    // The 2,000 food overspent stays card debt, so it earmarks nothing.
     expect(result.upcomingDue).toMatchObject({
       available: true,
       paymentCategoryId,
-      cumulativeAssignedCents: 3_000,
-      categorizedCardSpendCents: 5_000,
-      cardPaymentsCents: 2_000,
-      availableCents: 6_000,
-      gapCents: 1_500,
+      calculationMonth: "2026-07",
+      availableCents: 4_000,
+      gapCents: 3_500,
       daysRemaining: 10,
       status: "upcoming",
       fundingStatus: "gap",
@@ -285,13 +286,13 @@ describe("upcoming card due", () => {
     const funded = buildStatementInsights(
       db,
       input("card", {
-        statementTotalCents: 5_000,
+        statementTotalCents: 4_000,
         paymentDueDate: "2026-07-25",
       }),
     );
     expect(funded.ready && funded.upcomingDue).toMatchObject({
       available: true,
-      availableCents: 6_000,
+      availableCents: 4_000,
       gapCents: 0,
       fundingStatus: "funded",
     });

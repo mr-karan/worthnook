@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router";
 import { FileUp } from "lucide-react";
+import { NAME_MAX_CHARS as PAYEE_MAX, QUICK_ENTRY_TEXT_MAX_CHARS as LINE_MAX, TEXT_MAX_CHARS as NOTES_MAX } from "../../../../src/limits";
 import { useHouseholdToday } from "@/api/householdToday";
 import { buildCategoryGroups } from "@/pages/transactions/filters";
 import { useAccounts } from "@/api/accounts";
@@ -61,10 +62,6 @@ function rememberAccount(id: string): void {
 }
 
 const DIRECTIONS: readonly Direction[] = ["out", "in", "transfer"];
-
-const PAYEE_MAX = 200;
-const NOTES_MAX = 2000;
-const LINE_MAX = 2000;
 
 const LOG_LABEL: Record<Direction, string> = { out: "Log expense", in: "Log income", transfer: "Log transfer" };
 

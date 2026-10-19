@@ -12,9 +12,10 @@ import { SourceIdentityConflictError } from "../transactions/source_identity.ts"
 import { stableSmsId, verifiedBankRef } from "../sms/matching.ts";
 import { pairOwnTransfer } from "../transactions/own_transfers.ts";
 import { captureView, parseCapture } from "./sms.ts";
-import { originalAmountField, originalCurrencyField, readJson, registerContracts, transactionDateField } from "./_fields.ts";
+import { nameField, originalAmountField, originalCurrencyField, readJson, registerContracts, textField, transactionDateField } from "./_fields.ts";
 import { captureEnvelope, captureResponse, deletedResponse, ignoredSmsResponse, transactionEnvelope } from "./_responses.ts";
 import { jsonError } from "../errors.ts";
+import { CAPTURES_PAGE_MAX } from "../limits.ts";
 
 export const capturesRouter = new Hono<AppEnv>();
 const status = z.enum(CAPTURE_STATUSES);
@@ -22,15 +23,15 @@ const querySchema = z.strictObject({
   status: z.union([status, z.array(status)]).optional()
     .meta({ description: "Repeatable. Default pending and unreadable: the messages the server could not book.", type: "array", items: { type: "string", enum: status.options } }),
   transactionId: z.string().min(1).optional().describe("Only the capture linked to or confirmed as this transaction."),
-  limit: z.string().regex(/^[1-9]\d*$/).optional().meta({ description: "Captures per page.", type: "integer", minimum: 1, maximum: 200, default: 50 }),
+  limit: z.string().regex(/^[1-9]\d*$/).optional().meta({ description: "Captures per page.", type: "integer", minimum: 1, maximum: CAPTURES_PAGE_MAX, default: 50 }),
   cursor: z.string().optional().describe("Opaque nextCursor from the previous page; send the same status filter with it."),
 });
 const confirmBody = z.strictObject({
   accountId: z.string().min(1), amountCents: z.number().int().safe(),
   date: transactionDateField,
-  payeeName: z.string().min(1).max(200).optional(),
+  payeeName: nameField.optional(),
   categoryId: z.string().min(1).optional(),
-  notes: z.string().max(2000).optional(),
+  notes: textField.optional(),
   originalAmountCents: originalAmountField.optional(), originalCurrency: originalCurrencyField.optional(),
 });
 const reparseBody = z.strictObject({ parseHint: z.string().max(200) });
@@ -45,7 +46,7 @@ capturesRouter.get("/", (c) => {
   const query = querySchema.parse(Object.fromEntries(Object.entries(raw).map(([key, values]) =>
     [key, key === "status" ? values : values.length === 1 ? values[0] : values])));
   const limit = query.limit ? Number(query.limit) : 50;
-  if (!Number.isSafeInteger(limit) || limit > 200) return jsonError(c, 400, "invalid_limit", "limit must be between 1 and 200");
+  if (!Number.isSafeInteger(limit) || limit > CAPTURES_PAGE_MAX) return jsonError(c, 400, "invalid_limit", `limit must be between 1 and ${CAPTURES_PAGE_MAX}`);
   let cursor: z.infer<typeof cursorSchema> | undefined;
   if (query.cursor !== undefined) {
     try {

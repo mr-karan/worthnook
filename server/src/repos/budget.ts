@@ -19,7 +19,7 @@ import { isOrdinaryFlow } from "../transactions/predicates.ts";
 import { type DbOrTx, recordCommand } from "./command.ts";
 import { householdMonth, monthContaining, monthKeySql, monthWindow } from "../month.ts";
 import { addMonths } from "../time.ts";
-import { type CardSpend, type MonthMap, rollEnvelopes } from "../budget/rollover.ts";
+import { type CardSpend, type EnvelopeMonth, type MonthMap, rollEnvelopes } from "../budget/rollover.ts";
 import { salaryDay } from "./salary_day.ts";
 import { budgetReadWindow } from "./budget_window.ts";
 import { DomainError } from "../errors.ts";
@@ -199,13 +199,10 @@ export function categoryMonthFlows(
   return { activity, assigned };
 }
 
-// `today` decides which recurrences remain upcoming this month.
-export function computeBudgetPlan(
-  db: Db,
-  month: string,
-  today: string,
-): BudgetPlan {
-  const accountRows = db
+type PlanAccountRow = Pick<typeof accounts.$inferSelect, "id" | "name" | "kind" | "onBudget" | "archived" | "sortOrder" | "openingBalancePlanCents">;
+
+function planAccountRows(db: Db): PlanAccountRow[] {
+  return db
     .select({
       id: accounts.id,
       name: accounts.name,
@@ -217,9 +214,12 @@ export function computeBudgetPlan(
     })
     .from(accounts)
     .all();
+}
+
+/** Every envelope's month through `month`, read without writing. The plan and statement insights share it. */
+function rollPlanEnvelopes(db: Db, month: string, accountRows: PlanAccountRow[]) {
   const cardRows = accountRows.filter((r) => r.kind === "credit_card");
   const budgetCashRows = accountRows.filter((r) => r.onBudget && r.kind !== "credit_card");
-  ensureCreditCardPaymentCategories(db, cardRows.filter((r) => r.onBudget && !r.archived));
   const startDay = salaryDay(db);
   const { startDate, endDate, budgetStartMonth, freshStartDate } = budgetReadWindow(db, month, startDay);
 
@@ -295,6 +295,24 @@ export function computeBudgetPlan(
     paymentCategories: new Map([...paymentCategories].filter(([id]) => planCategoryIds.has(id))),
     assigned, activity, cashSpend, cardSpend, payments,
   });
+  return { rolled, catRows, paymentCategories, budgetCashRows, isCard, startDay, startDate, endDate };
+}
+
+/** A card payment envelope's month from the plan's own rollover, or null when the card has no envelope. */
+export function cardPaymentEnvelope(db: Db, cardAccountId: string, month: string): EnvelopeMonth | null {
+  const { rolled } = rollPlanEnvelopes(db, month, planAccountRows(db));
+  return rolled.envelopes.get(canonicalCreditCardPaymentCategoryId(cardAccountId)) ?? null;
+}
+
+// `today` decides which recurrences remain upcoming this month.
+export function computeBudgetPlan(
+  db: Db,
+  month: string,
+  today: string,
+): BudgetPlan {
+  const accountRows = planAccountRows(db);
+  ensureCreditCardPaymentCategories(db, accountRows.filter((r) => r.kind === "credit_card" && r.onBudget && !r.archived));
+  const { rolled, catRows, paymentCategories, budgetCashRows, isCard, startDay, startDate, endDate } = rollPlanEnvelopes(db, month, accountRows);
 
   // Card debt is not cash: the budgeted part sits in the payment envelope, the rest is debt the plan does not hold.
   const cashOpeningCents = budgetCashRows.reduce((sum, r) => sum + r.openingBalancePlanCents, 0);

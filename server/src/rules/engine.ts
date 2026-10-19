@@ -11,7 +11,7 @@ import {
   type TxnLike,
 } from "./conditions.ts";
 
-const RULE_WRITABLE_FIELDS = [
+export const RULE_WRITABLE_FIELDS = [
   "accountId",
   "payeeName",
   "categoryId",
