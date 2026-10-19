@@ -102,7 +102,7 @@ struct SettingsScreen: View {
                 .listRowBackground(Tokens.card)
                 Section {
                     Button(role: .destructive) { Task { await signOut() } } label: {
-                        Text(app.signingOut ? "Signing out…" : "Sign out").foregroundStyle(Tokens.destructive)
+                        Text(app.signingOut ? "Logging out…" : "Log out").foregroundStyle(Tokens.destructive)
                     }
                     .disabled(app.signingOut)
                     if let signOutError { Text(signOutError).foregroundStyle(Tokens.destructive) }
@@ -120,8 +120,8 @@ struct SettingsScreen: View {
     }
 
     private var signedInAs: String {
-        guard let me = app.me else { return "Signed in" }
-        return "Signed in as \(me.name) (@\(me.username))"
+        guard let me = app.me else { return "Logged in" }
+        return "Logged in as \(me.name) (@\(me.username))"
     }
 
     private var captureGuide: some View {

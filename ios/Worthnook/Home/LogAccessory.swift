@@ -11,7 +11,7 @@ struct LogAccessory: View {
             Button(action: log) {
                 HStack(spacing: Theme.Spacing.grid * 2) {
                     Image(systemName: "plus").accessibilityHidden(true)
-                    Text(placement == .inline ? "Log" : "Log an expense")
+                    Text(placement == .inline ? "Log" : "Log expense")
                         .foregroundStyle(Tokens.mutedForeground)
                     Spacer(minLength: 0)
                 }
@@ -20,7 +20,7 @@ struct LogAccessory: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Log an expense")
+            .accessibilityLabel("Log expense")
             .accessibilityIdentifier("log.accessory")
             Button(action: speak) {
                 Image(systemName: "mic").frame(minWidth: 44, minHeight: 44)

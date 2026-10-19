@@ -30,7 +30,7 @@ struct StatementTable: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
             VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                Text(review.rows.count == 1 ? "1 row read" : "\(review.rows.count) rows read")
+                Text(review.rows.count == 1 ? "1 transaction read" : "\(review.rows.count) transactions read")
                     .font(Theme.Typography.bodyEmphasis)
                     .foregroundStyle(Tokens.foreground)
                 Text("\(review.recordedCount) already in Worthnook, skipped")
@@ -42,7 +42,7 @@ struct StatementTable: View {
             BalanceCheckLine(check: review.upload.balanceCheck, money: review.money)
             if review.unverifiedCount > 0 {
                 Label {
-                    Text("\(review.unverifiedCount == 1 ? "1 row is" : "\(review.unverifiedCount) rows are") unverified. This PDF has no text layer, so the rows come from page images and the server cannot check them against the file. They are not selected. Compare each one with the statement, then select it.")
+                    Text("\(review.unverifiedCount == 1 ? "1 transaction is" : "\(review.unverifiedCount) transactions are") unverified. This PDF has no text layer, so the transactions come from page images and the server cannot check them against the file. They are not selected. Compare each one with the statement, then select it.")
                 } icon: { Image(systemName: "exclamationmark.triangle") }
                     .font(Theme.Typography.helper)
                     .foregroundStyle(Tokens.warning)
@@ -68,7 +68,7 @@ struct StatementTable: View {
         let refused = review.upload.refusedRows
         return VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
             SectionHeader(title: refused.count == 1 ? "1 line was not read" : "\(refused.count) lines were not read")
-            Text("The server could not find these values in the file, so it did not make rows for them. Add them by hand if they are real.")
+            Text("The server could not find these values in the file, so it did not make transactions for them. Add them by hand if they are real.")
                 .font(Theme.Typography.helper).foregroundStyle(Tokens.mutedForeground)
             ForEach(Array(refused.enumerated()), id: \.offset) { _, item in
                 VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
@@ -97,9 +97,9 @@ private struct BalanceCheckLine: View {
             }
             switch check.status {
             case .agrees:
-                Label("The rows add up to the closing balance.", systemImage: "checkmark").foregroundStyle(Tokens.positive)
+                Label("The transactions add up to the closing balance.", systemImage: "checkmark").foregroundStyle(Tokens.positive)
             case .differs:
-                Label("The rows do not add up to the closing balance. Difference \(money.formatSigned(check.differenceCents)).",
+                Label("The transactions do not add up to the closing balance. Difference \(money.formatSigned(check.differenceCents)).",
                       systemImage: "exclamationmark.triangle").foregroundStyle(Tokens.warning)
             case .unknown:
                 Text("The statement does not show both balances, so the server cannot check the total.").foregroundStyle(Tokens.mutedForeground)
@@ -246,7 +246,7 @@ struct BookBar: View {
                 Text(error).font(Theme.Typography.helper).foregroundStyle(Tokens.destructive)
                     .accessibilityIdentifier("import.bookError")
             }
-            Text((count == 1 ? "1 row selected" : "\(count) rows selected") + (count > 0 ? ", net \(review.money.formatSigned(net))" : ""))
+            Text((count == 1 ? "1 transaction selected" : "\(count) transactions selected") + (count > 0 ? ", net \(review.money.formatSigned(net))" : ""))
                 .foregroundStyle(Tokens.foreground)
                 .accessibilityIdentifier("import.selection")
             HStack(spacing: Theme.Spacing.cardInner) {

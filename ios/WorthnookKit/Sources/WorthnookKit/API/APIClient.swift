@@ -19,7 +19,7 @@ public enum APIError: Error, Sendable, Equatable {
     case validation([ValidationIssue]), notFound, conflict(sourceIdentity: String?), conflictCandidates([String]), projectionInvalid(rule: String?)
     case rateLimited(retryAfter: Int?), aiUnavailable, unreachable, server(String, status: Int? = nil)
     /// The session ended: the server answered 401 or deleted the cookie, it
-    /// expired, or this phone signed out or in as someone else. Sign in again.
+    /// expired, or this phone signed out or in as someone else. Log in again.
     case signedOut
     /// The phone could not read its saved sign-in, for example before first unlock.
     /// Not a sign-out: nothing is ended and no cached data is shown.

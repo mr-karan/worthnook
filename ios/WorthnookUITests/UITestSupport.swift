@@ -60,8 +60,8 @@ func signInSeededServer(_ app: XCUIApplication, base: String) {
     if app.tabBars.buttons["Home"].waitForExistence(timeout: 3) {
         app.tabBars.buttons["Home"].tap()
         app.buttons["Settings"].tap()
-        for _ in 0..<5 where !app.buttons["Sign out"].exists { app.swipeUp() }
-        app.buttons["Sign out"].tap()
+        for _ in 0..<5 where !app.buttons["Log out"].exists { app.swipeUp() }
+        app.buttons["Log out"].tap()
     }
     XCTAssertTrue(waitForSignIn(in: app, timeout: 12))
     replaceText(of: app.textFields["serverURL"], with: base, in: app)
@@ -70,7 +70,7 @@ func signInSeededServer(_ app: XCUIApplication, base: String) {
     for attempt in 0..<4 {
         let password = app.secureTextFields["password"]
         password.tap(); password.typeText(seededPassword)
-        app.buttons["Sign in"].tap()
+        app.buttons["Log in"].tap()
         dismissPasswordOfferIfPresent(in: app, timeout: 8)
         if app.tabBars.buttons["Home"].waitForExistence(timeout: 15) { return }
         let error = app.staticTexts["signIn.error"]

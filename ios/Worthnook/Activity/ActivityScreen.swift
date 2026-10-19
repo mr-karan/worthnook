@@ -26,7 +26,7 @@ struct ActivityScreen: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button("Settings", systemImage: "gear") { showingSettings = true } }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Upload a statement", systemImage: "doc.badge.arrow.up", action: openImport)
+                        Button("Upload statement", systemImage: "doc.badge.arrow.up", action: openImport)
                             .accessibilityIdentifier("activity.import")
                     }
                 }

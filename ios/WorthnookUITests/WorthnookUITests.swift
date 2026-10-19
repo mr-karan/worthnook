@@ -14,11 +14,11 @@ final class WorthnookUITests: XCTestCase {
         if app.tabBars.buttons["Home"].waitForExistence(timeout: 3) {
             app.tabBars.buttons["Home"].tap()
             app.buttons["Settings"].tap()
-            for _ in 0..<4 where !app.buttons["Sign out"].exists { app.swipeUp() }
-            app.buttons["Sign out"].tap()
+            for _ in 0..<4 where !app.buttons["Log out"].exists { app.swipeUp() }
+            app.buttons["Log out"].tap()
         }
         XCTAssertTrue(waitForSignIn(in: app))
-        attach(app, name: "Sign in")
+        attach(app, name: "Log in")
         replaceText(of: app.textFields["serverURL"], with: url, in: app)
         let username = app.textFields["username"]
         username.tap()
@@ -26,7 +26,7 @@ final class WorthnookUITests: XCTestCase {
         let password = app.secureTextFields["password"]
         password.tap()
         password.typeText("not-the-password")
-        app.buttons["Sign in"].tap()
+        app.buttons["Log in"].tap()
         XCTAssertTrue(app.staticTexts["The username or password is not correct."].waitForExistence(timeout: 10))
         XCTAssertTrue(["", "Password"].contains(password.value as? String ?? ""), "The refused password must not stay in the field")
         XCTAssertFalse(app.tabBars.buttons["Home"].exists)
@@ -34,7 +34,7 @@ final class WorthnookUITests: XCTestCase {
         for attempt in 0..<4 {
             password.tap()
             password.typeText(seededPassword)
-            app.buttons["Sign in"].tap()
+            app.buttons["Log in"].tap()
             dismissPasswordOfferIfPresent(in: app, timeout: 8)
             if app.tabBars.buttons["Home"].waitForExistence(timeout: 12) { break }
             let error = app.staticTexts["signIn.error"]
@@ -42,7 +42,7 @@ final class WorthnookUITests: XCTestCase {
             try await Task.sleep(for: .seconds(20))
         }
         XCTAssertTrue(app.tabBars.buttons["Home"].exists)
-        XCTAssertFalse(app.buttons["Sign in"].exists)
+        XCTAssertFalse(app.buttons["Log in"].exists)
         let keysAfter = try await keyCount(base: url)
         XCTAssertEqual(keysAfter, keysBefore, "Signing in must not create an API key")
         app.terminate()
@@ -69,7 +69,7 @@ final class WorthnookUITests: XCTestCase {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Version"].exists)
-        XCTAssertTrue(app.staticTexts["Signed in as \(owner.name) (@\(seededUsername))"].exists)
+        XCTAssertTrue(app.staticTexts["Logged in as \(owner.name) (@\(seededUsername))"].exists)
         XCTAssertTrue(app.buttons["settings.captureSetup"].exists)
         attach(app, name: "Settings")
         app.buttons["settings.captureSetup"].tap()
@@ -85,8 +85,8 @@ final class WorthnookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Recent senders"].exists)
         attach(app, name: "Capture guide")
         app.navigationBars["Capture setup"].buttons.firstMatch.tap()
-        for _ in 0..<5 where !app.buttons["Sign out"].exists { app.swipeUp() }
-        app.buttons["Sign out"].tap()
+        for _ in 0..<5 where !app.buttons["Log out"].exists { app.swipeUp() }
+        app.buttons["Log out"].tap()
         XCTAssertTrue(waitForSignIn(in: app))
         XCTAssertEqual(app.textFields["serverURL"].value as? String, url, "Sign-in keeps the server address")
         let keysAtEnd = try await keyCount(base: url)

@@ -277,12 +277,12 @@ import WorthnookKit
         if let error = error as? SessionStoreError {
             switch error {
             case .storageUnavailable: return "Worthnook cannot read its sign-in on this phone. Unlock the phone and try again."
-            case .storageInconsistent: return "The saved sign-in could not be read. Sign in again."
+            case .storageInconsistent: return "The saved login could not be read. Log in again."
             }
         }
         guard let error = error as? APIError else { return "Could not complete the request. Please try again." }
         switch error {
-        case .signedOut: return "Your session ended. Sign in again, then check Activity before you retry a change."
+        case .signedOut: return "Your session ended. Log in again, then check Activity before you retry a change."
         case .storageUnavailable: return "Worthnook cannot read its sign-in on this phone. Unlock the phone and try again."
         case .unreachable: return "The server cannot be reached. Check its address and your connection."
         case .notFound: return "The requested item was not found."

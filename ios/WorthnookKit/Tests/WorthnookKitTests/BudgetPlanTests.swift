@@ -95,7 +95,7 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
     let plan = try fixture("budget-plan", as: BudgetPlan.self)
     #expect(inr.categoryNote(try row("Groceries", in: plan)) == "Overspent ₹1,000.00")
     #expect(inr.categoryNote(try row("Healthcare", in: plan)) == "₹4,000.00 more needed by the 15th")
-    #expect(inr.categoryNote(try row("Travel", in: plan)) == "Funded")
+    #expect(inr.categoryNote(try row("Travel", in: plan)) == "Target met")
     #expect(inr.categoryNote(try row("Bank Fees", in: plan)) == "Target date passed")
     #expect(inr.categoryNote(try row("Rent", in: plan)) == nil)
     #expect(inr.categoryNote(try row("Investments", in: plan)) == nil)

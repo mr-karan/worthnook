@@ -13,7 +13,7 @@ enum WidgetRead<Value: Sendable>: Sendable {
     var emptyLabel: String {
         switch self {
         case .preview: ""
-        case .signedOut: "Signed out"
+        case .signedOut: "Logged out"
         case .unavailable, .value: "Unavailable"
         }
     }

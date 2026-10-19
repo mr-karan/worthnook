@@ -23,7 +23,7 @@ final class ImportUITests: XCTestCase {
         app.launch()
 
         let fileName = app.descendants(matching: .any)["import.fileName"]
-        XCTAssertTrue(fileName.waitForExistence(timeout: 20), "The shared statement should open Upload a statement")
+        XCTAssertTrue(fileName.waitForExistence(timeout: 20), "The shared statement should open Upload statement")
         XCTAssertTrue(fileName.label.contains("statement.csv"))
         let picker = app.buttons["import.account"]
         XCTAssertTrue(picker.waitForExistence(timeout: 10))
@@ -34,7 +34,7 @@ final class ImportUITests: XCTestCase {
 
         XCTAssertTrue(app.descendants(matching: .any)["import.table"].waitForExistence(timeout: 90), "The server should return the rows")
         let summary = app.descendants(matching: .any)["import.summary"]
-        XCTAssertTrue(summary.label.contains("5 rows read"), summary.label)
+        XCTAssertTrue(summary.label.contains("5 transactions read"), summary.label)
         XCTAssertTrue(app.descendants(matching: .any)["import.balance"].label.contains("add up to the closing balance"))
         let swiggy = app.descendants(matching: .any)["import.status.line-4"]
         XCTAssertTrue(swiggy.label.contains("Already in Worthnook"), swiggy.label)
@@ -72,7 +72,7 @@ final class ImportUITests: XCTestCase {
         signInSeededServer(app, base: base)
         XCTAssertTrue(selectTab("Activity", in: app))
         app.buttons["activity.import"].tap()
-        XCTAssertTrue(app.navigationBars["Upload a statement"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Upload statement"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["import.choose"].waitForExistence(timeout: 10))
         screenshot(app, name: "import-choose")
         app.buttons["import.close"].tap()

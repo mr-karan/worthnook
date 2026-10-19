@@ -33,8 +33,8 @@ public struct PlanWording: Sendable {
         switch status {
         case .overspent: "Overspent"
         case .overspentCard: "Overspent on card"
-        case .underfunded: "Underfunded"
-        case .funded: "Funded"
+        case .underfunded: "Needs money"
+        case .funded: "Target met"
         case .empty: "Empty"
         }
     }
@@ -85,7 +85,7 @@ public struct PlanWording: Sendable {
             return "\(money.format(progress.toGoCents)) more needed\(due)"
         case .funded:
             if progress?.expired == true { return "Target date passed" }
-            return progress == nil ? nil : "Funded"
+            return progress == nil ? nil : "Target met"
         case .empty:
             return nil
         }

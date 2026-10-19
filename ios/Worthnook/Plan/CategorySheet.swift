@@ -66,7 +66,7 @@ struct CategorySheet: View {
                     }
                     HStack {
                         PlanFigure(title: "Assigned", minor: category.assignedCents)
-                        PlanFigure(title: "Activity", minor: category.activityCents)
+                        PlanFigure(title: "Spent", minor: category.activityCents)
                         PlanFigure(title: "Available", minor: category.availableCents)
                     }
                     .padding(.top, Theme.Spacing.grid * 2)

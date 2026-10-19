@@ -135,7 +135,7 @@ struct TransactionDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { Text("The payment moves money between two of your accounts. It is not spending.") }
-        .confirmationDialog("Which row is the other side?", isPresented: Binding(
+        .confirmationDialog("Which transaction is the other side?", isPresented: Binding(
             get: { !counterpartCandidates.isEmpty }, set: { if !$0 { counterpartCandidates = [] } }
         ), titleVisibility: .visible) {
             ForEach(counterpartCandidates) { row in
@@ -145,7 +145,7 @@ struct TransactionDetailView: View {
                 }
             }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("More than one row on that account could be this payment.") }
+        } message: { Text("More than one transaction on that account could be this payment.") }
     }
 
     private func evidence(for transaction: WorthnookKit.Transaction) -> some View {

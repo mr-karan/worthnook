@@ -8,7 +8,7 @@ private enum CaptureIntentError: Error, CustomLocalizedStringResourceConvertible
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .signedOut: "Sign in to Worthnook in the app first. The message was not saved."
+        case .signedOut: "Log in to Worthnook in the app first. The message was not saved."
         case .storageUnavailable: "Worthnook cannot read its sign-in until the phone is unlocked. The message was not saved."
         }
     }

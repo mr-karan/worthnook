@@ -39,7 +39,7 @@ struct SignInScreen: View {
                     }
                     CardSurface {
                         VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                            Label("Sign in", systemImage: "person.crop.circle")
+                            Label("Log in", systemImage: "person.crop.circle")
                                 .font(Theme.Typography.sectionHeader)
                             field("Server address") {
                                 TextField("https://money.example.org", text: $address)
@@ -80,14 +80,14 @@ struct SignInScreen: View {
                         HStack {
                             Spacer()
                             if busy { ProgressView() }
-                            Text(app.signingOut ? "Signing out…" : busy ? "Signing in…" : "Sign in")
+                            Text(app.signingOut ? "Logging out…" : busy ? "Logging in…" : "Log in")
                             Spacer()
                         }
                         .font(Theme.Typography.bodyEmphasis).frame(minHeight: 52)
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(busy || address.isEmpty || username.isEmpty || password.isEmpty)
-                    .accessibilityLabel(busy ? "Signing in" : "Sign in")
+                    .accessibilityLabel(busy ? "Logging in" : "Log in")
                     if let error {
                         Text(error).foregroundStyle(Tokens.destructive).accessibilityIdentifier("signIn.error")
                     }
@@ -106,9 +106,9 @@ struct SignInScreen: View {
     private var notice: String? {
         guard case .signedOut(let reason) = app.phase, let reason else { return nil }
         switch reason {
-        case .sessionEnded: return "Your session ended. Sign in again."
+        case .sessionEnded: return "Your session ended. Log in again."
         case .signedOut(.revoked): return nil
-        case .signedOut(.endedOnThisPhoneOnly): return "Signed out on this phone. The server could not be reached to end the session."
+        case .signedOut(.endedOnThisPhoneOnly): return "Logged out on this phone. The server could not be reached to end the session."
         case .storageUnavailable: return AppModel.message(for: SessionStoreError.storageUnavailable)
         }
     }

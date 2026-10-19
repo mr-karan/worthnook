@@ -49,7 +49,7 @@ struct ImportScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Tokens.background)
-            .navigationTitle("Upload a statement")
+            .navigationTitle("Upload statement")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -104,7 +104,7 @@ struct ImportScreen: View {
                         .pickerStyle(.menu)
                         .labelsHidden()
                         .accessibilityIdentifier("import.account")
-                        Text("The rows go into this account.")
+                        Text("The transactions go into this account.")
                             .font(Theme.Typography.helper).foregroundStyle(Tokens.mutedForeground)
                     }
                 }
@@ -268,8 +268,8 @@ struct ImportScreen: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("import.booked")
-                Text("The rows are in \(account)."
-                     + (result.enriched > 0 ? " \(result.enriched) \(result.enriched == 1 ? "row" : "rows") already in Worthnook got the statement details." : ""))
+                Text("The transactions are in \(account)."
+                     + (result.enriched > 0 ? " \(result.enriched) \(result.enriched == 1 ? "transaction" : "transactions") already in Worthnook got the statement details." : ""))
                     .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.mutedForeground)
                 VStack(spacing: Theme.Spacing.cardInner) {
                     Button { dismiss(); openActivity() } label: { Text("Open Activity").frame(maxWidth: .infinity) }
@@ -380,7 +380,7 @@ private struct PasswordStep: View {
 /// The server does all three steps in one request. The list advances on a timer so a person
 /// sees what is happening, and stays on the last step until the server answers, as on the web.
 private struct ReadingSteps: View {
-    static let steps = ["Reading the file", "Finding rows", "Matching against Worthnook"]
+    static let steps = ["Reading the file", "Finding transactions", "Matching against Worthnook"]
     let fileName: String
     @State private var active = 0
 

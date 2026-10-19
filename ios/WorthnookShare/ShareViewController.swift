@@ -88,7 +88,7 @@ private final class SharedDraft {
         guard let group = try? AppGroup() else { error = "Worthnook cannot open its shared storage."; return }
         let session: Session
         do {
-            guard let current = try group.sessions.current() else { error = "Sign in to Worthnook in the app first."; return }
+            guard let current = try group.sessions.current() else { error = "Log in to Worthnook in the app first."; return }
             session = current
         } catch { self.error = shareErrorMessage(APIError.storageUnavailable); return }
         let client = APIClient(session: session, group: group)
@@ -178,7 +178,7 @@ private func shareErrorMessage(_ error: Error) -> String {
     switch failure {
     case .aiUnavailable: return "Reading is unavailable."
     case .unreachable: return "The server cannot be reached. Check the connection and try again."
-    case .signedOut: return "Your session ended. Sign in to Worthnook in the app, then check Activity before you share again."
+    case .signedOut: return "Your session ended. Log in to Worthnook in the app, then check Activity before you share again."
     case .storageUnavailable: return "Worthnook cannot read its sign-in until the phone is unlocked."
     case .validation(let issues): return issues.first?.message ?? "The server rejected the details. Check the fields and try again."
     case .notFound: return "A selected account or category is no longer available."
@@ -233,7 +233,7 @@ private struct SharedDraftView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Tokens.background)
-        .navigationTitle("Upload a statement")
+        .navigationTitle("Upload statement")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.notice == nil ? "Cancel" : "Done", action: finish).accessibilityIdentifier("share.cancel") } }
     }

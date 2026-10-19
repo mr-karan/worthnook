@@ -156,7 +156,7 @@ struct HomeScreen: View {
         case .logSpend:
             HStack(spacing: Theme.Spacing.grid * 2) {
                 firstRunButton(current: current) { Button("Log expense", action: openLog) }
-                Button("Import", action: openImport).buttonStyle(SecondaryButtonStyle())
+                Button("Upload statement", action: openImport).buttonStyle(SecondaryButtonStyle())
             }
         }
     }

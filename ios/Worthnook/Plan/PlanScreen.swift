@@ -8,7 +8,7 @@ enum PlanFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: "All"
         case .overspent: "Overspent"
-        case .underfunded: "Underfunded"
+        case .underfunded: "Needs money"
         }
     }
     func includes(_ category: BudgetCategoryPlan) -> Bool {
