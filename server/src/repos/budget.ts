@@ -94,7 +94,7 @@ export interface BudgetPlan {
   totals: BudgetPlanTotals;
   /** Sum of neededCents over every target ("Cost to Be Me"). */
   targetsNeededCents: number;
-  /** Sum of toGoCents: what Auto-Assign "Underfunded" would add. */
+  /** Sum of toGoCents: what Auto-Assign "Fund targets that need money" would add. */
   underfundedCents: number;
 }
 
