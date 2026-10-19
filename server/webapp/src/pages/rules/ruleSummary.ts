@@ -4,7 +4,7 @@ import type { Rule, RuleCondition } from "@/lib/rulesTypes";
 interface NamedItem { id: string; name: string }
 export interface RuleNames { accounts: readonly NamedItem[]; categories: readonly NamedItem[] }
 
-const FIELDS: Record<string, string> = { payee: "Payee", amount: "Amount", date: "Date", account: "Account", category: "Category", smsBody: "SMS body" };
+const FIELDS: Record<string, string> = { payee: "Payee", amount: "Amount", date: "Date", account: "Account", category: "Category", smsBody: "Bank message text" };
 const OPS: Record<string, string> = { is: "is", isNot: "is not", contains: "contains", oneOf: "is one of", matches: "matches pattern", gt: "is greater than", lt: "is less than", isapprox: "is approximately", between: "is between", inflow: "is positive", outflow: "is negative", month: "is in month", year: "is in year" };
 
 function namedValue(field: string, value: unknown, names: RuleNames): string {

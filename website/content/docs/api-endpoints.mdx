@@ -6,12 +6,12 @@ description: Every route the Worthnook server serves, grouped by area, with the 
 All paths below start with `/api/v1`. The **Scope** column shows the credential required by `server/src/auth/scopes.ts`:
 
 - **Public**: No credential required.
-- **Session**: Browser login cookie required. An API key receives HTTP 403.
+- **Session**: Browser session cookie required. An API key receives HTTP 403.
 - **`read`** or **`write`**: API key with that scope, or a browser session.
 
 Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth2/authorize`, `/oauth2/token`, `/oauth2/revoke`, `/oauth2/register`) and the built-in MCP transport (`POST /mcp`) sit at the server root outside `/api/v1`. See [Assistants](./assistants.mdx).
 
-## Health, login and OAuth
+## Health, sessions and OAuth
 
 | Method and path | Scope | What it does |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected
 | `GET /transactions/{id}` | `read` | Returns one transaction with its tags, `revision`, `ETag` header, and `cardPayment` when the transaction reads like a card payment. |
 | `POST /transactions` | `write` | Creates a transaction, or both legs of a transfer when `transferAccountId` is set. |
 | `PATCH /transactions/{id}` | `write` | Updates fields on a transaction in one command. With a new `categoryId` and `relearn: true` it also teaches the payee's learned rule. |
-| `DELETE /transactions/{id}` | `write` | Deletes a transaction (both legs for a transfer). A booked SMS capture keeps its status, so the message does not book again. |
+| `DELETE /transactions/{id}` | `write` | Deletes a transaction (both legs for a transfer). A booked bank message capture keeps its status, so the message does not book again. |
 | `PUT /transactions/{id}/tags` | `write` | Replaces the tag set on a transaction. |
 | `POST /transactions/{id}/convert-to-transfer` | `write` | Makes the transaction one leg of a card payment transfer with `counterpartAccountId`, linking the one opposite transaction or creating the other leg uncleared. |
 
@@ -129,13 +129,13 @@ These routes return unsaved drafts or text and write no transactions. They retur
 | `POST /ai/rule-proposals` | `write` | Proposes categorisation rules from existing ledger history. |
 | `POST /ai/category-suggestions` | `write` | Suggests categories for 1 to 50 uncategorised transaction IDs. |
 
-## Bank SMS capture
+## Bank message capture
 
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `POST /sms/ingest` | `write` | Stores a bank SMS in `sms_captures`, parses it if AI is enabled, and books it or links it to the transaction that already records it. Rejects OTPs before insert. |
-| `GET /captures` | `read` | Lists SMS captures with keyset cursor pagination; by default the `pending` and `unreadable` ones the server could not book. |
-| `GET /captures/{id}` | `read` | Returns one SMS capture. |
+| `GET /captures` | `read` | Lists bank message captures with keyset cursor pagination; by default the `pending` and `unreadable` ones the server could not book. |
+| `GET /captures/{id}` | `read` | Returns one bank message capture. |
 | `POST /captures/{id}/confirm` | `write` | Books a message the server could not book, from the fields sent, as a cleared transaction with `origin: "sms"`. |
 | `POST /captures/{id}/dismiss` | `write` | Deletes an unbooked capture. |
 | `POST /captures/{id}/reparse` | `write` | Re-runs the AI parser on an unbooked capture, with an optional `parseHint`. |

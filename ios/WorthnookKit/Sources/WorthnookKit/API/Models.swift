@@ -49,9 +49,9 @@ public enum TransactionOrigin: String, Codable, Sendable {
     public var label: String {
         switch self {
         case .manual: "Manual"
-        case .sms: "SMS"
+        case .sms: "Bank message"
         case .statement: "Statement"
-        case .mcp: "MCP agent"
+        case .mcp: "Assistant"
         case .transfer: "Transfer"
         case .reconcile: "Reconcile"
         case .recurrence: "Recurring"

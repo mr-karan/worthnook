@@ -292,12 +292,12 @@ describe("register rows", () => {
 
   test("every row still states its source, without printing it beside each payee", () => {
     const view = renderRegister();
-    for (const label of ["Statement", "SMS", "Manual"]) {
+    for (const label of ["Statement", "Bank message", "Manual"]) {
       expect(view.queryAllByText(label), label).toHaveLength(0);
     }
     const summaries = [...view.container.querySelectorAll(".sr-only")].map((node) => node.textContent);
     expect(summaries).toContain("Source: Statement. Confirmed against a bank balance, so its financial fields are locked.");
-    expect(summaries).toContain("Source: SMS. The bank has not posted this payment yet. It is not in the cleared balance.");
+    expect(summaries).toContain("Source: Bank message. The bank has not posted this payment yet. It is not in the cleared balance.");
     expect(summaries).toContain("Source: Manual. Not cleared yet. It is not in the cleared balance until a bank message or statement line matches it.");
   });
 

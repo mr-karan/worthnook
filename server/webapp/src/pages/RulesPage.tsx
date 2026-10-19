@@ -85,7 +85,7 @@ const FIELD_OPTIONS = [
   { value: "date", label: "Date" },
   { value: "account", label: "Account" },
   { value: "category", label: "Category" },
-  { value: "smsBody", label: "SMS body" },
+  { value: "smsBody", label: "Bank message text" },
 ] as const;
 
 const OPS_BY_FIELD: Record<string, { value: string; label: string }[]> = {

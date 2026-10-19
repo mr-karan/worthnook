@@ -90,7 +90,7 @@ function refusal(upstream: Response): Response {
     return withCookiesFrom(upstream, { error: "Wrong username or password.", code: "invalid_credentials" }, 401);
   }
   if (upstream.status === 429) {
-    return withCookiesFrom(upstream, { error: "Too many login attempts. Wait a minute, then try again.", code: "rate_limited" }, 429);
+    return withCookiesFrom(upstream, { error: "Too many attempts to log in. Wait a minute, then try again.", code: "rate_limited" }, 429);
   }
   if (upstream.status === 403) {
     log.warn("auth_origin_refused");

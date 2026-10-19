@@ -63,7 +63,7 @@ describe("what a register row prints and what it only announces", () => {
     expect(rowProvenanceSummary(transaction({ origin: "statement", cleared: true, reconciled: true })))
       .toBe("Source: Statement. Confirmed against a bank balance, so its financial fields are locked.");
     expect(rowProvenanceSummary(transaction({ origin: "sms", cleared: true })))
-      .toBe("Source: SMS. Cleared: the bank has posted this payment. It is in the cleared balance.");
+      .toBe("Source: Bank message. Cleared: the bank has posted this payment. It is in the cleared balance.");
     expect(rowProvenanceSummary(transaction({ origin: "manual" })))
       .toBe("Source: Manual. Not cleared yet. It is not in the cleared balance until a bank message or statement line matches it.");
     expect(rowProvenanceSummary(transaction({ reconciled: true })))
@@ -86,6 +86,6 @@ describe("a row a person typed", () => {
   test("bank evidence says the bank posted it", () => {
     expect(rowProvenanceSummary(transaction({ origin: "statement", cleared: true }))).toContain("the bank has posted");
     expect(rowProvenanceSummary(transaction({ origin: "sms", cleared: false })))
-      .toBe("Source: SMS. The bank has not posted this payment yet. It is not in the cleared balance.");
+      .toBe("Source: Bank message. The bank has not posted this payment yet. It is not in the cleared balance.");
   });
 });

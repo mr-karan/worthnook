@@ -125,7 +125,7 @@ function SourceDetails({
         </dl>
         {evidence ? (
           <section aria-label="Bank message evidence" className="rounded-lg bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">SMS from {evidence.sender}</p>
+            <p className="text-xs text-muted-foreground">Bank message from {evidence.sender}</p>
             <p className="mt-1 whitespace-pre-wrap break-words">{evidence.body}</p>
           </section>
         ) : null}
