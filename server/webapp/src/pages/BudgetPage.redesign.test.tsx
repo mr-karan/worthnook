@@ -1,22 +1,25 @@
 /** @vitest-environment jsdom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { BudgetPlan } from "@/api/budget";
+import { toast } from "@/components/ui/toast";
 import { SessionProvider } from "@/hooks/useSession";
+import { resetActiveCurrencyMetadata, setActiveCurrencyMetadata } from "@/lib/money";
 import type { User } from "@/lib/types";
 import { UndoProvider } from "@/undo/UndoProvider";
 import { BudgetPage } from "./BudgetPage";
 
 const boundary = vi.hoisted(() => ({
   get: vi.fn<(path: string) => Promise<unknown>>(),
+  post: vi.fn<(path: string, body: unknown) => Promise<unknown>>(),
   session: vi.fn<() => Promise<User | null>>(),
 }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
-  return { ...api, api: { ...api.api, get: boundary.get }, authApi: { ...api.authApi, session: boundary.session } };
+  return { ...api, api: { ...api.api, get: boundary.get, post: boundary.post }, authApi: { ...api.authApi, session: boundary.session } };
 });
 
 const plan: BudgetPlan = {
@@ -50,7 +53,7 @@ beforeEach(() => {
     addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => true,
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); resetActiveCurrencyMetadata(); });
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -71,7 +74,7 @@ test("the toolbar leads with Ready to Assign and the summary reads server totals
   expect(within(summary).getByText("-₹800.00")).toBeTruthy();
   expect(within(summary).getByText("₹900.00")).toBeTruthy();
   expect(within(summary).queryByText("₹250.00")).toBeNull();
-  expect(screen.getByRole("link", { name: "Planning help" }).getAttribute("href")).toBe("https://worthnook.app/docs/budgets/");
+  expect(screen.getByRole("link", { name: "Planning help" }).getAttribute("href")).toBe("https://worthnook.app/docs/plan/");
 });
 
 test("Ready to Assign shows its arithmetic from the server's parts", async () => {
@@ -140,4 +143,74 @@ test("group controls collapse only their children; category triggers have no che
   expect(screen.queryByRole("button", { name: "Rent" })).toBeNull();
   fireEvent.click(group);
   expect(screen.getByRole("button", { name: "Rent" })).toBeTruthy();
+});
+
+async function openAssignedEditor() {
+  // The users response sets the plan scale; without it every amount parse refuses.
+  setActiveCurrencyMetadata("INR", 2);
+  mount();
+  const [cell] = await screen.findAllByRole("button", { name: "Edit assigned amount for Rent" });
+  if (!cell) throw new Error("Assigned cell is missing");
+  fireEvent.click(cell);
+  const input = screen.getByRole("textbox", { name: "Assigned to Rent" });
+  if (!(input instanceof HTMLInputElement)) throw new Error("Assigned editor is not an input");
+  return input;
+}
+
+function deferredPost() {
+  let settle: { resolve: (value: unknown) => void; reject: (error: unknown) => void } | undefined;
+  boundary.post.mockImplementation(() => new Promise((resolve, reject) => { settle = { resolve, reject }; }));
+  return () => {
+    if (!settle) throw new Error("No assign request was sent");
+    return settle;
+  };
+}
+
+// The cursor sat after "100.00", so typing 5000 gave "100.005000".
+test("opening the Assigned editor selects the current amount so typing replaces it", async () => {
+  const input = await openAssignedEditor();
+  expect(input.value).toBe("100.00");
+  expect(document.activeElement).toBe(input);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
+});
+
+// The cell snapped back to the old amount for the whole round trip.
+test("an Assigned edit shows the typed amount while it saves", async () => {
+  const pending = deferredPost();
+  const input = await openAssignedEditor();
+  fireEvent.change(input, { target: { value: "5000" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  const [saving] = await screen.findAllByRole("button", { name: "Saving ₹5,000.00 for Rent" });
+  expect(saving?.getAttribute("aria-busy")).toBe("true");
+  expect(saving?.textContent).toBe("₹5,000.00");
+  expect(boundary.post).toHaveBeenCalledWith("/api/v1/budget/assign", { categoryId: "rent", month: "2026-08", assignedCents: 5_000_00 });
+
+  const saved = { ...plan, groups: plan.groups.map((group) => ({ ...group, categories: group.categories.map((category) => ({ ...category, assignedCents: 5_000_00 })) })) };
+  await act(async () => { pending().resolve(saved); });
+  const [cell] = screen.getAllByRole("button", { name: "Edit assigned amount for Rent" });
+  expect(cell?.textContent).toBe("₹5,000.00");
+});
+
+test("a refused Assigned edit goes back to the stored amount", async () => {
+  const pending = deferredPost();
+  const input = await openAssignedEditor();
+  fireEvent.change(input, { target: { value: "5000" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(await screen.findAllByRole("button", { name: "Saving ₹5,000.00 for Rent" })).toHaveLength(1);
+
+  await act(async () => { pending().reject(new Error("Plan refused.")); });
+  const [cell] = screen.getAllByRole("button", { name: "Edit assigned amount for Rent" });
+  expect(cell?.textContent).toBe("₹100.00");
+});
+
+// "12.345" said only "Enter a valid amount.", not why.
+test("an Assigned amount with too many decimals names the reason and saves nothing", async () => {
+  const shown = vi.spyOn(toast, "add");
+  const input = await openAssignedEditor();
+  fireEvent.change(input, { target: { value: "12.345" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(shown).toHaveBeenCalledWith({ title: "Use 2 decimal places or fewer.", type: "error" });
+  expect(boundary.post).not.toHaveBeenCalled();
+  shown.mockRestore();
 });

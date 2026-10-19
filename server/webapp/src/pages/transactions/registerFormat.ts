@@ -52,3 +52,8 @@ export function timestampLabel(epochMs: number, timeZone: string | null): string
     year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone,
   }).format(epochMs);
 }
+
+/** "1 needs a category", "3 need a category". */
+export function uncategorizedNote(count: number): string {
+  return `${count} ${count === 1 ? "needs" : "need"} a category`;
+}

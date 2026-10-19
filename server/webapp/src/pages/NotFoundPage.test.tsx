@@ -7,9 +7,16 @@ import { afterEach, expect, test, vi } from "vitest";
 import { SessionProvider } from "@/hooks/useSession";
 import { NotFoundPage } from "./NotFoundPage";
 
+const session = vi.hoisted(() => ({ signedIn: false }));
+vi.mock("@/hooks/useSession", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/hooks/useSession")>(),
+  useSignedIn: () => session.signedIn,
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  session.signedIn = false;
   window.history.replaceState(null, "", "/");
 });
 
@@ -28,4 +35,18 @@ test("unknown addresses retain the application prefix and navigation actions", (
   expect(home.getAttribute("href")).toBe("/app");
   fireEvent.click(home);
   expect(screen.getByRole("heading", { name: "Home page" })).toBeTruthy();
+});
+
+test("a signed-in person goes to Activity, by the name the menu uses", () => {
+  session.signedIn = true;
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }));
+  window.history.replaceState(null, "", "/app/no-such-page");
+  render(<QueryClientProvider client={new QueryClient()}><SessionProvider>
+    <BrowserRouter basename="/app"><Routes>
+    <Route path="*" element={<NotFoundPage />} />
+  </Routes></BrowserRouter></SessionProvider></QueryClientProvider>);
+
+  const activity = screen.getByRole("link", { name: "Open Activity" });
+  expect(activity.getAttribute("href")).toBe("/app/transactions");
+  expect(screen.queryByText("Open ledger")).toBeNull();
 });

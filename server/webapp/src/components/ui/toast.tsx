@@ -15,10 +15,36 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+type ViewportMouseEvent = Parameters<NonNullable<ToastPrimitive.Viewport.Props["onMouseEnter"]>>[0]
+
+/** True after a touch press until a mouse or pen press; a touch screen keeps its
+ *  hover where the finger lifted, so a hover pause there never ends. */
+function useTouchInput(): () => boolean {
+  const touched = React.useRef(false)
+  React.useEffect(() => {
+    const record = (event: PointerEvent) => {
+      touched.current = event.pointerType === "touch"
+    }
+    document.addEventListener("pointerdown", record, true)
+    return () => document.removeEventListener("pointerdown", record, true)
+  }, [])
+  return React.useCallback(
+    () => touched.current || window.matchMedia?.("(pointer: coarse)").matches === true,
+    [],
+  )
+}
+
+function ToastViewport({ className, onMouseEnter, onMouseMove, ...props }: ToastPrimitive.Viewport.Props) {
+  const touchInput = useTouchInput()
+  const unlessTouch = (handler: ((event: ViewportMouseEvent) => void) | undefined) => (event: ViewportMouseEvent) => {
+    if (touchInput()) event.preventBaseUIHandler()
+    handler?.(event)
+  }
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
+      onMouseEnter={unlessTouch(onMouseEnter)}
+      onMouseMove={unlessTouch(onMouseMove)}
       className={cn(
         "pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-inset,0px)+1rem)] z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className
@@ -195,13 +221,17 @@ function ToastList() {
   ))
 }
 
+/** Long enough to read one line; a toast left up covers the controls under it on a phone. */
+export const TOAST_TIMEOUT_MS = 4000
+
 function Toaster({
   children,
   toastManager = toast,
+  timeout = TOAST_TIMEOUT_MS,
   ...props
 }: ToastPrimitive.Provider.Props) {
   return (
-    <ToastProvider toastManager={toastManager} {...props}>
+    <ToastProvider toastManager={toastManager} timeout={timeout} {...props}>
       {children}
       <ToastPortal>
         <ToastViewport>

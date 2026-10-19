@@ -60,7 +60,7 @@ export function DateField({
   const invalid = draft !== "" && !allowed(draft, min, max);
   const error = invalid
     ? !isIsoDate(draft)
-      ? "Use YYYY-MM-DD."
+      ? /^\d{4}-\d{2}-\d{2}$/.test(draft) ? "This date does not exist." : "Use YYYY-MM-DD."
       : min && draft < min
         ? `Date must be on or after ${min}.`
         : `Date must be on or before ${max}.`
@@ -105,7 +105,6 @@ export function DateField({
             placeholder="YYYY-MM-DD"
             inputMode="numeric"
             autoComplete="off"
-            maxLength={10}
             required={required}
             disabled={disabled}
             aria-label={ariaLabel}

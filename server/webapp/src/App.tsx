@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import { AuthShell } from "@/components/shell/AuthShell";
 import { useAuthStatus } from "@/hooks/useAuthStatus";
@@ -25,6 +25,18 @@ const RulesPage = lazyPage(() => import("@/pages/RulesPage"), "RulesPage");
 const SettingsPage = lazyPage(() => import("@/pages/SettingsPage"), "SettingsPage");
 const TransactionsPage = lazyPage(() => import("@/pages/TransactionsPage"), "TransactionsPage");
 
+/** Activity is the page's name, so its address opens the transactions route. */
+function ActivityRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/transactions", search, hash }} replace />;
+}
+
+/** Plan is the page's name, so its address opens the budget route. */
+function PlanRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/budget", search, hash }} replace />;
+}
+
 export function App() {
   const { data } = useAuthStatus();
   return (
@@ -36,6 +48,8 @@ export function App() {
           </div>
         ) : null}
         <Routes>
+          <Route path="activity" element={<ActivityRedirect />} />
+          <Route path="plan" element={<PlanRedirect />} />
           <Route element={<AuthShell />}>
             <Route index element={<AppEntry />} />
             <Route path="login" element={<LoginPage />} />

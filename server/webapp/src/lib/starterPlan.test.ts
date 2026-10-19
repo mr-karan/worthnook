@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   createStarterPlan,
+  STARTER_CATEGORY_CONCURRENCY,
   STARTER_PLAN,
   type StarterPlanDeps,
 } from "./starterPlan";
@@ -174,5 +175,36 @@ describe("starter plan", () => {
     await expect(createStarterPlan(deps)).rejects.toThrow("server said no");
     expect(recorded.groups.map((g) => g.name)).toEqual(["Home & Bills", "Daily Living"]);
     expect(recorded.categories).toHaveLength(7);
+  });
+
+  // Sixteen sequential requests took about 35 s on a slow link.
+  test("creates a group's categories a few at a time, never more than the bound", async () => {
+    const { deps } = harness();
+    let inFlight = 0;
+    let peak = 0;
+    const created: string[] = [];
+    deps.createCategory = async (vars) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight -= 1;
+      created.push(vars.name);
+    };
+    await createStarterPlan(deps);
+    expect(peak).toBe(STARTER_CATEGORY_CONCURRENCY);
+    expect(created).toHaveLength(STARTER_PLAN.flatMap((g) => g.categories).length);
+  });
+
+  test("a failed category stops new creates and rejects with that failure", async () => {
+    const { deps } = harness();
+    const started: string[] = [];
+    deps.createCategory = async (vars) => {
+      started.push(vars.name);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      if (vars.name === "Utilities") throw new Error("category rejected");
+    };
+    await expect(createStarterPlan(deps)).rejects.toThrow("category rejected");
+    // The first group's four creates were already in flight; no later group starts.
+    expect(started).toEqual(["Rent", "Utilities", "Phone & Internet", "Subscriptions"]);
   });
 });

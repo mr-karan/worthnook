@@ -34,6 +34,27 @@ function writeFlag(key: string): void {
   }
 }
 
+type Phase = "accounts" | "categories" | "assign";
+
+// Numbers and titles follow the Overview First steps; categories are part of its step 2.
+const PHASE_COPY: Record<Phase, { step: 1 | 2; title: string; detail: string }> = {
+  accounts: {
+    step: 1,
+    title: "Add your accounts",
+    detail: "Figures stay at zero until an account exists.",
+  },
+  categories: {
+    step: 2,
+    title: "Assign money to categories",
+    // No manual alternative: nothing can create a category by hand yet.
+    detail: "First add categories. Start from a standard set. Rename or delete them later.",
+  },
+  assign: {
+    step: 2,
+    title: "Assign money to categories",
+    detail: "Enter an amount in the Assigned column.",
+  },
+};
 
 export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void }) {
   const location = useLocation();
@@ -71,28 +92,32 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
   const readable = !!month && !todayQ.isError && !busy && !failed && !!accounts && !!categories && !!groups && !!plan;
   const planCategories = plan?.groups.flatMap((group) => group.categories) ?? [];
   // Card reservations do not count as funding.
-  const step = !readable
+  // While the starter plan runs, each create refetches the plan; hold the
+  // categories phase so the bar neither hides nor advances before every category exists.
+  const phase: Phase | "done" | null = seeding
+    ? "categories"
+    : !readable
     ? null
     : accounts.length === 0
-      ? 1
+      ? "accounts"
       // A failed starter-plan run leaves real categories behind and the seeder is
       // resumable, so keep offering it. Count categories from the plan: reading it
       // stores card payment envelopes that look user-made.
       : seedError !== null || isPlanUnstarted(planCategories)
-        ? 2
+        ? "categories"
         : plan.readyToAssign > 0 &&
           !planCategories.some((category) => !category.isCreditCardPayment && category.assignedCents !== 0)
-          ? 3
-          : 0;
+          ? "assign"
+          : "done";
 
   useEffect(() => {
-    if (step !== 0) return;
+    if (phase !== "done") return;
     writeFlag(FIRSTRUN_DONE_STORAGE);
     setFinished(true);
-  }, [step]);
+  }, [phase]);
 
   const onSetupPage = ["/accounts", "/budget"].includes(location.pathname);
-  if (!connected || dismissed || finished || step === null || step === 0 || !onSetupPage) return null;
+  if (!connected || dismissed || finished || phase === null || phase === "done" || !onSetupPage) return null;
 
   async function runStarterPlan() {
     setSeeding(true);
@@ -108,25 +133,16 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
       // The starter plan is resumable, so a retry completes it.
       setSeedError(err instanceof Error ? err.message : "Could not create the starter plan. Try again.");
     } finally {
+      // Hold the busy state until the reads hold the new rows, or the Plan list
+      // shows "No categories yet" with no button while a slow link refetches.
+      // A refetch cancels one an earlier create started, so it reads every write.
+      await Promise.all([accountsQ.refetch(), categoriesQ.refetch(), groupsQ.refetch(), planQ.refetch()]);
       setSeeding(false);
     }
   }
 
-  const copy = {
-    1: {
-      title: "Add an account",
-      detail: "Figures stay at zero until an account exists.",
-    },
-    2: {
-      title: "Set up categories",
-      // No manual alternative: nothing can create a category by hand yet.
-      detail: "Start from a standard set. Rename or delete them later.",
-    },
-    3: {
-      title: "Fund your categories",
-      detail: "Enter an amount in the Planned column.",
-    },
-  }[step];
+  const copy = PHASE_COPY[phase];
+  const onPlanPage = location.pathname === "/budget";
 
   return (
     // Never an overlay: it must not cover the register.
@@ -135,7 +151,7 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
       aria-labelledby="firstrun-title"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="text-xs font-medium text-muted-foreground">Step {step} of 3</p>
+        <p className="text-xs font-medium text-muted-foreground">Step {copy.step} of 3</p>
         <h2 className="truncate font-heading text-sm font-medium" id="firstrun-title">{copy.title}</h2>
         <p className="hidden text-sm text-muted-foreground sm:block">{copy.detail}</p>
         {seedError ? (
@@ -144,22 +160,22 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        {step === 1 ? (
+        {phase === "accounts" ? (
           <Button onClick={onOpenAddAccount}>Add account</Button>
         ) : null}
 
-        {step === 2 ? (
+        {phase === "categories" ? (
           <Button
             onClick={() => void runStarterPlan()}
             disabled={seeding}
             aria-busy={seeding || undefined}
           >
-            {seeding ? <Spinner data-icon="inline-start" /> : null}
+            {seeding ? <Spinner data-icon="inline-start" aria-hidden="true" /> : null}
             {seeding ? "Creating categories…" : "Use a starter plan"}
           </Button>
         ) : null}
 
-        {step === 3 ? (
+        {phase === "assign" && !onPlanPage ? (
           <Link to="/budget" className={buttonVariants({ size: "sm" })}>Open Plan</Link>
         ) : null}
 

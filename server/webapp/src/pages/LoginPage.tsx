@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/useSession";
 import { useAuthStatus } from "@/hooks/useAuthStatus";
 import { ApiError, authApi } from "@/lib/api";
+import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH } from "@/lib/loginFields";
 
 function returnPath(state: unknown): string {
   if (typeof state !== "object" || state === null || !("from" in state)) return "/overview";
@@ -51,6 +52,15 @@ export function LoginPage() {
     setError("");
     if (!username.trim() || !password) {
       setError("Enter your username and password.");
+      return;
+    }
+    // Setup refuses these lengths, so no login can hold them; say so instead of the server's validator text.
+    if (username.trim().length > MAX_USERNAME_LENGTH) {
+      setError(`A username has at most ${MAX_USERNAME_LENGTH} characters.`);
+      return;
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      setError(`A password has at most ${MAX_PASSWORD_LENGTH} characters.`);
       return;
     }
     setPending(true);
@@ -117,7 +127,7 @@ export function LoginPage() {
           ) : !status.data.loginEnabled ? (
             <p className="text-sm text-muted-foreground">
               Login is unavailable. Ask your Worthnook administrator to restore access.{" "}
-              <a href="https://worthnook.app/docs/users/" target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-4 hover:text-foreground">Account recovery</a>
+              <a href="https://worthnook.app/docs/household/#reset-a-password" target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-4 hover:text-foreground">Account recovery</a>
             </p>
           ) : (
             <form onSubmit={submit} noValidate>
@@ -191,10 +201,14 @@ function useSameSiteContinuation(oauthQuery: string | undefined, sessionKind: "c
   return state;
 }
 
-/** Held while the session check runs, so no page flashes before login. */
+export const LOADING_TEXT = "Loading Worthnook…";
+
+/** Held while the session check runs, so no page flashes before login. On a slow
+ *  link this can last many seconds, so it says in words that the app is loading. */
 export function SessionPending() {
   return (
     <div aria-label="Loading" aria-busy="true" className="flex min-h-[calc(100svh-var(--demo-banner-height,0px))] flex-col gap-4 p-6">
+      <p role="status" className="text-sm text-muted-foreground">{LOADING_TEXT}</p>
       <Skeleton className="h-12 w-full" />
       <Skeleton className="h-48 w-full" />
     </div>

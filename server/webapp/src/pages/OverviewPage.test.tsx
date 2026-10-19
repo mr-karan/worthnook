@@ -110,7 +110,7 @@ test("an empty ledger shows the first-run steps instead of the dashboard", async
   const firstRun = within(screen.getByRole("region", { name: "First steps" }));
   const steps = firstRun.getAllByRole("listitem");
   expect(steps.map((step) => step.querySelector("h3")?.textContent)).toEqual([
-    "Add your accounts", "Give your money a job", "Log a spend or upload a statement",
+    "Add your accounts", "Assign money to categories", "Log an expense or import a statement",
   ]);
   const add = firstRun.getByRole("button", { name: "Add account" });
   expect(add.className).toContain("bg-primary");
@@ -123,7 +123,7 @@ test("an empty ledger shows the first-run steps instead of the dashboard", async
   expect(shell.openLogExpense).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("link", { name: /Spending this month/ })).toBeNull();
   expect(document.querySelector("[data-slot^=standing-]")).toBeNull();
-  expect(screen.queryByText(/All money has a job|No history yet/)).toBeNull();
+  expect(screen.queryByText(/All money is in categories|No history yet/)).toBeNull();
   await expectNoSeriousAxeViolations(view.container);
 });
 

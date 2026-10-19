@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { timestampLabel, dayHeading, formatTimeOfDay, splitMinorDigits } from "./registerFormat";
+import { timestampLabel, dayHeading, formatTimeOfDay, splitMinorDigits, uncategorizedNote } from "./registerFormat";
 
 describe("splitMinorDigits cuts the formatted string and keeps every digit", () => {
   test("two minor digits", () => {
@@ -49,4 +49,11 @@ test("household midnight controls relative dates and detail timestamps", () => {
   expect(losAngeles).toContain("1 Oct 2026");
   expect(losAngeles).toContain("13:00");
   expect(timestampLabel(instant, null)).toBe("Loading household time…");
+});
+
+describe("uncategorizedNote", () => {
+  test("agrees with the count", () => {
+    expect(uncategorizedNote(1)).toBe("1 needs a category");
+    expect(uncategorizedNote(3)).toBe("3 need a category");
+  });
 });

@@ -111,7 +111,7 @@ export function MoveMoneyForm({
   const canMove = cents !== null && from !== to;
   // Base UI resolves each trigger's text from `items`.
   const categoryItems = categories.map((c) => ({ label: c.categoryName, value: c.categoryId }));
-  const sourceItems = [{ label: "Unallocated cash", value: RTA_VALUE }, ...categoryItems];
+  const sourceItems = [{ label: "Ready to Assign", value: RTA_VALUE }, ...categoryItems];
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -190,7 +190,7 @@ export function MoveMoneyForm({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectItem value={RTA_VALUE}>Unallocated cash</SelectItem>
+                <SelectItem value={RTA_VALUE}>Ready to Assign</SelectItem>
                 {categories.map((c) => (
                   <SelectItem key={c.categoryId} value={c.categoryId}>
                     {c.categoryName}

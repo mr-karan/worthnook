@@ -137,7 +137,37 @@ test("a field the server refuses is shown on that field", async () => {
   fill();
   fireEvent.click(screen.getByRole("button", { name: "Create admin" }));
   expect(await screen.findByText("A username uses only a to z, 0 to 9, dot, underscore and hyphen.")).toBeTruthy();
-  expect(screen.getByLabelText("Username").getAttribute("aria-describedby")).toBe("setup-username-help setup-username-error");
+  expect(screen.getByLabelText("Username").getAttribute("aria-describedby")).toBe("setup-username-help setup-username-saved setup-username-error");
+});
+
+// A maxLength cut a pasted 5,000-character password to 128 without a word, and login then refused the paste.
+test("over-long values are refused with the server's limits, never cut", async () => {
+  mount();
+  await screen.findByLabelText("Username");
+  for (const label of ["Username", "Display name", "Password", "Confirm password"]) {
+    expect(screen.getByLabelText(label).hasAttribute("maxlength")).toBe(false);
+  }
+  fill({ username: "x".repeat(33), name: "x".repeat(65), password: "x".repeat(129) });
+  fireEvent.click(screen.getByRole("button", { name: "Create admin" }));
+  expect(await screen.findByText("A username has at most 32 characters.")).toBeTruthy();
+  expect(screen.getByText("Use at most 64 characters.")).toBeTruthy();
+  expect(screen.getByText("Use at most 128 characters.")).toBeTruthy();
+  expect(setupRequests()).toEqual([]);
+});
+
+test("the username shows the form the server saves while it differs from the typing", async () => {
+  mount();
+  const username = await screen.findByLabelText("Username");
+  fireEvent.change(username, { target: { value: " Spouse.QA " } });
+  expect(screen.getByText("Saved as: spouse.qa")).toBeTruthy();
+  fireEvent.change(username, { target: { value: "spouse.qa" } });
+  expect(screen.queryByText(/Saved as/)).toBeNull();
+});
+
+test("the display name hint is one short line", async () => {
+  mount();
+  await screen.findByLabelText("Display name");
+  expect(screen.getByText("Use your name as your bank messages show it.")).toBeTruthy();
 });
 
 test("problems found in the browser are named per field and nothing is sent", async () => {

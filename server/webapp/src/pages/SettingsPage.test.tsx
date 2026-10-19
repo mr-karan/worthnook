@@ -492,6 +492,21 @@ test("adding a person defaults to member, explains both roles and sends one requ
   expect(await screen.findByText("Riya S")).toBeTruthy();
 });
 
+// The username was cut at 32, trimmed and lowercased with no word; the login written down did not exist.
+test("adding a person shows the saved username live and refuses an over-long one instead of cutting it", async () => {
+  mount();
+  const dialog = await openAddPerson();
+  const username = within(dialog).getByLabelText("Username");
+  expect(username.hasAttribute("maxlength")).toBe(false);
+  expect(within(dialog).getByLabelText("Display name").hasAttribute("maxlength")).toBe(false);
+  expect(within(dialog).getByText("Saved as: riya")).toBeTruthy();
+  expect(username.getAttribute("aria-describedby")).toBe("add-username-help add-username-saved");
+  fireEvent.change(username, { target: { value: "X".repeat(33) } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Add person" }));
+  expect(await within(dialog).findByText("A username has at most 32 characters.")).toBeTruthy();
+  expect(peopleWrites()).toEqual([]);
+});
+
 test("a lost add answer shows the observed row and never sends the person again", async () => {
   server.loseNextAnswer = true;
   mount();

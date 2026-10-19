@@ -7,8 +7,12 @@ import {
   formatMajorUnits,
   formatMajorUnitsAt,
   knownCurrencyDigits,
+  majorUnitErrorText,
   parseMajorUnits,
   parseMajorUnitsAt,
+  readMajorUnits,
+  readMajorUnitsAt,
+  readMajorUnitsIn,
   resetActiveCurrencyMetadata,
   setActiveCurrencyMetadata,
   setCurrencyRegistry,
@@ -108,5 +112,49 @@ describe("money in another currency", () => {
   test("the plan currency formatting does not move", () => {
     expect(fmtCents(1_982_00)).toBe("₹1,982.00");
     expect(currencyMinorDigits()).toBe(2);
+  });
+});
+
+describe("typed amounts say why they are refused", () => {
+  test("digit grouping commas read the Indian and the Western way", () => {
+    expect(readMajorUnitsAt("1,00,000", 2)).toEqual({ ok: true, minor: 10_000_000 });
+    expect(readMajorUnitsAt("10,00,000.50", 2)).toEqual({ ok: true, minor: 100_000_050 });
+    expect(readMajorUnitsAt("100,000", 2)).toEqual({ ok: true, minor: 10_000_000 });
+    expect(readMajorUnitsAt("1,234,567", 0)).toEqual({ ok: true, minor: 1_234_567 });
+    expect(parseMajorUnits("1,00,000")).toBe(10_000_000);
+  });
+
+  test.each(["1,0", "12,34", ",100", "100,", "1,,000", "1.000,50", "1e3", "+1", "abc", "1 000"])(
+    "%s is not a number", (value) => {
+      expect(readMajorUnitsAt(value, 2)).toEqual({ ok: false, error: "not_a_number" });
+    });
+
+  test("each refusal has its own reason", () => {
+    expect(readMajorUnitsAt("  ", 2)).toEqual({ ok: false, error: "empty" });
+    expect(readMajorUnitsAt("-500", 2)).toEqual({ ok: false, error: "negative" });
+    expect(readMajorUnitsAt("-500", 2, { allowNegative: true })).toEqual({ ok: true, minor: -50_000 });
+    expect(readMajorUnitsAt("0", 2)).toEqual({ ok: false, error: "zero" });
+    expect(readMajorUnitsAt("1.001", 2)).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(readMajorUnitsAt("35.5", 0)).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(readMajorUnitsAt("12.3456", 3)).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(readMajorUnitsAt("90071992547410", 2)).toEqual({ ok: false, error: "too_large" });
+  });
+
+  test("the scale comes from the server, never from Intl", () => {
+    resetActiveCurrencyMetadata();
+    expect(readMajorUnits("10")).toEqual({ ok: false, error: "unavailable" });
+    setActiveCurrencyMetadata("INR", 2);
+    setCurrencyRegistry([{ code: "KWD", minorDigits: 3 }]);
+    expect(readMajorUnitsIn("1.234", "KWD")).toEqual({ ok: true, minor: 1_234 });
+    expect(readMajorUnitsIn("1.234", "INR")).toEqual({ ok: false, error: "too_many_decimals" });
+    expect(readMajorUnitsIn("1", "THB")).toEqual({ ok: false, error: "unavailable" });
+  });
+
+  test("the sentences name the scale and give an example at it", () => {
+    expect(majorUnitErrorText("too_many_decimals", 2)).toBe("Use 2 decimal places or fewer.");
+    expect(majorUnitErrorText("too_many_decimals", 0)).toBe("This currency has no decimals. Enter a whole number.");
+    expect(majorUnitErrorText("not_a_number", 3)).toBe("Enter a number, such as 250 or 1,250.500.");
+    expect(majorUnitErrorText("not_a_number", 0)).toBe("Enter a number, such as 250 or 1,250.");
+    expect(majorUnitErrorText("too_large", 2)).toBe("This amount is too large.");
   });
 });

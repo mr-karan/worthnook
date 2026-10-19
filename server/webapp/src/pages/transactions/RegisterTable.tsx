@@ -38,6 +38,7 @@ import {
   type SelectionApi,
 } from "./RegisterList";
 import { inversePatch, rowPatch } from "./rowPatch";
+import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 
 // Wide-screen register with fixed columns, edited in place. Phones use RegisterList.
 
@@ -88,7 +89,7 @@ export function RegisterTable({
   entryCount: number;
   upcoming?: UpcomingOccurrence[];
   selection: SelectionApi;
-  onTransactionDetails: (transaction: Transaction) => void;
+  onTransactionDetails: (transaction: Transaction, unsaved?: UnsavedRowEdits) => void;
   onUpcomingDetails?: (recurrenceId: string) => void;
   /** Filters Activity by a tag; without it tag chips are plain labels. */
   onTagFilter?: (tag: TransactionTag) => void;
@@ -129,7 +130,7 @@ export function RegisterTable({
         {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
         <span role="columnheader" className={cn(CELL, HEAD, "justify-end")}>Amount</span>
       </div>
-      <p className="sr-only col-span-full" role="status">{entryCount} posted</p>
+      <p className="sr-only col-span-full" role="status">{entryCount} {entryCount === 1 ? "row" : "rows"}</p>
 
       {hasUpcoming ? (
         <div role="rowgroup" aria-label="Upcoming" className={ROW}>
@@ -150,7 +151,7 @@ export function RegisterTable({
             <RowEditor key={r.txn.id} row={r} thisYear={thisYear} focus={editing.focus}
               categoryGroups={categoryGroups} categoryName={categoryName} accountName={accountName}
               accountCurrency={accountCurrency} showAccount={showAccount}
-              onDone={() => stopEdit(r.txn.id)} onDetails={() => { setEditing(null); onTransactionDetails(r.txn); }} />
+              onDone={() => stopEdit(r.txn.id)} onDetails={(unsaved) => { setEditing(null); onTransactionDetails(r.txn, unsaved); }} />
           ) : (
             <TableRow key={r.txn.id} row={r} thisYear={thisYear}
               categoryGroups={categoryGroups} categoryName={categoryName} accountName={accountName}
@@ -319,7 +320,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   accountCurrency: (id: string) => string | null;
   showAccount: boolean;
   onDone: () => void;
-  onDetails: () => void;
+  onDetails: (unsaved: UnsavedRowEdits) => void;
 }) {
   const committed = row.txn;
   const locked = Boolean(committed.reconciled);
@@ -349,9 +350,10 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   const [categoryId, setCategoryId] = useState(committed.categoryId);
   const [notes, setNotes] = useState(committed.notes ?? "");
   const [sign, setSign] = useState<Sign>(committed.amountCents > 0 ? "in" : "out");
-  const [amount, setAmount] = useState(
+  const [initialAmount] = useState(
     committed.amountCents === 0 || currency === null ? "" : formatMajorUnitsIn(Math.abs(committed.amountCents), currency),
   );
+  const [amount, setAmount] = useState(initialAmount);
   const [error, setError] = useState<string | null>(null);
 
   const focusField = canEdit[focus] ? focus : COLUMN_ORDER.find((column) => canEdit[column]);
@@ -408,6 +410,15 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
       setBusy(false);
     }
   };
+
+  /** Only what the person changed, so Details reads every other value from the stored row. */
+  const unsavedEdits = (): UnsavedRowEdits => ({
+    ...(date !== committed.date ? { date } : {}),
+    ...(payeeName !== (committed.payeeName ?? "") ? { payeeName } : {}),
+    ...(categoryId !== committed.categoryId ? { categoryId } : {}),
+    ...(notes !== (committed.notes ?? "") ? { notes } : {}),
+    ...(amount !== initialAmount || sign !== (committed.amountCents > 0 ? "in" : "out") ? { amount, direction: sign } : {}),
+  });
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key !== "Escape") return;
@@ -479,7 +490,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
       </div>
       <div className="col-span-full flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
         <div className="flex min-w-0 items-center gap-3 pl-[2.5rem] text-xs text-muted-foreground">
-          <Button type="button" variant="ghost" size="xs" onClick={onDetails} disabled={busy}>
+          <Button type="button" variant="ghost" size="xs" onClick={() => onDetails(unsavedEdits())} disabled={busy}>
             <PanelRightOpen data-icon="inline-start" aria-hidden="true" />
             Details
           </Button>

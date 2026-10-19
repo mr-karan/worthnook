@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import { formatPeriodDate } from "./periodDates";
 
 const READY_WORDS: Record<Standing["readyToAssign"]["state"], { label: string; hint: string }> = {
-  unassigned: { label: "Ready to Assign", hint: "Give this money a job in Plan." },
-  assigned: { label: "All money assigned", hint: "All money has a job." },
+  unassigned: { label: "Ready to Assign", hint: "Assign this money to categories in Plan." },
+  assigned: { label: "All money assigned", hint: "All money is in categories." },
   over_assigned: { label: "Assigned more than you have", hint: "Take money back from a category." },
 };
 

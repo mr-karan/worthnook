@@ -8,7 +8,7 @@ import type { TransactionTag } from "@/lib/types";
 import { DateField } from "@/components/DateField";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -34,7 +34,7 @@ export interface CategoryOption {
   name: string;
 }
 
-/** "Remember for <payee>": relearn this payee's category. The logging form
+/** "Always use <category> for <payee>": relearn this payee's category. The logging form
  *  sets `pressed`, because there is no row to relearn from until it saves. */
 export interface RememberAction {
   payeeName: string;
@@ -92,6 +92,8 @@ export interface TransactionFieldsProps {
   directions: readonly Direction[];
   date: string;
   onDateChange: (value: string) => void;
+  /** The server's reason it refused the date, shown under the field. */
+  dateError?: string | null;
   shape: TransactionFieldsShape;
   locked?: ReactNode;
   notes: string;
@@ -143,6 +145,7 @@ export function TransactionFields(props: TransactionFieldsProps) {
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-date`}>Date</FieldLabel>
             <DateField id={`${idPrefix}-date`} value={props.date} disabled={disabled} onValueChange={props.onDateChange} required />
+            {props.dateError ? <FieldError id={`${idPrefix}-date-error`}>{props.dateError}</FieldError> : null}
           </Field>
         </>
       )}
@@ -243,6 +246,7 @@ function FlowFields({
   shape: Extract<TransactionFieldsShape, { kind: "flow" }>;
 }) {
   const { remember } = shape;
+  const rememberCategory = shape.categories.find((category) => category.id === shape.categoryId)?.name ?? null;
   const groups = shape.categoryGroups ?? [{ group: "Categories", categories: shape.categories }];
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -262,7 +266,7 @@ function FlowFields({
               onClick={remember.onClick}
             >
               <Wand2 data-icon="inline-start" aria-hidden="true" />
-              <span className="truncate">Remember for {remember.payeeName}</span>
+              <span className="truncate">Always use {rememberCategory ?? "this category"} for {remember.payeeName}</span>
             </Button>
           </FieldDescription>
         ) : null}

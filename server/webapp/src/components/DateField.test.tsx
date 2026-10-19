@@ -53,3 +53,18 @@ test("a typed date stays the source of truth", () => {
   fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-01-31" } });
   expect(screen.getByTestId("value").textContent).toBe("2026-01-31");
 });
+
+test.each([
+  ["2026-02-30", "This date does not exist."],
+  ["2026-13-01", "This date does not exist."],
+  ["30-02-2026", "Use YYYY-MM-DD."],
+  ["2026-2-3", "Use YYYY-MM-DD."],
+  ["2026-02-280", "Use YYYY-MM-DD."],
+])("%s is refused with a reason a person can act on", (typed, message) => {
+  render(<Harness initial="" />);
+  const field = screen.getByLabelText("Date");
+  fireEvent.change(field, { target: { value: typed } });
+  fireEvent.blur(field);
+  expect(screen.getByText(message)).toBeTruthy();
+  expect(screen.getByTestId("value").textContent).toBe("");
+});

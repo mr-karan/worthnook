@@ -5,8 +5,8 @@ import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/re
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { api, ApiError } from "@/lib/api";
-import { setActiveCurrencyMetadata } from "@/lib/money";
-import { RECONCILED_LOCK_COPY, TransactionDetailDialog } from "@/pages/transactions/TransactionDetailDialog";
+import { setActiveCurrencyMetadata, setCurrencyRegistry } from "@/lib/money";
+import { RECONCILED_LOCK_COPY, TransactionDetailDialog, type UnsavedRowEdits } from "@/pages/transactions/TransactionDetailDialog";
 import type { Account, Category, Transaction, TransactionTag } from "@/lib/types";
 import { expectNoSeriousAxeViolations } from "./accessibility";
 import { ANNOTATION_FIELDS, OPEN_ROW_FIELDS, TRANSFER_LEG_FIELDS } from "./editableFields";
@@ -70,8 +70,8 @@ const allTags: TransactionTag[] = [
   { id: "reimburse", name: "To be expensed", color: null },
 ];
 const accounts: Account[] = [
-  { id: "card", name: "Travel Card", kind: "credit_card", openingBalanceCents: 0, balanceCents: -100_000, onBudget: true, archived: false, sortOrder: 1 } as Account,
-  { id: "savings", name: "Savings", kind: "savings", openingBalanceCents: 0, balanceCents: 0, onBudget: true, archived: false, sortOrder: 2 } as Account,
+  { id: "card", name: "Travel Card", kind: "credit_card", currencyCode: "INR", openingBalanceCents: 0, balanceCents: -100_000, onBudget: true, archived: false, sortOrder: 1 } as Account,
+  { id: "savings", name: "Savings", kind: "savings", currencyCode: "INR", openingBalanceCents: 0, balanceCents: 0, onBudget: true, archived: false, sortOrder: 2 } as Account,
 ];
 const categories: Category[] = [
   { id: "travel", name: "Travel", groupId: "wants" } as Category,
@@ -121,6 +121,7 @@ beforeEach(() => {
   calls.tagFailure = null;
   // parseMajorUnits refuses until currency metadata is installed, as the shell does.
   setActiveCurrencyMetadata("INR", 2);
+  setCurrencyRegistry([{ code: "INR", minorDigits: 2 }, { code: "JPY", minorDigits: 0 }]);
   vi.spyOn(api, "get").mockResolvedValue({ captures: [], nextCursor: null });
   // The tag picker's command list measures itself; jsdom has no ResizeObserver.
   vi.stubGlobal("ResizeObserver", class {
@@ -133,13 +134,14 @@ beforeEach(() => {
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); cleanup(); });
 
-function renderDialog(transaction: Transaction) {
+function renderDialog(transaction: Transaction, unsaved?: UnsavedRowEdits, accountList: Account[] = accounts) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <TransactionDetailDialog
         transaction={transaction}
-        accounts={accounts}
+        unsaved={unsaved}
+        accounts={accountList}
         categories={categories}
         tags={allTags}
         open
@@ -504,4 +506,27 @@ describe("a row that reads like a card payment", () => {
     await waitFor(() => expect(vi.mocked(api.get)).toHaveBeenCalledWith("/api/v1/transactions/cred-payment"));
     expect(view.queryByRole("button", { name: "This is a card payment" })).toBeNull();
   });
+});
+
+test("Details opens on the values typed in the row editor, and saves them", () => {
+  const view = renderDialog(openRow, { payeeName: "Corner Cafe" });
+  expect((view.getByLabelText("Payee") as HTMLInputElement).value).toBe("Corner Cafe");
+  expect((view.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("");
+  fireEvent.submit(form(view));
+  expect(calls.patches).toEqual([{ id: "sms-duplicate", patch: { payeeName: "Corner Cafe" }, revision: undefined }]);
+});
+
+const yenWallet = { id: "yen", name: "Tokyo Wallet", kind: "wallet", currencyCode: "JPY", openingBalanceCents: 0, balanceCents: 0, onBudget: true, archived: false, sortOrder: 3 } as Account;
+
+test("a yen row reads and saves its amount at the yen scale, typed inline or in Details", () => {
+  const yenRow = { ...openRow, accountId: "yen", amountCents: -1_200 };
+  const view = renderDialog(yenRow, { amount: "1500" }, [...accounts, yenWallet]);
+  expect((view.getByLabelText("Amount") as HTMLInputElement).value).toBe("1500");
+  fireEvent.submit(form(view));
+  expect(calls.patches).toEqual([{ id: "sms-duplicate", patch: { amountCents: -1_500 }, revision: undefined }]);
+});
+
+test("a yen row opens on its whole-yen amount", () => {
+  const view = renderDialog({ ...openRow, accountId: "yen", amountCents: -1_200 }, undefined, [...accounts, yenWallet]);
+  expect((view.getByLabelText("Amount") as HTMLInputElement).value).toBe("1200");
 });

@@ -30,7 +30,7 @@ export function WorkflowNav({ workflow }: { workflow: Workflow }) {
   const [params] = useSearchParams();
   return (
     <nav
-      className="flex items-center gap-1 overflow-x-auto"
+      className="flex flex-wrap items-center gap-1"
       aria-label={`${workflow} views`}
     >
       {ITEMS[workflow].map((item) => {
@@ -54,7 +54,7 @@ export function WorkflowNav({ workflow }: { workflow: Workflow }) {
             aria-current={active ? "page" : undefined}
             key={item.to}
           >
-            <Icon className="size-4" aria-hidden="true" />
+            <Icon className="hidden size-4 sm:block" aria-hidden="true" />
             {item.label}
           </Link>
         );

@@ -63,10 +63,29 @@ describe("what a register row prints and what it only announces", () => {
     expect(rowProvenanceSummary(transaction({ origin: "statement", cleared: true, reconciled: true })))
       .toBe("Source: Statement. Confirmed against a bank balance, so its financial fields are locked.");
     expect(rowProvenanceSummary(transaction({ origin: "sms", cleared: true })))
-      .toBe("Source: SMS. Bank or import evidence has cleared this row.");
+      .toBe("Source: SMS. Cleared: the bank has posted this payment. It is in the cleared balance.");
     expect(rowProvenanceSummary(transaction({ origin: "manual" })))
-      .toBe("Source: Manual. No bank or import evidence has cleared this row yet.");
+      .toBe("Source: Manual. Not cleared yet. It is not in the cleared balance until a bank message or statement line matches it.");
     expect(rowProvenanceSummary(transaction({ reconciled: true })))
       .not.toContain(bookkeepingState(transaction({ cleared: true })));
+  });
+});
+
+describe("a row a person typed", () => {
+  test("never claims bank evidence, cleared or not", () => {
+    for (const cleared of [true, false]) {
+      for (const origin of ["manual", undefined, "mcp", "transfer", "recurrence", "reconcile"] as const) {
+        const summary = rowProvenanceSummary(transaction({ origin, cleared }));
+        expect(summary, `${origin} ${cleared}`).not.toMatch(/bank has posted|bank or import evidence/i);
+      }
+    }
+    expect(rowProvenanceSummary(transaction({ origin: "manual", cleared: true })))
+      .toBe("Source: Manual. You entered this by hand, so it counts as cleared: the money has moved. It is in the cleared balance.");
+  });
+
+  test("bank evidence says the bank posted it", () => {
+    expect(rowProvenanceSummary(transaction({ origin: "statement", cleared: true }))).toContain("the bank has posted");
+    expect(rowProvenanceSummary(transaction({ origin: "sms", cleared: false })))
+      .toBe("Source: SMS. The bank has not posted this payment yet. It is not in the cleared balance.");
   });
 });

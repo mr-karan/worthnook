@@ -51,10 +51,35 @@ function nextOrder(rows: readonly { sortOrder: number }[]): number {
   return rows.reduce((highest, row) => Math.max(highest, row.sortOrder), -1) + 1;
 }
 
+/** Categories created at once within one group: enough to cut a slow link's
+ *  round trips, few enough not to flood a small server. */
+export const STARTER_CATEGORY_CONCURRENCY = 4;
+
+/** Run `tasks` with at most `limit` in flight. After the first failure no new
+ *  task starts; the promise rejects with that failure once in-flight tasks end. */
+async function runBounded(tasks: readonly (() => Promise<unknown>)[], limit: number): Promise<void> {
+  let next = 0;
+  const failures: unknown[] = [];
+  const worker = async () => {
+    while (failures.length === 0 && next < tasks.length) {
+      const task = tasks[next];
+      next += 1;
+      try {
+        await task();
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+  if (failures.length > 0) throw failures[0];
+}
+
 /**
  * Create the starter plan, resumably: an existing group is reused and an
- * existing category skipped. Creation is sequential so sortOrder matches write
- * order and a partial failure is completed by the next run.
+ * existing category skipped. Groups are created in order; a group's categories
+ * are created a few at a time with their sortOrder fixed up front, so write
+ * order does not matter and a partial failure is completed by the next run.
  *
  * Orders are derived, never absolute: new rows append after the highest existing
  * order (groups globally, categories within their group) so they never tie with
@@ -101,21 +126,23 @@ export async function createStarterPlan(
     );
     const taken = new Set(siblings.map((category) => normalise(category.name)));
     let categoryOrder = nextOrder(siblings);
+    const groupId = group.id;
+    const creates: (() => Promise<unknown>)[] = [];
 
     for (const name of spec.categories) {
       if (taken.has(normalise(name))) {
         result.categoriesSkipped += 1;
         continue;
       }
-      await deps.createCategory({
-        name,
-        groupId: group.id,
-        sortOrder: categoryOrder,
-      });
+      const sortOrder = categoryOrder;
       categoryOrder += 1;
       taken.add(normalise(name));
-      result.categoriesCreated += 1;
+      creates.push(async () => {
+        await deps.createCategory({ name, groupId, sortOrder });
+        result.categoriesCreated += 1;
+      });
     }
+    await runBounded(creates, STARTER_CATEGORY_CONCURRENCY);
   }
 
   return result;

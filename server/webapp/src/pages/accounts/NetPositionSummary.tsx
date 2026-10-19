@@ -26,7 +26,7 @@ export function NetPositionSummary({ query }: { query: UseQueryResult<NetPositio
         </p>
         {previous ? (
           <p className="text-sm text-muted-foreground">
-            {formatPeriodDate(previous.asOf)}: <span className="tabular-nums">{fmtCentsSigned(previous.netCents)}</span>
+            Net position on {formatPeriodDate(previous.asOf)}: <span className="tabular-nums">{fmtCentsSigned(previous.netCents)}</span>
           </p>
         ) : null}
       </div>

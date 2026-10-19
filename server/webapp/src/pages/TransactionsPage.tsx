@@ -39,9 +39,10 @@ import { EmptyState, ErrorState } from "@/components/states";
 
 import { FilterControls } from "./transactions/FilterControls";
 import { UnreadCapturesLine } from "./transactions/UnreadCaptures";
-import { TransactionDetailDialog } from "./transactions/TransactionDetailDialog";
+import { TransactionDetailDialog, type UnsavedRowEdits } from "./transactions/TransactionDetailDialog";
 import { RegisterList, type SelectionApi } from "./transactions/RegisterList";
 import { RegisterTable } from "./transactions/RegisterTable";
+import { uncategorizedNote } from "./transactions/registerFormat";
 import {
   activeRangeScope,
   buildCategoryGroups,
@@ -152,12 +153,14 @@ export function TransactionsPage() {
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [detailEdits, setDetailEdits] = useState<UnsavedRowEdits | null>(null);
   const [scheduleEdit, setScheduleEdit] = useState<{ schedule: Recurrence | null; draft?: ScheduleDraft } | null>(null);
   // A dialog that unmounts on close never runs its own focus restore.
   const detailOpener = useRef<HTMLElement | null>(null);
   const registerRef = useRef<HTMLDivElement>(null);
-  const openTransactionDetails = useCallback((transaction: Transaction) => {
+  const openTransactionDetails = useCallback((transaction: Transaction, unsaved?: UnsavedRowEdits) => {
     detailOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDetailEdits(unsaved ?? null);
     setSelectedTransaction(transaction);
   }, []);
 
@@ -313,6 +316,7 @@ export function TransactionsPage() {
   useEffect(() => {
     if (detailQ.data && requestedTransaction && openedRequest.current !== registerUrl) {
       openedRequest.current = registerUrl;
+      setDetailEdits(null);
       setSelectedTransaction(detailQ.data.transaction);
     }
   }, [detailQ.data, requestedTransaction, registerUrl]);
@@ -730,6 +734,7 @@ export function TransactionsPage() {
         onClose={() => setBalanceOpen(false)} /> : null}
       <TransactionDetailDialog
         transaction={selectedTransaction}
+        unsaved={detailEdits}
         accounts={accounts}
         categories={categoriesQ.data ?? []}
         tags={tagsQ.data ?? []}
@@ -737,6 +742,7 @@ export function TransactionsPage() {
         onOpenChange={(open) => {
           if (!open) {
             setSelectedTransaction(null);
+            setDetailEdits(null);
             if (requestedTransaction) patchParams((params) => params.delete("transaction"), true);
           }
         }}
@@ -796,7 +802,7 @@ function RegisterStats({
   uncategorizedCount: number;
 }) {
   if (showMovement && !economic) {
-    const entries = `${entryCount} ${entryCount === 1 ? "entry" : "entries"}, ${uncategorizedCount > 0 ? `${uncategorizedCount} need a category` : "all categorised"}`;
+    const entries = `${entryCount} ${entryCount === 1 ? "entry" : "entries"}, ${uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}`;
     return (
       <section aria-label="Register totals" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted-foreground">
         <span>Money in <span className={cn("tabular-nums text-foreground", amountTone(inflowCents))}>{fmtCents(inflowCents)}</span></span>
@@ -820,7 +826,7 @@ function RegisterStats({
       <RegisterStat
         label="Entries"
         value={String(entryCount)}
-        note={uncategorizedCount > 0 ? `${uncategorizedCount} need a category` : "all categorised"}
+        note={uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}
       />
     </section>
   );

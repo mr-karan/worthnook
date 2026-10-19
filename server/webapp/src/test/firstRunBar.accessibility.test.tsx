@@ -26,7 +26,17 @@ const state = vi.hoisted(() => ({
   createdGroups: [] as { name: string; isIncome: boolean; sortOrder: number }[],
   createdCategories: [] as { name: string; groupId: string; sortOrder: number }[],
   failGroupCreate: null as string | null,
+  categoryGate: null as Promise<void> | null,
+  refetchGate: null as Promise<void> | null,
+  refetched: [] as string[],
 }));
+
+function refetch(name: string) {
+  return async () => {
+    state.refetched.push(name);
+    if (state.refetchGate) await state.refetchGate;
+  };
+}
 
 vi.mock("@/hooks/useSession", () => ({
   useSignedIn: () => state.connected,
@@ -42,6 +52,7 @@ vi.mock("@/api/accounts", () => ({
     isLoading: state.accountsLoading,
     isFetching: state.accountsFetching,
     isError: state.accountsError,
+    refetch: refetch("accounts"),
   }),
 }));
 
@@ -53,12 +64,14 @@ vi.mock("@/api/categories", () => ({
     isLoading: false,
     isFetching: false,
     isError: false,
+    refetch: refetch("categories"),
   }),
   useCategoryGroups: () => ({
     data: state.groups,
     isLoading: false,
     isFetching: false,
     isError: false,
+    refetch: refetch("groups"),
   }),
   useCreateCategoryGroup: () => ({
     mutateAsync: async (vars: { name: string; isIncome: boolean; sortOrder: number }) => {
@@ -71,6 +84,7 @@ vi.mock("@/api/categories", () => ({
   }),
   useCreateCategory: () => ({
     mutateAsync: async (vars: { name: string; groupId: string; sortOrder: number }) => {
+      if (state.categoryGate) await state.categoryGate;
       state.createdCategories.push(vars);
       const category = { id: `cat-${state.createdCategories.length}`, ...vars };
       state.categories = [...state.categories, category];
@@ -85,6 +99,7 @@ vi.mock("@/api/budget", () => ({
     isLoading: false,
     isFetching: false,
     isError: state.planError,
+    refetch: refetch("plan"),
   }),
 }));
 
@@ -203,6 +218,9 @@ beforeEach(() => {
   state.createdGroups = [];
   state.createdCategories = [];
   state.failGroupCreate = null;
+  state.categoryGate = null;
+  state.refetchGate = null;
+  state.refetched = [];
   installStorage(memoryStorage());
 });
 
@@ -213,7 +231,7 @@ describe("first-run bar step derivation", () => {
     const { container, onOpenAddAccount } = renderBar();
 
     expect(screen.getByText("Step 1 of 3")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Add an account" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Add your accounts" })).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Add account" }));
     expect(onOpenAddAccount).toHaveBeenCalledTimes(1);
@@ -226,7 +244,8 @@ describe("first-run bar step derivation", () => {
     const { container } = renderBar();
 
     expect(screen.getByText("Step 2 of 3")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Set up categories" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Assign money to categories" })).toBeDefined();
+    expect(screen.getByText("First add categories. Start from a standard set. Rename or delete them later.")).toBeDefined();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Use a starter plan" }));
@@ -269,20 +288,87 @@ describe("first-run bar step derivation", () => {
     ]);
     expect(state.createdCategories).toHaveLength(STARTER_PLAN.flatMap((g) => g.categories).length);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText("Step 3 of 3")).toBeDefined();
+    expect(screen.getByText("Step 2 of 3")).toBeDefined();
+    expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
   });
 
-  test("step 3 asks for assignments while money is still unassigned", async () => {
+  // Each create refetches the plan; the first new category used to flip the bar
+  // to step 3 while the rest were still being sent.
+  test("the starter plan keeps its busy state until every category exists", async () => {
+    state.accounts = [{ id: "hdfc", sortOrder: 0 }];
+    let release = () => {};
+    state.categoryGate = new Promise<void>((resolve) => { release = resolve; });
+    const { rerender } = renderBar();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Use a starter plan" }));
+    });
+    // Mid-run the plan already holds a category and a query is refetching.
+    state.plan = fundedPlan(25_000_00, 0);
+    state.accountsFetching = true;
+    rerender(<MemoryRouter initialEntries={["/accounts"]}><FirstRunBar onOpenAddAccount={vi.fn()} /></MemoryRouter>);
+
+    expect(screen.getByText("Step 2 of 3")).toBeDefined();
+    const busy = screen.getByRole("button", { name: "Creating categories…" });
+    expect(busy.hasAttribute("disabled")).toBe(true);
+
+    state.accountsFetching = false;
+    await act(async () => {
+      release();
+      await state.categoryGate;
+    });
+    expect(state.createdCategories).toHaveLength(STARTER_PLAN.flatMap((g) => g.categories).length);
+    expect(screen.getByText("Step 2 of 3")).toBeDefined();
+    expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
+  });
+
+  // On slow 3G the busy state ended before the reads held the new rows, so the
+  // Plan list showed "No categories yet" with no button for up to 30 s.
+  test("the starter plan stays busy until the reads hold the new categories", async () => {
+    state.accounts = [{ id: "hdfc", sortOrder: 0 }];
+    let release = () => {};
+    state.refetchGate = new Promise<void>((resolve) => { release = resolve; });
+    renderBar("/budget");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Use a starter plan" }));
+    });
+    expect(state.createdCategories).toHaveLength(STARTER_PLAN.flatMap((g) => g.categories).length);
+    expect([...state.refetched].sort()).toEqual(["accounts", "categories", "groups", "plan"]);
+    expect(screen.getByRole("button", { name: "Creating categories…" }).hasAttribute("disabled")).toBe(true);
+
+    state.plan = fundedPlan(25_000_00, 0);
+    await act(async () => {
+      release();
+      await state.refetchGate;
+    });
+    expect(screen.queryByRole("button", { name: "Creating categories…" })).toBeNull();
+    expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
+  });
+
+  // Overview First steps call this step 2; the bar said "Step 3 of 3".
+  test("step 2 asks for assignments while money is still unassigned", async () => {
     state.accounts = [{ id: "hdfc", sortOrder: 0 }];
     state.categories = [rentCategory()];
     state.plan = fundedPlan(25_000_00, 0);
     const { container } = renderBar();
 
-    expect(screen.getByText("Step 3 of 3")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Fund your categories" })).toBeDefined();
+    expect(screen.getByText("Step 2 of 3")).toBeDefined();
+    expect(screen.queryByText("Step 3 of 3")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Assign money to categories" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Open Plan" }).getAttribute("href")).toBe("/budget");
 
     await expectNoSeriousAxeViolations(container);
+  });
+
+  test("the assign step shows no Open Plan link on Plan itself", () => {
+    state.accounts = [{ id: "hdfc", sortOrder: 0 }];
+    state.categories = [rentCategory()];
+    state.plan = fundedPlan(25_000_00, 0);
+    renderBar("/budget");
+
+    expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Open Plan" })).toBeNull();
   });
 
   test("established household with funded envelopes and unallocated cash is already set up", () => {
@@ -321,11 +407,11 @@ describe("first-run bar step derivation", () => {
 
     renderBar();
     expect(screen.getByText("Step 2 of 3")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Set up categories" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Use a starter plan" })).toBeDefined();
   });
 });
 
-// Derived completion resets monthly, so without a latch an established user sees "Step 3 of 3" again.
+// Derived completion resets monthly, so without a latch an established user sees the bar again.
 describe("first-run completion latch", () => {
   function completedWorkspace(): void {
     state.accounts = [{ id: "hdfc", sortOrder: 0 }];

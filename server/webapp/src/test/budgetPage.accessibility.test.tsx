@@ -201,7 +201,9 @@ describe("Budget rendered accessibility", () => {
     expect(text).not.toContain("0 overspent");
 
     // The empty state stays, without instructing an action this page cannot do.
-    expect(screen.getByText("No categories to plan yet.")).toBeTruthy();
+    expect(screen.getByText("No categories yet.")).toBeTruthy();
+    // Name the first-run bar's real button, not a "plan setup" that does not exist.
+    expect(screen.getByText("Use a starter plan below to add them.")).toBeTruthy();
     expect(text).not.toContain("Add category groups");
     await expectNoSeriousAxeViolations(view.container);
   });

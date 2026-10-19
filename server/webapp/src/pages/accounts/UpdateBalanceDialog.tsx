@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { useUpdateTrackingBalance } from "@/api/accounts";
-import { currencySymbol, fmtCents, parseMajorUnits } from "@/lib/money";
+import { formErrors } from "@/lib/api";
+import { currencyDigitsIn, currencySymbol, fmtCents, majorUnitErrorText, readMajorUnitsIn } from "@/lib/money";
 import { toast } from "@/components/ui/toast";
 import {
   Dialog,
@@ -27,10 +28,17 @@ export function UpdateBalanceDialog({
 }) {
   const [amount, setAmount] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const update = useUpdateTrackingBalance();
 
   const owed = account.kind === "liability";
-  const typedCents = parseMajorUnits(amount, { allowNegative: !owed, allowZero: true });
+  const reading = readMajorUnitsIn(amount, account.currencyCode, { allowNegative: !owed, allowZero: true });
+  const typedCents = reading.ok ? reading.minor : null;
+  const amountError = reading.ok
+    ? null
+    : reading.error === "negative"
+      ? "Enter the amount owed without a minus sign."
+      : majorUnitErrorText(reading.error, currencyDigitsIn(account.currencyCode) ?? 0);
   const current = owed ? fmtCents(-account.balanceCents) : fmtCents(account.balanceCents);
   const ERROR_ID = "ub-amount-error";
 
@@ -38,6 +46,7 @@ export function UpdateBalanceDialog({
     e.preventDefault();
     setSubmitted(true);
     if (typedCents === null || update.isPending) return;
+    setServerError(null);
     update.mutate(
       { accountId: account.id, balanceCents: owed ? -typedCents : typedCents },
       {
@@ -45,12 +54,16 @@ export function UpdateBalanceDialog({
           toast.add({ title: result.diffCents === 0 ? "Balance unchanged" : `${account.name} updated`, type: "success" });
           onClose();
         },
-        onError: (err) => toast.add({ title: err instanceof Error ? err.message : "Could not update the balance.", type: "error" }),
+        onError: (err) => {
+          const placed = formErrors(err, { balanceCents: "amount" }, "Could not update the balance.");
+          if (placed.fields.amount) setServerError(placed.fields.amount);
+          if (placed.form) toast.add({ title: placed.form, type: "error" });
+        },
       },
     );
   }
 
-  const showError = submitted && typedCents === null;
+  const shownError = (submitted ? amountError : null) ?? serverError;
   return (
     <Dialog open onOpenChange={(next) => { if (!next && !update.isPending) onClose(); }}>
       <DialogContent>
@@ -62,20 +75,20 @@ export function UpdateBalanceDialog({
         </DialogHeader>
         <form onSubmit={submit}>
           <FieldGroup>
-            <Field data-invalid={showError || undefined}>
+            <Field data-invalid={shownError ? true : undefined}>
               <FieldLabel htmlFor="ub-amount">{owed ? "Amount owed today" : "Value today"} ({currencySymbol()})</FieldLabel>
               <Input
                 id="ub-amount"
                 inputMode="decimal"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => { setAmount(e.target.value); setServerError(null); }}
                 className="tabular-nums"
-                aria-invalid={showError ? true : undefined}
-                aria-describedby={showError ? ERROR_ID : undefined}
+                aria-invalid={shownError ? true : undefined}
+                aria-describedby={shownError ? ERROR_ID : undefined}
                 autoFocus
               />
-              {showError ? (
-                <FieldError id={ERROR_ID}>{owed ? "Enter an amount such as 25000." : "Enter an amount such as 250000."}</FieldError>
+              {shownError ? (
+                <FieldError id={ERROR_ID}>{shownError}</FieldError>
               ) : (
                 <FieldDescription>Worthnook records the difference as one adjustment dated today.</FieldDescription>
               )}

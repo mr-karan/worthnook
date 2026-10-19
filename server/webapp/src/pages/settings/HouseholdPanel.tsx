@@ -21,9 +21,10 @@ import {
   confirmationError,
   DISPLAY_NAME_HINT,
   displayNameError,
-  MAX_DISPLAY_NAME_LENGTH,
   PASSWORD_HINT,
   passwordError,
+  savedUsername,
+  savedUsernameNotice,
   serverFieldError,
   USERNAME_HINT,
   usernameError,
@@ -155,8 +156,24 @@ function DialogFrame({ open, title, description, pending, submitDisabled = false
   );
 }
 
-function describedBy(id: string, hint: boolean, error: string | undefined): string | undefined {
-  return [hint ? `${id}-help` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+function describedBy(id: string, hint: boolean, error: string | undefined, notice?: string): string | undefined {
+  return [hint ? `${id}-help` : "", notice ? `${id}-saved` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+}
+
+/** The username field with the stored form shown live under it, so a trim or
+ *  lowercase never changes a login without saying so. */
+function UsernameInput({ id, value, disabled, error, onChange }: {
+  id: string; value: string; disabled: boolean; error: string | undefined; onChange: (value: string) => void;
+}) {
+  const notice = savedUsernameNotice(value);
+  return (
+    <>
+      <Input id={id} autoComplete="off" autoCapitalize="none" spellCheck={false} value={value} disabled={disabled}
+        onChange={(event) => onChange(event.target.value)} aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, true, error, notice)} />
+      {notice ? <FieldDescription id={`${id}-saved`}>{notice}</FieldDescription> : null}
+    </>
+  );
 }
 
 function PasswordFields({ prefix, password, confirmation, errors, pending, onPassword, onConfirmation }: {
@@ -171,12 +188,12 @@ function PasswordFields({ prefix, password, confirmation, errors, pending, onPas
   return (
     <>
       <SettingsField id={`${prefix}-password`} label="Password" hint={PASSWORD_HINT} error={errors.password}>
-        <Input id={`${prefix}-password`} type="password" autoComplete="new-password" maxLength={128} value={password} disabled={pending}
+        <Input id={`${prefix}-password`} type="password" autoComplete="new-password" value={password} disabled={pending}
           onChange={(event) => onPassword(event.target.value)} aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(`${prefix}-password`, true, errors.password)} />
       </SettingsField>
       <SettingsField id={`${prefix}-confirmation`} label="Confirm password" error={errors.confirmation}>
-        <Input id={`${prefix}-confirmation`} type="password" autoComplete="new-password" maxLength={128} value={confirmation} disabled={pending}
+        <Input id={`${prefix}-confirmation`} type="password" autoComplete="new-password" value={confirmation} disabled={pending}
           onChange={(event) => onConfirmation(event.target.value)} aria-invalid={errors.confirmation ? true : undefined}
           aria-describedby={describedBy(`${prefix}-confirmation`, false, errors.confirmation)} />
       </SettingsField>
@@ -241,7 +258,7 @@ function AddPersonDialog({ open, onClose, onReset }: { open: boolean; onClose: (
     setServerErrors({});
     setFailure("");
     if (usernameError(username) || displayNameError(name) || passwordError(password) || confirmationError(password, confirmation)) return;
-    const entered = { username: username.trim().toLowerCase(), name: name.trim(), password, role };
+    const entered = { username: savedUsername(username), name: name.trim(), password, role };
     setPending(true);
     setPassword("");
     setConfirmation("");
@@ -285,12 +302,10 @@ function AddPersonDialog({ open, onClose, onReset }: { open: boolean; onClose: (
       ) : null}
       {outcome.kind === "editing" ? <>
       <SettingsField id="add-username" label="Username" hint={USERNAME_HINT} error={errors.username}>
-        <Input id="add-username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={32} value={username} disabled={pending}
-          onChange={(event) => setUsername(event.target.value)} aria-invalid={errors.username ? true : undefined}
-          aria-describedby={describedBy("add-username", true, errors.username)} />
+        <UsernameInput id="add-username" value={username} disabled={pending} error={errors.username} onChange={setUsername} />
       </SettingsField>
       <SettingsField id="add-name" label="Display name" hint={DISPLAY_NAME_HINT} error={errors.name}>
-        <Input id="add-name" autoComplete="off" maxLength={MAX_DISPLAY_NAME_LENGTH} value={name} disabled={pending}
+        <Input id="add-name" autoComplete="off" value={name} disabled={pending}
           onChange={(event) => setName(event.target.value)} aria-invalid={errors.name ? true : undefined}
           aria-describedby={describedBy("add-name", true, errors.name)} />
       </SettingsField>
@@ -362,7 +377,7 @@ function RenameDialog({ user, onClose }: { user: UserLogin | null; onClose: () =
     setServerErrors({});
     setFailure("");
     if (usernameError(username) || displayNameError(name)) return;
-    const change = { name: name.trim(), username: username.trim().toLowerCase() };
+    const change = { name: name.trim(), username: savedUsername(username) };
     setPending(true);
     setSubmitted(false);
     try {
@@ -388,12 +403,10 @@ function RenameDialog({ user, onClose }: { user: UserLogin | null; onClose: () =
     <DialogFrame open={user !== null} title={`Rename ${user?.name ?? ""}`} description="The person keeps their sessions, API keys and history."
       pending={pending} submitDisabled={outcome.kind === "uncertain"} onClose={onClose} onSubmit={() => void submit()} submitLabel="Save" pendingLabel="Saving…">
       <SettingsField id="rename-username" label="Username" hint={USERNAME_HINT} error={errors.username}>
-        <Input id="rename-username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={32} value={username} disabled={locked}
-          onChange={(event) => setUsername(event.target.value)} aria-invalid={errors.username ? true : undefined}
-          aria-describedby={describedBy("rename-username", true, errors.username)} />
+        <UsernameInput id="rename-username" value={username} disabled={locked} error={errors.username} onChange={setUsername} />
       </SettingsField>
       <SettingsField id="rename-name" label="Display name" hint={`${DISPLAY_NAME_HINT} A change applies to bank messages read after it.`} error={errors.name}>
-        <Input id="rename-name" autoComplete="off" maxLength={MAX_DISPLAY_NAME_LENGTH} value={name} disabled={locked}
+        <Input id="rename-name" autoComplete="off" value={name} disabled={locked}
           onChange={(event) => setName(event.target.value)} aria-invalid={errors.name ? true : undefined}
           aria-describedby={describedBy("rename-name", true, errors.name)} />
       </SettingsField>

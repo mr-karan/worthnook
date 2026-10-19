@@ -38,17 +38,13 @@ import { ReconcileDialog } from "./accounts/ReconcileDialog";
 import { UpdateBalanceDialog } from "./accounts/UpdateBalanceDialog";
 import { NetPositionSummary } from "./accounts/NetPositionSummary";
 import { AccountSettingsDialog } from "@/components/accounts/AccountSettingsDialog";
-import { AddAccountDialog } from "@/components/accounts/AddAccountDialog";
+import { AddAccountDialog, accountKindLabel } from "@/components/accounts/AddAccountDialog";
 import type { Account } from "@/lib/types";
 
 /** Below this width a full amount cannot sit beside a full name, so rows stack. */
 const STACKED_QUERY = "(max-width: 55rem)";
 
 type DateRange = { startDate: string; endDate: string };
-
-function prettyKind(kind: string): string {
-  return kind.charAt(0).toUpperCase() + kind.slice(1).replaceAll("_", " ");
-}
 
 export function AccountsPage() {
   const connected = useSignedIn();
@@ -189,7 +185,7 @@ function AccountsTable({ groups, range, activity, onReconcile, onUpdateBalance, 
                   <TableCell>
                     <Link data-slot="account-link" to={accountRegisterUrl(a.id, "all")} className="flex min-w-0 flex-col hover:underline">
                       <span className="truncate font-medium">{a.name}</span>
-                      <span data-slot="account-kind" className="text-xs text-muted-foreground">{prettyKind(a.kind)}</span>
+                      <span data-slot="account-kind" className="text-xs text-muted-foreground">{accountKindLabel(a.kind)}</span>
                     </Link>
                   </TableCell>
                   <TableCell className="text-right">
@@ -252,7 +248,7 @@ function AccountsList({ groups, range, activity, onReconcile, onUpdateBalance, o
                     <div className="flex items-start justify-between gap-2">
                       <Link data-slot="account-link" to={accountRegisterUrl(a.id, "all")} className="flex min-w-0 flex-col py-1 hover:underline">
                         <span className="font-medium">{a.name}</span>
-                        <span data-slot="account-kind" className="text-xs text-muted-foreground">{prettyKind(a.kind)}</span>
+                        <span data-slot="account-kind" className="text-xs text-muted-foreground">{accountKindLabel(a.kind)}</span>
                       </Link>
                       <DropdownMenu>
                         <DropdownMenuTrigger

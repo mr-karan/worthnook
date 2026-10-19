@@ -11,6 +11,7 @@ import { ANNOTATION_FIELDS, OPEN_ROW_FIELDS, TRANSFER_LEG_FIELDS } from "@/test/
 
 import { groupByDate, registerBlocks } from "./filters";
 import { RegisterTable } from "./RegisterTable";
+import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 
 const trackTxnEdit = vi.fn();
 vi.mock("@/undo/UndoProvider", () => ({
@@ -55,7 +56,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-function show(rows: Transaction[], options: { showAccount?: boolean; onTagFilter?: (tag: TransactionTag) => void } = {}) {
+function show(rows: Transaction[], options: {
+  showAccount?: boolean;
+  onTagFilter?: (tag: TransactionTag) => void;
+  onTransactionDetails?: (transaction: Transaction, unsaved?: UnsavedRowEdits) => void;
+} = {}) {
   served = rows;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -69,7 +74,7 @@ function show(rows: Transaction[], options: { showAccount?: boolean; onTagFilter
         showAccount={options.showAccount ?? false}
         entryCount={rows.length}
         selection={{ isSelected: () => false, toggle: vi.fn(), setMany: vi.fn() }}
-        onTransactionDetails={vi.fn()}
+        onTransactionDetails={options.onTransactionDetails ?? vi.fn()}
         onTagFilter={options.onTagFilter}
       />
     </QueryClientProvider>,
@@ -268,4 +273,13 @@ test("a transfer leg edits payee and date but not its category, and a leg the se
   fireEvent.click(within(rowOf("frozen")).getByRole("button", { name: /^Edit/ }));
   const lockedEditor = await screen.findByRole("row", { name: /^Editing/ });
   for (const label of ["Memo", "Amount", "Date", "Payee"]) expect(within(lockedEditor).queryByLabelText(label)).toBeNull();
+});
+
+test("Details carries what the person typed in the row and did not save", async () => {
+  const onTransactionDetails = vi.fn();
+  show([spend], { onTransactionDetails });
+  const editor = await openEditor("Fresh Mart");
+  fireEvent.change(within(editor).getByLabelText("Payee"), { target: { value: "Corner Cafe" } });
+  fireEvent.click(within(editor).getByRole("button", { name: "Details" }));
+  expect(onTransactionDetails).toHaveBeenCalledWith(spend, { payeeName: "Corner Cafe" });
 });

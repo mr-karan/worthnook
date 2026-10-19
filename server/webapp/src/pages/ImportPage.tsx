@@ -3,6 +3,7 @@ import { ArrowLeft, Check, FileUp, LoaderCircle } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
 import { useAccounts } from "@/api/accounts";
+import { useUsers } from "@/api/users";
 import {
   isReadRow,
   type ReadStatementRow,
@@ -89,7 +90,10 @@ function DropZone({ disabled, onFile }: { disabled: boolean; onFile: (file: File
         <FileUp className="size-6" aria-hidden="true" />
       </span>
       <span className="text-base font-medium">Drop a statement here, or choose a file</span>
-      <span className="text-sm text-muted-foreground">PDF, CSV or XLSX, up to 10 MB. The server reads the file and does not keep it.</span>
+      <span className="text-sm text-muted-foreground">PDF, CSV or XLSX, up to 10 MB.</span>
+      <span className="max-w-md text-sm text-muted-foreground">
+        To find the rows, the server sends the file text to its AI provider. For a scanned PDF, it sends images of the pages. The server does not keep the file.
+      </span>
       <input id={inputId} type="file" accept=".pdf,.csv,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="sr-only" disabled={disabled}
         onChange={(event) => {
@@ -108,6 +112,9 @@ function errorText(error: unknown): string {
 export function ImportPage() {
   const [params, setParams] = useSearchParams();
   const accountsQ = useAccounts();
+  // The same AI switch the Assistant and Log read. The server reads every statement with the model.
+  const users = useUsers();
+  const aiOff = users.isSuccess && !users.aiEnabled;
   const upload = useUploadStatement();
   const confirm = useConfirmStatement();
   const [phase, setPhase] = useState<Phase>({ step: "choose", error: null });
@@ -220,10 +227,15 @@ export function ImportPage() {
                 <AlertDescription><Link to="/accounts" className="focus-ring underline">Open Accounts</Link></AlertDescription>
               </Alert>
             ) : null}
+            {aiOff ? (
+              <Alert role="status"><AlertTitle>Upload cannot read files on this server.</AlertTitle>
+                <AlertDescription>AI is off, and the server reads each statement with AI. Log transactions by hand, or set up an AI provider on the server.</AlertDescription>
+              </Alert>
+            ) : null}
             {phase.error ? (
               <Alert variant="destructive" role="alert"><AlertTitle>The statement was not read.</AlertTitle><AlertDescription>{phase.error}</AlertDescription></Alert>
             ) : null}
-            <DropZone disabled={!account} onFile={(file) => read(file)} />
+            <DropZone disabled={!account || aiOff} onFile={(file) => read(file)} />
           </>
         ) : null}
 

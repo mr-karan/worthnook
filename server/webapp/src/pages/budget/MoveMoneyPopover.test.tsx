@@ -89,3 +89,19 @@ test("a pending move keeps server figures until the complete plan arrives", asyn
   await act(async () => respond?.(after));
   expect(client.getQueryData(["budget", "2026-08"])).toEqual(after);
 });
+
+// The rest of the app calls this source Ready to Assign; "Unallocated cash" read as a second pot.
+test("an overspent category with no donor draws from Ready to Assign by that name", async () => {
+  http.session.mockResolvedValue({ id: "person", name: "Dev", username: "dev" });
+  const overspent = category("Rent", -500_00);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SessionProvider>
+        <UndoProvider>
+          <MoveMoneyForm category={overspent} categories={[overspent]} month="2026-08" onDone={vi.fn()} />
+        </UndoProvider>
+      </SessionProvider>
+    </QueryClientProvider>,
+  );
+  expect((await screen.findByLabelText("From")).textContent).toContain("Ready to Assign");
+});

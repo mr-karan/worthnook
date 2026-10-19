@@ -13,6 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -27,7 +28,7 @@ import { useSignedIn } from "@/hooks/useSession";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatPeriodRange } from "./overview/periodDates";
 import { isMonthKey, monthTitle, shiftMonth as shiftMonthKey } from "@/lib/dates";
-import { fmtCents, fmtCentsSigned, formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, fmtCents, fmtCentsSigned, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useUndo } from "@/undo/UndoProvider";
 import { isPlanUnstarted } from "./month/priority";
@@ -129,7 +130,7 @@ export function BudgetPage() {
   return (
     <>
       <PageHeader workflow="plan" title="Plan" actions={
-        <a href="https://worthnook.app/docs/budgets/" target="_blank" rel="noreferrer"
+        <a href="https://worthnook.app/docs/plan/" target="_blank" rel="noreferrer"
           className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Planning help">
           <CircleHelp aria-hidden="true" />
         </a>
@@ -212,11 +213,11 @@ function countFilters(categories: BudgetCategoryPlan[]): Record<PlanFilter, numb
 }
 
 function readyToAssignWords(readyToAssign: number, unstarted: boolean): { label: string; hint: string } {
-  if (readyToAssign > 0) return { label: "Ready to Assign", hint: "Give this money a job." };
+  if (readyToAssign > 0) return { label: "Ready to Assign", hint: "Assign this money to categories." };
   if (readyToAssign < 0) return { label: "Assigned more than you have", hint: "Take money back from a category." };
   return unstarted
     ? { label: "No plan yet", hint: "Add money to a budget account to start." }
-    : { label: "All money assigned", hint: "All money has a job." };
+    : { label: "All money assigned", hint: "All money is in categories." };
 }
 
 function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, unstarted, range }: {
@@ -257,7 +258,7 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
       <div
         data-slot="ready-to-assign"
         data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        // The fill states the balance: teal money to assign, brick over-assigned, neutral when every rupee has a job.
+        // The fill states the balance: teal money to assign, brick over-assigned, neutral when all money is assigned.
         className={cn("flex flex-col gap-2 rounded-2xl px-5 py-5 sm:px-6",
           readyToAssign > 0 ? "bg-money-in-soft" : readyToAssign < 0 ? "bg-money-out-soft" : "bg-muted")}
       >
@@ -303,7 +304,7 @@ function PlanGrid({ groups, allCategories, month, selectedId, onSelect }: { grou
   // Ask whether anything exists, not `unstarted`: a card-only plan still has a row to filter.
   if (count === 0) {
     return allCategories.length === 0
-      ? <EmptyState icon={FolderOpen} title="No categories to plan yet." hint="Categories come with plan setup." />
+      ? <EmptyState icon={FolderOpen} title="No categories yet." hint="Use a starter plan below to add them." />
       : <EmptyState icon={ListFilter} title="No categories match this filter." hint="Select All to see every category." />;
   }
   return (
@@ -564,11 +565,12 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
   const committedRef = useRef(false);
   const commit = () => {
     if (committedRef.current) return;
-    const cents = parseMajorUnits(draft, { allowNegative: true, allowZero: true });
-    if (cents === null) {
-      toast.add({ title: "Enter a valid amount.", type: "error" });
+    const reading = readMajorUnits(draft, { allowNegative: true, allowZero: true });
+    if (!reading.ok) {
+      toast.add({ title: majorUnitErrorText(reading.error, currencyMinorDigits()), type: "error" });
       return;
     }
+    const cents = reading.minor;
     committedRef.current = true;
     setEditing(false);
     if (cents === category.assignedCents) return;
@@ -585,6 +587,8 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
         aria-label={`Assigned to ${category.categoryName}`}
         value={draft}
         onClick={(event) => event.stopPropagation()}
+        // Select the old amount so typing replaces it instead of appending to "0.00".
+        onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
@@ -594,16 +598,22 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       />
     );
   }
+  // Until the server answers, show the typed amount; an error drops it and the stored amount returns.
+  const savingCents = assign.isPending ? assign.variables.assignedCents : null;
+  const shownCents = savingCents ?? category.assignedCents;
   return (
     <Button
       type="button"
       variant="ghost"
       size="sm"
-      className={cn("rounded-sm border-0 px-0 font-normal tabular-nums", category.assignedCents === 0 && "text-muted-foreground")}
-      aria-label={`Edit assigned amount for ${category.categoryName}`}
+      className={cn("rounded-sm border-0 px-0 font-normal tabular-nums", shownCents === 0 && "text-muted-foreground")}
+      aria-label={savingCents === null ? `Edit assigned amount for ${category.categoryName}` : `Saving ${fmtCents(savingCents)} for ${category.categoryName}`}
+      aria-busy={savingCents !== null || undefined}
+      disabled={savingCents !== null}
       onClick={(event) => { event.stopPropagation(); committedRef.current = false; setDraft(formatMajorUnits(category.assignedCents)); setEditing(true); }}
     >
-      <span data-slot="plan-amount">{fmtCents(category.assignedCents)}</span>
+      {savingCents !== null ? <Spinner aria-hidden="true" /> : null}
+      <span data-slot="plan-amount">{fmtCents(shownCents)}</span>
     </Button>
   );
 }

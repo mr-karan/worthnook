@@ -219,7 +219,7 @@ function CaptureForm({ capture, position, total, onDone, onCancel }: {
         </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={busy || accountsQ.isLoading}>
-          {confirm.isPending ? "Saving…" : direction === "in" ? "Add income" : "Add expense"}
+          {confirm.isPending ? "Saving…" : direction === "in" ? "Log income" : "Log expense"}
         </Button>
       </DialogFooter>
     </form>

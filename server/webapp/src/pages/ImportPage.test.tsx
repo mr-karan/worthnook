@@ -37,6 +37,8 @@ const readRow = (n: number, amountCents: number, payee: string, status: ReadRowS
   bookable: status === "new" || status === "card_payment", selectedByDefault: status === "new", ...patch,
 });
 
+const ai = vi.hoisted(() => ({ enabled: true }));
+
 const result: StatementUpload = {
   accountId: "hdfc",
   currency: "INR",
@@ -55,10 +57,14 @@ const result: StatementUpload = {
 };
 
 beforeEach(() => {
+  ai.enabled = true;
   setCurrencyRegistry([{ code: "INR", minorDigits: 2 }]);
   boundary.get.mockImplementation((path) => {
     const url = new URL(path, "https://worthnook.invalid");
     if (url.pathname === "/api/v1/accounts") return Promise.resolve({ accounts: [account, gold] });
+    if (url.pathname === "/api/v1/users") {
+      return Promise.resolve({ users: [], aiEnabled: ai.enabled, currencyCode: "INR", minorDigits: 2, currencies: [{ code: "INR", minorDigits: 2 }] });
+    }
     if (url.pathname === "/api/v1/categories") return Promise.resolve({ categories: [{ id: "eating", name: "Eating Out", groupId: "g", sortOrder: 0, hidden: false }] });
     if (url.pathname === "/api/v1/category-groups") return Promise.resolve({ groups: [{ id: "g", name: "Everyday", sortOrder: 0 }] });
     throw new Error(`Unexpected GET ${url.pathname}`);
@@ -200,4 +206,18 @@ test("a row that may already be in the ledger is listed, not booked, until the p
   fireEvent.click(within(maybe).getByRole("button", { name: /Add Uber.*anyway/ }));
   await waitFor(() => expect((boundary.post.mock.calls.at(-1)![1] as ConfirmBody).selectedMissingLineIds).toEqual(["line-5"]));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Maybe already there" })).toBeNull());
+});
+
+test("before a file is chosen, the page says the file goes to the AI provider", async () => {
+  mount();
+  expect(await screen.findByText(/the server sends the file text to its AI provider/)).toBeTruthy();
+  expect(screen.getByText(/For a scanned PDF, it sends images of the pages/)).toBeTruthy();
+});
+
+test("with AI off, the page says upload cannot read files before a file is chosen", async () => {
+  ai.enabled = false;
+  mount();
+  await screen.findByRole("option", { name: "HDFC Savings" });
+  expect(await screen.findByText("Upload cannot read files on this server.")).toBeTruthy();
+  expect((document.querySelector("input[type=file]") as HTMLInputElement).disabled).toBe(true);
 });

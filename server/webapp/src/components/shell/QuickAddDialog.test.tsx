@@ -1,16 +1,18 @@
 /** @vitest-environment jsdom */
 
+import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { act, waitFor, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { QuickAddDialog, quickAddGuidance } from "./QuickAddDialog";
 import { ApiError } from "@/lib/api";
-import { setActiveCurrencyMetadata } from "@/lib/money";
+import { setActiveCurrencyMetadata, setCurrencyRegistry } from "@/lib/money";
 import { expectNoSeriousAxeViolations } from "@/test/accessibility";
 import { selectOption } from "@/test/select";
 
 const created = vi.hoisted(() => ({
+  failure: null as Error | null,
   calls: [] as Record<string, unknown>[],
   tagSets: [] as unknown[],
   relearns: [] as unknown[],
@@ -45,17 +47,26 @@ vi.mock("@/hooks/useSession", () => ({
 vi.mock("@/api/users", () => ({
   useUsers: () => ({ data: [{ id: "p1", name: "Person 1", username: "person1" }, { id: "p2", name: "Person 2", username: "person2" }], aiEnabled: ai.enabled }),
 }));
+const ledger = vi.hoisted(() => ({
+  accounts: [] as Array<{ id: string; name: string; archived: boolean; currencyCode: string; sortOrder: number }>,
+  categories: [] as Array<{ id: string; name: string }>,
+}));
+const DEFAULT_ACCOUNTS = [
+  { id: "hdfc", name: "HDFC Savings", archived: false, currencyCode: "INR", sortOrder: 0 },
+  { id: "icici", name: "ICICI Current", archived: false, currencyCode: "INR", sortOrder: 1 },
+];
 vi.mock("@/api/accounts", () => ({
-  useAccounts: () => ({
-    data: [
-      { id: "hdfc", name: "HDFC Savings", archived: false, currencyCode: "INR" },
-      { id: "icici", name: "ICICI Current", archived: false, currencyCode: "INR" },
-    ],
+  useAccounts: () => ({ data: ledger.accounts }),
+  useCreateAccount: () => ({
+    isPending: false,
+    mutate: (vars: { name: string }, options?: { onSuccess?: (result: { account: { id: string; name: string } }) => void }) => {
+      options?.onSuccess?.({ account: { id: "new-account", name: vars.name } });
+    },
   }),
 }));
 vi.mock("@/api/householdToday", () => ({ useHouseholdToday: () => household }));
 vi.mock("@/api/budget", () => ({ useBudgetPlan: () => ({ data: undefined }) }));
-vi.mock("@/api/categories", () => ({ useCategoryGroups: () => ({ data: [] }), useCategories: () => ({ data: [{ id: "food", name: "Food" }] }) }));
+vi.mock("@/api/categories", () => ({ useCategoryGroups: () => ({ data: [] }), useCategories: () => ({ data: ledger.categories }) }));
 vi.mock("@/api/payees", () => ({
   usePayees: () => ({ data: [{ name: "Swiggy", useCount: 3 }] }),
   usePayeeSuggestions: () => ({ data: [
@@ -74,9 +85,10 @@ vi.mock("@/api/transactions", () => ({
   useCategorySuggestion: () => ({ data: undefined }),
   useCreateTransaction: () => ({
     isPending: false,
-    mutate: (vars: Record<string, unknown>, options?: { onSuccess?: (result: { transaction: { id: string } }) => void }) => {
+    mutate: (vars: Record<string, unknown>, options?: { onSuccess?: (result: { transaction: { id: string } }) => void; onError?: (err: Error) => void }) => {
       created.calls.push(vars);
-      options?.onSuccess?.({ transaction: { id: "new-row" } });
+      if (created.failure) options?.onError?.(created.failure);
+      else options?.onSuccess?.({ transaction: { id: "new-row" } });
     },
   }),
   useSetTransactionTags: () => ({ isPending: false, mutate: (vars: unknown) => created.tagSets.push(vars) }),
@@ -96,6 +108,11 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  // Log remembers the last account; each test starts without one.
+  window.localStorage.clear();
+  ledger.accounts = DEFAULT_ACCOUNTS;
+  ledger.categories = [{ id: "food", name: "Food" }];
+  created.failure = null;
   household.today = "2026-10-02";
   created.calls = [];
   created.tagSets = [];
@@ -119,7 +136,7 @@ afterEach(() => { vi.unstubAllGlobals(); cleanup(); });
 const open = () => render(<MemoryRouter><QuickAddDialog open onOpenChange={vi.fn()} /></MemoryRouter>);
 const amountField = () => screen.getByLabelText("Amount") as HTMLInputElement;
 const guidance = () => document.getElementById("qa-guidance")!;
-const submit = () => screen.getByRole("button", { name: "Add expense" }) as HTMLButtonElement;
+const submit = () => screen.getByRole("button", { name: "Log expense" }) as HTMLButtonElement;
 const submitForm = () => fireEvent.submit(document.querySelector("form")!);
 
 const lineField = () => screen.getByRole("textbox", { name: "Transaction line" }) as HTMLTextAreaElement;
@@ -160,14 +177,25 @@ describe("with AI on, Log expense is one line the server reads", () => {
     expect(screen.getByLabelText("Date").getAttribute("value")).toBe("2026-06-11");
     expect(document.getElementById("qa-currency")?.textContent).toBe("INR");
     expect(guidance().textContent).toBe("Records -₹420.00 leaving ICICI Current.");
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Log expense" })));
 
     fireEvent.change(amountField(), { target: { value: "400" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
     expect(created.calls).toHaveLength(1);
     // The hint stays advisory, so server rules can still decide the category.
     expect(created.calls[0]).toMatchObject({ accountId: "icici", amountCents: -40_000, payeeName: "Coffee", date: "2026-06-11", categoryHintId: "food" });
     expect(created.calls[0]).not.toHaveProperty("categoryId");
+  });
+
+  test("a second submit while the dialog closes after a save books nothing", async () => {
+    ai.enabled = true;
+    open();
+    typeLine("coffee 420 icici");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Log expense" })));
+
+    fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
+    expect(created.calls).toHaveLength(1);
   });
 
   test("a confident draft shows no confidence warning", () => {
@@ -226,6 +254,15 @@ describe("with AI on, Log expense is one line the server reads", () => {
     expect(screen.getByLabelText("Account").textContent).toContain("HDFC Savings");
   });
 
+  test("a line over the parser limit is named, never cut", () => {
+    ai.enabled = true;
+    open();
+    typeLine("x".repeat(2001));
+    expect(lineField().value).toHaveLength(2001);
+    expect(screen.getByRole("alert").textContent).toBe("Use 2000 characters or fewer. This line has 2001.");
+    expect(ai.calls).toHaveLength(0);
+  });
+
   test("the line and the draft have no serious or critical axe violations", async () => {
     ai.enabled = true;
     const view = open();
@@ -277,6 +314,8 @@ describe("the entry states the amount it will record, signed", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "In" }));
     expect(screen.getByRole("dialog", { name: "Log income" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log income" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /expense/i })).toBeNull();
     fireEvent.change(amountField(), { target: { value: "5000" } });
 
     // The sign is never the only signal: "arriving in" carries the direction.
@@ -288,7 +327,9 @@ describe("the entry states the amount it will record, signed", () => {
   test("a transfer names both accounts and saves no payee or category", async () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Transfer" }));
-    expect(screen.getByRole("dialog", { name: "Transfer money" }).textContent).toContain("Creates both legs of the transfer.");
+    expect(screen.getByRole("dialog", { name: "Log transfer" }).textContent).toContain("Creates both legs of the transfer.");
+    expect(screen.getByRole("button", { name: "Log transfer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /expense/i })).toBeNull();
     expect(screen.queryByLabelText("Payee")).toBeNull();
     expect(screen.queryByLabelText("Category")).toBeNull();
     fireEvent.change(amountField(), { target: { value: "900" } });
@@ -356,7 +397,7 @@ describe("validation waits for the person", () => {
     open();
     fireEvent.change(amountField(), { target: { value: "twelve" } });
 
-    expect(guidance().textContent).toBe("Enter a number, such as 250 or 249.50.");
+    expect(guidance().textContent).toBe("Enter a number, such as 250 or 1,250.50.");
     expect(guidance().dataset.tone).toBe("error");
     submitForm();
     expect(created.calls).toHaveLength(0);
@@ -385,13 +426,13 @@ describe("the shared form carries notes, tags and the payee memory", () => {
     expect(created.tagSets).toEqual([{ id: "new-row", tagIds: ["trip"] }]);
   });
 
-  test("Remember for the payee relearns the chosen category after the save", async () => {
+  test("Always use the category for the payee relearns it after the save", async () => {
     open();
     fireEvent.change(screen.getByLabelText("Payee"), { target: { value: "Swiggy" } });
-    expect(screen.queryByRole("button", { name: /Remember for/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Always use/ })).toBeNull();
     fireEvent.click(screen.getByLabelText("Category"));
     fireEvent.click(await screen.findByRole("option", { name: "Food" }));
-    const remember = screen.getByRole("button", { name: "Remember for Swiggy" });
+    const remember = screen.getByRole("button", { name: "Always use Food for Swiggy" });
     expect(remember.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(remember);
     expect(remember.getAttribute("aria-pressed")).toBe("true");
@@ -422,8 +463,9 @@ describe("the shared form carries notes, tags and the payee memory", () => {
 describe("quickAddGuidance", () => {
   const base = {
     direction: "out" as const,
-    amount: "10",
-    magnitude: 1_000,
+    amount: { ok: true as const, minor: 1_000 },
+    digits: 2,
+    currencyCode: "INR",
     accountName: "HDFC Savings",
     transferAccountName: null,
     sameAccount: false,
@@ -495,4 +537,129 @@ test("household refresh advances an untouched default date", () => {
   household.today = "2026-10-03";
   view.rerender(<MemoryRouter><QuickAddDialog open onOpenChange={vi.fn()} /></MemoryRouter>);
   expect(screen.getByLabelText("Date").getAttribute("value")).toBe("2026-10-03");
+});
+
+describe("amount errors say what is wrong", () => {
+  test("digit grouping commas are one amount", () => {
+    open();
+    fireEvent.change(amountField(), { target: { value: "1,00,000" } });
+    expect(guidance().textContent).toBe("Records -₹1,00,000.00 leaving HDFC Savings.");
+    submitForm();
+    expect(created.calls[0]).toMatchObject({ amountCents: -10_000_000 });
+  });
+
+  test.each([
+    ["-500", "Use Out or In instead of a minus sign."],
+    ["12.345", "Use 2 decimal places or fewer."],
+    ["99999999999999999", "This amount is too large."],
+    ["12,34", "Enter a number, such as 250 or 1,250.50."],
+  ])("%s: %s", (typed, message) => {
+    open();
+    fireEvent.change(amountField(), { target: { value: typed } });
+    expect(guidance().textContent).toBe(message);
+    expect(guidance().dataset.tone).toBe("error");
+    submitForm();
+    expect(created.calls).toHaveLength(0);
+  });
+
+  test("the scale is the account currency's, as the server froze it", () => {
+    setActiveCurrencyMetadata("INR", 2);
+    setCurrencyRegistry([{ code: "INR", minorDigits: 2 }, { code: "JPY", minorDigits: 0 }]);
+    ledger.accounts = [{ id: "yen", name: "Japan card", archived: false, currencyCode: "JPY", sortOrder: 0 }];
+    open();
+    fireEvent.change(amountField(), { target: { value: "3500.5" } });
+    expect(guidance().textContent).toBe("This currency has no decimals. Enter a whole number.");
+    fireEvent.change(amountField(), { target: { value: "3,500" } });
+    submitForm();
+    expect(created.calls[0]).toMatchObject({ accountId: "yen", amountCents: -3500 });
+  });
+
+  test("a payee over the server limit is named before the save, never cut", () => {
+    open();
+    fireEvent.change(amountField(), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Payee"), { target: { value: "p".repeat(201) } });
+    expect(guidance().textContent).toBe("Payee: use 200 characters or fewer. It has 201.");
+    submitForm();
+    expect(created.calls).toHaveLength(0);
+  });
+});
+
+test("a server validation issue is named by field in plain words", () => {
+  created.failure = new ApiError("Invalid request: payeeName: Too big: expected string to have <=200 characters", 400, {
+    code: "validation_failed",
+    issues: [{ path: "payeeName", message: "Too big: expected string to have <=200 characters" }],
+  });
+  open();
+  fireEvent.change(amountField(), { target: { value: "10" } });
+  submitForm();
+  expect(screen.getByRole("alert").textContent).toBe("Payee: Use 200 characters or fewer.");
+  expect(document.body.textContent).not.toContain("Invalid request");
+});
+
+describe("with no active account", () => {
+  test("the one action is to add an account, not a dead form", () => {
+    ledger.accounts = [];
+    const onOpenChange = vi.fn();
+    render(<MemoryRouter><QuickAddDialog open onOpenChange={onOpenChange} /></MemoryRouter>);
+    expect(screen.queryByLabelText("Amount")).toBeNull();
+    expect(screen.getByText("Add an account first. Then log the transaction in it.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole("dialog", { name: "Add account" })).toBeTruthy();
+  });
+});
+
+test("a date the server refuses is named under the Date field in plain words", () => {
+  created.failure = new ApiError("Invalid request: date: must be on or before 2027-10-21", 400, {
+    code: "validation_failed",
+    issues: [{ path: "date", message: "must be on or before 2027-10-21" }],
+  });
+  open();
+  fireEvent.change(amountField(), { target: { value: "10" } });
+  submitForm();
+  const error = document.getElementById("qa-date-error");
+  expect(error?.textContent).toBe("Use a date on or before 21 Oct 2027.");
+  expect(error?.closest("[data-slot=field]")?.querySelector("#qa-date")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("This value is not valid.");
+  expect(document.body.textContent).not.toContain("Date: ");
+});
+
+test("Log opens on the account used last", () => {
+  window.localStorage.setItem("worthnook_last_account", "icici");
+  open();
+  expect(screen.getByLabelText("Account").textContent).toContain("ICICI Current");
+});
+
+test("after Add account from inside Log, Log opens again on the new account", async () => {
+  ledger.accounts = [];
+  function Harness() {
+    const [isOpen, setIsOpen] = useState(true);
+    return <QuickAddDialog open={isOpen} onOpenChange={setIsOpen} />;
+  }
+  const view = render(<MemoryRouter><Harness /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+  fireEvent.change(screen.getByLabelText("Account name"), { target: { value: "Kotak" } });
+  ledger.accounts = [...DEFAULT_ACCOUNTS, { id: "new-account", name: "Kotak", archived: false, currencyCode: "INR", sortOrder: 2 }];
+  fireEvent.submit(screen.getByRole("dialog", { name: "Add account" }).querySelector("form")!);
+  view.rerender(<MemoryRouter><Harness /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByRole("dialog", { name: "Log expense" })).toBeTruthy());
+  expect(screen.getByLabelText("Account").textContent).toContain("Kotak");
+});
+
+test("the save and cancel buttons sit outside the scrolling body", () => {
+  open();
+  const footer = document.querySelector("[data-slot=qa-footer]");
+  const body = document.querySelector("[data-slot=qa-body]");
+  expect(body?.className).toContain("overflow-y-auto");
+  expect(footer?.contains(submit())).toBe(true);
+  expect(body?.contains(footer ?? null)).toBe(false);
+});
+
+test("with no categories, the picker names Plan, and following the link closes Log", async () => {
+  ledger.categories = [];
+  const onOpenChange = vi.fn();
+  render(<MemoryRouter><QuickAddDialog open onOpenChange={onOpenChange} /></MemoryRouter>);
+  fireEvent.click(screen.getByLabelText("Category"));
+  fireEvent.click(await screen.findByRole("link", { name: "Set them up in Plan." }));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
 });

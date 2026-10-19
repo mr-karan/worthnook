@@ -58,6 +58,79 @@ export class ApiError extends Error {
   }
 }
 
+/** One field the server refused, with a sentence a person can act on. */
+export interface FieldIssue {
+  /** The request key, dotted for a nested one, such as `name`. */
+  path: string;
+  message: string;
+}
+
+// Zod's default wording names types and operators; a person needs the limit in words.
+const ISSUE_SENTENCES: ReadonlyArray<[RegExp, (match: RegExpExecArray) => string]> = [
+  [/^Too big: expected string to have <=(\d+) characters?/, (m) => `Use ${m[1]} characters or fewer.`],
+  [/^Too small: expected string to have >=1 characters?/, () => "Enter a value."],
+  [/^Too small: expected string to have >=(\d+) characters?/, (m) => `Use ${m[1]} characters or more.`],
+  [/^Too big: expected number/, () => "This number is too large."],
+  [/^Too small: expected number/, () => "This number is too small."],
+  [/^must be on or before (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or before ${spokenDate(m[1])}.`],
+  [/^must be on or after (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or after ${spokenDate(m[1])}.`],
+  [/^must be a valid YYYY-MM-DD date$/, () => "Use a real date as YYYY-MM-DD."],
+];
+
+/** "21 Oct 2027" for a YYYY-MM-DD date, in UTC so the civil date never shifts. */
+function spokenDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function issueSentence(message: string): string {
+  for (const [pattern, sentence] of ISSUE_SENTENCES) {
+    const match = pattern.exec(message);
+    if (match) return sentence(match);
+  }
+  // A message the server already wrote as a sentence is kept; a validator fragment is not.
+  if (/^[A-Z][^:]*\.$/.test(message)) return message;
+  // A plain rule the server wrote ("must be at most 5") is kept as a sentence.
+  if (/^[a-z][^:"|<>=]*$/.test(message)) return `${message[0].toUpperCase()}${message.slice(1)}.`;
+  return "This value is not valid.";
+}
+
+/** The fields a 400 `validation_failed` names, in plain words; empty for any other error. */
+export function validationIssues(error: unknown): FieldIssue[] {
+  if (!(error instanceof ApiError) || error.details?.code !== "validation_failed") return [];
+  const issues = error.details.issues;
+  if (!Array.isArray(issues)) return [];
+  return issues.flatMap((issue: unknown) => {
+    if (typeof issue !== "object" || issue === null) return [];
+    const { path, message } = issue as Record<string, unknown>;
+    return typeof path === "string" && typeof message === "string"
+      ? [{ path, message: issueSentence(message) }]
+      : [];
+  });
+}
+
+/**
+ * Split a refused write into the messages a form shows on its own fields and
+ * one sentence for the rest. The server's raw validator text is never shown.
+ */
+export function formErrors<F extends string>(
+  error: unknown,
+  fields: Readonly<Record<string, F>>,
+  fallback: string,
+): { fields: Partial<Record<F, string>>; form: string | null } {
+  const refused = error instanceof ApiError && error.details?.code === "validation_failed";
+  if (!refused) return { fields: {}, form: error instanceof Error && error.message ? error.message : fallback };
+  const issues = validationIssues(error);
+  const placed: Partial<Record<F, string>> = {};
+  let unplaced = false;
+  for (const issue of issues) {
+    const field = fields[issue.path];
+    if (field === undefined) unplaced = true;
+    else placed[field] ??= issue.message;
+  }
+  const placedAny = Object.keys(placed).length > 0;
+  return { fields: placed, form: unplaced || !placedAny ? "Some values are not valid. Check them and try again." : null };
+}
+
 async function errorFrom(res: Response): Promise<ApiError> {
   let detail = "";
   let body: Record<string, unknown> | null = null;

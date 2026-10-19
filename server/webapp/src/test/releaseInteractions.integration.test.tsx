@@ -163,8 +163,8 @@ test("one line reads into a draft card on the real server, and Save books it unc
   expect(input("qa-payee").value).toBe("Draft Cafe");
   expect(document.getElementById("qa-category")?.textContent).toContain("Food");
   expect((await api.get<{ transactions: unknown[] }>("/api/v1/transactions/search")).transactions).toHaveLength(0);
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await screen.findByText("Transaction added");
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
+  await screen.findByText("Transaction logged");
   const rows = (await api.get<{ transactions: import("@/lib/types").Transaction[] }>("/api/v1/transactions/search")).transactions;
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ accountId: "bank", amountCents: -42000, payeeName: "Draft Cafe", categoryId: "food", notes: "Parsed note" });
@@ -178,8 +178,8 @@ test("a parser outage falls back to the form, which still saves", async () => {
   await screen.findByText("Could not read the line");
   failure = null;
   change("qa-amount", "420"); change("qa-payee", "Draft Cafe");
-  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
-  await screen.findByText("Transaction added");
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
+  await screen.findByText("Transaction logged");
   expect((await api.get<{ transactions: unknown[] }>("/api/v1/transactions/search")).transactions).toHaveLength(1);
 }, timeout);
 
@@ -192,7 +192,7 @@ test("old parse success cannot replace a manual edit or a reopened draft; curren
   change("qa-amount", "17"); change("qa-payee", "Manual cafe"); change("qa-notes", "Manual note");
   await finishPause();
   expect(input("qa-amount").value).toBe("17"); expect(input("qa-payee").value).toBe("Manual cafe"); expect(input("qa-notes").value).toBe("Manual note");
-  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More fields" })).toBeNull();
   delayed = false; pause = (path) => path.includes("/quick-entry/parse");
   fireEvent.click(screen.getByRole("button", { name: "Type a line instead" }));
   await fillLine();
@@ -221,8 +221,8 @@ test.each(["amount", "payee", "payee-return"])("accepted parse category matches 
   await settled();
   const changedPayee = field === "payee" || field === "payee-return";
   expect(document.getElementById("qa-category")?.textContent).toContain(changedPayee ? "Uncategorised" : "Food");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await screen.findByText("Transaction added");
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
+  await screen.findByText("Transaction logged");
   const rows = (await api.get<{ transactions: import("@/lib/types").Transaction[] }>("/api/v1/transactions/search")).transactions;
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ amountCents: -40000, categoryId: changedPayee ? null : "food", payeeName: field === "payee" ? "Another cafe" : "Draft Cafe", notes: "Parsed note" });
@@ -369,7 +369,7 @@ test("Add it opens the form filled from the message and books it on confirm", as
   expect(dialog.textContent).toContain("Test bank");
   expect(dialog.textContent).toContain("Food");
   fireEvent.change(amount!, { target: { value: "360" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
   await screen.findByText("Transaction added");
   const rows = (await api.get<{ transactions: StoredTransaction[] }>("/api/v1/transactions/search")).transactions;
   expect(rows).toHaveLength(1);
@@ -401,7 +401,7 @@ test("a message another entry already holds links to it and offers a View of tha
   fireEvent.click(screen.getByRole("button", { name: "Add it" }));
   await screen.findByRole("dialog", { name: "Add bank message" });
   await settled();
-  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
   await screen.findByText("This message is already in Activity.");
   expect(await openCaptures()).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "View" }));
@@ -442,7 +442,7 @@ test("Log distinguishes pending accounts from a genuinely empty account list", a
   const useForm = screen.queryByRole("button", { name: "Use the form" });
   if (useForm) fireEvent.click(useForm);
   change("qa-amount", "25");
-  expect(screen.getByRole("button", { name: "Add expense" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("button", { name: "Log expense" }).hasAttribute("disabled")).toBe(true);
   await waitFor(() => expect(delayed).toBe(true));
   await finishPause();
   await waitFor(() => expect(screen.queryByText("Loading accounts…")).toBeNull());
@@ -450,6 +450,7 @@ test("Log distinguishes pending accounts from a genuinely empty account list", a
   view.unmount(); client.clear();
   for (const id of ["bank", "savings", "card-a", "card-b"]) await api.del(`/api/v1/accounts/${id}`);
   mount(<QuickAddDialog open onOpenChange={() => undefined} />);
-  await screen.findByText("No active accounts. Add an account in Accounts before logging.");
-  expect(screen.getByRole("button", { name: "Add expense" }).hasAttribute("disabled")).toBe(true);
+  await screen.findByText("Add an account first. Then log the transaction in it.");
+  expect(screen.queryByLabelText("Amount")).toBeNull();
+  expect(screen.getByRole("button", { name: "Add account" })).toBeTruthy();
 }, timeout);

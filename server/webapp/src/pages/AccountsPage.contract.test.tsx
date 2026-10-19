@@ -173,5 +173,13 @@ test("the net position shows the server's figures", async () => {
   await waitFor(() => expect(slot("net-position-net")).toBe("₹2,22,480.00"));
   expect(slot("net-position-assets")).toBe("₹2,62,480.00");
   expect(slot("net-position-debts")).toBe("₹40,000.00");
-  expect(section.textContent).toContain("Jul 25, 2026: ₹2,00,000.00");
+  // A past month-end is named as a net position, never read as the date a balance was typed.
+  expect(section.textContent).toContain("Net position on Jul 25, 2026: ₹2,00,000.00");
+});
+
+test("each account type has the one name the Add account dialog uses", async () => {
+  mount();
+  await screen.findByRole("table");
+  const kinds = [...document.querySelectorAll("[data-slot=account-kind]")].map((node) => node.textContent);
+  expect(kinds).toEqual(["Checking", "Asset", "Liability"]);
 });

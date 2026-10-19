@@ -18,9 +18,9 @@ import {
   confirmationError,
   DISPLAY_NAME_HINT,
   displayNameError,
-  MAX_DISPLAY_NAME_LENGTH,
   PASSWORD_HINT,
   passwordError,
+  savedUsernameNotice,
   serverFieldError,
   USERNAME_HINT,
   usernameError,
@@ -120,8 +120,9 @@ export function SetupPage() {
     navigate("/login", { state: { username: entered } });
   }
 
-  const describedBy = (id: string, hint: boolean, error: string | undefined) =>
-    [hint ? `${id}-help` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+  const describedBy = (id: string, hint: boolean, error: string | undefined, notice?: string) =>
+    [hint ? `${id}-help` : "", notice ? `${id}-saved` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+  const usernameNotice = savedUsernameNotice(username);
 
   const sending = outcome.kind === "sending";
   if (outcome.kind === "editing" && status.isSuccess && !status.data.setupRequired) {
@@ -169,15 +170,16 @@ export function SetupPage() {
         <FieldGroup>
           <Field data-invalid={errors.username ? true : undefined}>
             <FieldLabel htmlFor="setup-username">Username</FieldLabel>
-            <Input id="setup-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={32}
+            <Input id="setup-username" autoComplete="username" autoCapitalize="none" spellCheck={false}
               value={username} onChange={(e) => setUsername(e.target.value)} disabled={sending}
-              aria-invalid={errors.username ? true : undefined} aria-describedby={describedBy("setup-username", true, errors.username)} />
+              aria-invalid={errors.username ? true : undefined} aria-describedby={describedBy("setup-username", true, errors.username, usernameNotice)} />
             <FieldDescription id="setup-username-help">{USERNAME_HINT}</FieldDescription>
+            {usernameNotice ? <FieldDescription id="setup-username-saved">{usernameNotice}</FieldDescription> : null}
             {errors.username ? <FieldError id="setup-username-error">{errors.username}</FieldError> : null}
           </Field>
           <Field data-invalid={errors.name ? true : undefined}>
             <FieldLabel htmlFor="setup-name">Display name</FieldLabel>
-            <Input id="setup-name" autoComplete="name" maxLength={MAX_DISPLAY_NAME_LENGTH}
+            <Input id="setup-name" autoComplete="name"
               value={name} onChange={(e) => setName(e.target.value)} disabled={sending}
               aria-invalid={errors.name ? true : undefined} aria-describedby={describedBy("setup-name", true, errors.name)} />
             <FieldDescription id="setup-name-help">{DISPLAY_NAME_HINT}</FieldDescription>
@@ -185,7 +187,7 @@ export function SetupPage() {
           </Field>
           <Field data-invalid={errors.password ? true : undefined}>
             <FieldLabel htmlFor="setup-password">Password</FieldLabel>
-            <Input id="setup-password" type="password" autoComplete="new-password" maxLength={128}
+            <Input id="setup-password" type="password" autoComplete="new-password"
               value={password} onChange={(e) => setPassword(e.target.value)} disabled={sending}
               aria-invalid={errors.password ? true : undefined} aria-describedby={describedBy("setup-password", true, errors.password)} />
             <FieldDescription id="setup-password-help">{PASSWORD_HINT}</FieldDescription>
@@ -193,7 +195,7 @@ export function SetupPage() {
           </Field>
           <Field data-invalid={errors.confirmation ? true : undefined}>
             <FieldLabel htmlFor="setup-confirmation">Confirm password</FieldLabel>
-            <Input id="setup-confirmation" type="password" autoComplete="new-password" maxLength={128}
+            <Input id="setup-confirmation" type="password" autoComplete="new-password"
               value={confirmation} onChange={(e) => setConfirmation(e.target.value)} disabled={sending}
               aria-invalid={errors.confirmation ? true : undefined} aria-describedby={describedBy("setup-confirmation", false, errors.confirmation)} />
             {errors.confirmation ? <FieldError id="setup-confirmation-error">{errors.confirmation}</FieldError> : null}

@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { useState } from "react";
+import { MemoryRouter } from "react-router";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { BudgetCategoryPlan, BudgetPlan } from "@/api/budget";
@@ -78,4 +79,15 @@ test("each envelope shows this month's Available in the server's status tone", a
   expect((await screen.findByRole("option", { name: /^Rent/ })).textContent).toContain("₹12,000.00");
   // A category outside the plan, such as one with no envelope this month, shows no figure.
   expect((await screen.findByRole("option", { name: /^Fuel/ })).querySelector("[data-slot=category-available]")).toBeNull();
+});
+
+test("an empty ledger says categories come from Plan, even while searching", async () => {
+  render(<MemoryRouter><CategoryPicker value={null} onChange={vi.fn()} groups={[]} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Uncategorised" }));
+  const link = await screen.findByRole("link", { name: "Set them up in Plan." });
+  expect(link.getAttribute("href")).toBe("/budget");
+  expect(link.parentElement?.textContent).toBe("No categories yet. Set them up in Plan.");
+  fireEvent.change(screen.getByRole("combobox", { name: "Find category" }), { target: { value: "Food" } });
+  expect(screen.getByRole("link", { name: "Set them up in Plan." })).toBeTruthy();
+  expect(screen.queryByText("No category found.")).toBeNull();
 });

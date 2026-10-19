@@ -279,7 +279,7 @@ function CreateApiKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const [secret, setSecret] = useState<string | null>(null);
 
   const expiryDays = parseExpiryDays(expiry);
-  const nameError = submitted && !name.trim() ? "Enter a name." : "";
+  const nameError = !submitted ? "" : !name.trim() ? "Enter a name." : name.trim().length > MAX_NAME_LENGTH ? `Use at most ${MAX_NAME_LENGTH} characters.` : "";
   const scopeError = submitted && scopes.length === 0 ? "Choose at least one scope." : "";
   const expiryError = submitted && expiryDays === "invalid" ? `Enter 1 to ${MAX_EXPIRY_DAYS} days, or leave it empty.` : "";
 
@@ -309,7 +309,7 @@ function CreateApiKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     event.preventDefault();
     setSubmitted(true);
     setFailure("");
-    if (!name.trim() || scopes.length === 0 || expiryDays === "invalid") return;
+    if (!name.trim() || name.trim().length > MAX_NAME_LENGTH || scopes.length === 0 || expiryDays === "invalid") return;
     create.mutate(
       expiryDays === null ? { name: name.trim(), scopes } : { name: name.trim(), scopes, expiresInDays: expiryDays },
       {
@@ -367,7 +367,6 @@ function CreateApiKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                   <Input
                     id="api-key-name"
                     placeholder="MCP agent"
-                    maxLength={MAX_NAME_LENGTH}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     aria-invalid={nameError ? true : undefined}
@@ -544,10 +543,10 @@ function ChangePasswordForm({ username, onLogOut }: { username: string; onLogOut
             <p id="login-username" aria-labelledby="login-username-label" className="break-words md:py-2">{username}</p>
           </SettingsField>
           <SettingsField id="current-password" label="Current password" error={submitted ? currentError : undefined}>
-            <Input id="current-password" type="password" autoComplete="current-password" required maxLength={128} aria-invalid={submitted && !!currentError || undefined} aria-describedby={submitted && currentError ? "current-password-error" : undefined} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} disabled={pending} />
+            <Input id="current-password" type="password" autoComplete="current-password" required aria-invalid={submitted && !!currentError || undefined} aria-describedby={submitted && currentError ? "current-password-error" : undefined} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} disabled={pending} />
           </SettingsField>
           <SettingsField id="new-password" label="New password" hint="Use 8 to 128 characters. Other browser sessions will end." hintId="password-help" error={submitted ? newError : undefined}>
-            <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} aria-invalid={submitted && !!newError || undefined} aria-describedby={submitted && newError ? "password-help new-password-error" : "password-help"} disabled={pending} />
+            <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} aria-invalid={submitted && !!newError || undefined} aria-describedby={submitted && newError ? "password-help new-password-error" : "password-help"} disabled={pending} />
           </SettingsField>
           <SettingsField id="confirm-password" label="Confirm new password" error={submitted ? confirmationError : undefined}>
             <Input id="confirm-password" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} aria-invalid={submitted && !!confirmationError || undefined} aria-describedby={submitted && confirmationError ? "confirm-password-error" : undefined} disabled={pending} />

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { SessionProvider } from "@/hooks/useSession";
 import { expectNoSeriousAxeViolations } from "@/test/accessibility";
-import { LoginPage } from "./LoginPage";
+import { LoginPage, SessionPending } from "./LoginPage";
 
 const server = vi.hoisted(() => ({
   loginEnabled: true,
@@ -85,7 +85,7 @@ test("an inaccessible install explains recovery without putting host commands in
   server.loginEnabled = false;
   mount();
   await screen.findByText(/Login is unavailable/);
-  expect(screen.getByRole("link", { name: "Account recovery" }).getAttribute("href")).toBe("https://worthnook.app/docs/users/");
+  expect(screen.getByRole("link", { name: "Account recovery" }).getAttribute("href")).toBe("https://worthnook.app/docs/household/#reset-a-password");
   expect(screen.queryByText(/user:passwd/)).toBeNull();
   expect(screen.queryByLabelText("Password")).toBeNull();
 });
@@ -121,4 +121,19 @@ test("an empty form asks for both fields and sends nothing", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Log in" }));
   expect(await screen.findByText("Enter your username and password.")).toBeTruthy();
   expect(server.logins).toEqual([]);
+});
+
+// Setup refuses a password over 128 characters, so login names that limit instead of the server's validator text.
+test("an over-long password states the limit and sends nothing", async () => {
+  mount();
+  fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "priya" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "x".repeat(129) } });
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  expect((await screen.findByText("A password has at most 128 characters.")).id).toBe("login-error");
+  expect(server.logins).toEqual([]);
+});
+
+test("the session check says in words that the app is loading", () => {
+  render(<SessionPending />);
+  expect(screen.getByRole("status").textContent).toBe("Loading Worthnook…");
 });

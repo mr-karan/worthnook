@@ -220,7 +220,7 @@ export function RegisterList({
             <span>Category</span>
           </> : null}
           <span className="ml-auto flex items-center justify-end gap-3 tabular-nums">
-            <span>{entryCount} posted</span>
+            <span>{entryCount} {entryCount === 1 ? "row" : "rows"}</span>
             {categoryColumn ? <span>Amount</span> : null}
           </span>
         </div>

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { Link } from "react-router";
 import { Check } from "lucide-react";
 import { type CategoryStatus, useBudgetPlan } from "@/api/budget";
 import { useHouseholdToday } from "@/api/householdToday";
@@ -41,7 +42,8 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
 }) {
   const [open, setOpen] = useState(false);
   const available = useAvailable(open);
-  const name = groups.flatMap((group) => group.categories).find((category) => category.id === value)?.name;
+  const all = groups.flatMap((group) => group.categories);
+  const name = all.find((category) => category.id === value)?.name;
   function choose(next: string | null) {
     setOpen(false);
     onChange(next);
@@ -56,7 +58,7 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
         <Command label="Find category" filter={(value, search, keywords) => [value, ...(keywords ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0}>
           <CommandInput placeholder="Set category…" aria-label="Find category" autoFocus />
           <CommandList>
-            <CommandEmpty>No category found.</CommandEmpty>
+            {all.length > 0 ? <CommandEmpty>No category found.</CommandEmpty> : null}
             <CommandGroup>
               <CommandItem value="Uncategorised" onSelect={() => choose(null)}>
                 Uncategorised{value === null ? <Check className="ms-auto" /> : null}
@@ -81,6 +83,15 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
               </CommandGroup>
             ))}
           </CommandList>
+          {/* Categories are made in Plan, so an empty ledger says where to go. */}
+          {all.length === 0 ? (
+            <p data-slot="category-empty" className="border-t px-3 py-3 text-sm text-muted-foreground">
+              No categories yet.{" "}
+              <Link to="/budget" onClick={() => setOpen(false)} className="focus-ring rounded-sm font-medium text-foreground underline underline-offset-4">
+                Set them up in Plan.
+              </Link>
+            </p>
+          ) : null}
         </Command>
       </PopoverContent>
     </Popover>

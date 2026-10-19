@@ -52,6 +52,8 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "touch-form fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] [max-block-size:calc(100dvh-2rem)] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-6 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          // The close button grows to a touch target on phones, so header text keeps clear of it.
+          showCloseButton && "[&_[data-slot=dialog-header]]:pr-10",
           className
         )}
         {...props}

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterAll, afterEach, expect, test, vi } from "vitest";
 
 import { SessionProvider } from "@/hooks/useSession";
@@ -15,9 +15,16 @@ vi.stubGlobal("fetch", async (input: RequestInfo | URL) => String(input) === "/a
 afterEach(cleanup);
 afterAll(() => vi.unstubAllGlobals());
 
+const visited: string[] = [];
+function LocationProbe() {
+  const location = useLocation();
+  visited.push(location.pathname + location.search);
+  return null;
+}
+
 function mount(path: string) {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <SessionProvider><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></SessionProvider>
+    <SessionProvider><MemoryRouter initialEntries={[path]}><App /><LocationProbe /></MemoryRouter></SessionProvider>
   </QueryClientProvider>);
 }
 
@@ -35,4 +42,18 @@ test("the signed-out entry opens login without marketing", async () => {
   expect(screen.getByLabelText("Username")).toBeTruthy();
   expect(screen.queryByText("Your data stays on your server.")).toBeNull();
   await waitFor(() => expect(document.title).toBe("Log in · Worthnook"));
+});
+
+test("the Activity address opens the transactions page and keeps its filters", async () => {
+  visited.length = 0;
+  mount("/activity?range=year");
+  await waitFor(() => expect(visited).toContain("/transactions?range=year"));
+  expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
+});
+
+test("the Plan address opens the budget page and keeps its query", async () => {
+  visited.length = 0;
+  mount("/plan?month=2026-10");
+  await waitFor(() => expect(visited).toContain("/budget?month=2026-10"));
+  expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
 });

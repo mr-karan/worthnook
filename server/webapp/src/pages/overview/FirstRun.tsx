@@ -51,15 +51,15 @@ export function FirstRun({ setup, onDismiss }: { setup: Setup; onDismiss: () => 
       </div>
       <ol className="flex flex-col border-t border-foreground/70">
         <Step number={1} done={done[0]} title="Add your accounts"
-          detail="Add each bank, cash and card account with its balance today.">
+          detail="Add each bank, cash and card account with its starting balance.">
           <Button variant={primary(0)} onClick={shell.openAddAccount}>Add account</Button>
         </Step>
-        <Step number={2} done={done[1]} title="Give your money a job"
-          detail="In Plan, assign your money to categories until Ready to Assign is zero.">
+        <Step number={2} done={done[1]} title="Assign money to categories"
+          detail="In Plan, enter amounts in the Assigned column until Ready to Assign is zero.">
           <Link to="/budget" className={cn(buttonVariants({ variant: primary(1) }))}>Open Plan</Link>
         </Step>
-        <Step number={3} done={done[2]} title="Log a spend or upload a statement"
-          detail="Record one expense, or import a bank statement for an account.">
+        <Step number={3} done={done[2]} title="Log an expense or import a statement"
+          detail="Log one expense, or import a bank statement for an account.">
           <Button variant={primary(2)} onClick={shell.openLogExpense}>Log expense</Button>
           <Link to="/import" className={cn(buttonVariants({ variant: "outline" }))}>Import</Link>
         </Step>

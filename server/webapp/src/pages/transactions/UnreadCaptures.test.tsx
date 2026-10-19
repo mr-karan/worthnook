@@ -91,10 +91,10 @@ test("several messages open one after another: Not spending removes one, the nex
   expect(screen.getByText("Rs.second debited")).toBeTruthy();
   // An amount the server did not read starts empty; the person fills it in.
   expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("");
-  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
   expect(await screen.findByText("Enter an amount.")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "99" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
   await waitFor(() => expect(boundary.post).toHaveBeenCalledWith("/api/v1/captures/second/confirm",
     { accountId: "hdfc", amountCents: -9_900, date: "2026-10-03" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add bank message" })).toBeNull());

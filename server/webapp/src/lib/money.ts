@@ -159,39 +159,97 @@ export interface MajorUnitParseOptions {
   allowZero?: boolean;
 }
 
+/** Why typed money text is not an amount; each reason has its own sentence. */
+export type MajorUnitError =
+  | "empty"
+  | "not_a_number"
+  | "negative"
+  | "zero"
+  | "too_many_decimals"
+  | "too_large"
+  | "unavailable";
+
+export type MajorUnitReading = { ok: true; minor: number } | { ok: false; error: MajorUnitError };
+
+// Whole units, plain or grouped by commas the Indian way (1,00,000) or the Western way (100,000).
+const WHOLE = String.raw`\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}`;
+const AMOUNT = new RegExp(`^(-?)(${WHOLE})(?:\\.(\\d+))?$`);
+
 /**
- * Parse a human-entered major-unit amount exactly into minor units. Stricter
- * than parseFloat: no exponents, suffixes, grouping, excess precision or
- * rounding. Sign policy stays explicit at the callsite.
+ * Read typed major-unit money exactly into minor units, or say why it is not
+ * an amount. Stricter than parseFloat: no exponents, suffixes, excess precision
+ * or rounding. Digit grouping commas are allowed. Sign policy stays explicit.
  */
+export function readMajorUnitsAt(
+  raw: string,
+  digits: number,
+  { allowNegative = false, allowZero = false }: MajorUnitParseOptions = {},
+): MajorUnitReading {
+  const value = raw.trim();
+  if (value === "") return { ok: false, error: "empty" };
+  const match = AMOUNT.exec(value);
+  if (!match) return { ok: false, error: "not_a_number" };
+  if (match[1] === "-" && !allowNegative) return { ok: false, error: "negative" };
+  const fraction = match[3] ?? "";
+  if (fraction.length > digits) return { ok: false, error: "too_many_decimals" };
+
+  const whole = BigInt(match[2]!.replaceAll(",", ""));
+  const minor = whole * 10n ** BigInt(digits) + BigInt(fraction.padEnd(digits, "0") || "0");
+  const signed = match[1] === "-" ? -minor : minor;
+  if (!allowZero && signed === 0n) return { ok: false, error: "zero" };
+  if (signed > BigInt(Number.MAX_SAFE_INTEGER) || signed < BigInt(Number.MIN_SAFE_INTEGER)) {
+    return { ok: false, error: "too_large" };
+  }
+  return { ok: true, minor: Number(signed) };
+}
+
+/** The same reading in the household currency; refused until the server has sent its scale. */
+export function readMajorUnits(raw: string, options: MajorUnitParseOptions = {}): MajorUnitReading {
+  if (!currencyMetadataValidated) return { ok: false, error: "unavailable" };
+  return readMajorUnitsAt(raw, active.minorDigits, options);
+}
+
+/** The same reading at an account's frozen scale. */
+export function readMajorUnitsIn(raw: string, code: string, options: MajorUnitParseOptions = {}): MajorUnitReading {
+  const digits = currencyDigitsIn(code);
+  if (!currencyMetadataValidated || digits === null) return { ok: false, error: "unavailable" };
+  return readMajorUnitsAt(raw, digits, options);
+}
+
+/** One plain sentence per reason, with an example at the currency's own scale. */
+export function majorUnitErrorText(error: MajorUnitError, digits: number): string {
+  const example = digits === 0 ? "250 or 1,250" : `250 or 1,250.${"5".padEnd(digits, "0")}`;
+  switch (error) {
+    case "empty": return "Enter an amount.";
+    case "not_a_number": return `Enter a number, such as ${example}.`;
+    case "negative": return "Enter the amount without a minus sign.";
+    case "zero": return "Enter an amount more than zero.";
+    case "too_many_decimals":
+      return digits === 0
+        ? "This currency has no decimals. Enter a whole number."
+        : `Use ${digits} ${digits === 1 ? "decimal place" : "decimal places"} or fewer.`;
+    case "too_large": return "This amount is too large.";
+    case "unavailable": return "The currency is not loaded yet. Try again.";
+  }
+}
+
+/** Parse a human-entered major-unit amount exactly into minor units, or null. */
 export function parseMajorUnits(
   raw: string,
   options: MajorUnitParseOptions = {},
 ): number | null {
-  if (!currencyMetadataValidated) return null;
-  return parseMajorUnitsAt(raw, active.minorDigits, options);
+  const reading = readMajorUnits(raw, options);
+  return reading.ok ? reading.minor : null;
 }
 
 /** The same exact parse at a stated scale, for an amount in another currency. */
 export function parseMajorUnitsAt(
   raw: string,
   digits: number,
-  { allowNegative = false, allowZero = false }: MajorUnitParseOptions = {},
+  options: MajorUnitParseOptions = {},
 ): number | null {
-  const value = raw.trim();
-  const fraction = digits === 0 ? "" : `(?:\\.(\\d{1,${digits}}))?`;
-  const match = new RegExp(`^(-?)(\\d+)${fraction}$`).exec(value);
-  if (!match) return null;
-  if (match[1] === "-" && !allowNegative) return null;
-
-  const whole = BigInt(match[2]);
-  const decimal = digits === 0 ? "" : (match[3] ?? "").padEnd(digits, "0");
-  const minor = whole * 10n ** BigInt(digits) + BigInt(decimal || "0");
-  const signed = match[1] === "-" ? -minor : minor;
-  if ((!allowZero && signed === 0n) || signed > BigInt(Number.MAX_SAFE_INTEGER) || signed < BigInt(Number.MIN_SAFE_INTEGER)) {
-    return null;
-  }
-  return Number(signed);
+  const reading = readMajorUnitsAt(raw, digits, options);
+  return reading.ok ? reading.minor : null;
 }
 
 export function formatMajorUnits(cents: number): string {

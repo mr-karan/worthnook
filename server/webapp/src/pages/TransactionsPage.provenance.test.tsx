@@ -297,8 +297,8 @@ describe("register rows", () => {
     }
     const summaries = [...view.container.querySelectorAll(".sr-only")].map((node) => node.textContent);
     expect(summaries).toContain("Source: Statement. Confirmed against a bank balance, so its financial fields are locked.");
-    expect(summaries).toContain("Source: SMS. No bank or import evidence has cleared this row yet.");
-    expect(summaries).toContain("Source: Manual. No bank or import evidence has cleared this row yet.");
+    expect(summaries).toContain("Source: SMS. The bank has not posted this payment yet. It is not in the cleared balance.");
+    expect(summaries).toContain("Source: Manual. Not cleared yet. It is not in the cleared balance until a bank message or statement line matches it.");
   });
 
   test("has no serious or critical axe violations with provenance badges present", async () => {
@@ -372,7 +372,7 @@ describe("correct-and-relearn in the detail dialog", () => {
     expect(view.baseElement.textContent).toContain("Fresh Mart");
     expect(view.baseElement.textContent).not.toContain("Categorised as");
 
-    fireEvent.click(view.getByRole("button", { name: /Remember for/ }));
+    fireEvent.click(view.getByRole("button", { name: /Always use/ }));
     expect(rulesMock.recategorise).toHaveBeenCalledTimes(1);
     expect(rulesMock.recategorise.mock.calls[0][0]).toMatchObject({
       id: groceryTxn.id, categoryId: "travel", relearn: true,
@@ -381,7 +381,7 @@ describe("correct-and-relearn in the detail dialog", () => {
 
   test("offers nothing on a reconciled row, whose category is frozen", () => {
     const view = renderDialog(reconciledTxn);
-    expect(view.queryByRole("button", { name: /Remember for/ })).toBeNull();
+    expect(view.queryByRole("button", { name: /Always use/ })).toBeNull();
   });
 });
 

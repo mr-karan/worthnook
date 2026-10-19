@@ -9,7 +9,7 @@ import { useRecategorise } from "@/api/rules";
 import { useCreateTag } from "@/api/tags";
 import { useCategoryGroups } from "@/api/categories";
 import { api } from "@/lib/api";
-import { fmtCentsSigned, formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { fmtCentsSigned, formatMajorUnitsIn, parseMajorUnitsIn } from "@/lib/money";
 import { ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
 import {
   AlertDialog,
@@ -44,8 +44,9 @@ import { inversePatch, rowPatch } from "./rowPatch";
 // A stored row keeps its kind: a transfer leg cannot become a flow here.
 const DIRECTIONS: readonly Direction[] = ["out", "in"];
 
-function amountDraft(amountCents: number): string {
-  return formatMajorUnits(Math.abs(amountCents));
+/** Amounts are in the account's own currency, so they read and print at its scale. */
+function amountDraft(amountCents: number, currencyCode: string | undefined): string {
+  return currencyCode ? formatMajorUnitsIn(Math.abs(amountCents), currencyCode) : "";
 }
 
 function directionOf(amountCents: number): Direction {
@@ -133,8 +134,19 @@ function SourceDetails({
   );
 }
 
+/** Values a person typed in the row editor and did not save, carried into Details. */
+export interface UnsavedRowEdits {
+  date?: string;
+  payeeName?: string;
+  categoryId?: string | null;
+  notes?: string;
+  amount?: string;
+  direction?: Direction;
+}
+
 export function TransactionDetailDialog({
   transaction,
+  unsaved,
   accounts,
   categories,
   tags,
@@ -144,6 +156,8 @@ export function TransactionDetailDialog({
   onRepeat,
 }: {
   transaction: Transaction | null;
+  /** Unsaved row-editor values that start the form, so opening Details loses no typing. */
+  unsaved?: UnsavedRowEdits | null;
   accounts: Account[];
   categories: Category[];
   tags: TransactionTag[];
@@ -163,6 +177,7 @@ export function TransactionDetailDialog({
   const [date, setDate] = useState("");
   const [payeeName, setPayeeName] = useState("");
   const [accountId, setAccountId] = useState("");
+  const currencyOf = (id: string) => accounts.find((account) => account.id === id)?.currencyCode;
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [amount, setAmount] = useState("");
@@ -187,19 +202,20 @@ export function TransactionDetailDialog({
   const detail = useQuery({ ...transactionQuery(transaction?.id ?? null, open), retry: false });
   const cardPayment = detail.data?.cardPayment ?? null;
 
+  const openCurrency = transaction ? currencyOf(transaction.accountId) : undefined;
   // Each open starts from the selected row, including when the user moves from
   // one transaction to another without unmounting this dialog.
   useEffect(() => {
     displayedTransactionId.current = open && transaction ? transaction.id : null;
     if (!open || !transaction) return;
 
-    setDate(transaction.date);
-    setPayeeName(transaction.payeeName ?? "");
+    setDate(unsaved?.date ?? transaction.date);
+    setPayeeName(unsaved?.payeeName ?? transaction.payeeName ?? "");
     setAccountId(transaction.accountId);
-    setCategoryId(transaction.categoryId);
-    setNotes(transaction.notes ?? "");
-    setAmount(amountDraft(transaction.amountCents));
-    setDirection(directionOf(transaction.amountCents));
+    setCategoryId(unsaved?.categoryId !== undefined ? unsaved.categoryId : transaction.categoryId);
+    setNotes(unsaved?.notes ?? transaction.notes ?? "");
+    setAmount(unsaved?.amount ?? amountDraft(transaction.amountCents, openCurrency));
+    setDirection(unsaved?.direction ?? directionOf(transaction.amountCents));
     setBaseline(transaction);
     setSelectedTagIds((transaction.tags ?? []).map((tag) => tag.id));
     setCreatedTags([]);
@@ -207,7 +223,7 @@ export function TransactionDetailDialog({
     setSaved(false);
     setDeleteOpen(false);
     setDeleteError(null);
-  }, [open, transaction]);
+  }, [open, transaction, unsaved, openCurrency]);
 
   const availableAccounts = useMemo(
     () =>
@@ -259,7 +275,8 @@ export function TransactionDetailDialog({
   ];
 
   const draftPatch = (): TransactionUpdate | null => {
-    const unsignedCents = parseMajorUnits(amount);
+    const currencyCode = currencyOf(accountId);
+    const unsignedCents = currencyCode ? parseMajorUnitsIn(amount, currencyCode) : null;
     return rowPatch(committed, {
       date, payeeName, accountId, categoryId, notes,
       amountCents: unsignedCents === null ? null : direction === "out" ? -unsignedCents : unsignedCents,
@@ -377,7 +394,7 @@ export function TransactionDetailDialog({
           setAccountId(next.accountId);
           setCategoryId(next.categoryId);
           setNotes(next.notes ?? "");
-          setAmount(amountDraft(next.amountCents));
+          setAmount(amountDraft(next.amountCents, currencyOf(next.accountId)));
           setDirection(directionOf(next.amountCents));
           setBaseline(next);
           setSaveError(null);
