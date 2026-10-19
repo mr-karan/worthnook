@@ -4,7 +4,7 @@ import { transactions, type Transaction } from "../db/schema.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { ANNOTATION_FIELDS } from "./annotations.ts";
 
-/** Every field `PATCH /transactions/{id}` accepts. The route schema must list the same set. */
+/** Every field `PATCH /transactions/{id}` accepts. The route schema is typed against this list. */
 export const PATCH_FIELDS = [
   "accountId",
   "categoryId",
@@ -29,7 +29,7 @@ export type PatchField = (typeof PATCH_FIELDS)[number];
 /** A transfer leg's account and linkage. An edit keeps the stored values. */
 export const TRANSFER_LINK_FIELDS: readonly PatchField[] = ["accountId", "transferAccountId", "transferGroupId"];
 
-/** Mirrors the rules `patchTransaction` enforces without `force`. */
+/** The fields `patchTransaction` changes without `force`; editable.test.ts probes every field through PATCH. */
 function editableFields(
   row: Pick<Transaction, "reconciled" | "transferGroupId">,
   siblingReconciled: boolean,

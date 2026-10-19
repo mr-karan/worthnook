@@ -16,7 +16,7 @@ import {
 import { cardPaymentHint, convertToTransfer } from "../transactions/card_payments.ts";
 import { openTransactionCsv } from "../transactions/export_csv.ts";
 import { searchTransactions, type TransactionSearchParams } from "../transactions/search.ts";
-import { attachEditableFields } from "../transactions/editable.ts";
+import { attachEditableFields, type PatchField } from "../transactions/editable.ts";
 import { attachTransactionTags, setTransactionTags } from "../transactions/tags.ts";
 import { createTransferPair } from "../transactions/transfers.ts";
 import { ACTIVITY_METRICS } from "../transactions/activity_metrics.ts";
@@ -51,7 +51,7 @@ const createSchema = z.strictObject({
 });
 
 // PATCH must not inherit POST defaults: an unrelated edit would rewrite cleared and origin.
-const patchSchema = z.strictObject({
+const patchFields = {
   accountId: z.string().min(1).optional(),
   categoryId: z.string().nullable().optional(),
   payeeName: nameField.nullable().optional(),
@@ -71,6 +71,10 @@ const patchSchema = z.strictObject({
   // Annotation: editable on a reconciled row, never added to a total; both fields or neither (validateProjectedState).
   originalAmountCents: originalAmountField.nullable().optional(),
   originalCurrency: originalCurrencyField.nullable().optional(),
+} satisfies Record<PatchField, z.ZodType>;
+
+const patchSchema = z.strictObject({
+  ...patchFields,
   // false: an agent's one-row fix must not teach a payee rule that changes future rows.
   learn: z.boolean().optional(),
   // true repoints only this payee's LEARNED rule, in the same command; a rule the person wrote is never touched.
