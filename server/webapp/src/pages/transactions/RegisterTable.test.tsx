@@ -105,7 +105,7 @@ async function openEditor(name: string): Promise<HTMLElement> {
 
 test("one signed Amount column: spending in ink with a minus sign, money in green with a plus", () => {
   show([spend, salary]);
-  expect(headers()).toEqual(["Date", "Payee", "Category", "Memo", "Amount"]);
+  expect(headers()).toEqual(["Date", "Payee", "Category", "Notes", "Amount"]);
   expect(amountOf("spend")?.textContent).toBe(`${MINUS}₹1,200.00`);
   expect(amountOf("spend")?.getAttribute("data-cents")).toBe("-120000");
   expect(amountOf("spend")?.className).toContain("text-foreground");
@@ -126,9 +126,16 @@ test("a yen account shows no minor digits and edits at its own scale", async () 
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/transactions/ramen", { amountCents: -4000 }, { "If-Match": "\"rev-ramen\"" }));
 });
 
+test("Notes holds only what a person wrote; the source badge sits with the payee", () => {
+  show([row({ id: "sms", origin: "mcp", notes: "Dinner" })]);
+  expect(within(cell("sms", "payee")).getByText("Assistant")).toBeTruthy();
+  expect(cell("sms", "notes").textContent).toContain("Dinner");
+  expect(cell("sms", "notes").textContent).not.toContain("Assistant");
+});
+
 test("the Account column shows only when Activity spans more than one account, before Amount", () => {
   show([spend], { showAccount: true });
-  expect(headers()).toEqual(["Date", "Payee", "Category", "Memo", "Account", "Amount"]);
+  expect(headers()).toEqual(["Date", "Payee", "Category", "Notes", "Account", "Amount"]);
   expect(cell("spend", "account").textContent).toBe("HDFC Savings");
   cleanup();
   show([spend], { showAccount: false });
@@ -151,16 +158,16 @@ test("an uncleared row shows a Pending clock after the amount, and a click marks
 test("a click edits the row where it sits, and Enter saves only the change with the row's revision", async () => {
   const patch = vi.spyOn(api, "patch").mockResolvedValue({ transaction: { ...spend, notes: "Weekly shop" } });
   show([spend, salary]);
-  fireEvent.click(cell("spend", "memo"));
+  fireEvent.click(cell("spend", "notes"));
 
   const editor = await screen.findByRole("row", { name: "Editing Fresh Mart" });
-  const memo = within(editor).getByLabelText("Memo");
-  await waitFor(() => expect(document.activeElement).toBe(memo));
+  const notes = within(editor).getByLabelText("Notes");
+  await waitFor(() => expect(document.activeElement).toBe(notes));
   expect(within(editor).getByLabelText("Amount")).toHaveProperty("value", "1200.00");
   expect(within(editor).getByRole("button", { name: "Outflow" }).getAttribute("aria-pressed")).toBe("true");
   await waitFor(() => expect(api.get).toHaveBeenCalledWith("/api/v1/transactions/spend"));
 
-  fireEvent.change(memo, { target: { value: "Weekly shop" } });
+  fireEvent.change(notes, { target: { value: "Weekly shop" } });
   fireEvent.submit(editor);
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/transactions/spend", { notes: "Weekly shop" }, { "If-Match": "\"rev-spend\"" }));
   await waitFor(() => expect(screen.queryByRole("row", { name: "Editing Fresh Mart" })).toBeNull());
@@ -187,7 +194,7 @@ test("the Outflow and Inflow toggle sets the sign, so nobody types a minus", asy
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/transactions/salary", { amountCents: -90_000_00 }, { "If-Match": "\"rev-salary\"" }));
 });
 
-test("#name in the memo becomes a tag: a known tag is reused ignoring case, a new one is created, and the token leaves the memo", async () => {
+test("#name in the notes becomes a tag: a known tag is reused ignoring case, a new one is created, and the token leaves the notes", async () => {
   const created: TransactionTag = { id: "tag-goa", name: "GoaTrip", color: null };
   const post = vi.spyOn(api, "post").mockResolvedValue({ tag: created });
   const put = vi.spyOn(api, "put").mockResolvedValue({ transaction: { ...spend, tags: [groceriesTag, created] }, revision: "rev-tagged" });
@@ -197,7 +204,7 @@ test("#name in the memo becomes a tag: a known tag is reused ignoring case, a ne
   await waitFor(() => expect(api.get).toHaveBeenCalledWith("/api/v1/tags"));
   await act(async () => { await Promise.resolve(); });
 
-  fireEvent.change(within(editor).getByLabelText("Memo"), { target: { value: "Weekly shop #groceries #GoaTrip" } });
+  fireEvent.change(within(editor).getByLabelText("Notes"), { target: { value: "Weekly shop #groceries #GoaTrip" } });
   fireEvent.submit(editor);
 
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/transactions/spend", { notes: "Weekly shop" }, { "If-Match": "\"rev-tagged\"" }));
@@ -209,7 +216,7 @@ test("#name in the memo becomes a tag: a known tag is reused ignoring case, a ne
 test("a tag chip is a button that filters by its tag, and does not open the editor", () => {
   const onTagFilter = vi.fn();
   show([row({ id: "tagged", tags: [groceriesTag] })], { onTagFilter });
-  fireEvent.click(within(cell("tagged", "memo")).getByRole("button", { name: "Show rows tagged Groceries" }));
+  fireEvent.click(within(cell("tagged", "notes")).getByRole("button", { name: "Show transactions tagged Groceries" }));
   expect(onTagFilter).toHaveBeenCalledWith(groceriesTag);
   expect(screen.queryByRole("row", { name: /^Editing/ })).toBeNull();
 });
@@ -217,7 +224,7 @@ test("a tag chip is a button that filters by its tag, and does not open the edit
 test("+ tag opens the tag picker and writes the whole set with the row's revision", async () => {
   const put = vi.spyOn(api, "put").mockResolvedValue({ transaction: { ...spend, tags: [groceriesTag] }, revision: "rev-2" });
   show([spend]);
-  fireEvent.click(within(cell("spend", "memo")).getByRole("button", { name: "Add tag to Fresh Mart" }));
+  fireEvent.click(within(cell("spend", "notes")).getByRole("button", { name: "Add tag to Fresh Mart" }));
   await waitFor(() => expect(api.get).toHaveBeenCalledWith("/api/v1/transactions/spend"));
   fireEvent.click(await screen.findByRole("option", { name: "Groceries" }));
   await waitFor(() => expect(put).toHaveBeenCalledWith("/api/v1/transactions/spend/tags", { tagIds: ["tag-groceries"] }, { "If-Match": "\"rev-spend\"" }));
@@ -229,9 +236,9 @@ test("Escape cancels without a write and gives the keyboard back to the row", as
   show([spend]);
   fireEvent.click(screen.getByRole("button", { name: "Edit Fresh Mart" }));
   const editor = await screen.findByRole("row", { name: "Editing Fresh Mart" });
-  const memo = within(editor).getByLabelText("Memo");
-  fireEvent.change(memo, { target: { value: "Not this" } });
-  fireEvent.keyDown(memo, { key: "Escape" });
+  const notes = within(editor).getByLabelText("Notes");
+  fireEvent.change(notes, { target: { value: "Not this" } });
+  fireEvent.keyDown(notes, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("row", { name: "Editing Fresh Mart" })).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Fresh Mart" })));
   expect(patch).not.toHaveBeenCalled();
@@ -241,22 +248,22 @@ test("a row that changed since the edit opened is refused and stays open with th
   vi.spyOn(api, "patch").mockRejectedValue(new ApiError("The transaction changed. Read it again before editing.", 412));
   show([spend]);
   const editor = await openEditor("Fresh Mart");
-  fireEvent.change(within(editor).getByLabelText("Memo"), { target: { value: "Late" } });
+  fireEvent.change(within(editor).getByLabelText("Notes"), { target: { value: "Late" } });
   fireEvent.submit(editor);
   expect((await within(editor).findByRole("alert")).textContent).toContain("The transaction changed");
   expect(screen.getByRole("row", { name: "Editing Fresh Mart" })).toBeTruthy();
 });
 
-test("a reconciled row edits its memo only", async () => {
+test("a reconciled row edits its notes only", async () => {
   show([locked]);
   fireEvent.click(screen.getByRole("button", { name: "Edit Rent Co" }));
   const editor = await screen.findByRole("row", { name: "Editing Rent Co" });
-  expect(within(editor).getByLabelText("Memo")).toBeTruthy();
+  expect(within(editor).getByLabelText("Notes")).toBeTruthy();
   expect(within(editor).queryByLabelText("Amount")).toBeNull();
   expect(within(editor).queryByRole("button", { name: "Inflow" })).toBeNull();
   expect(within(editor).queryByLabelText("Date")).toBeNull();
   expect(within(editor).queryByLabelText("Payee")).toBeNull();
-  expect(within(editor).getByText(/You can change the memo only/)).toBeTruthy();
+  expect(within(editor).getByText(/You can change the notes only/)).toBeTruthy();
 });
 
 test("a transfer leg edits payee and date but not its category, and a leg the server locks edits nothing", async () => {
@@ -272,7 +279,7 @@ test("a transfer leg edits payee and date but not its category, and a leg the se
 
   fireEvent.click(within(rowOf("frozen")).getByRole("button", { name: /^Edit/ }));
   const lockedEditor = await screen.findByRole("row", { name: /^Editing/ });
-  for (const label of ["Memo", "Amount", "Date", "Payee"]) expect(within(lockedEditor).queryByLabelText(label)).toBeNull();
+  for (const label of ["Notes", "Amount", "Date", "Payee"]) expect(within(lockedEditor).queryByLabelText(label)).toBeNull();
 });
 
 test("Details carries what the person typed in the row and did not save", async () => {

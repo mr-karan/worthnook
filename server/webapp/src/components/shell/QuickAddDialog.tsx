@@ -497,7 +497,7 @@ export function QuickAddDialog({
     <Link to="/import" onClick={() => changeOpen(false)}
       className="focus-ring inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground">
       <FileUp className="size-4" aria-hidden="true" />
-      Upload a statement
+      Upload statement
     </Link>
   );
 
@@ -521,7 +521,7 @@ export function QuickAddDialog({
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           return lineInputRef.current ?? amountInputRef.current;
         }} finalFocus={() => opener.current?.isConnected && opener.current !== document.body
-          ? opener.current : document.querySelector<HTMLElement>('button[aria-label="Log expense"], button[aria-label="Log an expense"]') ?? false}
+          ? opener.current : document.querySelector<HTMLElement>('button[aria-label="Log expense"]') ?? false}
           className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden sm:max-w-[36rem]">
           <DialogHeader className="shrink-0">
             <DialogTitle>{logLabel}</DialogTitle>
@@ -578,7 +578,7 @@ export function QuickAddDialog({
               ) : null}
               {suggestions.data && suggestions.data.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <p id="qa-suggestions-label" className="eyebrow">Start from a recent entry</p>
+                  <p id="qa-suggestions-label" className="eyebrow">Start from a recent transaction</p>
                   <Suggestions aria-labelledby="qa-suggestions-label">
                     {suggestions.data.map((item) => (
                       <Suggestion key={item.text} suggestion={item.text} onClick={startFromSuggestion} disabled={parsePending} />

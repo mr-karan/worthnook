@@ -236,7 +236,7 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
   const words = readyToAssignWords(readyToAssign, unstarted);
   const chips: { filter: PlanFilter; label: string }[] = [
     { filter: "overspent", label: `${statusCounts.overspent} overspent` },
-    { filter: "underfunded", label: `${statusCounts.underfunded} underfunded` },
+    { filter: "underfunded", label: `${statusCounts.underfunded} ${statusCounts.underfunded === 1 ? "needs" : "need"} money` },
   ];
   return (
     <section className="flex flex-col gap-6" aria-label="Plan controls">
@@ -269,7 +269,7 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
         <span className="text-sm font-medium">{words.hint}</span>
         {!unstarted ? <BalanceEquation size="inline" label="How Ready to Assign adds up"
           terms={[
-            { label: "Cash", cents: parts.cashCents },
+            { label: "Bank and cash", cents: parts.cashCents },
             { label: "Available", cents: parts.availableCents, operator: "−" },
             ...(parts.creditOverspentCents !== 0
               ? [{ label: "Card overspending", cents: parts.creditOverspentCents, operator: "−" as const }] : []),
@@ -314,7 +314,7 @@ function PlanGrid({ groups, allCategories, month, selectedId, onSelect }: { grou
           <TableRow>
             <TableHead className="min-[42rem]:min-w-56">Category</TableHead>
             <TableHead className="w-32 text-right max-[42rem]:hidden">Assigned</TableHead>
-            <TableHead className="w-32 text-right max-[54rem]:hidden">Activity</TableHead>
+            <TableHead className="w-32 text-right max-[54rem]:hidden">Spent</TableHead>
             <TableHead className="w-34 text-right">Available</TableHead>
           </TableRow>
         </TableHeader>
@@ -467,7 +467,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
         {filtered ? <p className="pt-1 text-sm text-muted-foreground">{`Showing ${visibleCount} of ${categoryCount} categories. Totals cover all of them.`}</p> : null}
         <dl className="flex flex-col text-sm">
           <div className={row}><dt className="text-muted-foreground">Assigned</dt><dd className="tabular-nums">{fmtCents(assignedCents)}</dd></div>
-          <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{fmtCentsSigned(activityCents)}</dd></div>
+          <div className={row}><dt className="text-muted-foreground">Spent</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{fmtCentsSigned(activityCents)}</dd></div>
           <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{fmtCentsSigned(availableCents)}</dd></div>
         </dl>
         <h3 className="eyebrow pt-5" id="plan-targets-heading">Targets</h3>
@@ -482,9 +482,9 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
             <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
           </CollapsibleTrigger>
           <CollapsibleContent render={<dl className="mt-2 flex flex-col gap-2 text-muted-foreground" />}>
-            <div><dt className="font-medium text-foreground">Ready to Assign</dt><dd>Cash in budget accounts that has no category yet.</dd></div>
+            <div><dt className="font-medium text-foreground">Ready to Assign</dt><dd>Money in bank and cash accounts that has no category yet.</dd></div>
             <div><dt className="font-medium text-foreground">Assigned</dt><dd>Money given to each category this month.</dd></div>
-            <div><dt className="font-medium text-foreground">Activity</dt><dd>This month's spending and refunds, plus money set aside for card bills.</dd></div>
+            <div><dt className="font-medium text-foreground">Spent</dt><dd>This month's spending minus refunds, plus money set aside for card bills.</dd></div>
             <div><dt className="font-medium text-foreground">Available</dt><dd>What each category holds now, including money carried over from earlier months.</dd></div>
             <div><dt className="font-medium text-foreground">Overspent</dt><dd>Cash overspending resets next month and comes out of Ready to Assign. Overspending on a card resets too, but stays as card debt.</dd></div>
             <div><dt className="font-medium text-foreground">Cost of this month</dt><dd>What all targets ask for this month.</dd></div>
@@ -524,7 +524,7 @@ function CategoryInspector({ category, month, readyToAssign, allCategories, vari
         <dl className="flex flex-col gap-1.5 text-sm">
           <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Carried over</dt><dd className="tabular-nums">{fmtCentsSigned(category.availableCents - category.assignedCents - category.activityCents)}</dd></div>
           <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Assigned this month</dt><dd className="tabular-nums">{fmtCents(category.assignedCents)}</dd></div>
-          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Activity this month</dt><dd className={cn("tabular-nums", category.activityCents > 0 && "text-money-in")}>{fmtCentsSigned(category.activityCents)}</dd></div>
+          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Spent this month</dt><dd className={cn("tabular-nums", category.activityCents > 0 && "text-money-in")}>{fmtCentsSigned(category.activityCents)}</dd></div>
           <div className="flex items-baseline justify-between gap-3 font-medium"><dt>Available</dt><dd className={cn("tabular-nums", category.availableCents < 0 && "text-money-out")}>{fmtCentsSigned(category.availableCents)}</dd></div>
           {category.upcomingCents > 0 ? (
             <div className="flex items-baseline justify-between gap-3">

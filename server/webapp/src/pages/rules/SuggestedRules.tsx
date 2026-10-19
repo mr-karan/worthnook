@@ -85,7 +85,7 @@ export function SuggestedRules() {
             <li key={proposal.rule.name} className="flex flex-col gap-2 py-3">
               <h3 className="font-medium">{proposal.title}</h3>
               <p>{proposal.reason}</p>
-              <p className="text-muted-foreground">{proposal.evidence.matches} matching entries; {Math.round(proposal.evidence.share * 100)}% use this category.</p>
+              <p className="text-muted-foreground">{proposal.evidence.matches} matching transactions; {Math.round(proposal.evidence.share * 100)}% use this category.</p>
               {proposal.evidence.examples.length > 0 ? <p className="text-muted-foreground">Examples: {proposal.evidence.examples.join(", ")}</p> : null}
               <RuleSummary proposal={proposal} />
               <div className="flex gap-2">

@@ -63,8 +63,8 @@ test("each action row links to its fix and shows the server's figures", async ()
   expect(actions.queryByText(/Review/)).toBeNull();
   expect(screen.getByRole("link", { name: /Ready to Assign/ }).textContent).toContain("₹39,500.00");
   expect(screen.getByText("1.7 months")).toBeTruthy();
-  expect(screen.getByText(/average of the last 2 months/)).toBeTruthy();
-  expect(screen.getByText("Age of Money: 23 days")).toBeTruthy();
+  expect(screen.getByText(/average over the last 2 months/)).toBeTruthy();
+  expect(screen.getByText("Age of Money: 23 days, the average time money stays before you spend it")).toBeTruthy();
   const net = screen.getByRole("link", { name: /Net position/ });
   expect(net.textContent).toContain("₹42,500.00");
   expect(net.textContent).toContain("Assets ₹48,900.00 · Debts ₹6,400.00");
@@ -92,5 +92,5 @@ test("a known Age of Money joins the quiet runway line", () => {
   state.data = { ...fixture(), runway: { months: null, averageMonthlySpendingCents: null, basisMonths: 0, ageOfMoneyDays: 4 } };
   view();
   expect(document.querySelector("[data-slot=standing-runway]")?.textContent)
-    .toBe("Runway shows after one full month of spending. Age of Money: 4 days.");
+    .toBe("Runway shows after one full month of spending. Age of Money: 4 days, the average time money stays before you spend it.");
 });

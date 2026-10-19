@@ -137,7 +137,7 @@ function Actuals({ data }: { data: OverviewResponse }) {
         <CollapsibleContent className="mt-2 flex flex-col gap-1 text-muted-foreground">
           <p>Transfers and card bill payments are not spending or income.</p>
           <p>Scheduled payments are not included.</p>
-          <p>Reconciliation adjustments are not counted.</p>
+          <p>Reconciliation adjustments are not counted. They correct an account balance to match the bank.</p>
         </CollapsibleContent>
       </Collapsible>
     </section>

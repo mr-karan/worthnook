@@ -53,7 +53,7 @@ test("a proposed rule shows evidence and its actual category; only Accept create
   renderWithClient(<SuggestedRules />);
   fireEvent.click(screen.getByRole("button", { name: "Find suggested rules" }));
   await screen.findByText("Categorise the coffee shop");
-  expect(screen.getByText("5 matching entries; 80% use this category.")).toBeTruthy();
+  expect(screen.getByText("5 matching transactions; 80% use this category.")).toBeTruthy();
   expect(await screen.findByText("Set category to Groceries")).toBeTruthy();
   expect(state.posts.filter((call) => call.path === "/api/v1/rules")).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Accept" }));

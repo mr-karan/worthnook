@@ -75,7 +75,7 @@ function ReadyToAssign({ standing, wide }: { standing: Standing; wide: boolean }
 }
 
 function ageOfMoneyWords(days: number | null): string {
-  return `Age of Money: ${days === null ? "not known yet" : plural(days, "day", "days")}`;
+  return days === null ? "Age of Money: not known yet" : `Age of Money: ${plural(days, "day", "days")}, the average time money stays before you spend it`;
 }
 
 function Runway({ runway, months }: { runway: Standing["runway"]; months: number }) {
@@ -87,7 +87,7 @@ function Runway({ runway, months }: { runway: Standing["runway"]; months: number
       </strong>
       {runway.averageMonthlySpendingCents === null ? null : (
         <small className="text-sm text-muted-foreground">
-          At {fmtCents(runway.averageMonthlySpendingCents)} a month, the average of the last {plural(runway.basisMonths, "month", "months")}.
+          How long bank and cash money lasts at {fmtCents(runway.averageMonthlySpendingCents)} a month, your average over the last {plural(runway.basisMonths, "month", "months")}.
         </small>
       )}
       <small className="text-sm text-muted-foreground">{ageOfMoneyWords(runway.ageOfMoneyDays)}</small>
@@ -112,6 +112,7 @@ function NetPosition({ position }: { position: Standing["netPosition"] }) {
   return (
     <Link to="/accounts" data-slot="standing-net" className={cn(STAT, "group")}>
       <span className="eyebrow">Net position</span>
+      <small className="text-sm text-muted-foreground">What you own minus what you owe.</small>
       <strong className={cn(STAT_FIGURE, position.netCents < 0 && "text-money-out")}>
         <Figure cents={position.netCents} />
       </strong>

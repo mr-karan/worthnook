@@ -322,7 +322,7 @@ test("a reconciled card payment offers no action; an open one asks which entry i
   const other = await screen.findByLabelText("Other account");
   fireEvent.change(other, { target: { value: "card-a" } });
   fireEvent.click(screen.getByRole("button", { name: "This is a card payment" }));
-  await screen.findByText(/More than one entry on First card can be the other side/);
+  await screen.findByText(/More than one transaction on First card can be the other side/);
   const secondChoice = await screen.findByRole("button", { name: /Second candidate/ });
   expect(screen.getByRole("button", { name: /First candidate/ }).textContent).toContain("₹123.00");
   fireEvent.click(secondChoice);

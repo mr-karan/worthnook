@@ -61,7 +61,7 @@ export function categoryNote(category: BudgetCategoryPlan): string | null {
     }
     case "funded":
       if (progress?.expired) return "Target date passed";
-      return progress !== null ? "Funded" : null;
+      return progress !== null ? "Target met" : null;
     case "empty":
       return null;
   }
@@ -91,8 +91,8 @@ const STATUS_VARIANT: Record<CategoryStatus, "soft-out" | "soft-warning" | "soft
 export const STATUS_LABEL: Record<CategoryStatus, string> = {
   overspent: "Overspent",
   overspent_card: "Overspent on card",
-  underfunded: "Underfunded",
-  funded: "Funded",
+  underfunded: "Needs money",
+  funded: "Target met",
   empty: "Empty",
 };
 

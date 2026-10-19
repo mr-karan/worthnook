@@ -307,7 +307,7 @@ export function RulesPage() {
         <EmptyState
           icon={ListFilter}
           title="No rules yet."
-          hint="A rule files matching rows for you. Use New rule to add one."
+          hint="A rule files matching transactions for you. Use New rule to add one."
         />
       ) : (
         <Panel

@@ -479,7 +479,7 @@ function LoginPanel() {
   return (
     <Card aria-labelledby="login-heading" className="pb-3">
       <CardHeader>
-        <CardTitle><h2 id="login-heading">Your login</h2></CardTitle>
+        <CardTitle><h2 id="login-heading">Your account</h2></CardTitle>
         <CardDescription>Manage your password and signed-in browsers.</CardDescription>
       </CardHeader>
       <ChangePasswordForm username={user.username} onLogOut={() => { setFailure(""); setConfirming(true); }} />

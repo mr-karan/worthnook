@@ -369,7 +369,7 @@ describe("the phone row uses the signed amount, the row state and clickable tags
   test("a tag chip filters by its tag", () => {
     const onTagFilter = vi.fn();
     const view = renderRows([{ ...groceries, tags: [{ id: "tag-trip", name: "Goa trip", color: null }] }], { onTagFilter });
-    fireEvent.click(view.getByRole("button", { name: "Show rows tagged Goa trip" }));
+    fireEvent.click(view.getByRole("button", { name: "Show transactions tagged Goa trip" }));
     expect(onTagFilter).toHaveBeenCalledWith(expect.objectContaining({ id: "tag-trip" }));
   });
 });

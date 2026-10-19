@@ -65,7 +65,7 @@ test("partial bulk category failure reports committed count and invalidates read
   const { result } = renderHook(() => useBulkSetCategory(), { wrapper });
   act(() => result.current.mutate({ ids: ["a", "b"], categoryId: "food" }));
   await waitFor(() => expect(result.current.isError).toBe(true));
-  expect(result.current.error?.message).toContain("Categorised 1 of 2 entries");
+  expect(result.current.error?.message).toContain("Categorised 1 of 2 transactions");
   expect(client.getQueryState(["transaction-search", "month"])?.isInvalidated).toBe(true);
   expect(client.getQueryState(["budget", "month"])?.isInvalidated).toBe(true);
 });

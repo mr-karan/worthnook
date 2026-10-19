@@ -33,7 +33,7 @@ import {
 import { SettingsField } from "./SettingsField";
 
 const ROLE_CHOICES: ReadonlyArray<{ role: UserRole; label: string; hint: string }> = [
-  { role: "member", label: "Member", hint: "Records spending and edits entries." },
+  { role: "member", label: "Member", hint: "Records spending and edits transactions." },
   { role: "admin", label: "Admin", hint: "Does the same, and also adds people, renames them and resets passwords." },
 ];
 
@@ -54,7 +54,7 @@ export function HouseholdPanel() {
     <Card aria-labelledby="people-heading">
       <CardHeader>
         <CardTitle><h2 id="people-heading">People</h2></CardTitle>
-        <CardDescription>Everyone shares the ledger. Admins also manage logins.</CardDescription>
+        <CardDescription>Everyone shares the ledger. Admins also manage accounts.</CardDescription>
         {users.isSuccess ? (
           <CardAction>
             <Button onClick={() => setAdding(true)}>

@@ -211,7 +211,7 @@ export function useBulkSetCategory() {
       );
       const succeeded = results.filter((result) => result.status === "fulfilled").length;
       if (succeeded !== results.length) {
-        throw new Error(`Categorised ${succeeded} of ${results.length} entries. Refresh and try the rest again.`);
+        throw new Error(`Categorised ${succeeded} of ${results.length} transactions. Refresh and try the rest again.`);
       }
       return succeeded;
     },

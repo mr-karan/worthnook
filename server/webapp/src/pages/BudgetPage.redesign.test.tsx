@@ -82,7 +82,7 @@ test("Ready to Assign shows its arithmetic from the server's parts", async () =>
   mount();
   const equation = await screen.findByLabelText("How Ready to Assign adds up");
   expect(equation.textContent?.replace(/\s+/g, " ")).toBe(
-    "Cash ₹1,000.00 − Available ₹600.00 − Card overspending ₹250.00 = Ready to Assign ₹150.00",
+    "Bank and cash ₹1,000.00 − Available ₹600.00 − Card overspending ₹250.00 = Ready to Assign ₹150.00",
   );
 });
 
@@ -123,7 +123,7 @@ test("card payment rows show the server's activity and open their inspector", as
   const cells = within(row).getAllByRole("cell");
   expect(cells).toHaveLength(4);
   expect(cells[2]?.textContent).toBe("₹200.00");
-  expect(within(row).getByRole("button", { name: "Move money for Household card: Funded, ₹200.00 available" })).toBeTruthy();
+  expect(within(row).getByRole("button", { name: "Move money for Household card: Target met, ₹200.00 available" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /Credit card payments Not spending/ })).toBeTruthy();
   fireEvent.click(cells[2] ?? row);
   const inspector = screen.getByRole("complementary", { name: "Household card details" });

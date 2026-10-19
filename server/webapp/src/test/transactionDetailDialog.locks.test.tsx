@@ -365,7 +365,7 @@ describe("provenance sits in one collapsed section", () => {
     expect(view.queryByText("FITID-99")).toBeNull();
     const details = openDetails(view);
 
-    expect(details.textContent).toContain("Imported from a bank or card statement.");
+    expect(details.textContent).toContain("From an uploaded bank or card statement.");
     expect(details.textContent).toContain("FITID-99");
     expect(details.textContent).toContain("PNR8842");
     expect(details.textContent).not.toContain("Reviewed");
@@ -479,7 +479,7 @@ describe("a row that reads like a card payment", () => {
       .mockResolvedValueOnce({ transaction: { ...payment, transferGroupId: "g1", transferAccountId: "card" }, mirror: cardLeg("leg-b", "2026-07-15"), linkedExisting: true });
     const view = renderDialog(payment);
     fireEvent.click(await view.findByRole("button", { name: "This is a card payment" }));
-    expect(await view.findByText(/More than one entry on Travel Card can be the other side/)).toBeTruthy();
+    expect(await view.findByText(/More than one transaction on Travel Card can be the other side/)).toBeTruthy();
     const second = await view.findByRole("button", { name: /Payment leg-b/ });
     expect(view.getByRole("button", { name: /Payment leg-a/ })).toBeTruthy();
     fireEvent.click(second);

@@ -262,7 +262,7 @@ describe("a tag chip in a row filters Activity", () => {
       ? { ...row, tags: [{ id: "tag-trip", name: "Goa trip", color: null }] } : row);
     const view = renderRegister();
     expect(evidenceSource.tagIds).toEqual([]);
-    fireEvent.click(view.getByRole("button", { name: "Show rows tagged Goa trip" }));
+    fireEvent.click(view.getByRole("button", { name: "Show transactions tagged Goa trip" }));
     expect(evidenceSource.tagIds).toEqual(["tag-trip"]);
   });
 });
@@ -279,7 +279,7 @@ describe("register rows", () => {
     // The figure is the server's; the client never adds rows.
     await waitFor(() => expect(stat(view, "Spending")).toContain("4,335.00"));
     expect(view.container.textContent).not.toContain("8,550.00");
-    expect(stat(view, "Entries")).toContain("3");
+    expect(stat(view, "Transactions")).toContain("3");
     expect(stat(view, "Not counted")).toBeNull();
   });
 
@@ -328,7 +328,7 @@ describe("search states the window it searched", () => {
     expect(search.value).toBe("goibibo");
     const scope = view.getByRole("status", { name: "Search scope" });
     expect(scope.textContent).toContain("All time");
-    expect(scope.textContent).toContain("every entry");
+    expect(scope.textContent).toContain("every transaction");
     expect(view.queryByRole("button", { name: "Search all history" })).toBeNull();
   });
 
@@ -401,7 +401,7 @@ describe("scheduled money does not push the register below the fold", () => {
     expect(toggles[0]!.textContent).toContain("projected · not posted");
     expect(view.queryAllByText("Scheduled 0")).toHaveLength(0);
     expect(view.getAllByText("Fresh Mart").length).toBeGreaterThan(0);
-    expect(stat(view, "Entries")).toContain("3");
+    expect(stat(view, "Transactions")).toContain("3");
     await waitFor(() => expect(stat(view, "Spending")).toContain("4,335.00"));
   });
 
@@ -443,7 +443,7 @@ test("large history mounts 200 rows, loads more, and keeps full server totals", 
   evidenceSource.totals = { ...evidenceSource.totals, entryCount: 1000 };
   const view = renderRegister("/transactions?range=all");
   expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200);
-  expect(stat(view, "Entries")).toContain("1000");
+  expect(stat(view, "Transactions")).toContain("1000");
   fireEvent.click(view.getByLabelText("Select all"));
   expect(view.getByText("200 selected")).toBeTruthy();
   fireEvent.click(view.getByText("Load more"));
@@ -458,9 +458,9 @@ test("a failed later page keeps loaded rows and retries that page", () => {
   evidenceSource.complete = false;
   evidenceSource.pageFailed = true;
   const view = renderRegister();
-  const alert = view.getByText("Some rows did not load.").closest('[role="alert"]');
+  const alert = view.getByText("Some transactions did not load.").closest('[role="alert"]');
   if (!(alert instanceof HTMLElement)) throw new Error("Missing page failure alert");
-  expect(view.queryByText("Loading more rows…")).toBeNull();
+  expect(view.queryByText("Loading more transactions…")).toBeNull();
   expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(3);
   fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
   expect(evidenceSource.fetchNextPage).toHaveBeenCalledOnce();

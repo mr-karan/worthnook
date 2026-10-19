@@ -99,7 +99,7 @@ function mount() {
   );
 }
 
-const spendName = "Spent this month in Everyday checking, ₹57,285.00, 2 entries";
+const spendName = "Spent this month in Everyday checking, ₹57,285.00, 2 transactions";
 
 test("wide: account name opens all history and spend has its own amount link", async () => {
   const view = mount();
@@ -122,7 +122,7 @@ test("wide: account name opens all history and spend has its own amount link", a
 test("phone: full account figures stay visible with one overflow action", async () => {
   boundary.narrow = true;
   mount();
-  const region = await screen.findByRole("region", { name: "Cash" });
+  const region = await screen.findByRole("region", { name: "Bank and cash" });
   const name = within(region).getByRole("link", { name: /Everyday checking/ });
   expect(name.getAttribute("href")).toBe("/transactions?accounts=checking&range=all");
   const spend = await screen.findByRole("link", { name: spendName });
@@ -181,5 +181,5 @@ test("each account type has the one name the Add account dialog uses", async () 
   mount();
   await screen.findByRole("table");
   const kinds = [...document.querySelectorAll("[data-slot=account-kind]")].map((node) => node.textContent);
-  expect(kinds).toEqual(["Checking", "Asset", "Liability"]);
+  expect(kinds).toEqual(["Current account", "Asset", "Liability"]);
 });

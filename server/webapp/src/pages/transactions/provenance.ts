@@ -14,13 +14,13 @@ export interface SourceBadge {
 }
 
 const SOURCE_BADGES: Record<SourceKind, Omit<SourceBadge, "kind">> = {
-  statement: { label: "Statement", description: "Imported from a bank or card statement." },
+  statement: { label: "Statement", description: "From an uploaded bank or card statement." },
   sms: {
     label: "SMS",
     description: "Read from a bank SMS alert. The household server keeps the message.",
   },
   mcp: { label: "Assistant", description: "Created by an agent tool." },
-  reconcile: { label: "Reconcile", description: "A reconciliation adjustment, not a payment." },
+  reconcile: { label: "Reconcile", description: "A reconciliation adjustment. It corrects the account balance to match the bank. It is not a payment." },
   transfer: { label: "Transfer", description: "Created as one leg of a transfer between accounts." },
   recurrence: { label: "Recurring", description: "Created by a recurring schedule." },
   manual: { label: "Manual", description: "Entered by hand." },

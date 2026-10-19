@@ -329,7 +329,7 @@ test("a month start day outside 1 to 28 is refused before any request", async ()
 test("Settings groups household, login and keys, with a plain-text username", async () => {
   mount();
   await screen.findByRole("heading", { name: "People" });
-  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["People", "Your login", "Connected assistants", "API keys"]);
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["People", "Your account", "Connected assistants", "API keys"]);
   const username = screen.getByLabelText("Username");
   expect(username.tagName).toBe("P");
   expect(username.textContent).toBe("alex");

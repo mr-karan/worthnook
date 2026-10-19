@@ -17,11 +17,11 @@ function BalanceCheck({ check, currency }: { check: StatementUpload["balanceChec
       <span><span className="text-muted-foreground">Opening balance </span><span className="tabular-nums">{money(check.openingBalanceCents)}</span></span>
       <span><span className="text-muted-foreground">Closing balance </span><span className="tabular-nums">{money(check.closingBalanceCents)}</span></span>
       {check.status === "agrees" ? (
-        <span className="inline-flex items-center gap-1 text-muted-foreground"><CircleCheck className="size-4" aria-hidden="true" />The rows add up to the closing balance.</span>
+        <span className="inline-flex items-center gap-1 text-muted-foreground"><CircleCheck className="size-4" aria-hidden="true" />The transactions add up to the closing balance.</span>
       ) : check.status === "differs" ? (
         <span className="inline-flex items-center gap-1 text-muted-foreground">
           <TriangleAlert className="size-4" aria-hidden="true" />
-          The rows do not add up to the closing balance. Difference {fmtOther(check.differenceCents, currency)}.
+          The transactions do not add up to the closing balance. Difference {fmtOther(check.differenceCents, currency)}.
         </span>
       ) : (
         <span className="text-muted-foreground">The statement does not show both balances, so the server cannot check the total.</span>
@@ -57,7 +57,7 @@ function AddThese({ rows, currency, adding, onAdd }: {
     <section aria-labelledby="add-these" className="grid gap-2">
       <h3 id="add-these" className="text-sm font-medium">Add these</h3>
       <p className="text-sm text-muted-foreground">
-        This PDF has no text layer, so these rows come from page images. Compare each one with the statement.
+        This PDF has no text layer, so these transactions come from page images. Compare each one with the statement.
       </p>
       <ul className="grid gap-1">
         {rows.map((row) => (
@@ -74,7 +74,7 @@ function AddThese({ rows, currency, adding, onAdd }: {
       </ul>
       <div>
         <Button variant="secondary" size="sm" disabled={adding || picked.length === 0} onClick={() => onAdd(picked)}>
-          {adding ? "Adding…" : picked.length === 1 ? "Add 1 row" : `Add ${picked.length} rows`}
+          {adding ? "Adding…" : picked.length === 1 ? "Add 1 transaction" : `Add ${picked.length} transactions`}
         </Button>
       </div>
     </section>
@@ -101,7 +101,7 @@ export function StatementSummary({ upload, rows, added, accountName, accountId, 
     <Panel title={`Added ${added.size} · already there ${already}`}>
       <div className="grid gap-5">
         <p className="text-sm text-muted-foreground">
-          The rows are in {accountName}. Change any row in Activity.
+          The transactions are in {accountName}. Change any of them in Activity.
         </p>
         <BalanceCheck check={upload.balanceCheck} currency={upload.currency} />
 
@@ -113,7 +113,7 @@ export function StatementSummary({ upload, rows, added, accountName, accountId, 
         {maybe.length > 0 ? (
           <section aria-labelledby="maybe-there" className="grid gap-2">
             <h3 id="maybe-there" className="text-sm font-medium">Maybe already there</h3>
-            <p className="text-sm text-muted-foreground">Worthnook may already have each of these. Open the entry to check, or add the row anyway.</p>
+            <p className="text-sm text-muted-foreground">Worthnook may already have each of these. Open the transaction to check, or add it anyway.</p>
             <ul className="grid gap-1">
               {maybe.map((row) => (
                 <li key={row.line.lineId} className="flex items-center gap-3 text-sm">
@@ -166,7 +166,7 @@ export function BookingFailed({ message, retrying, onRetry, onStartOver }: {
 }) {
   return (
     <Alert role="alert">
-      <AlertTitle>No rows were added.</AlertTitle>
+      <AlertTitle>No transactions were added.</AlertTitle>
       <AlertDescription>
         <p>{message}</p>
         <div className="mt-2 flex flex-wrap gap-2">

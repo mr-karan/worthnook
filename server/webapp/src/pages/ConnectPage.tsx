@@ -15,7 +15,7 @@ import { SessionPending } from "@/pages/LoginPage";
 
 const SCOPE_TEXT: Record<RequestedScope, { label: string; hint: string }> = {
   read: { label: "Read", hint: "Read your household's accounts, transactions and totals." },
-  write: { label: "Write", hint: "Save entries you dictate." },
+  write: { label: "Write", hint: "Save transactions you dictate." },
   offline_access: { label: "Stay connected", hint: "Keep access after this browser logs out, until you disconnect it in Settings." },
 };
 

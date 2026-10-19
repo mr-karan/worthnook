@@ -285,7 +285,7 @@ test("a committed move with a truncated response is consumed and refreshes serve
   expect(undoState?.count).toBe(0);
   expect(undoState?.canUndo).toBe(false);
   await waitFor(() => expect([first, second].map((category) => planState?.data?.groups.flatMap((group) => group.categories).find((row) => row.categoryId === category.categoryId)?.assignedCents)).toEqual([10000, 10000]));
-  expect(screen.getByText("Undo failed. Check the entry.")).toBeDefined();
+  expect(screen.getByText("Undo failed. Check the transaction.")).toBeDefined();
   act(() => undoState?.undo());
   await new Promise((done) => setTimeout(done, 50));
   expect(moves).toBe(moveCount + 1);
@@ -300,7 +300,7 @@ test("a failed inverse stays consumed while signed out", async () => {
   expect(undoState?.count).toBe(0);
   expect(undoState?.canUndo).toBe(false);
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-  expect(screen.queryByText("Undo failed. Check the entry.")).toBeNull();
+  expect(screen.queryByText("Undo failed. Check the transaction.")).toBeNull();
 });
 
 test("a partially completed batch stops on failure and never offers a retry", async () => {
@@ -316,7 +316,7 @@ test("a partially completed batch stops on failure and never offers a retry", as
   const before = assigns;
   failAssignAt = before + 2;
   act(() => undoState?.undo());
-  await waitFor(() => expect(screen.getByText("Undo failed. Check the entry.")).toBeDefined());
+  await waitFor(() => expect(screen.getByText("Undo failed. Check the transaction.")).toBeDefined());
   const after = await modules.api.api.get<BudgetPlan>(`/api/v1/budget/plan?month=${month}`);
   expect(categories.map((category) => after.groups.flatMap((group) => group.categories).find((row) => row.categoryId === category.categoryId)?.assignedCents)).toEqual([1000, 1500, 1500]);
   expect(undoState?.count).toBe(0);

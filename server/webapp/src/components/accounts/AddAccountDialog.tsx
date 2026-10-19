@@ -57,10 +57,10 @@ export interface AccountTypeGroup {
 
 const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
   {
-    label: "Cash",
+    label: "Bank and cash",
     options: [
-      { label: "Checking", kind: "checking", onBudget: true, hint: "A bank account for daily payments." },
-      { label: "Savings", kind: "savings", onBudget: true, hint: "A bank account that holds your savings." },
+      { label: "Current account", kind: "checking", onBudget: true, hint: "A bank account for daily or business payments." },
+      { label: "Savings account", kind: "savings", onBudget: true, hint: "A bank account that holds your savings." },
       { label: "Cash in hand", kind: "cash", onBudget: true, hint: "Notes and coins." },
       { label: "Wallet", kind: "wallet", onBudget: true, hint: "A prepaid or UPI wallet." },
     ],

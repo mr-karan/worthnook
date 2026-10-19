@@ -47,7 +47,7 @@ export function CardPaymentAction({ transaction, hint, accounts, onConverted }: 
       <p className="text-muted-foreground">This looks like a card payment. A card payment is a transfer, not spending or income.</p>
       {candidates ? (
         <div className="flex flex-col gap-2">
-          <p>More than one entry on {accountName(counterpartAccountId)} can be the other side. Choose one.</p>
+          <p>More than one transaction on {accountName(counterpartAccountId)} can be the other side. Choose one.</p>
           <ul className="flex flex-col gap-1">
             {candidates.map((id, index) => {
               const row = candidateRows[index]?.data?.transaction;

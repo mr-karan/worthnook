@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { splitMemoTags } from "./memoTags";
+import { splitNoteTags } from "./noteTags";
 
 test.each([
   ["Weekly shop #groceries", { notes: "Weekly shop", tagNames: ["groceries"] }],
@@ -9,6 +9,6 @@ test.each([
   ["email a#b stays", { notes: "email a#b stays", tagNames: [] }],
   ["  spaced  as typed  ", { notes: "  spaced  as typed  ", tagNames: [] }],
   ["#only", { notes: "", tagNames: ["only"] }],
-])("splitMemoTags(%j)", (memo, expected) => {
-  expect(splitMemoTags(memo)).toEqual(expected);
+])("splitNoteTags(%j)", (text, expected) => {
+  expect(splitNoteTags(text)).toEqual(expected);
 });

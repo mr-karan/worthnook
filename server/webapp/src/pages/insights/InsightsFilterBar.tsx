@@ -202,7 +202,7 @@ export function InsightsFilterBar({ state, currentMonth, shown, categories, acco
         disabled={!filters.categories} disabledReason="This report reads every category"
         onChange={(categoryIds) => onChange({ ...state, categoryIds })} />
       <ChoiceFilter noun="Accounts" allLabel="All Accounts" groups={accounts} selected={state.accountIds}
-        disabled={!filters.accounts} disabledReason="This report reads every cash account"
+        disabled={!filters.accounts} disabledReason="This report reads every bank and cash account"
         onChange={(accountIds) => onChange({ ...state, accountIds })} />
       {shown ? (
         <p className="text-sm text-muted-foreground tabular-nums sm:ms-auto" aria-live="polite">

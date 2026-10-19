@@ -311,7 +311,7 @@ function SpendFigure({ account, range, activity }: { account: Account; range: Da
       data-slot="account-spend"
       to={accountSpendUrl(account.id, range)}
       className="inline-flex items-center gap-1 tabular-nums hover:underline"
-      aria-label={`Spent this month in ${account.name}, ${fmtCents(row.spentCents)}, ${row.entries} ${row.entries === 1 ? "entry" : "entries"}`}
+      aria-label={`Spent this month in ${account.name}, ${fmtCents(row.spentCents)}, ${row.entries} ${row.entries === 1 ? "transaction" : "transactions"}`}
     >
       {fmtCents(row.spentCents)}
       <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />

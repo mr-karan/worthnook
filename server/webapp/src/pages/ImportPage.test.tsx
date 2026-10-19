@@ -119,7 +119,7 @@ test("a read statement books every verified new row and card payment at once, th
   expect(body).toMatchObject({ accountId: "hdfc", selectedMissingLineIds: ["line-2", "line-3", "line-4"] });
   // A new row books the category the server read; other lines go back unchanged.
   expect((body as ConfirmBody).lines.map((item) => item.categoryId)).toEqual([undefined, null, undefined, "eating"]);
-  expect(screen.getByText("The rows add up to the closing balance.")).toBeTruthy();
+  expect(screen.getByText("The transactions add up to the closing balance.")).toBeTruthy();
   expect(screen.getByText("1 line was not read")).toBeTruthy();
   expect(screen.getByText(/The amount is not on this line/)).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Add these" })).toBeNull();
@@ -142,7 +142,7 @@ test("a failed booking adds nothing and offers Try again", async () => {
   boundary.post.mockRejectedValueOnce(new ApiError("Database is busy", 503)).mockImplementation(async (_path, body) => confirmed((body as ConfirmBody).selectedMissingLineIds));
   mount();
   await chooseFile();
-  expect(await screen.findByText("No rows were added.")).toBeTruthy();
+  expect(await screen.findByText("No transactions were added.")).toBeTruthy();
   expect(screen.getByText("Database is busy")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { name: "Added 3 · already there 1" })).toBeTruthy();
@@ -186,7 +186,7 @@ test("rows read from a scan are not booked; Add these books the ones the person 
   ]);
   expect(boxes.map((box) => box.getAttribute("aria-checked"))).toEqual(["true", "true", "true"]);
   fireEvent.click(boxes[1]!);
-  fireEvent.click(within(addThese).getByRole("button", { name: "Add 2 rows" }));
+  fireEvent.click(within(addThese).getByRole("button", { name: "Add 2 transactions" }));
   expect(await screen.findByRole("heading", { name: "Added 2 · already there 1" })).toBeTruthy();
   expect(boundary.post.mock.calls[0]![1]).toMatchObject({ selectedMissingLineIds: ["line-2", "line-4"] });
   const left = within(screen.getByRole("region", { name: "Add these" })).getAllByRole("checkbox");

@@ -17,7 +17,7 @@ import { fmtCentsSigned } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
 
 const STRATEGY_LABEL: Record<AutoAssignStrategy, string> = {
-  underfunded: "Fund underfunded targets",
+  underfunded: "Fund targets that need money",
   assigned_last_month: "Assigned last month",
   spent_last_month: "Spent last month",
   average_assigned: "Average assigned",
@@ -57,7 +57,7 @@ export function AutoAssignMenu({ month }: { month: string }) {
       <DropdownMenuContent align="end" className="min-w-72">
         {GROUPS.map((group, index) => (
           <DropdownMenuGroup key={group[0]}>
-            {index > 0 ? <DropdownMenuSeparator /> : <DropdownMenuLabel>Change this month's plan</DropdownMenuLabel>}
+            {index > 0 ? <DropdownMenuSeparator /> : <DropdownMenuLabel>Assign money to many categories in one step</DropdownMenuLabel>}
             {group.map((strategy) => {
               const delta = deltaFor(strategy);
               return (

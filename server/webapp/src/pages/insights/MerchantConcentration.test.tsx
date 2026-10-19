@@ -89,7 +89,7 @@ test("Other payees keeps its tooltip but does not navigate", async () => {
   if (!(otherBar instanceof SVGElement)) throw new Error("Other payees bar is missing");
   fireEvent.click(otherBar);
   expect(screen.getByTestId("location").textContent).toBe("/insights");
-  const trigger = screen.getByRole("button", { name: "Payee evidence" });
+  const trigger = screen.getByRole("button", { name: "Show payees" });
   expect(trigger.querySelector("svg")).not.toBeNull();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(trigger);

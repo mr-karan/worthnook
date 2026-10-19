@@ -549,7 +549,7 @@ export function TransactionsPage() {
           </AlertTitle>
           <AlertDescription>
             <p>
-              Rows in this figure, {range.startDate} to {range.endDate}. Adjustments
+              Transactions in this figure, {range.startDate} to {range.endDate}. Adjustments
               are not counted.
             </p>
             <Button
@@ -558,7 +558,7 @@ export function TransactionsPage() {
               className="h-auto p-0"
               onClick={() => patchParams((p) => p.delete("metric"))}
             >
-              Show all rows
+              Show all transactions
             </Button>
           </AlertDescription>
         </Alert>
@@ -595,7 +595,7 @@ export function TransactionsPage() {
       ) : null}
       {usersQ.aiEnabled && suggestibleIds.length > 0 && !txnQ.isError ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Uncategorised entries</span>
+          <span className="text-muted-foreground">Uncategorised transactions</span>
           <CategorySuggestionBatch ids={suggestibleIds} suggestions={categorySuggestions}
             onSuggestions={setCategorySuggestions} categoryName={categoryName} />
         </div>
@@ -643,13 +643,13 @@ export function TransactionsPage() {
 
       {txnQ.isFetchNextPageError ? (
         <Alert variant="destructive">
-          <AlertTitle>Some rows did not load.</AlertTitle>
+          <AlertTitle>Some transactions did not load.</AlertTitle>
           <AlertDescription><Button variant="outline" size="sm" disabled={txnQ.isFetchingNextPage}
             onClick={() => void txnQ.fetchNextPage()}>Retry</Button></AlertDescription>
         </Alert>
       ) : !txnQ.isComplete && rows.length > 0 ? (
         <p className="text-sm text-warning" role="status">
-          Loading more rows…
+          Loading more transactions…
         </p>
       ) : null}
 
@@ -676,7 +676,7 @@ export function TransactionsPage() {
             }
             hint={
               searchInput.trim() || hasActiveFilters
-                ? "Clear the filters and search to see all rows."
+                ? "Clear the filters and search to see all transactions."
                 : "Press N to log an expense, or upload a statement."
             }
             action={
@@ -802,7 +802,7 @@ function RegisterStats({
   uncategorizedCount: number;
 }) {
   if (showMovement && !economic) {
-    const entries = `${entryCount} ${entryCount === 1 ? "entry" : "entries"}, ${uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}`;
+    const entries = `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}, ${uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}`;
     return (
       <section aria-label="Register totals" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted-foreground">
         <span>Money in <span className={cn("tabular-nums text-foreground", amountTone(inflowCents))}>{fmtCents(inflowCents)}</span></span>
@@ -824,7 +824,7 @@ function RegisterStats({
         <RegisterStat label="Net" value={fmtCentsSigned(economic.net)} tone={amountTone(economic.net)} />
       </> : null}
       <RegisterStat
-        label="Entries"
+        label="Transactions"
         value={String(entryCount)}
         note={uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}
       />

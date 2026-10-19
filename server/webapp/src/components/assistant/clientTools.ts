@@ -68,13 +68,13 @@ export function runClientTool(name: string, args: Args, deps: ClientToolDeps): s
     }
     case "open_log_expense": {
       const line = str(args.text);
-      if (!line) throw new Error("There is no entry to fill in.");
+      if (!line) throw new Error("There is no transaction to fill in.");
       deps.openLogExpense(line);
-      return "Opened Log expense with the entry filled in. Nothing is saved until the person saves it.";
+      return "Opened Log expense with the transaction filled in. Nothing is saved until the person saves it.";
     }
     case "open_import":
       deps.navigate("/import");
-      return "Opened statement import.";
+      return "Opened Upload statement.";
     default:
       throw new Error(`Unknown browser tool ${name}.`);
   }

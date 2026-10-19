@@ -234,10 +234,10 @@ describe("add account dialog", () => {
 
   test("each type has one name, the one the Accounts page shows", async () => {
     renderDialog();
-    expect(screen.getByRole("combobox", { name: /Account type/i }).textContent).toContain("Checking");
-    expect(screen.getByText(/A bank account for daily payments/)).toBeTruthy();
-    // "Cash" names the group, so the kind has its own name.
+    expect(screen.getByRole("combobox", { name: /Account type/i }).textContent).toContain("Current account");
+    expect(screen.getByText(/A bank account for daily or business payments/)).toBeTruthy();
+    // "Bank and cash" names the group, so the kind has its own name.
     expect(accountKindLabel("cash")).toBe("Cash in hand");
-    expect(accountKindLabel("checking")).toBe("Checking");
+    expect(accountKindLabel("checking")).toBe("Current account");
   });
 });

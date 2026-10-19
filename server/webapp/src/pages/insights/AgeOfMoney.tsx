@@ -27,7 +27,7 @@ export function AgeOfMoney({ report }: { report: AgeOfMoneyReport }) {
           <>
             <p className="figure text-6xl font-light text-money-in">{days(report.days)}</p>
             <p className="text-sm text-muted-foreground">
-              As of {formatPeriodDate(report.asOf)}. The average age of the money in your last ten cash outflows.
+              As of {formatPeriodDate(report.asOf)}. The average number of days money stayed in your accounts before your last ten payments spent it.
             </p>
           </>
         )}

@@ -58,10 +58,10 @@ export function FirstRun({ setup, onDismiss }: { setup: Setup; onDismiss: () => 
           detail="In Plan, enter amounts in the Assigned column until Ready to Assign is zero.">
           <Link to="/budget" className={cn(buttonVariants({ variant: primary(1) }))}>Open Plan</Link>
         </Step>
-        <Step number={3} done={done[2]} title="Log an expense or import a statement"
+        <Step number={3} done={done[2]} title="Log an expense or upload a statement"
           detail="Log one expense, or import a bank statement for an account.">
           <Button variant={primary(2)} onClick={shell.openLogExpense}>Log expense</Button>
-          <Link to="/import" className={cn(buttonVariants({ variant: "outline" }))}>Import</Link>
+          <Link to="/import" className={cn(buttonVariants({ variant: "outline" }))}>Upload statement</Link>
         </Step>
       </ol>
     </section>

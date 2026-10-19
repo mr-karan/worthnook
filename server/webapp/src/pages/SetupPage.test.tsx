@@ -114,7 +114,7 @@ test("a lost answer reads the status and offers login instead of sending the cla
   fireEvent.click(screen.getByRole("button", { name: "Create admin" }));
   const status = await screen.findByRole("status");
   expect(within(status).getByText("This Worthnook already has an admin.")).toBeTruthy();
-  expect(within(status).getByText("If you just set it up, log in as Owner. Otherwise ask the admin for a login.")).toBeTruthy();
+  expect(within(status).getByText("If you just set it up, log in as Owner. Otherwise ask the admin for an account.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
   expect(await screen.findByText("Handed username: Owner")).toBeTruthy();
   expect(setupRequests()).toHaveLength(1);
@@ -126,7 +126,7 @@ test("a claimed install answers a late claim with login, not an error", async ()
   await screen.findByLabelText("Username");
   fill();
   fireEvent.click(screen.getByRole("button", { name: "Create admin" }));
-  expect(await screen.findByText("If you just set it up, log in as Owner. Otherwise ask the admin for a login.")).toBeTruthy();
+  expect(await screen.findByText("If you just set it up, log in as Owner. Otherwise ask the admin for an account.")).toBeTruthy();
   expect(setupRequests()).toHaveLength(1);
 });
 

@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 import { BookingFailed, StatementSummary } from "./import/StatementSummary";
 
-const STEPS = ["Reading the file", "Finding rows", "Matching against Worthnook"] as const;
+const STEPS = ["Reading the file", "Finding transactions", "Matching against Worthnook"] as const;
 // The server does all three steps in one request; the timer only shows progress.
 const STEP_MS = 900;
 
@@ -196,7 +196,7 @@ export function ImportPage() {
 
   return (
     <>
-      <PageHeader title="Upload a statement" actions={
+      <PageHeader title="Upload statement" actions={
         <Link to="/accounts" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <ArrowLeft data-icon="inline-start" aria-hidden="true" />Accounts
         </Link>
@@ -211,7 +211,7 @@ export function ImportPage() {
                 onChange={(event) => setParams((next) => { next.set("account", event.target.value); return next; }, { replace: true })}>
                 {accounts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </NativeSelect>
-              <FieldDescription>The rows go into this account.</FieldDescription>
+              <FieldDescription>The transactions go into this account.</FieldDescription>
             </Field>
           </FieldGroup>
         ) : null}

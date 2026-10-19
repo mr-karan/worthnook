@@ -87,7 +87,7 @@ export interface RangeScope {
  *  dates actually searched. */
 export function activeRangeScope(key: RangeKey, range: DateRange): RangeScope {
   const label = RANGE_OPTIONS.find((option) => option.key === key)?.label ?? "This month";
-  if (key === "all") return { label, detail: "every entry", unbounded: true };
+  if (key === "all") return { label, detail: "every transaction", unbounded: true };
   return { label, detail: `${range.startDate} → ${range.endDate}`, unbounded: false };
 }
 

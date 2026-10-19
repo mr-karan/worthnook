@@ -215,7 +215,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       toast.add({ title: `Undid: ${top.label}`, type: "success" });
     } catch {
       if (inFlightRef.current !== request) return;
-      toast.add({ title: "Undo failed. Check the entry.", type: "error" });
+      toast.add({ title: "Undo failed. Check the transaction.", type: "error" });
       invalidateLedger(client);
     } finally {
       if (inFlightRef.current === request) {

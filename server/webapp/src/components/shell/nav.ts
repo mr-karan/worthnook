@@ -43,7 +43,7 @@ export const SETTINGS_NAV: NavItem = {
 export const OVERVIEW_NAV: NavItem[] = [
   { to: "/overview", label: "Summary", icon: LayoutDashboard },
   { to: "/insights", label: "Insights", icon: ChartNoAxesCombined, keywords: ["Reports", "Net worth", "Age of Money"] },
-  { to: "/bills", label: "Bills and payees", icon: CalendarClock, keywords: ["Card cycles", "Recurring", "Payees"] },
+  { to: "/bills", label: "Bills and payees", icon: CalendarClock, keywords: ["Card billing cycles", "Recurring", "Payees"] },
 ];
 
 export const RULES_NAV: NavItem = {
@@ -73,7 +73,7 @@ export interface AccountNavGroup {
 
 const ACCOUNT_GROUP_ORDER: AccountNavGroupKey[] = ["cash", "credit", "loans", "tracking"];
 const ACCOUNT_GROUP_LABEL: Record<AccountNavGroupKey, string> = {
-  cash: "Cash",
+  cash: "Bank and cash",
   credit: "Credit",
   loans: "Loans",
   tracking: "Tracking",

@@ -134,7 +134,7 @@ export function SetupPage() {
       <div className="flex flex-col gap-4">
         <Alert role="status">
           <AlertTitle>Setup outcome is unknown.</AlertTitle>
-          <AlertDescription>The server did not answer. Setup may still finish. Refresh the status or try normal login as {outcome.username}.</AlertDescription>
+          <AlertDescription>The server did not answer. Setup may still finish. Refresh the status or try to log in as {outcome.username}.</AlertDescription>
         </Alert>
         {failure ? <FieldError role="alert">{failure}</FieldError> : null}
         <Button type="button" variant="outline" disabled={status.isFetching} onClick={() => void refreshSetup(outcome.username)}>Refresh status</Button>
@@ -145,11 +145,11 @@ export function SetupPage() {
     body = (
       <div className="flex flex-col gap-4">
         <Alert role="status">
-          <AlertTitle>{outcome.kind === "created" ? "Your admin login is ready." : "This Worthnook already has an admin."}</AlertTitle>
+          <AlertTitle>{outcome.kind === "created" ? "Your admin account is ready." : "This Worthnook already has an admin."}</AlertTitle>
           <AlertDescription>
             {outcome.kind === "created"
               ? `Log in as ${outcome.username} to continue.`
-              : `If you just set it up, log in as ${outcome.username}. Otherwise ask the admin for a login.`}
+              : `If you just set it up, log in as ${outcome.username}. Otherwise ask the admin for an account.`}
           </AlertDescription>
         </Alert>
         <Button type="button" onClick={() => logInAs(outcome.username)}>Log in</Button>

@@ -41,7 +41,7 @@ export function NetPositionSummary({ query }: { query: UseQueryResult<NetPositio
         </div>
       </dl>
       <p className="basis-full text-xs text-muted-foreground">
-        Cash in the Plan and tracked assets, minus cards, loans and tracked liabilities. Investments are not counted.
+        What you own minus what you owe: bank and cash accounts and tracked assets, minus cards, loans and tracked liabilities. Investments are not counted.
       </p>
     </section>
   );

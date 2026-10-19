@@ -94,7 +94,7 @@ function MerchantEvidence({ rows, range, compact }: {
   );
   return compact ? links : (
     <Collapsible className="rounded-lg border px-3 py-2">
-      <EvidenceTrigger>Payee evidence</EvidenceTrigger>
+      <EvidenceTrigger>Show payees</EvidenceTrigger>
       <CollapsibleContent><div className="pt-2">{links}</div></CollapsibleContent>
     </Collapsible>
   );

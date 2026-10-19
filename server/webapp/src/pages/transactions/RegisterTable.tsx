@@ -24,7 +24,7 @@ import { useUndo } from "@/undo/UndoProvider";
 
 import { CategoryCell } from "./CategoryCell";
 import { formatRegisterDate, type CatGroup, type DisplayRow, type RegisterBlock } from "./filters";
-import { splitMemoTags } from "./memoTags";
+import { splitNoteTags } from "./noteTags";
 import {
   ABOVE_ROW,
   PeriodHeading,
@@ -44,8 +44,8 @@ import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 
 /** The columns in order. One grid template on the table sizes them, and every
  *  row is a subgrid of it, so the Amount column fits its widest figure. */
-type Column = "date" | "payee" | "category" | "memo" | "account" | "amount";
-const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "memo", "account", "amount"];
+type Column = "date" | "payee" | "category" | "notes" | "account" | "amount";
+const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "account", "amount"];
 
 const HEAD = "text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground";
 const CELL = "flex min-w-0 items-center px-2";
@@ -126,11 +126,11 @@ export function RegisterTable({
         <span role="columnheader" className={cn(CELL, HEAD)}>Date</span>
         <span role="columnheader" className={cn(CELL, HEAD)}>Payee</span>
         <span role="columnheader" className={cn(CELL, HEAD)}>Category</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Memo</span>
+        <span role="columnheader" className={cn(CELL, HEAD)}>Notes</span>
         {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
         <span role="columnheader" className={cn(CELL, HEAD, "justify-end")}>Amount</span>
       </div>
-      <p className="sr-only col-span-full" role="status">{entryCount} {entryCount === 1 ? "row" : "rows"}</p>
+      <p className="sr-only col-span-full" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
 
       {hasUpcoming ? (
         <div role="rowgroup" aria-label="Upcoming" className={ROW}>
@@ -214,13 +214,14 @@ const TableRow = memo(function TableRow({
       <span role="cell" data-col="date" className={cn(CELL, "tabular-nums text-muted-foreground")}>
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
       </span>
-      <span role="cell" data-col="payee" className={CELL}>
+      <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
         {/* The row's keyboard way in. Enter or a click opens the edit here. */}
         <button type="button" data-row-open aria-label={`Edit ${title}`}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
           className="min-w-0 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {title}
         </button>
+        <RowFlags row={row} showReconciled={false} />
       </span>
       <span role="cell" data-col="category" className={cn(CELL, "[&_button]:text-sm")}>
         {isTransfer ? <span className="text-muted-foreground" title="Transfer between your accounts. Not spending or income.">Transfer</span> : (
@@ -230,12 +231,11 @@ const TableRow = memo(function TableRow({
           </span>
         )}
       </span>
-      <span role="cell" data-col="memo" className={cn(CELL, "gap-1.5 overflow-hidden text-xs text-muted-foreground [&_[role=group]]:flex-nowrap")}>
+      <span role="cell" data-col="notes" className={cn(CELL, "gap-1.5 overflow-hidden text-xs text-muted-foreground [&_[role=group]]:flex-nowrap")}>
         {txn.notes ? <span className="truncate text-sm" title={txn.notes}>{txn.notes}</span> : null}
         {txn.originalCurrency && typeof txn.originalAmountCents === "number"
           ? <span className="shrink-0 tabular-nums">{fmtOther(txn.originalAmountCents, txn.originalCurrency)}</span> : null}
         <TransactionTagChips tags={txn.tags} onTagFilter={onTagFilter} />
-        <RowFlags row={row} showReconciled={false} />
         <RowTagAdder transaction={txn} title={title} />
       </span>
       {showAccount ? <span role="cell" data-col="account" className={cn(CELL, "text-muted-foreground")}>
@@ -268,7 +268,7 @@ function RowTagAdder({ transaction, title }: { transaction: Transaction; title: 
 
   const onChange = (tagIds: string[]) => {
     const revision = detail.data?.revision;
-    if (revision === undefined) return fail(null, "Still reading this row. Try again.");
+    if (revision === undefined) return fail(null, "Still reading this transaction. Try again.");
     setTags.mutate({ id: transaction.id, tagIds, revision }, { onError: (error) => fail(error, "Could not update tags. Try again.") });
   };
   const onCreate = async (name: string): Promise<TransactionTag | null> => {
@@ -331,14 +331,14 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
     date: editable.has("date"),
     payee: editable.has("payeeName"),
     category: editable.has("categoryId"),
-    memo: editable.has("notes"),
+    notes: editable.has("notes"),
     account: false,
     amount: editable.has("amountCents"),
   };
   const update = useUpdateTransaction();
   const setTags = useSetTransactionTags();
   const createTag = useCreateTag();
-  const tags = useTags(canEdit.memo);
+  const tags = useTags(canEdit.notes);
   const [busy, setBusy] = useState(false);
   const detail = useQuery({ ...transactionQuery(committed.id), retry: false });
   const payees = usePayees(canEdit.payee);
@@ -383,18 +383,18 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
     if (busy) return;
     if (!date) return setError("Choose a date.");
     if (canEdit.amount && currency === null) return setError("Still reading the account. Try again.");
-    const memo = canEdit.memo ? splitMemoTags(notes) : { notes, tagNames: [] };
-    const patch = rowPatch(committed, { date, payeeName, accountId: committed.accountId, categoryId, notes: memo.notes, amountCents: signedAmount() });
+    const parsed = canEdit.notes ? splitNoteTags(notes) : { notes, tagNames: [] };
+    const patch = rowPatch(committed, { date, payeeName, accountId: committed.accountId, categoryId, notes: parsed.notes, amountCents: signedAmount() });
     if (patch === null) return setError("Enter an amount.");
-    if (Object.keys(patch).length === 0 && memo.tagNames.length === 0) return onDone();
+    if (Object.keys(patch).length === 0 && parsed.tagNames.length === 0) return onDone();
     let revision = detail.data?.revision;
-    if (revision === undefined) return setError("Still reading this row. Try again.");
+    if (revision === undefined) return setError("Still reading this transaction. Try again.");
     setError(null);
     setBusy(true);
     try {
-      if (memo.tagNames.length > 0) {
+      if (parsed.tagNames.length > 0) {
         const currentIds = (detail.data?.transaction.tags ?? []).map((tag) => tag.id);
-        const nextIds = [...new Set([...currentIds, ...await resolveTagIds(memo.tagNames)])];
+        const nextIds = [...new Set([...currentIds, ...await resolveTagIds(parsed.tagNames)])];
         if (nextIds.length !== currentIds.length) {
           revision = (await setTags.mutateAsync({ id: committed.id, tagIds: nextIds, revision })).revision;
         }
@@ -467,9 +467,9 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
                 className="w-full justify-start truncate border-control-border bg-card font-normal" />} />
           )}
         </span>
-        <span role="cell" data-edit="memo" className={CELL}>
-          {!canEdit.memo ? lockedText(committed.notes ?? "") : (
-            <Input aria-label="Memo" value={notes} placeholder="Memo. Type #name to add a tag"
+        <span role="cell" data-edit="notes" className={CELL}>
+          {!canEdit.notes ? lockedText(committed.notes ?? "") : (
+            <Input aria-label="Notes" value={notes} placeholder="Notes. Type #name to add a tag"
               onChange={(event) => { setError(null); setNotes(event.target.value); }} />
           )}
         </span>
@@ -494,7 +494,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
             <PanelRightOpen data-icon="inline-start" aria-hidden="true" />
             Details
           </Button>
-          {locked ? <span className="flex items-center gap-1"><Lock className="size-3" aria-hidden="true" />Reconciled. You can change the memo only.</span> : null}
+          {locked ? <span className="flex items-center gap-1"><Lock className="size-3" aria-hidden="true" />Reconciled. You can change the notes only.</span> : null}
           {error ? (
             <span role="alert" className="flex items-center gap-1 text-destructive">
               <CircleAlert className="size-3.5" aria-hidden="true" />{error}

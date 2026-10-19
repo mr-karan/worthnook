@@ -220,7 +220,7 @@ export function RegisterList({
             <span>Category</span>
           </> : null}
           <span className="ml-auto flex items-center justify-end gap-3 tabular-nums">
-            <span>{entryCount} {entryCount === 1 ? "row" : "rows"}</span>
+            <span>{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</span>
             {categoryColumn ? <span>Amount</span> : null}
           </span>
         </div>
@@ -384,7 +384,7 @@ export function TransactionTagChips({ tags, onTagFilter }: {
     >
       {tags.map((tag) => onTagFilter ? (
         <Badge key={tag.id} variant="outline"
-          render={<button type="button" aria-label={`Show rows tagged ${tag.name}`}
+          render={<button type="button" aria-label={`Show transactions tagged ${tag.name}`}
             onClick={(event) => { event.stopPropagation(); onTagFilter(tag); }} />}
           className={cn(ABOVE_ROW, "cursor-pointer hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring")}>
           {tag.name}

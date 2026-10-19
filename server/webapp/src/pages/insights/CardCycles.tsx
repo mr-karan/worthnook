@@ -45,9 +45,9 @@ export function CardCycles({ period }: InsightsSectionProps) {
   const query = useCardCycles(asOf);
 
   return (
-    <Panel title="Card cycles">
+    <Panel title="Card billing cycles">
       {query.isError ? (
-        <ErrorState title="Could not load card cycles." message={query.error.message} onRetry={() => void query.refetch()} />
+        <ErrorState title="Could not load card billing cycles." message={query.error.message} onRetry={() => void query.refetch()} />
       ) : query.isLoading || !query.data ? (
         <Skeleton className="h-48 w-full" />
       ) : query.data.cards.length === 0 && query.data.unconfigured.length === 0 ? (

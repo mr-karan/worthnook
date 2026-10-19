@@ -167,7 +167,7 @@ describe("Budget rendered accessibility", () => {
     expect(summary.textContent).toContain("Cost of this month₹12,000.00");
     expect(summary.textContent).toContain("Still needed₹3,000.00");
     fireEvent.click(within(summary).getByRole("button", { name: "What these figures mean" }));
-    expect(summary.textContent).toContain("Cash in budget accounts that has no category yet.");
+    expect(summary.textContent).toContain("Money in bank and cash accounts that has no category yet.");
     expect(summary.textContent).toContain("What the targets ask for beyond this month's assignments.");
   });
 
@@ -288,7 +288,7 @@ describe("manual category planning", () => {
     const inspector = screen.getByRole("complementary", { name: "Groceries details" });
     expect(inspector.textContent).toContain("Carried over₹40,720.00");
     expect(inspector.textContent).toContain("Assigned this month₹8,000.00");
-    expect(inspector.textContent).toContain("Activity this month-₹8,120.00");
+    expect(inspector.textContent).toContain("Spent this month-₹8,120.00");
     expect(within(inspector).getByRole("button", { name: "Create target" })).toBeTruthy();
   });
 });
@@ -310,7 +310,7 @@ test("plan summary uses server totals even when displayed category rows disagree
   expect(within(summary).queryByText(/17,120\.00/)).toBeNull();
 });
 
-test("the grid shows Assigned, Activity and Available, with the balance as a status chip", () => {
+test("the grid shows Assigned, Spent and Available, with the balance as a status chip", () => {
   const cards = required(basePlan.groups[0], "Card group");
   const needs = required(basePlan.groups[1], "Needs group");
   const source = required(needs.categories[0], "Groceries");
@@ -320,7 +320,7 @@ test("the grid shows Assigned, Activity and Available, with the balance as a sta
   plan = { ...basePlan, groups: [cards, { ...needs, categories: [groceries] }] };
   render(<MemoryRouter><BudgetPage /></MemoryRouter>);
   const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
-  expect(headers).toEqual(["Category", "Assigned", "Activity", "Available"]);
+  expect(headers).toEqual(["Category", "Assigned", "Spent", "Available"]);
   const row = required(screen.getByText("Groceries").closest("tr"), "Groceries row");
   const pill = within(row).getByRole("button", { name: "Move money for Groceries: Overspent, -₹41,159.00 available" });
   expect(pill.querySelector('[data-slot="badge"]')?.getAttribute("data-status")).toBe("overspent");

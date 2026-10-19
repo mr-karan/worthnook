@@ -152,7 +152,7 @@ describe("with AI on, Log expense is one line the server reads", () => {
     await waitFor(() => expect(document.activeElement).toBe(lineField()));
     expect(screen.getByRole("dialog", { name: "Log expense" })).toBeTruthy();
     expect(screen.queryByLabelText("Amount")).toBeNull();
-    expect(screen.getByRole("link", { name: "Upload a statement" }).getAttribute("href")).toBe("/import");
+    expect(screen.getByRole("link", { name: "Upload statement" }).getAttribute("href")).toBe("/import");
 
     fireEvent.click(screen.getByRole("button", { name: "Swiggy HDFC Savings" }));
     expect(lineField().value).toBe("Swiggy HDFC Savings ");
@@ -276,7 +276,7 @@ test("with AI off, Log expense is the structured form and never calls the parser
   open();
   expect(screen.queryByRole("textbox", { name: "Transaction line" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Type a line instead" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Upload a statement" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Upload statement" })).toBeTruthy();
   fireEvent.change(amountField(), { target: { value: "250" } });
   submitForm();
   expect(created.calls[0]).toMatchObject({ amountCents: -25_000, accountId: "hdfc" });

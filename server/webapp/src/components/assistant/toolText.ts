@@ -102,7 +102,7 @@ export function toolTitle(name: string, args: Args, lookup: Lookup): string {
     case "open_log_expense":
       return "Open Log expense";
     case "open_import":
-      return "Open statement import";
+      return "Open Upload statement";
     default:
       return name;
   }
