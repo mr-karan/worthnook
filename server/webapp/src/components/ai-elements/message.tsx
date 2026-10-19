@@ -1,11 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 
-/**
- * The shadcn AI Elements Message pattern. A response is plain text with its
- * line breaks kept. Model output is untrusted, so it never becomes HTML: the
- * one markup read is **bold**, turned into React elements.
- */
+/** Model output is untrusted, so it never becomes HTML; only **bold** turns into React elements. */
 
 function Message({ from, className, ...props }: React.ComponentProps<"div"> & { from: "user" | "assistant" | "system" }) {
   return (
@@ -33,7 +29,6 @@ function MessageContent({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function MessageResponse({ className, children, ...props }: Omit<React.ComponentProps<"p">, "children"> & { children: string }) {
-  // Split on **…**: odd pieces were inside the markers.
   const pieces = children.split(/\*\*(.+?)\*\*/g)
   return (
     <p data-slot="message-response" className={cn("whitespace-pre-wrap break-words leading-relaxed", className)} {...props}>

@@ -11,8 +11,7 @@ export interface RowDraft {
   amountCents: number | null;
 }
 
-/** Null when an editable amount is missing. Only `editableFields` are compared,
- *  so a locked field neither dirties nor blocks the edit. */
+/** Null when an editable amount is missing; only `editableFields` are compared, so a locked field neither dirties nor blocks the edit. */
 export function rowPatch(committed: Transaction, draft: RowDraft): TransactionUpdate | null {
   const editable = new Set(committed.editableFields);
   const patch: TransactionUpdate = {};
@@ -29,7 +28,6 @@ export function rowPatch(committed: Transaction, draft: RowDraft): TransactionUp
   return patch;
 }
 
-/** Undo: restores every field `patch` changes to its stored value. */
 export function inversePatch(committed: Transaction, patch: TransactionUpdate): TransactionUpdate {
   const previous: TransactionUpdate = {};
   if (patch.date !== undefined) previous.date = committed.date;

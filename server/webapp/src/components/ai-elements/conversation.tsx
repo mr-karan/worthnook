@@ -1,12 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
 
-/**
- * The shadcn AI Elements Conversation pattern without its scroll library: the
- * log follows new content while the reader is at the bottom, and stays put
- * once they scroll up to read an earlier answer.
- */
-
 function Conversation({ className, children, ...props }: React.ComponentProps<"div">) {
   const ref = React.useRef<HTMLDivElement>(null)
   const following = React.useRef(true)

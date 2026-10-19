@@ -82,7 +82,6 @@ export function transactionSearchPath(
     endDate: range.endDate,
     limit: String(SEARCH_PAGE_SIZE),
   });
-  // The register's filters may already name this account; one value is enough.
   if (accountId && !new URLSearchParams(totalsFilters).getAll("accountId").includes(accountId)) p.set("accountId", accountId);
   if (query?.trim()) p.set("query", query.trim());
   for (const tagId of tagIds) p.append("tagId", tagId);
@@ -117,15 +116,11 @@ export async function downloadTransactionsCsv(path: string): Promise<void> {
   link.href = url;
   link.download = filename ?? "worthnook.csv";
   link.click();
-  // The browser has taken the download once click() returns; a later revoke
-  // only keeps the object URL alive long enough for slower engines.
+  // Revoke a tick later: slower engines still read the object URL after click() returns.
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-/** Load cursor pages until the server exhausts its opaque cursor, so every
- * matching register row is available without a fixed row cap. A failed page
- * stops the drain: the rows so far stay, `isComplete` stays false, and the
- * caller's `fetchNextPage()` is the explicit retry. */
+/** Drains every cursor page; a failed page stops the drain with `isComplete` false, and `fetchNextPage()` retries. */
 export function useCompleteTransactions(
   range: DateRange,
   accountId?: string,
@@ -200,8 +195,6 @@ export function useCreateTransaction() {
   });
 }
 
-/** Set one category on many rows at once (register selection). One PATCH per
- *  row; the cache is refreshed once at the end. */
 export function useBulkSetCategory() {
   const client = useQueryClient();
   return useMutation({
@@ -222,8 +215,7 @@ export function useBulkSetCategory() {
 export function useUpdateTransaction() {
   const client = useQueryClient();
   return useMutation({
-    // `revision` comes from GET /transactions/{id}. With it the server refuses
-    // the write with a 412 when the row changed since that read.
+    // `revision` is from GET /transactions/{id}; the server answers 412 when the row changed since that read.
     mutationFn: (vars: { id: string; patch: TransactionUpdate; revision?: string }) =>
       vars.revision === undefined
         ? api.patch<{ transaction: Transaction }>(`/api/v1/transactions/${vars.id}`, vars.patch)
@@ -250,8 +242,7 @@ export interface ConvertToTransferResult {
   linkedExisting: boolean;
 }
 
-/** Make a row one leg of a card payment transfer. A 409 carries `candidates`
- *  when several rows on the other account could be the other leg. */
+/** A 409 carries `candidates` when several rows on the other account could be the other leg. */
 export function useConvertToTransfer() {
   const client = useQueryClient();
   return useMutation({
@@ -278,8 +269,7 @@ export interface CategorySuggestion {
   source: "rule" | "history";
 }
 
-/** Get the category the server would choose for this payee on creation.
- * The caller debounces the payee value and skips blank names. */
+/** The category the server would pick on creation; the caller debounces the payee and skips blank names. */
 export function useCategorySuggestion(payeeName: string, notes: string, enabled = true) {
   const trimmed = payeeName.trim();
   return useQuery({

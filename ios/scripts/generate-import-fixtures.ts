@@ -1,6 +1,4 @@
-// Writes the statement import fixtures for WorthnookKit tests from a real,
-// seeded server whose model is ios/scripts/statement-model-stub.ts.
-//
+// Writes WorthnookKit import fixtures from a real seeded server whose model is statement-model-stub.ts.
 // Usage: bun ios/scripts/generate-import-fixtures.ts
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

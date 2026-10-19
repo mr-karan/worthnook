@@ -95,13 +95,7 @@ func waitForSignIn(in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool 
     app.textFields["serverURL"].waitForExistence(timeout: timeout)
 }
 
-/// Taps a tab until the tab bar reports it selected.
-///
-/// After Sign in, iOS can show its "Save Password?" sheet several seconds late.
-/// While that sheet is up, XCTest computes no hit point for the tab button and
-/// the tap does nothing without failing. So dismiss the sheet and tap again.
-/// A loaded simulator can take seconds per query, so read the selection
-/// directly instead of trusting a short predicate wait.
+/// A late "Save Password?" sheet makes the tab tap a silent no-op, so dismiss it, retry, and read the selection directly.
 @MainActor
 func selectTab(_ title: String, in app: XCUIApplication, timeout: TimeInterval = 45) -> Bool {
     let tab = app.tabBars.buttons[title]

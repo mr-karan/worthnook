@@ -9,8 +9,7 @@ import { MAX_API_KEY_DAYS, MAX_API_KEY_NAME_LENGTH, type WebAuth } from "../auth
 import { DomainError, jsonError } from "../errors.ts";
 import { readJson, registerContracts, createdJson } from "./_fields.ts";
 
-// A key belongs to the requesting user and acts as them, so no field names an owner. A logged-in person or
-// a write-scope key may call these; a keyless request to an open server acts as no user and cannot.
+// A key acts as the user who made it, so no field names an owner; a keyless request acts as no user and cannot call these.
 export const keysRouter = new Hono<AppEnv>();
 
 export const createKeySchema = z.strictObject({
@@ -55,8 +54,7 @@ keysRouter.get("/", (c) => {
 keysRouter.post("/", async (c) => {
   const body = createKeySchema.parse(await readJson(c));
   const { userId, web } = requestingUser(c);
-  // A key cannot give more than its maker holds, so a write key without
-  // read cannot mint a key that reads.
+  // A key cannot give more than its maker holds, so a write key without read cannot mint a key that reads.
   const missing = body.scopes.find((scope) => !holdsScope(c, scope));
   if (missing !== undefined) {
     return jsonError(c, 403, "insufficient_scope", `This API key lacks the ${missing} scope, so it cannot give it to a new key.`, { requiredScope: missing });

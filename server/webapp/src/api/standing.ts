@@ -36,7 +36,6 @@ export interface Standing {
 
 export function useStanding(enabled = true) {
   return useQuery({
-    // Under ["summary"], so every ledger and plan command refreshes it.
     queryKey: ["summary", "standing"],
     enabled,
     queryFn: () => api.get<Standing>("/api/v1/standing"),

@@ -55,7 +55,6 @@ struct CaptureBankMessageIntent: AppIntent {
         }
     }
 
-    /// "Added ₹680 at Swiggy." from what the server read.
     private func added(_ capture: Capture, using client: APIClient) async -> String {
         let merchant = capture.draft?.payeeName ?? capture.draft?.payee
         let place = merchant.map { " at \($0)" } ?? ""
@@ -75,8 +74,7 @@ struct CaptureBankMessageIntent: AppIntent {
         notification.sound = .default
         let identifier = "capture-\(capture.id)"
         try? await center.add(UNNotificationRequest(identifier: identifier, content: notification, trigger: nil))
-        // Sign-out deletes the session before it clears capture notifications, so
-        // a sign-out that finished while this one was added is seen here.
+        // Sign-out deletes the session before clearing capture notifications, so a sign-out racing this add is seen here.
         guard !stillSignedIn() else { return }
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
         center.removePendingNotificationRequests(withIdentifiers: [identifier])

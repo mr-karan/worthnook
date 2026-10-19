@@ -47,7 +47,6 @@ struct RegisterView: View {
     @Environment(AppModel.self) private var app
     let showsLargeTitle: Bool
     let couldNotRead: CouldNotReadLine?
-    /// A change reloads the rows, for example after bank messages were added.
     let reload: Int
     let onRefresh: () async -> Void
     @State private var groups: [CategoryGroup] = []
@@ -174,8 +173,7 @@ struct RegisterView: View {
                                     .accessibilityLabel(dateHeading(day.date.rawValue))
                                     .accessibilityValue(app.money.format(day.spendingCents))
                             }
-                            // A categorical axis labels every day and the labels collide, so the
-                            // period's two ends are plain text under the bars instead.
+                            // A categorical axis labels every day and the labels collide, so the period's ends are plain text under the bars.
                             .chartXAxis(.hidden)
                             .chartYAxis(.hidden)
                             .frame(height: typeSize.isAccessibilitySize ? 88 : 52)

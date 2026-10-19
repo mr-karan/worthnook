@@ -123,7 +123,6 @@ test("an empty form asks for both fields and sends nothing", async () => {
   expect(server.logins).toEqual([]);
 });
 
-// Setup refuses a password over 128 characters, so login names that limit instead of the server's validator text.
 test("an over-long password states the limit and sends nothing", async () => {
   mount();
   fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "priya" } });

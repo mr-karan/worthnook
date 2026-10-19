@@ -17,8 +17,7 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
 
 type ViewportMouseEvent = Parameters<NonNullable<ToastPrimitive.Viewport.Props["onMouseEnter"]>>[0]
 
-/** True after a touch press until a mouse or pen press; a touch screen keeps its
- *  hover where the finger lifted, so a hover pause there never ends. */
+/** A touch screen keeps its hover where the finger lifted, so a hover pause there never ends. */
 function useTouchInput(): () => boolean {
   const touched = React.useRef(false)
   React.useEffect(() => {
@@ -221,7 +220,6 @@ function ToastList() {
   ))
 }
 
-/** Long enough to read one line; a toast left up covers the controls under it on a phone. */
 export const TOAST_TIMEOUT_MS = 4000
 
 function Toaster({

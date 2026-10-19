@@ -11,7 +11,6 @@ import { monthLabel, monthTick, type Grouping } from "./insightsFilters";
 import { LineSwatch } from "./LegendSwatch";
 import { BoxSwatch, fmtChange, ReportLayout, SeriesLegend, Stat } from "./reportParts";
 
-/** Named series in the stack; the rest fold into Other so the stack stays legible. */
 const SHOWN_SERIES = 5;
 const OTHER = "other";
 

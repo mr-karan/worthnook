@@ -71,8 +71,7 @@ export function webAuthOptions({ db, policy, secret, fetchClientMetadata }: WebA
   const oauth = oauthDeployment(policy);
   return {
     appName: "Worthnook",
-    // With no trusted origin, a browser can never send this origin, so every
-    // cookie-carrying login is refused by the library's origin check.
+    // No browser can send this origin, so with no trusted origin the library's origin check refuses every cookie login.
     baseURL: policy.trustedOrigins[0] ?? "https://login-disabled.invalid",
     basePath: AUTH_BASE_PATH,
     secret,
@@ -170,8 +169,7 @@ export function webAuthOptions({ db, policy, secret, fetchClientMetadata }: WebA
         throw APIError.from("UNAUTHORIZED", USERNAME_ERROR_CODES.INVALID_USERNAME_OR_PASSWORD);
       }),
     },
-    // Log the library's message only, never arguments (they can hold query parameters). Not "warn", "error" or "debug":
-    // at those the library also prints every refused request through its own console logger.
+    // Message only, never arguments (they can hold query parameters); above "info" the library also console-logs every refusal.
     logger: {
       level: "info",
       log: (level, message) => log[level]("auth_library", { message }),

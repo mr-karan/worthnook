@@ -1,15 +1,4 @@
-/**
- * Seed a local database with a realistic household ledger. DEV DATA only.
- *
- *   bun run db:seed              # refuses a database that already holds rows
- *   bun run db:seed -- --force   # wipes the domain tables, then seeds
- *   bun run db:seed -- --dev-passwords
- *                                # also sets dev passwords on users dev and dev2;
- *                                # refused unless the database is under data/dev/ or temp
- *
- * Point WORTHNOOK_DB_PATH at a throwaway file. Writes go through `recordCommand`,
- * so an invalid ledger rolls back instead of committing.
- */
+// Dev data only: `--force` wipes the domain tables, `--dev-passwords` runs only under data/dev/ or temp, and writes go through `recordCommand`.
 
 import { fileURLToPath } from "node:url";
 
@@ -125,7 +114,6 @@ function addTransfer(date: string, amount: number, from: AccountKey, to: Account
 }
 
 const config = loadConfig();
-// ../../ from this file is the repo root.
 const DEV_LEDGER_DIR = fileURLToPath(new URL("../../data/dev", import.meta.url));
 
 const force = process.argv.includes("--force");
@@ -502,8 +490,7 @@ for (const [index, draft] of drafts.entries()) {
   }
 }
 
-// Each envelope funds its spend plus 10%, so rollover never builds a deficit.
-// The SIP moves cash to an off-budget account, so it gets no envelope.
+// Each envelope funds its spend plus 10% so rollover never builds a deficit; the SIP leaves on-budget cash, so it gets no envelope.
 
 const BUDGET_TARGETS: Array<[CategoryKey, number]> = [
   ["rent", 32_000],

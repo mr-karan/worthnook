@@ -10,8 +10,7 @@ export interface EquationTerm {
   tone?: string;
 }
 
-/** A balance written as its arithmetic, e.g. Cleared + Uncleared = Working. Every
- *  term is a server figure; `stat` sets terms as a stat row, `inline` as one caption line. */
+/** Every term is a server figure. */
 export function BalanceEquation({ terms, result, size, label }: {
   terms: EquationTerm[];
   result: EquationTerm;
@@ -32,7 +31,6 @@ export function BalanceEquation({ terms, result, size, label }: {
       </p>
     );
   }
-  // A phone sets the sum as a column with a rule above the total; wider screens as one line of stats.
   return (
     <div role="group" aria-label={label} data-slot="balance-equation"
       className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-end sm:gap-x-5 sm:gap-y-3">

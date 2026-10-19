@@ -3,8 +3,7 @@ import Testing
 import UniformTypeIdentifiers
 @testable import WorthnookKit
 
-// The fixtures come from a seeded server reading ios/WorthnookUITests/Fixtures/statement.csv
-// (ios/scripts/generate-import-fixtures.ts). The ledger already held the Swiggy row.
+// Fixtures come from ios/scripts/generate-import-fixtures.ts reading statement.csv; the ledger already held the Swiggy row.
 
 private func fixture(_ name: String) throws -> Data {
     try Data(contentsOf: Bundle.module.resourceURL!.appendingPathComponent("Fixtures/\(name).json"))

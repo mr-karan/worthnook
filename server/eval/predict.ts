@@ -7,8 +7,7 @@ import { LlmOutputError } from "../src/llm/client.ts";
 import { accountName, categoryName, evalAccounts, evalCategories } from "./ledger.ts";
 import type { CorpusRow, Prediction } from "./scoring.ts";
 
-/// One corpus row through the production function that serves it. The
-/// result cache hashes this file, so any change here re-runs the model.
+/// The result cache hashes this file, so any change here re-runs the model.
 export async function predict(row: CorpusRow, config: AppConfig): Promise<{ prediction: Prediction; error?: string }> {
   if (row.task === "sms") {
     const parsed = await parseSms(config, { sender: row.sender, body: row.body, receivedAt: row.receivedAt, categories: evalCategories, householdNames: [] });

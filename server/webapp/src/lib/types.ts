@@ -1,5 +1,4 @@
-// Typed contracts for the server /api/v1/* routes. Money is integer minor units;
-// dates are "YYYY-MM-DD"; timestamps are epoch-ms integers; ids are UUID text.
+// Money is integer minor units, dates YYYY-MM-DD, timestamps epoch ms, ids UUID text.
 
 export interface Account {
   id: string;
@@ -46,7 +45,6 @@ export interface CategoriesResponse {
 export interface CategoryGroup {
   id: string;
   name: string;
-  /** Display order of the group within the plan. */
   sortOrder: number;
 }
 export interface CategoryGroupsResponse {
@@ -79,23 +77,18 @@ export interface Transaction {
   categoryId: string | null;
   /** Server provenance; `reconcile` rows are balance checkpoints, not spending. */
   origin?: TransactionOrigin;
-  // A transfer is two txns sharing transferGroupId; each leg's transferAccountId
-  // names the other account. categoryId is null on both.
+  // A transfer is two legs sharing transferGroupId; each transferAccountId names the other account, and neither has a category.
   transferGroupId?: string | null;
   transferAccountId?: string | null;
   /** Bank/import evidence has cleared this row; reconciled rows are also cleared. */
   cleared?: boolean;
   // Set when an account reconcile confirmed this cleared row; reconciled rows are frozen server-side.
   reconciled?: boolean;
-  /** The stable id the producer knows this row by (SMS stableSmsId, statement
-   * line hash, CSV FITID). Null when typed. Unique per account, so both legs of a
-   * transfer may share it. */
+  /** Producer's stable id (SMS stableSmsId, statement line hash, CSV FITID), null when typed; unique per account, so transfer legs may share it. */
   originRef?: string | null;
   /** Attached tags, joined after pagination. */
   tags?: TransactionTag[];
-  /** Fields an edit may change, set by the server: a reconciled row keeps
-   * annotations editable, a transfer leg freezes account and category, a leg
-   * whose other side is reconciled takes no edit. */
+  /** Server-set: a reconciled row keeps annotations editable, a transfer leg freezes account and category, a leg whose pair is reconciled takes no edit. */
   editableFields?: string[];
   // Booking annotations: they never restate what it cost.
   /** PNR, booking id or confirmation number. Searchable. */
@@ -135,7 +128,6 @@ export interface ReconcileResult {
 export interface User {
   id: string;
   name: string;
-  /** Null for an imported user who has no login yet. */
   username: string;
 }
 export interface UsersResponse {

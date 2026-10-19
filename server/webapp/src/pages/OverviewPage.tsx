@@ -43,7 +43,6 @@ export function OverviewPage() {
   const header = <PageHeader title="Overview" workflow="overview" actions={
     <Link to="/accounts" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>Accounts</Link>
   } />;
-  // Until the server answers, today's page does not know if this is a first run.
   if (today && standing.isLoading) {
     return <>{header}<Skeleton role="status" aria-label="Loading overview" className="h-48 w-full" /></>;
   }
@@ -52,11 +51,9 @@ export function OverviewPage() {
     {header}
     {firstRun ? <FirstRun setup={setup} onDismiss={dismiss} /> : null}
     {today || period?.isCurrent ? <WhereYouStand enabled={connected} /> : null}
-    {/* With no transaction anywhere, period figures would be zeros dressed as answers. */}
     {thin ? null : <>
       <PeriodNavigation period={period} />
       {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
-      {/* An unknown period is never drawn as zero. */}
       {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <>
         {query.isError ? <p role="status" className="text-sm text-muted-foreground">Showing the last loaded figures, to {formatPeriodDate(query.data.period.endDate)}.</p> : null}
         <Actuals data={query.data} />
@@ -70,8 +67,6 @@ export function OverviewPage() {
   </>;
 }
 
-/** Spending and income keep fixed positions; other flows show only when present.
- * Warnings that change what a figure means stay outside the disclosure. */
 function Actuals({ data }: { data: OverviewResponse }) {
   const { period, flows } = data;
   const range = { startDate: period.startDate, endDate: period.endDate };

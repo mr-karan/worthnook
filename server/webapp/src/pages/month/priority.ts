@@ -1,5 +1,4 @@
-/** A card's synthesised payment category is the server's, not a user envelope,
- * so it does not count as a started plan. */
+/** A card's synthesised payment category is the server's, not a user envelope, so it does not start a plan. */
 export function isPlanUnstarted(
   planCategories: readonly { isCreditCardPayment: boolean }[],
 ): boolean {

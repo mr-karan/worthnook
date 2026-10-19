@@ -46,8 +46,7 @@ function entrySuggestions(db: Db, today: string): EntrySuggestion[] {
     payeeName: sql<string>`trim(${transactions.payeeName})`,
     accountId: transactions.accountId,
     accountName: accounts.name,
-    // max() makes SQLite take the bare columns from the newest row, so the
-    // newest spelling of a payee names the suggestion.
+    // max() makes SQLite take bare columns from the newest row, so the newest spelling names the suggestion.
     lastDate: sql<string>`max(${transactions.date})`,
   }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .where(and(spending, gte(transactions.date, addDays(today, -FREQUENT_WINDOW_DAYS))))

@@ -57,10 +57,7 @@ export function currencyMinorDigits(currency: string): number {
   }
 }
 
-/**
- * True when a bind address is reachable only from this machine. Anything unrecognised counts as
- * reachable, so a doubtful value fails towards requiring a key.
- */
+/** Anything unrecognised counts as reachable, so a doubtful value fails towards requiring a key. */
 export function isLoopbackHost(host: string): boolean {
   const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (normalized === "localhost") return true;
@@ -95,14 +92,12 @@ export interface AppConfig {
   modelId: string;
   /** Unset means a keyless local Ollama setup; `ai.enabled` gates `/api/v1/ai/*` on it. */
   modelApiKey?: string;
-  /** Decision model for single-choice judgements such as a category. Off unless a key is set,
-   *  because it sends transaction text to that provider. */
+  /** Off unless a key is set, because it sends transaction text to that provider. */
   decisions?: { apiKey: string; model: string; baseUrl: string };
   modelParserReasoningEffort: ModelReasoningEffort;
   /** Per-call LLM timeout in ms. Generous because vision calls are slow. */
   modelTimeoutMs: number;
-  /** `aiPerMinute` is a fixed window per caller IP; `aiConcurrent` caps in-flight requests
-   *  server-wide, since a slow storm costs as much as a fast one. 0 disables either. */
+  /** `aiPerMinute` is a fixed window per caller IP; `aiConcurrent` caps in-flight requests server-wide; 0 disables either. */
   rateLimit: { aiPerMinute: number; aiConcurrent: number };
   /** Trust X-Forwarded-For for rate-limit keying; set only behind a proxy. */
   trustProxy: boolean;
@@ -114,20 +109,13 @@ export interface AppConfig {
   backup: BackupSchedule | null;
 }
 
-/**
- * `trustedOrigins` are the only origins a browser may log in from or send a cookie-authenticated
- * write from. `secureCookies` is false only for a plain-http loopback origin (the dev server).
- */
+/** Only `trustedOrigins` may log in or send a cookie-authenticated write; `secureCookies` is false only for plain-http loopback. */
 export interface WebSessionPolicy {
   trustedOrigins: string[];
   secureCookies: boolean;
 }
 
-/**
- * WORTHNOOK_PUBLIC_URL must be https unless its host is loopback. Unset on a loopback bind, only
- * loopback origins are trusted. Unset on a reachable bind, browser login is refused because the
- * server cannot know which Host header to believe.
- */
+/** PUBLIC_URL must be https unless loopback; unset on a reachable bind, browser login is refused because no Host header can be trusted. */
 export function webSessionPolicy(publicUrl: string | undefined, host: string, port: number): WebSessionPolicy {
   if (publicUrl === undefined) {
     if (!isLoopbackHost(host)) return { trustedOrigins: [], secureCookies: true };
@@ -186,10 +174,7 @@ function getModelReasoningEffort(
   );
 }
 
-/**
- * GPT-5.6 reasoning request shapes differ by provider: OpenAI `reasoning_effort`, OpenRouter a
- * nested `reasoning` object, other compatible models the standard sampling options.
- */
+/** Reasoning request shapes differ by provider: OpenAI `reasoning_effort`, OpenRouter a nested `reasoning` object. */
 export function reasoningFormatForModel(
   config: Pick<AppConfig, "modelBaseUrl" | "modelId">,
 ): "openai" | "openrouter" | undefined {

@@ -15,8 +15,7 @@ export interface OfflineSnapshotEventDetail {
   fetchedAt: number;
 }
 
-/** Key for this browser's offline snapshots: random, made at the first cached
- * read after login and deleted at logout. Not a server credential. */
+/** Random per-browser key for offline snapshots, deleted at logout; not a server credential. */
 const SNAPSHOT_KEY_STORAGE = "worthnook_snapshot_key";
 
 function readSnapshotKey(): string | null {
@@ -47,8 +46,7 @@ export function forgetSnapshots(): void {
 
 export class ApiError extends Error {
   status: number;
-  /** The decoded JSON error body, when the server sent one. A 409 from the
-   *  card-payment convert carries `candidates` here. */
+  /** Decoded JSON error body; a card-payment convert 409 carries `candidates` here. */
   details: Record<string, unknown> | null;
   constructor(message: string, status: number, details: Record<string, unknown> | null = null) {
     super(message);
@@ -108,10 +106,7 @@ export function validationIssues(error: unknown): FieldIssue[] {
   });
 }
 
-/**
- * Split a refused write into the messages a form shows on its own fields and
- * one sentence for the rest. The server's raw validator text is never shown.
- */
+/** Per-field messages plus one form sentence; the server's raw validator text is never shown. */
 export function formErrors<F extends string>(
   error: unknown,
   fields: Readonly<Record<string, F>>,
@@ -143,8 +138,7 @@ async function errorFrom(res: Response): Promise<ApiError> {
   return new ApiError(detail || `Request failed (${res.status})`, res.status, body);
 }
 
-/** Throws ApiError for a 401 (also dispatching UNAUTHORIZED_EVENT) or any other
-    non-OK status, reading the server's `error` detail when present. */
+/** Throws ApiError on any non-OK status; a 401 also dispatches UNAUTHORIZED_EVENT. */
 async function assertOk(res: Response, emit: (type: string) => void): Promise<void> {
   if (res.status === 401) {
     emit(UNAUTHORIZED_EVENT);

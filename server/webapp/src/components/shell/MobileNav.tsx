@@ -89,7 +89,6 @@ export function MobileTopBar({
                   Accounts
                 </h3>
                 <MobileMoreLink item={ACCOUNTS_NAV} onSelect={close} />
-                {/* A failed read is never shown as "no accounts". */}
                 {accountsQ.isLoading ? (
                   <p className="px-2 text-xs text-muted-foreground">Loading accounts…</p>
                 ) : accountsQ.isError ? (
@@ -168,7 +167,6 @@ export function MobileBottomBar() {
   const location = useLocation();
   const currentAccountId = selectedAccountId(location.pathname, location.search);
 
-  // Tell fixed overlays outside the shell (toast viewport) this bar occupies the bottom edge.
   useLayoutEffect(() => {
     document.documentElement.setAttribute("data-bottom-bar", "");
     return () => document.documentElement.removeAttribute("data-bottom-bar");

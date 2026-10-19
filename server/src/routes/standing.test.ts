@@ -39,20 +39,14 @@ async function post(app: App, path: string, body: unknown) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  // 2026-10-16 in the household's timezone. The salary day is unset, so the
-  // household month is the calendar month and the next salary is 2026-11-01.
+  // No salary day is set, so the household month is the calendar month and the next salary is 2026-11-01.
   vi.setSystemTime(new Date("2026-10-16T06:00:00Z"));
 });
 afterEach(() => vi.useRealTimers());
 
 const row = { origin: "manual", cleared: true } as const;
 
-/** A household mid-month. Figures by hand:
- *  bank 1,00,000 − 20,000 (Aug) − 30,000 (Sep) − 1,000 (card payment) − 100 = 48,900
- *  on-budget cards owe 3,000 + 2,000 + 500 + 700 + 900 = 7,100, so liquid cash is 41,800.
- *  Spending: Aug 20,000, Sep 30,000, so the average is 25,000 and runway 1.6.
- *  Net position adds the house (5,00,000) and the off-budget travel card's 1,000
- *  of debt, and leaves out the archived card: 5,48,900 − 8,100 = 5,40,800. */
+/** By hand: cash 48,900, cards owe 7,100 so liquid 41,800, average spend 25,000 so runway 1.6, net (house in, archived card out) 5,40,800. */
 function seed(db: Db) {
   db.insert(schema.accounts).values([
     { id: "bank", name: "Bank", kind: "checking", openingBalanceCents: 100_000_00 },
@@ -111,14 +105,11 @@ test("GET /standing answers every section from server figures", async () => {
   const plan = await get<{ readyToAssign: number; underfundedCents: number }>(app, "/api/v1/budget/plan");
 
   expect(standing).toMatchObject({ currencyCode: "INR", month: "2026-10", today: "2026-10-16", nextSalaryDate: "2026-11-01" });
-  // Ready to Assign is the plan's own figure, from cash only: 48,900 cash,
-  // minus Available (rent 4,000, food -4,500, paid card envelope -1,000),
-  // minus the 4,500 of credit overspending that no envelope funded.
+  // 48,900 cash minus Available (rent 4,000, food -4,500, paid card -1,000) minus 4,500 unfunded credit overspending.
   expect(standing.readyToAssign).toEqual({ cents: 45_900_00, state: "unassigned" });
   expect(plan.readyToAssign).toBe(45_900_00);
 
-  // Food spent 4,500 on cards with nothing assigned. The paid card's 1,000
-  // payment had no funded spend behind it, so its payment envelope is overspent.
+  // Food spent 4,500 on cards unassigned; the paid card's 1,000 payment had no funded spend, so its envelope is overspent.
   expect(standing.actions.overspent).toEqual({
     cents: 5_500_00,
     categories: [
@@ -129,9 +120,7 @@ test("GET /standing answers every section from server figures", async () => {
   expect(standing.actions.underfunded).toEqual({ count: 1, cents: plan.underfundedCents });
   expect(plan.underfundedCents).toBe(6_000_00);
 
-  // Unfunded card spend is credit overspending and never reaches the payment envelope, so no on-budget bill is covered.
-  // Left out: off-budget, paid, billing-day-less and archived cards. Overdue wins over short. Card's 3,000 came after its
-  // 5 October statement, so it is next month's bill, after payday.
+  // Unfunded card spend covers no bill; off-budget, paid, dayless and archived cards are out; overdue beats short; Card's 3,000 is next month's bill.
   expect(standing.actions.cardBills).toEqual([
     { accountId: "late", name: "Late card", dueDate: "2026-10-10", owedCents: 700_00, envelopeAvailableCents: 0, shortCents: 700_00, state: "overdue" },
     { accountId: "card2", name: "Card two", dueDate: "2026-10-25", owedCents: 2_000_00, envelopeAvailableCents: 0, shortCents: 2_000_00, state: "short" },

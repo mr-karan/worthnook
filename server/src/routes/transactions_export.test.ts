@@ -202,8 +202,7 @@ function makeFileApp() {
     sqlite.close();
     rmSync(dir, { recursive: true, force: true });
   };
-  // A read transaction still open on another connection pins its snapshot, so
-  // a checkpoint after a fresh write cannot copy that write into the file.
+  // An open read on another connection pins its snapshot, so a checkpoint cannot copy a fresh write into the file.
   let writes = 0;
   const readerOpen = () => {
     writes += 1;
@@ -240,8 +239,7 @@ test("a HEAD request on the export answers headers and holds no snapshot", async
   const { app, cleanup, readerOpen } = makeFileApp();
   try {
     expect(readerOpen()).toBe(false);
-    // Hono serves HEAD through the GET handler and drops the body without
-    // cancelling it, so a stream opened here would never close.
+    // Hono serves HEAD through the GET handler and drops the body uncancelled, so a stream opened here would never close.
     const head = await app.request("/api/v1/transactions/export.csv?startDate=2026-07-01", { method: "HEAD" });
     expect(head.status).toBe(200);
     expect(head.headers.get("content-type")).toBe("text/csv; charset=utf-8");

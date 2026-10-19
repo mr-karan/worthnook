@@ -1,5 +1,4 @@
-// Action application. `applyActions` is pure: it returns a new object so the engine can thread a
-// txn through rules without aliasing. Unknown action types pass through.
+// Pure: returns a new object so the engine threads a txn through rules without aliasing; unknown action types pass through.
 
 import type { TxnLike } from "./conditions.ts";
 

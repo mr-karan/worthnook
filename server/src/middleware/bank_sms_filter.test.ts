@@ -5,8 +5,7 @@ import type { AppConfig } from "../config.ts";
 import type { AppEnv } from "../app.ts";
 import { bankSmsFilter, looksLikeBankSms } from "./bank_sms_filter.ts";
 
-// Every body below is a synthetic template: real wording, invented amounts,
-// invented account digits, invented merchants.
+// Synthetic templates: real wording with invented amounts, account digits and merchants.
 
 test("bank-shaped messages reach the model", () => {
   const bodies = [
@@ -40,8 +39,7 @@ test("messages that carry no money and no banking word are rejected", () => {
 });
 
 test("anything uncertain is let through rather than judged here", () => {
-  // Marketing that talks money still reaches the model: the filter only
-  // removes text with no money and no banking language at all.
+  // Marketing that talks money still reaches the model: the filter removes only text with no money and no banking words.
   expect(looksLikeBankSms("Get Rs 500 cashback on your next order", "INR")).toBe(true);
   expect(looksLikeBankSms("$45.20 debited from card ending 1234", "USD")).toBe(true);
   expect(looksLikeBankSms("Balance enquiry: 0 transactions today", "INR")).toBe(true);
@@ -84,8 +82,8 @@ function post(app: Hono<AppEnv>, payload: unknown, raw?: string) {
 
 test("a request the filter cannot read is left to the route's own validation", async () => {
   const { app, reached } = filterApp();
-  expect((await post(app, { sender: "HDFCBK" })).status).toBe(200); // no body field
-  expect((await post(app, null, "{not json")).status).toBe(200); // undecodable
+  expect((await post(app, { sender: "HDFCBK" })).status).toBe(200);
+  expect((await post(app, null, "{not json")).status).toBe(200);
   expect(reached()).toBe(2);
 });
 

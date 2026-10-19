@@ -53,7 +53,6 @@ test("each action row links to its fix and shows the server's figures", async ()
   const covered = bill(/^Covered\s*HDFC Regalia bill ₹3,000.00 is due .*covers it\.$/);
   expect(covered.getAttribute("href")).toBe("/transactions?accounts=card");
   expect(covered.getAttribute("data-tone")).toBe("ok");
-  // Overdue wins even when the envelope holds the bill.
   const overdue = bill(/^Overdue\s*Axis bill ₹900.00 was due [^.]*\.$/);
   expect(overdue.getAttribute("data-tone")).toBe("danger");
   expect(bill(/^Short\s*Amex bill .* short by ₹1,500.00\.$/).getAttribute("data-tone")).toBe("warning");

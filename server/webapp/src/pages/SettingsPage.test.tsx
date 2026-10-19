@@ -492,7 +492,6 @@ test("adding a person defaults to member, explains both roles and sends one requ
   expect(await screen.findByText("Riya S")).toBeTruthy();
 });
 
-// The username was cut at 32, trimmed and lowercased with no word; the login written down did not exist.
 test("adding a person shows the saved username live and refuses an over-long one instead of cutting it", async () => {
   mount();
   const dialog = await openAddPerson();

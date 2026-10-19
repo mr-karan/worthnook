@@ -68,7 +68,7 @@ public struct Transaction: Codable, Sendable, Identifiable {
     public let tags: [Tag]?
     public let editableFields: [String]?
 
-    /// Whether an edit may change `field`. A row read without the list edits nothing.
+    /// A row read without `editableFields` edits nothing.
     public func canEdit(_ field: String) -> Bool { editableFields?.contains(field) == true }
 }
 public struct TransactionEnvelope: Codable, Sendable {

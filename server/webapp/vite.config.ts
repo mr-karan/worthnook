@@ -5,7 +5,6 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-// In dev, Vite proxies /api/* to the local server so the SPA talks to the real API without CORS.
 export default defineConfig({
   base: "/app/",
   plugins: [
@@ -44,7 +43,6 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache the built shell, network-first for API.
         navigateFallback: "/app/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/docs(?:\/|$)/],
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],

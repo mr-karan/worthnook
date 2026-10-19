@@ -9,11 +9,7 @@ import * as schema from "../db/schema.ts";
 import { memoryDatabase } from "../db/test_database.ts";
 import { netPositionResponse } from "./net_position.ts";
 
-/**
- * Tracking accounts hold one hand-set balance. They feed the net
- * position and nothing else: no flow, spending, plan or Ready to Assign figure
- * may move when one is created, updated or paid into.
- */
+/** A tracking account feeds net position only: no flow, spending, plan or Ready to Assign figure moves with it. */
 
 const TODAY = "2026-06-20";
 
@@ -60,8 +56,7 @@ function seed(db: ReturnType<typeof makeApp>["db"]) {
   db.insert(schema.budgets).values({ categoryId: "food", month: "2026-06", assignedCents: 5_000_00 }).run();
 }
 
-/** Every figure, without the recent-activity listing: a listing shows a balance
- * update like any other row, and only totals must ignore it. */
+/** Every figure but the recent-activity listing, which shows a balance update like any row; only totals must ignore it. */
 async function aggregates(app: App) {
   const { recentActivity: _listing, ...overview } = await json(app, "/api/v1/overview?period=month&asOf=2026-06-20") as Record<string, unknown>;
   return {
@@ -168,8 +163,7 @@ test("a payment to a tracking liability is a repayment, and an asset sale is no 
     accountId: "bank", transferAccountId: "friend", amountCents: -10_000_00, date: "2026-06-10",
   });
   expect(paid.status).toBe(201);
-  // Selling part of an asset into the bank: only the bank's leg is activity,
-  // and an inflow to cash is not a transfer out.
+  // Selling part of an asset into the bank: only the bank's leg is activity, and an inflow to cash is not a transfer out.
   await createTracking(app, "gold", "asset", "Gold");
   await send(app, "POST", "/api/v1/accounts/gold/balance", { balanceCents: 1_00_000_00, asOf: "2026-06-01" });
   const sold = await send(app, "POST", "/api/v1/transactions", {

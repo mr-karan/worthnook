@@ -1,12 +1,7 @@
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-/**
- * Domain-error contract for route boundaries. A client-actionable failure throws a `DomainError`
- * subclass, which `app.ts`'s `onError` maps to its status and code once. An internal invariant
- * violation stays a plain `Error` and falls to the generic 500, since its message is not safe to
- * hand back.
- */
+/** A client-actionable failure throws a DomainError subclass; an invariant violation stays a plain Error and a generic 500, since its message is not safe to return. */
 export type DomainErrorStatus = 400 | 403 | 404 | 408 | 409 | 413 | 415 | 422 | 503;
 
 export class DomainError<Code extends string = string> extends Error {
@@ -21,8 +16,7 @@ export class DomainError<Code extends string = string> extends Error {
   }
 }
 
-/** Wire shape of every non-2xx JSON response: `error` is a human sentence, `code` a stable
- *  machine token; other route fields (`issues`, `head`) stay alongside. */
+/** `error` is a human sentence and `code` a stable machine token; other route fields (`issues`, `head`) stay alongside. */
 export interface ErrorBody {
   error: string;
   code: string;
@@ -60,9 +54,7 @@ function statusFallback(status: number): { code: string; message: string } {
   return STATUS_CODES[status] ?? { code: `http_${status}`, message: `Request failed with HTTP ${status}.` };
 }
 
-/** Coerces a route's non-2xx body into [ErrorBody]. Handles `{error: sentence}`,
- *  `{error: machine_code, ...details}` and bodies with no `error`. The sentence comes from
- *  `message`/`reason`, the code table, or the status. */
+/** Accepts `{error: sentence}`, `{error: machine_code, ...details}` and bodies with no `error`. */
 export function normalizeErrorBody(status: number, body: unknown): ErrorBody {
   const fallback = statusFallback(status);
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
@@ -89,8 +81,7 @@ function codeForStatus(status: number): string {
   return statusFallback(status).code;
 }
 
-/** The one way a handler answers with an error. A handler that can throw throws a DomainError
- *  instead, which app.onError sends through the same shape. */
+/** A handler that can throw throws a DomainError instead, which app.onError sends through the same shape. */
 export function jsonError(
   c: Context,
   status: ContentfulStatusCode,

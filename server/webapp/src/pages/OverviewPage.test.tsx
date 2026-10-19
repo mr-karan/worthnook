@@ -64,8 +64,7 @@ function standingFixture(setup: Setup = SET_UP): Standing {
 
 const shell: ShellActions = { openAddAccount: vi.fn(), openLogExpense: vi.fn() };
 
-// This runner exposes no localStorage, so tests install one, or none to prove
-// the dismissal survives without it.
+// This runner exposes no localStorage, so tests install one, or none to prove the dismissal survives without it.
 function installStorage(storage: Storage | undefined): void {
   Object.defineProperty(window, "localStorage", { configurable: true, writable: true, value: storage });
 }
@@ -136,7 +135,6 @@ test("with an account, the open steps sit above a quiet dashboard", () => {
   expect(within(firstRun).getByLabelText("Done")).toBeTruthy();
   expect(within(firstRun).queryByRole("button", { name: "Add account" })).toBeNull();
   expect(plan && within(plan).getByRole("link", { name: "Open Plan" }).className).toContain("bg-primary");
-  // Before any transaction the period has only zeros, so it does not draw.
   expect(screen.queryByRole("link", { name: /Spending this month/ })).toBeNull();
   expect(screen.queryByText(/This month/)).toBeNull();
   expect(screen.getByText("Runway and Age of Money show after one full month of spending.")).toBeTruthy();
@@ -240,7 +238,6 @@ test("category rows show compact bars that repeat their visible amounts", () => 
   const view = page();
   const panel = element(view.container, "[data-slot=overview-categories]");
   expect(panel.textContent).not.toContain("compare to the largest category");
-  // The bar is part of each text link, so it adds no focusable chart controls.
   expect(panel.querySelector("[data-slot=chart]")).toBeNull();
   expect(fills(panel)).toEqual(["0.75", "0.25"]);
   expect(panel.querySelector('[aria-hidden="true"] [tabindex="0"]')).toBeNull();
@@ -270,13 +267,11 @@ test("routine calculation rules are disclosed, and material warnings are not", (
   currentData().flows.unclassifiedInflowCents = 1500;
   const view = page();
   const explainer = element(view.container, "[data-slot=overview-explainer]");
-  // True of every period, so it opens on request.
   const trigger = within(explainer).getByRole("button", { name: "What counts" });
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(explainer.textContent).not.toContain("Transfers and card bill payments");
   fireEvent.click(trigger);
   expect(explainer.textContent).toContain("Transfers and card bill payments are not spending or income");
-  // These change what the displayed figures MEAN, so they stay in the open.
   const notices = [...view.container.querySelectorAll("[data-slot=overview-note]")]
     .map((node) => node.textContent ?? "");
   expect(notices.some((text) => text.includes("not classified yet"))).toBe(true);
@@ -367,7 +362,6 @@ test("the pace caption states the server's gap to the usual pace, in words", () 
   const view = page();
   const panel = element(view.container, "[data-slot=overview-pace]");
   expect(panel.textContent).toContain(`Day 11: ${fmtCents(8000, { wholeUnits: true })} spent, ${fmtCents(2000, { wholeUnits: true })} above usual.`);
-  // Current, previous and the six-period median.
   expect(panel.querySelectorAll(".recharts-line")).toHaveLength(3);
 });
 

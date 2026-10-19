@@ -80,8 +80,6 @@ describe("configured register month rows", () => {
     expect(registerBlocks(groups).every((block) => block.kind === "day")).toBe(true);
   });
 
-  // At day 26, January 1 to 25 sit in the month keyed by December; they must
-  // stay in this calendar year.
   test("year rows keep the calendar year of the date when a month crosses January 1", () => {
     const groups = groupByDate([row("a", "2026-01-26", -200), row("b", "2026-01-05", -100), row("c", "2025-12-30", -50)]);
     const monthNets = [
@@ -91,7 +89,6 @@ describe("configured register month rows", () => {
     const dayNets = [
       { key: "2026-01-26", netCents: -200 },
       { key: "2026-01-05", netCents: -100 },
-      // A 2025 day whose rows are still on a later page.
       { key: "2025-12-28", netCents: -7 },
       { key: "2025-12-30", netCents: -50 },
     ];

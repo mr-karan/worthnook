@@ -3,9 +3,7 @@ import { z } from "zod";
 import { CAPTURE_STATUSES, TRANSACTION_ORIGINS } from "../db/schema.ts";
 import { PATCH_FIELDS } from "../transactions/editable.ts";
 
-// The shapes several routes answer with. Each named one (`meta.id`) becomes a
-// component of the OpenAPI document and a `$ref` wherever it appears, so a
-// generated client has one Transaction type, not a partial copy per route.
+// A `meta.id` makes each shape one OpenAPI component, so a generated client has one Transaction type, not a copy per route.
 
 const text = z.string();
 const money = z.number().int();

@@ -59,8 +59,7 @@ final class ActivityUITests: XCTestCase {
         let breakdownSearch = app.searchFields.firstMatch
         XCTAssertTrue(breakdownSearch.waitForExistence(timeout: 10))
         breakdownSearch.tap()
-        // The seed books one Croma purchase in the current month on every run;
-        // the everyday shops are chosen at random, so they cannot be relied on.
+        // The seed books one Croma purchase this month on every run; the everyday shops are random.
         breakdownSearch.typeText("Croma")
         XCTAssertTrue(app.staticTexts["Croma"].waitForExistence(timeout: 10))
         breakdownSearch.tap()

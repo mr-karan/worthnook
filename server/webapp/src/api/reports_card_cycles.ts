@@ -37,7 +37,6 @@ export interface CardCyclesResponse {
 
 export function useCardCycles(asOf: string) {
   return useQuery({
-    // Ledger mutations invalidate ["summary"], so report reads live under it.
     queryKey: ["summary", "reports", "card-cycles", asOf],
     queryFn: () => api.get<CardCyclesResponse>(
       `/api/v1/reports/card-cycles?${new URLSearchParams({ asOf })}`,

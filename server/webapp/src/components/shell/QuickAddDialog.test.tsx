@@ -108,7 +108,6 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  // Log remembers the last account; each test starts without one.
   window.localStorage.clear();
   ledger.accounts = DEFAULT_ACCOUNTS;
   ledger.categories = [{ id: "food", name: "Food" }];
@@ -301,7 +300,6 @@ describe("the entry states the amount it will record, signed", () => {
     open();
     fireEvent.change(amountField(), { target: { value: "1200" } });
 
-    // The one signed-money formatter, so it reads like the register row.
     expect(guidance().textContent).toBe("Records -₹1,200.00 leaving HDFC Savings.");
     expect(guidance().dataset.tone).toBe("hint");
 
@@ -318,7 +316,6 @@ describe("the entry states the amount it will record, signed", () => {
     expect(screen.queryByRole("button", { name: /expense/i })).toBeNull();
     fireEvent.change(amountField(), { target: { value: "5000" } });
 
-    // The sign is never the only signal: "arriving in" carries the direction.
     expect(guidance().textContent).toBe("Records ₹5,000.00 arriving in HDFC Savings.");
     submitForm();
     expect(created.calls[0]).toMatchObject({ amountCents: 500_000 });
@@ -361,7 +358,6 @@ describe("validation waits for the person", () => {
     vi.useFakeTimers();
     try {
       open();
-      // Opening focus does not count as leaving the field.
       amountField().focus();
       await act(async () => { vi.advanceTimersByTime(100); });
       expect(document.activeElement).toBe(screen.getByLabelText("Amount"));
@@ -459,7 +455,6 @@ describe("the shared form carries notes, tags and the payee memory", () => {
   });
 });
 
-// The guidance is pure, so every state's wording is pinned here without driving the form.
 describe("quickAddGuidance", () => {
   const base = {
     direction: "out" as const,

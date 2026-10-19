@@ -1,8 +1,6 @@
 import Foundation
 
-/// The extension cannot show the import table, so it copies the file here and
-/// opens the app. The app reads the file into memory and deletes it at once,
-/// with every other file still waiting: nothing stays on disk after the hand-over.
+/// The extension cannot show the import table; the app reads each waiting file into memory and deletes it at once.
 public struct StatementInbox: Sendable {
     let directory: URL
 

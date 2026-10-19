@@ -5,11 +5,7 @@ import {
 } from "../config.ts";
 import { observedCall } from "./observed.ts";
 
-/// The server's shared OpenAI-compatible /chat/completions client. It holds
-/// model credentials and supplies one trusted model choice for all callers.
-
-/// Thrown when the HTTP call succeeded but the body was not usable JSON. Callers retry with a
-/// corrective nudge, unlike transport and timeout errors.
+/** The body was not usable JSON: callers retry with a corrective nudge, unlike transport and timeout errors. */
 export class LlmOutputError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -17,8 +13,7 @@ export class LlmOutputError extends Error {
   }
 }
 
-/// Thrown on a non-2xx (402 out of credits, 429, 5xx). The model never judged the input, so
-/// callers treat it as operational and retryable, unlike LlmOutputError.
+/** A non-2xx: the model never judged the input, so callers treat it as operational and retryable. */
 export class LlmHttpError extends Error {
   constructor(
     readonly status: number,
@@ -35,12 +30,10 @@ export interface ChatJsonOptions {
   system: string;
   user: string;
   history?: { role: string; content: string }[];
-  /// Multimodal: the user message is sent as text plus an image part (`image/<mime>;base64,<data>`).
   imageBase64?: string;
   imageMimeType?: string;
   temperature?: number;
-  /// Cap the completion size. Critical on OpenRouter: an unset max_tokens reserves the model's
-  /// full output window against your balance, so requests 402 even for a ~100-token reply.
+  /** OpenRouter reserves the full output window against the balance when unset, so small replies 402. */
   maxTokens?: number;
   /** Override the server's parser default for an exceptional extraction call. */
   reasoningEffort?: ModelReasoningEffort;
@@ -109,8 +102,7 @@ export async function chatJson<T = unknown>(
   });
 }
 
-/// Endpoints known to enforce `response_format: json_schema`: Ollama's OpenAI route, recognised by
-/// its default port since a self-hosted install has no fixed hostname.
+/** Ollama is recognised by its default port because a self-hosted install has no fixed hostname. */
 function supportsJsonSchema(url: URL): boolean {
   return /(^|\.)api\.openai\.com$|(^|\.)openrouter\.ai$/.test(url.hostname) || url.port === "11434";
 }
@@ -142,8 +134,7 @@ function parseJsonObject<T>(raw: string): T {
   try {
     return JSON.parse(text.slice(start, end + 1)) as T;
   } catch (cause) {
-    // Malformed JSON (e.g. an Indian-comma 6,275) is recoverable by re-prompting on LlmOutputError.
-    // Never hand-repair it: rewriting 6,275 to 6275 could log a wrong amount.
+    // Re-prompt on malformed JSON such as an Indian-comma 6,275; a hand repair could log a wrong amount.
     throw new LlmOutputError(
       `LLM returned malformed JSON: ${text.slice(0, 200)}`,
       { cause },

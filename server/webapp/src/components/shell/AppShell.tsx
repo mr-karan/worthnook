@@ -19,10 +19,8 @@ import { useSession } from "@/hooks/useSession";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { SessionPending } from "@/pages/LoginPage";
 
-// Loaded on first use, then kept mounted so close animation and dialog lifecycle are unchanged.
 const QuickAddDialog = lazy(() => import("./QuickAddDialog").then((m) => ({ default: m.QuickAddDialog })));
 const AddAccountDialog = lazy(() => import("@/components/accounts/AddAccountDialog").then((m) => ({ default: m.AddAccountDialog })));
-// The assistant carries the AI SDK, so it loads the first time it opens.
 const Assistant = lazy(() => import("@/components/assistant/Assistant").then((m) => ({ default: m.Assistant })));
 
 export function AppShell() {
@@ -48,19 +46,17 @@ export function AppShell() {
   return <SignedInShell />;
 }
 
-/** Overlays whose keys win over single-key shortcuts. A toast is a dialog by role but takes no typing. */
+/** A toast has role dialog but takes no typing, so it is not a blocking overlay. */
 const BLOCKING_OVERLAY = '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="alert-dialog-content"]';
 
 function SignedInShell() {
   const isDesktop = useIsDesktop();
-  // Subscribing re-renders every money page when the household currency lands (set inside useUsers' queryFn).
   useUsers();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddLine, setQuickAddLine] = useState<string | undefined>(undefined);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const assistantLoaded = useOnceTrue(assistantOpen);
-  // Lifted so both entry points drive one dialog outside the dark `.spine`, whose ink it would inherit.
   const [addAccountOpen, setAddAccountOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [singleKeys, setSingleKeys] = useState(singleKeyShortcutsEnabled);
@@ -93,9 +89,7 @@ function SignedInShell() {
     navigate({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
   }, [location.pathname, location.search, navigate]);
 
-  // Lifted so the top-bar control and shortcuts drive one state.
   useEffect(() => {
-    // A pending "g" starts a two-key jump and lapses quickly so a stray g never lies in wait.
     let pendingG = 0;
     const GO: Record<string, string> = {
       o: "/overview",
@@ -151,7 +145,6 @@ function SignedInShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate, singleKeys]);
 
-  // The canvas is the only scroll container; the column is capped so a wide monitor does not stretch a register.
   const content = (
     <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none" ref={canvasRef}
       onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
@@ -182,8 +175,6 @@ function SignedInShell() {
       {isDesktop ? (
         <>
           <SideRail onOpenAddAccount={() => setAddAccountOpen(true)} />
-          {/* A right-hand panel such as the assistant mounts as the next sibling and
-              shrinks this column, which keeps the page's single scroll container. */}
           <div data-slot="shell-column" className="flex min-w-0 flex-1 flex-col">
             <TopBar
               onOpenPalette={() => setPaletteOpen(true)}

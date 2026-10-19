@@ -1,5 +1,4 @@
-// The starter envelope plan offered at first run. Names match the server's starter categories.
-// Hook-free so ordering and reuse rules are unit-testable without a query client.
+// Names match the server's starter categories.
 
 export interface StarterGroupSpec {
   name: string;
@@ -14,8 +13,7 @@ export const STARTER_PLAN: readonly StarterGroupSpec[] = [
 ];
 
 export interface StarterPlanDeps {
-  /** Groups that already exist, so a partial earlier run is reused. Their
-      `sortOrder` is what new rows are appended after. */
+  /** Reused by name so a partial earlier run resumes; new rows append after their `sortOrder`. */
   existingGroups: readonly { id: string; name: string; sortOrder: number }[];
   existingCategories: readonly {
     name: string;
@@ -45,18 +43,15 @@ function normalise(name: string): string {
   return name.trim().toLowerCase();
 }
 
-/** One past the highest order in `rows` (0 when empty), so a new row appends
- *  rather than ties; the server sorts the plan purely by these numbers. */
+/** Appends instead of tying, because the server sorts the plan purely by these numbers. */
 function nextOrder(rows: readonly { sortOrder: number }[]): number {
   return rows.reduce((highest, row) => Math.max(highest, row.sortOrder), -1) + 1;
 }
 
-/** Categories created at once within one group: enough to cut a slow link's
- *  round trips, few enough not to flood a small server. */
+/** Enough to cut a slow link's round trips, few enough not to flood a small server. */
 export const STARTER_CATEGORY_CONCURRENCY = 4;
 
-/** Run `tasks` with at most `limit` in flight. After the first failure no new
- *  task starts; the promise rejects with that failure once in-flight tasks end. */
+/** After the first failure no new task starts; rejects with it once in-flight tasks end. */
 async function runBounded(tasks: readonly (() => Promise<unknown>)[], limit: number): Promise<void> {
   let next = 0;
   const failures: unknown[] = [];
@@ -75,16 +70,7 @@ async function runBounded(tasks: readonly (() => Promise<unknown>)[], limit: num
   if (failures.length > 0) throw failures[0];
 }
 
-/**
- * Create the starter plan, resumably: an existing group is reused and an
- * existing category skipped. Groups are created in order; a group's categories
- * are created a few at a time with their sortOrder fixed up front, so write
- * order does not matter and a partial failure is completed by the next run.
- *
- * Orders are derived, never absolute: new rows append after the highest existing
- * order (groups globally, categories within their group) so they never tie with
- * an existing plan. Reused rows keep their order.
- */
+/** Resumable: existing rows are reused, and sortOrder is fixed up front so write order does not matter and a rerun completes a partial failure. */
 export async function createStarterPlan(
   deps: StarterPlanDeps,
 ): Promise<StarterPlanResult> {

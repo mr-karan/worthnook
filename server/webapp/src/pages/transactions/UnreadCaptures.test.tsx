@@ -89,7 +89,6 @@ test("several messages open one after another: Not spending removes one, the nex
 
   expect(await screen.findByText(/Message 2 of 2/)).toBeTruthy();
   expect(screen.getByText("Rs.second debited")).toBeTruthy();
-  // An amount the server did not read starts empty; the person fills it in.
   expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("");
   fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
   expect(await screen.findByText("Enter an amount.")).toBeTruthy();

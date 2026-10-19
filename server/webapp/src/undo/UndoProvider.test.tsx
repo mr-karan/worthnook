@@ -190,7 +190,6 @@ test.each([false, true])("late inverse completion after logout and login is igno
   await mount();
   const id = await makeTxn();
   await startHeld(id);
-  // Keep a callback from the old session to represent a late forward save.
   const oldTrack = undoState?.trackTxnEdit;
   await act(async () => sessionState?.logOut());
   cookie = "";

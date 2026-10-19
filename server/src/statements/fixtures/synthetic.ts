@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 
-/// Synthetic statements for tests and local runs. Every name, number and
-/// reference here is invented; never add a real statement.
+// Every name, number and reference here is invented; never add a real statement.
 
 export interface SyntheticLine {
   /** As HDFC prints it: dd/mm/yy. */

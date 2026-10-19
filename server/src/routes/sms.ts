@@ -53,7 +53,7 @@ function loadCategoryAndPayeeRefs(db: DbOrTx) {
   };
 }
 
-/** Runs the rules engine on a parsed candidate, in place: shaping before confirm, never a financial write. The amount is signed first (it arrives as a magnitude plus isIncome) so inflow/outflow rule conditions evaluate correctly. */
+/** Shapes the candidate in place, never a financial write; the magnitude is signed first so inflow/outflow conditions match. */
 function applyRulesToSmsCandidate(
   db: DbOrTx,
   smsBody: string,
@@ -71,9 +71,7 @@ function applyRulesToSmsCandidate(
   return ruled;
 }
 
-// Evidence is committed before the model runs. Captures use only the content
-// identity, so two phones share one copy of the same message while two banks'
-// alerts for separate legs of one transfer remain distinct captures.
+// Evidence commits before the model runs, keyed by content: two phones share one capture, two transfer legs stay two.
 const singleSmsBody = z.strictObject({
   sender: z.string().min(1).max(64),
   body: z.string().min(1).max(4000),
@@ -91,12 +89,9 @@ function omittedOrUser(db: Db, userId: string | undefined): boolean {
   return userId === undefined || isUser(db, userId);
 }
 
-// A capture still waiting on the server or a person; linked and confirmed are settled.
 const OPEN_STATUSES: readonly CaptureStatus[] = ["pending", "unreadable"];
 
-/** Model work happens outside the synchronous command; each resulting write
- * rechecks the row and commits through recordCommand. A removed capture cannot
- * be resurrected by a parse that was already in flight. */
+/** The model runs outside the command, so each write rechecks the capture and an in-flight parse cannot resurrect a removed one. */
 export async function parseCapture(db: Db, config: AppConfig, capture: SmsCapture, hint: string | null) {
   if (!config.ai.enabled) return capture;
   const refs = loadCategoryAndPayeeRefs(db);
@@ -178,10 +173,7 @@ function settleCapture(db: DbOrTx, id: string, outcome: CaptureOutcome): SmsCapt
 /** A same-payee, same-amount row within this many days on the account is the same payment. */
 const SAME_PAYMENT_DAYS = 2;
 
-/**
- * The message books unless the account already records it: a row holding its reference, or one with
- * the same payee and amount within two days. A match is linked, filled in and cleared instead.
- */
+/** Books the message unless the account holds its reference or the same payee and amount; a match is linked, filled in and cleared. */
 function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: CaptureDraft) {
   const { accountId } = draft;
   const originRef = stableSmsId(capture.sender, capture.body, draft);

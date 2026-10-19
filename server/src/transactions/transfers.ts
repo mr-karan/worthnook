@@ -141,11 +141,7 @@ export interface TransferLegSource {
   notes?: string | null;
 }
 
-/**
- * The server's inferred counterpart leg, built column by column so a new schema
- * column must be decided here. A spread once let a synthetic leg claim the bank
- * cleared it and a person reviewed it. Shared with card_payments/commands.ts.
- */
+/** Built column by column, never spread, so a synthetic leg cannot inherit `cleared` from the row it mirrors. */
 export function synthesiseTransferLeg(
   primary: TransferLegSource,
   target: { accountId: string; transferGroupId: string; at: number },

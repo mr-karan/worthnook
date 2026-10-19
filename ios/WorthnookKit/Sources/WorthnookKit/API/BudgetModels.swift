@@ -1,8 +1,6 @@
 import Foundation
 
-// The envelope plan for one month, as `GET /budget/plan` and every budget
-// write return it. The server computes every figure and every state; these
-// types only carry them. Mirrors `server/webapp/src/api/budget.ts`.
+// Every figure and state is the server's; these types only carry them, as server/webapp/src/api/budget.ts does.
 
 public enum TargetBehavior: String, Codable, Sendable, CaseIterable, Hashable {
     case setAside = "set_aside"
@@ -44,8 +42,7 @@ public enum CategoryTarget: Codable, Sendable, Hashable {
         }
     }
 
-    /// The server's body schema is strict and requires the nullable keys, so
-    /// `dueDay` and `repeatMonths` are sent as an explicit null.
+    /// The server's strict body schema requires the nullable keys, so `dueDay` and `repeatMonths` encode an explicit null.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
@@ -75,9 +72,7 @@ public struct TargetProgress: Codable, Sendable, Hashable {
     public let expired: Bool
 }
 
-/// The server's word for an envelope's state; the app never derives it.
-/// `overspentCard` is overspending that is only card debt: a warning, not a
-/// cash deficit, because it does not come out of Ready to Assign.
+/// `overspentCard` is card debt, not a cash deficit, so it does not come out of Ready to Assign.
 public enum CategoryStatus: String, Codable, Sendable, CaseIterable, Hashable {
     case overspent
     case overspentCard = "overspent_card"

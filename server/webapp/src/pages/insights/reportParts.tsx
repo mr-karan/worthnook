@@ -6,12 +6,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtCents, fmtCentsSigned } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-/** A change keeps an explicit plus, so "more" and "less" never rest on colour. */
 export function fmtChange(cents: number): string {
   return cents > 0 ? `+${fmtCents(cents)}` : fmtCentsSigned(cents);
 }
 
-/** A gain of money wears money-in with an up arrow; a fall stays ink with its minus sign. */
 export function ChangeFigure({ cents }: { cents: number }) {
   if (cents <= 0) return <>{fmtChange(cents)}</>;
   return (
@@ -62,7 +60,6 @@ interface QueryLike<T> {
   refetch: () => unknown;
 }
 
-/** Loading, failure and data, kept distinct: a failed read is never zero. */
 export function ReportQuery<T>({ query, title, children }: { query: QueryLike<T>; title: string; children: (data: T) => ReactNode }) {
   if (query.isError) {
     return <ErrorState title={`Could not load ${title}.`} message={query.error?.message} onRetry={() => void query.refetch()} />;
@@ -75,7 +72,6 @@ export function ReportQuery<T>({ query, title, children }: { query: QueryLike<T>
 
 export interface LegendItem { label: string; swatch: ReactNode }
 
-/** Every series is also named in the tooltip, so a swatch is never the only signal. */
 export function SeriesLegend({ items }: { items: LegendItem[] }) {
   return (
     <ul aria-label="Chart series" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">

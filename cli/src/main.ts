@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-// Worthnook CLI entry point and command dispatcher.
 
 import { parseArgs } from "node:util";
 

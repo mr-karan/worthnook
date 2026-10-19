@@ -71,11 +71,9 @@ const patchSchema = z.strictObject({
   // Annotation: editable on a reconciled row, never added to a total; both fields or neither (validateProjectedState).
   originalAmountCents: originalAmountField.nullable().optional(),
   originalCurrency: originalCurrencyField.nullable().optional(),
-  // false sets a category on this row without teaching a payee rule. An agent
-  // correcting one row a person dictated must not change future rows.
+  // false: an agent's one-row fix must not teach a payee rule that changes future rows.
   learn: z.boolean().optional(),
-  // true repoints this payee's LEARNED rule at the category this PATCH sets, in
-  // the same command as the edit. A rule the person wrote is never touched.
+  // true repoints only this payee's LEARNED rule, in the same command; a rule the person wrote is never touched.
   relearn: z.boolean().optional(),
 });
 
@@ -83,8 +81,7 @@ const tagMembershipSchema = z.strictObject({
   tagIds: z.array(z.string().min(1)).max(100),
 });
 
-// The filters that choose which rows match. The CSV export takes exactly these, so a download is the register on screen.
-// Raw query strings; searchTransactions validates them.
+// The CSV export takes exactly these filters, so a download is the register on screen.
 const searchFilterShape = {
   query: queryParam("Case-insensitive substring of payee, notes, booking or document reference. At most 512 characters.", { type: "string", maxLength: 512 }),
   startDate: queryParam("Inclusive first date, YYYY-MM-DD. Required with totals.", { type: "string", format: "date" }),
@@ -127,8 +124,7 @@ function searchParamsFromUrl(url: string): TransactionSearchParams {
   };
 }
 const suggestQuery = z.strictObject({ payeeName: z.string().optional(), notes: z.string().optional() });
-// force is a command flag, the one key a write's query may carry; any other key fails by name.
-// A create takes no query; a stale client's force or filter fails by name.
+// force is the one key a write's query may carry; a create takes none, so a stale client's force fails by name.
 const createQuery = z.strictObject({});
 const writeQuery = z.strictObject({ force: booleanParam("true overrides the reconcile lock. A person's decision: an agent never sends it.") });
 const deleteQuery = z.strictObject({
@@ -138,7 +134,6 @@ const deleteQuery = z.strictObject({
 export const transactionsRouter = new Hono<AppEnv>();
 
 // Register before /:id so a literal path segment is never read as an id.
-// The category a create for this payee would get; the web pre-fills it with this.
 transactionsRouter.get("/suggest-category", (c) => {
   const query = suggestQuery.parse(c.req.query());
   const payeeName = query.payeeName ?? null;
@@ -157,7 +152,6 @@ transactionsRouter.get("/search", (c) => {
   });
 });
 
-// A download of the register: same filters and order, transfers included.
 transactionsRouter.get("/export.csv", (c) => {
   exportQuerySchema.parse(c.req.query());
   const params = searchParamsFromUrl(c.req.url);
@@ -315,8 +309,7 @@ transactionsRouter.post("/", async (c) => {
   for (const f of ["accountId", "categoryId", "payeeName", "notes"] as const) {
     if (Object.hasOwn(parsed, f)) explicit.add(f);
   }
-  // The stored row, not the request: the rules engine and the card-payment
-  // classifier may have filled fields the caller left out.
+  // The stored row, not the request: rules and the card-payment classifier may fill fields the caller left out.
   const { id: createdId } = createTransaction(db, row, explicit, {
     categoryHintId: parsed.categoryHintId,
   });

@@ -19,7 +19,6 @@ export interface NavItem {
   keywords?: string[];
 }
 
-// The product spine: four jobs; implementation domains are not peers in main nav.
 export const PRIMARY_NAV: NavItem[] = [
   { to: "/overview", label: "Overview", icon: LayoutDashboard, keywords: ["Summary"] },
   { to: "/transactions", label: "Activity", icon: Landmark },
@@ -38,8 +37,6 @@ export const SETTINGS_NAV: NavItem = {
   icon: Settings,
 };
 
-// Workflow tabs. Overview owns Insights and Bills and payees; Activity and Plan
-// are one page each, so they have no tab row.
 export const OVERVIEW_NAV: NavItem[] = [
   { to: "/overview", label: "Summary", icon: LayoutDashboard },
   { to: "/insights", label: "Insights", icon: ChartNoAxesCombined, keywords: ["Reports", "Net worth", "Age of Money"] },
@@ -79,14 +76,12 @@ const ACCOUNT_GROUP_LABEL: Record<AccountNavGroupKey, string> = {
   tracking: "Tracking",
 };
 
-/** Asset and liability accounts hold one balance set by hand (the server's
- * `TRACKING_KINDS`). They take a balance update, not a reconcile. */
+/** Tracking kinds (the server's `TRACKING_KINDS`) take a balance update, not a reconcile. */
 export function isTrackingKind(kind: string): boolean {
   return kind === "asset" || kind === "liability";
 }
 
-/** A card or a tracked liability: a negative balance there is money owed, its
- * normal state, so it reads as owed rather than in red. */
+/** A negative balance here is money owed, its normal state, so it reads as owed rather than in red. */
 export function balanceIsOwed(kind: string): boolean {
   return kind === "credit_card" || kind === "liability";
 }
@@ -120,9 +115,6 @@ export function groupAccountsForNav(accounts: Account[]): AccountNavGroup[] {
     }];
   });
 }
-
-// Disclosure state is a per-browser preference, not ledger data, so it lives in
-// localStorage under one stable prefix per section kind.
 
 export function accountGroupStorageKey(key: AccountNavGroupKey): string {
   return `worthnook_nav_accounts_${key}`;

@@ -784,8 +784,7 @@ test("PATCH {relearn:true} never rewrites the user's own rule", async () => {
   const body = (await res.json()) as { transaction: { categoryId: string } };
   expect(body.transaction.categoryId).toBe("cat-other");
 
-  // The user's own rule is never rewritten: relearn only ever writes a
-  // triggerType='learned' row, so the correction lands on a new learned rule.
+  // relearn only writes a triggerType='learned' row, so the user's own rule is never rewritten.
   const rule = db
     .select()
     .from(schema.rules)
@@ -1053,8 +1052,7 @@ test("a transfer create carrying a claimed source identity is 409, not a half-wr
   expect(db.select().from(schema.transactions).all()).toHaveLength(1);
 });
 
-// An illegal projected state is the caller's shape, not a server fault, so it
-// is a 422 the caller can correct rather than `Internal server error`.
+// An illegal projected state is the caller's shape, not a server fault, so it is a 422 the caller can correct.
 test("a write that would commit an illegal projection is 422 naming the rule", async () => {
   const { app, db } = makeApp();
   addAccount(db, "a1");

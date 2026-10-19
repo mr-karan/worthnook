@@ -375,9 +375,7 @@ test("insights reject ledger-only acknowledgement ids absent from the fresh repo
 });
 
 test("two statements that reuse a line id do not collide", async () => {
-  // lineId is scoped to one request: it is what selectedMissingLineIds names.
-  // origin_ref is unique per (origin_ref, account_id), so an agent that
-  // numbers its lines 1..n per statement must not collide on the second one.
+  // lineId is scoped to one request, so an agent numbering lines 1..n per statement must not collide on (origin_ref, account_id).
   const { app, db } = makeApp();
   const january = {
     lineId: "line-1",

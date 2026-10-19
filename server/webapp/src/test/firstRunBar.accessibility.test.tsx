@@ -56,8 +56,7 @@ vi.mock("@/api/accounts", () => ({
   }),
 }));
 
-// The create mocks land new rows in query state like real cache invalidation,
-// so tests can see the bar after a partial run.
+// Create mocks write into query state like cache invalidation, so a partial run stays visible.
 vi.mock("@/api/categories", () => ({
   useCategories: () => ({
     data: state.categories,
@@ -113,8 +112,7 @@ function rentCategory() {
   return { id: "rent", name: "Rent", groupId: "group-1", sortOrder: 0 };
 }
 
-/** A card-only workspace after the plan was read once: the payment envelope is
- *  stored in categories and looks user-made; only the plan projection flags it. */
+/** The card payment envelope is stored in categories like a user's; only the plan projection flags it. */
 function cardOnlyPlan(readyToAssign: number): BudgetPlan {
   return {
     month: "2026-08",
@@ -171,8 +169,7 @@ function fundedPlan(readyToAssign: number, assignedCents: number): BudgetPlan {
   };
 }
 
-// This runner has no localStorage (Node's global shadows jsdom's), the case the
-// component's try/catch covers. Install an in-memory one only where dismissal is observed.
+// Node's global shadows jsdom's localStorage, so install an in-memory one only where dismissal is observed.
 function memoryStorage(): Storage {
   const store = new Map<string, string>();
   return {
@@ -259,8 +256,7 @@ describe("first-run bar step derivation", () => {
     await expectNoSeriousAxeViolations(container);
   });
 
-  // A partial run leaves categories behind; categories.length > 0 alone would
-  // advance to step 3 and strand the user with half a plan.
+  // After a partial run, categories.length > 0 alone would advance to step 3 with half a plan.
   test("a starter plan that failed part-way keeps step 2, its error and the retry", async () => {
     state.accounts = [{ id: "hdfc", sortOrder: 0 }];
     state.failGroupCreate = "Lifestyle";
@@ -277,7 +273,6 @@ describe("first-run bar step derivation", () => {
     expect(screen.getByText("Step 2 of 3")).toBeDefined();
     expect(screen.getByRole("button", { name: "Use a starter plan" })).toBeDefined();
 
-    // Retrying completes the plan without duplicates and success clears the error.
     state.failGroupCreate = null;
     state.plan = fundedPlan(25_000_00, 0);
     await act(async () => {
@@ -292,8 +287,6 @@ describe("first-run bar step derivation", () => {
     expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
   });
 
-  // Each create refetches the plan; the first new category used to flip the bar
-  // to step 3 while the rest were still being sent.
   test("the starter plan keeps its busy state until every category exists", async () => {
     state.accounts = [{ id: "hdfc", sortOrder: 0 }];
     let release = () => {};
@@ -322,8 +315,6 @@ describe("first-run bar step derivation", () => {
     expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
   });
 
-  // On slow 3G the busy state ended before the reads held the new rows, so the
-  // Plan list showed "No categories yet" with no button for up to 30 s.
   test("the starter plan stays busy until the reads hold the new categories", async () => {
     state.accounts = [{ id: "hdfc", sortOrder: 0 }];
     let release = () => {};
@@ -346,7 +337,6 @@ describe("first-run bar step derivation", () => {
     expect(screen.getByText("Enter an amount in the Assigned column.")).toBeDefined();
   });
 
-  // Overview First steps call this step 2; the bar said "Step 3 of 3".
   test("step 2 asks for assignments while money is still unassigned", async () => {
     state.accounts = [{ id: "hdfc", sortOrder: 0 }];
     state.categories = [rentCategory()];
@@ -397,8 +387,7 @@ describe("first-run bar step derivation", () => {
     expect(container.textContent).toBe("");
   });
 
-  // Adding only a card then reading the plan stores a category named after it;
-  // counting it skips step 2, and the card's negative Ready to assign would latch onboarding off.
+  // Counting a card's envelope skips step 2, and its negative Ready to assign would latch onboarding off.
   test("a materialised card-payment envelope does not count as setting up categories", () => {
     state.accounts = [{ id: "icici", sortOrder: 0 }];
     state.categories = [{ id: "icici", name: "ICICI Card", groupId: "cards", sortOrder: 0 }];
@@ -463,8 +452,7 @@ describe("first-run bar suppression", () => {
     expect(container.textContent).toBe("");
   });
 
-  // A refetch serves the previous, possibly empty, arrays with isLoading false;
-  // acting on them would duplicate the starter plan and flash step 1.
+  // A refetch serves stale, possibly empty arrays with isLoading false; acting on them duplicates the starter plan.
   test("renders nothing while a required query is refetching over a stale cache", () => {
     state.accountsFetching = true;
     const { container } = renderBar();

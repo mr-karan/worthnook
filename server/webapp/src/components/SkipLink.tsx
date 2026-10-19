@@ -1,4 +1,3 @@
-/** Keyboard users jump past the chrome to the page. Visible only on focus. */
 export function SkipLink() {
   return (
     <a

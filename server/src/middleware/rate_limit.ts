@@ -5,19 +5,7 @@ import { INTERNAL_CALLER_ADDRESS } from "../request_env.ts";
 import type { AppEnv } from "../app.ts";
 import { jsonError } from "../errors.ts";
 
-/// In-process fixed-window rate limiter: a backstop against LLM cost explosion (runaway client,
-/// leaked key), not multi-tenant fairness.
-///
-/// Keyed by the TCP remote address, NOT X-Forwarded-For: XFF is client-forgeable, so keying on it
-/// lets an attacker mint a fresh bucket per request. Only behind a trusted proxy
-/// (config.trustProxy) is the client IP read from XFF, since otherwise everyone shares the
-/// proxy's bucket. Without a peer address, one global bucket applies.
-///
-/// The window bounds arrival rate, not requests in flight: slow model calls can pile up on the
-/// provider's meter while the counter looks calm. `maxConcurrent` caps in-flight requests for the
-/// whole bucket, since the protected thing is this server's outbound spend.
-
-/** The caller's address for rate-limit keying, or undefined when unknown. */
+/** The TCP peer, since a client can forge X-Forwarded-For to mint a fresh bucket; XFF only behind a trusted proxy. */
 export function clientAddress(c: Context<AppEnv>, trustProxy: boolean): string | undefined {
   const internalCaller = c.env?.[INTERNAL_CALLER_ADDRESS];
   if (internalCaller !== undefined) return internalCaller.address;
@@ -42,6 +30,7 @@ interface Window {
   resetAt: number;
 }
 
+/** A backstop against model spend, not fairness; the window bounds arrival rate, so maxConcurrent bounds slow calls in flight. */
 export function rateLimit(opts: {
   /** Max requests allowed per window. <= 0 disables the window. */
   max: number;
@@ -49,8 +38,7 @@ export function rateLimit(opts: {
   bucket: string;
   /** Honor X-Forwarded-For (only safe behind a trusted reverse proxy). */
   trustProxy: boolean;
-  /** Max requests in flight through this bucket at once. Unset or <= 0
-   *  disables the concurrency gate. */
+  /** Max requests in flight through this bucket at once. Unset or <= 0 disables the gate. */
   maxConcurrent?: number;
 }): MiddlewareHandler<AppEnv> {
   const windows = new Map<string, Window>();
@@ -78,8 +66,7 @@ export function rateLimit(opts: {
     return next();
   };
 
-  /** Counts this request against its caller's window. False once the window
-   *  is spent, having set `retry-after` on the response. */
+  /** False once the window is spent, after setting `retry-after` on the response. */
   function withinWindow(c: Context<AppEnv>): boolean {
     const key = `${opts.bucket}:${clientAddress(c, opts.trustProxy) ?? "global"}`;
     const now = Date.now();

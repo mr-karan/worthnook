@@ -21,8 +21,7 @@ import {
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Account } from "@/lib/types";
 
-/** Form state for who owns an account and when a card bills. An empty string
- *  is the "Shared" or "Not set" option, because a native select holds strings. */
+/** An empty string is the "Shared" or "Not set" option, because a native select holds strings. */
 export interface AccountOwnershipDraft {
   owner: string;
   statementDay: string;
@@ -43,8 +42,7 @@ function ownershipDraftFrom(account: Account): AccountOwnershipDraft {
   };
 }
 
-/** The request fields for a draft. Billing days go only with a credit card: the
- *  server refuses them on any other kind, so a kind change clears them. */
+/** Billing days go only with a credit card: the server refuses them on other kinds, so a kind change clears them. */
 export function ownershipPayload(draft: AccountOwnershipDraft, kind: string): {
   ownerUserId: string | null;
   statementDay?: number | null;

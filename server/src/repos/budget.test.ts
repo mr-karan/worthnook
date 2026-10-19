@@ -198,7 +198,7 @@ test("readyToAssign = on-budget balances − Σ available; assigning moves from 
 
   const before = computeBudgetPlan(db, "2026-04", TEST_TODAY);
   expect(findCat(before, "food")!.availableCents).toBe(-60_00);
-  expect(before.readyToAssign).toBe(1_140_00 - -60_00); // 1200_00
+  expect(before.readyToAssign).toBe(1_140_00 - -60_00);
 
   assignBudget(db, { categoryId: "food", month: "2026-04", assignedCents: 300_00 });
   const after = computeBudgetPlan(db, "2026-04", TEST_TODAY);

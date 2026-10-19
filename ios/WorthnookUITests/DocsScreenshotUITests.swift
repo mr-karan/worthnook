@@ -1,6 +1,5 @@
 import XCTest
 
-/// Captures the iPhone screens the docs site shows, in light and dark.
 /// website/scripts/export-ios-screenshots.py reads these attachment names.
 final class DocsScreenshotUITests: XCTestCase {
     private var base: String { ProcessInfo.processInfo.environment["WORTHNOOK_TEST_URL"] ?? "" }
@@ -67,7 +66,6 @@ final class DocsScreenshotUITests: XCTestCase {
         let amount = app.textFields["log.amount"]
         let read = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "450.00"), object: amount)
         XCTAssertEqual(XCTWaiter().wait(for: [read], timeout: 15), .completed, "The typed line should become a draft")
-        // Reading switches Log to the form; Sentence shows the typed line above the same draft.
         app.segmentedControls.buttons["Sentence"].tap()
         XCTAssertEqual(sentence.value as? String, "450 swiggy dinner yesterday from hdfc")
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }

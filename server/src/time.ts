@@ -1,7 +1,4 @@
-/**
- * The household's civil date, not the server's: a snapshot at 02:00 IST must not be filed under
- * yesterday because the process runs in UTC.
- */
+/** Dates follow the household's civil day, not the server's: a 02:00 IST snapshot must not file under yesterday in UTC. */
 export function nowMs(): number {
   return Date.now();
 }
@@ -66,7 +63,6 @@ export function lastDayOfMonth(month: string): string {
   return formatYmdUtc(date);
 }
 
-/** Shift a YYYY-MM month without changing its day. */
 export function addMonths(month: string, delta: number): string {
   const [year, number] = month.split("-").map(Number);
   const date = utcCalendarDate(year!, number! - 1 + delta, 1);
@@ -80,7 +76,6 @@ export function monthsBetween(from: string, to: string): number {
   return (toYear! * 12 + toNumber!) - (fromYear! * 12 + fromNumber!);
 }
 
-/** The earliest date a transaction may carry. */
 export const EARLIEST_TRANSACTION_DATE = "1900-01-01";
 
 /** Days past today a transaction may be dated: a year of scheduled rows, plus one day for timezones ahead of UTC. */

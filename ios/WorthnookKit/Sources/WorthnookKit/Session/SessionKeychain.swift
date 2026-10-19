@@ -6,7 +6,7 @@ struct SessionKeychain: Sendable {
 
     let service: String
     let accessGroup: String?
-    /// `SecItemDelete`. Tests replace it to make a deletion fail while reads still work.
+    /// Tests replace it to make a deletion fail while reads still work.
     var deleteItem: @Sendable (CFDictionary) -> OSStatus = SecItemDelete
 
     private func query(_ account: String? = nil) -> [String: Any] {

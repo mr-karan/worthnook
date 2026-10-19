@@ -1,5 +1,4 @@
-// TS mirror of the server rules JSON shapes (server/src/rules/*, routes/rules.ts).
-// Rules are server-only config; the web app is their only editor.
+// Mirrors server/src/rules/* and routes/rules.ts; rules are server-owned config and the web app is their only editor.
 
 export type RuleStage = "pre" | "main" | "post";
 export type MatchMode = "all" | "any";
@@ -56,17 +55,13 @@ export interface RulesResponse {
   rules: Rule[];
 }
 
-// What PATCH /transactions/:id answers. With relearn the server repointed the
-// payee's learned rule whenever the row has a payee; a hand-written user rule
-// is never rewritten.
+// With relearn the server repoints the payee's learned rule; a hand-written rule is never rewritten.
 export interface RecategoriseResult {
   transaction: { payeeName: string | null };
   revision: string;
 }
 
-// An export file (GET /rules/export). Each entry is a serialized rule; learned
-// rules are excluded by default. The same array round-trips back to POST
-// /rules/import, which ignores the read-only fields.
+// Round-trips to POST /rules/import, which ignores read-only fields; learned rules are excluded by default.
 export interface RulesExport {
   version: number;
   rules: Rule[];

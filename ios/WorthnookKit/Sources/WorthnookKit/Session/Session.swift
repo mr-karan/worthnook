@@ -9,10 +9,7 @@ public struct SessionIdentity: Hashable, Codable, Sendable {
     public init(server: ServerOrigin, userID: String) { self.server = server; self.userID = userID }
 }
 
-/// One sign-in. `generation` is new for every successful login and names the
-/// session's Keychain item and cache partition, so every operation that can
-/// race between processes targets exactly one sign-in. Two values are equal
-/// when they are the same sign-in.
+/// `generation` is new per login and names the Keychain item and cache partition, so cross-process races target one sign-in.
 public struct Session: Hashable, Sendable {
     public let generation: UUID
     public let server: ServerOrigin
@@ -69,9 +66,7 @@ enum SessionCookieEvidence: Equatable {
         }
     }
 
-    /// Splits a combined `Set-Cookie` value at each comma that starts a new
-    /// `name=value` pair. A comma inside `Expires` is followed by a space and a
-    /// day number, so it does not split.
+    /// Splits at commas that start a new `name=value` pair; a comma inside `Expires` is followed by a space and a day.
     private static func segments(of header: String) -> [Substring] {
         header.split(separator: /,\s*(?=[!#$%&'*+\-.^_`|~0-9A-Za-z]+=)/)
     }
@@ -80,8 +75,7 @@ enum SessionCookieEvidence: Equatable {
         String(segment.prefix { $0 != "=" && $0 != ";" }).trimmingCharacters(in: .whitespaces)
     }
 
-    /// The raw `Max-Age` attribute. Foundation reads a malformed one as zero,
-    /// which would look like a deletion, so it is checked here first.
+    /// Foundation reads a malformed `Max-Age` as zero, which would look like a deletion, so it is checked here first.
     private enum MaxAge {
         case absent, seconds(Int)
 

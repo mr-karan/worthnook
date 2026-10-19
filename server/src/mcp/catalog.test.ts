@@ -5,8 +5,7 @@ import { makeHandler } from "./protocol.ts";
 
 type Pin = [title: string, readOnly: boolean, destructive: boolean, idempotent: boolean, scope: "read" | "write" | null];
 
-// Reads change nothing. Creates keyed by a retry id and absolute setters are
-// idempotent; only tools that overwrite stored data are destructive.
+// Creates keyed by a retry id and absolute setters are idempotent; only tools that overwrite stored data are destructive.
 const ANNOTATIONS: Record<string, Pin> = {
   get_context: ["Read household context", true, false, true, "read"],
   search_transactions: ["Search transactions", true, false, true, "read"],

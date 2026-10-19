@@ -33,7 +33,6 @@ const GROUPS: AutoAssignStrategy[][] = [
 ];
 
 export function AutoAssignMenu({ month }: { month: string }) {
-  // The preview runs every strategy on the server, so load it only while open.
   const [open, setOpen] = useState(false);
   const preview = useAutoAssignPreview(month, null, open);
   const autoAssign = useAutoAssign();

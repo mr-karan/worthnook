@@ -27,8 +27,7 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
 @Test func planFixtureDecodesEveryStatus() throws {
     let plan = try fixture("budget-plan", as: BudgetPlan.self)
     let statuses = Set(plan.groups.flatMap(\.categories).map(\.status))
-    // The seeded fixture has no card-only overspending;
-    // creditOnlyOverspendingIsWordedAsCardDebt decodes overspent_card.
+    // The seed has no card-only overspending; creditOnlyOverspendingIsWordedAsCardDebt covers it.
     #expect(statuses == Set(CategoryStatus.allCases).subtracting([.overspentCard]))
     #expect(try row("Groceries", in: plan).status == .overspent)
     #expect(try row("Healthcare", in: plan).status == .underfunded)

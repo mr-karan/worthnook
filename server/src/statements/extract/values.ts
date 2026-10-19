@@ -6,9 +6,7 @@ const MONTHS: ReadonlyMap<string, number> = new Map([
   ["jul", 7], ["aug", 8], ["sep", 9], ["oct", 10], ["nov", 11], ["dec", 12],
 ]);
 
-// Day first: Indian banks print 05/09/26 for 5 September. A month-first
-// statement reads as a different real date or fails, so it never passes
-// grounding by accident in both readings.
+// Day first, as Indian banks print; a month-first statement reads as another date or fails, so it never grounds by accident.
 const ISO_DATE = /(\d{4})-(\d{2})-(\d{2})/g;
 const NUMERIC_DATE = /(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/g;
 const NAMED_DATE = /(?<!\d)(\d{1,2})[\s/-]?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b[\s/,-]*(\d{4}|\d{2})(?!\d)/gi;
@@ -54,12 +52,7 @@ const CURRENCY_PREFIX = /^(?:₹|rs\.?|inr|usd|\$|eur|€|gbp|£|jpy|¥)\s*/i;
 const GROUPED = /^\d{1,3}(?:,\d{2,3})+(?:\.\d+)?$/;
 const PLAIN = /^\d+(?:\.\d+)?$/;
 
-/**
- * Read one money cell: "1,23,456.78", "-450.00", "450.00 Dr", "(450.00)",
- * "₹ 99". Returns null for anything else, including a figure with more
- * fraction digits than the currency has, because rounding it would invent
- * money the statement did not print.
- */
+/** Null for more fraction digits than the currency has, because rounding would invent money the statement did not print. */
 export function parseMoney(raw: string, minorDigits: number): MoneyFigure | null {
   let text = raw.trim().replace(/\s+/g, " ");
   if (text === "") return null;

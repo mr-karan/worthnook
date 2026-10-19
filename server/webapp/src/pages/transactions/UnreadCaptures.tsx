@@ -19,7 +19,6 @@ import { buildCategoryGroups } from "./filters";
 
 const DIRECTIONS: readonly Direction[] = ["out", "in"];
 
-/** One quiet line above the register while the server holds bank messages it could not book. */
 export function UnreadCapturesLine({ enabled }: { enabled: boolean }) {
   const captures = useUnreadCaptures(enabled);
   const [queue, setQueue] = useState<Capture[] | null>(null);
@@ -43,7 +42,6 @@ export function UnreadCapturesLine({ enabled }: { enabled: boolean }) {
   );
 }
 
-/** Steps through `captures` one at a time. Each one is added or removed, then the next opens. */
 function CaptureAddDialog({ captures, onClose }: { captures: Capture[]; onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const capture = captures[index];
@@ -92,7 +90,6 @@ function CaptureForm({ capture, position, total, onDone, onCancel }: {
   const [error, setError] = useState<string | null>(null);
   const busy = confirm.isPending || dismiss.isPending;
 
-  // The draft's account counts only while it is still an open account.
   useEffect(() => {
     if (accountId || !draft?.accountId) return;
     if (activeAccounts.some((account) => account.id === draft.accountId)) setAccountId(draft.accountId);

@@ -1,7 +1,6 @@
 import Foundation
 
-/// The Plan sentences, worded as the web client's `planStatus.tsx` words them.
-/// Each one states a server figure or the server's `status`; none decides a state.
+/// Worded as the web's `planStatus.tsx`; each states a server figure or `status` and none decides a state.
 public struct PlanWording: Sendable {
     public let money: MoneyFormatter
     public init(money: MoneyFormatter) { self.money = money }

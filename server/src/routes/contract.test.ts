@@ -100,8 +100,7 @@ test("every create answers 201 with Location naming the new resource, and the do
   }
 });
 
-// Routes this API dropped. Each must answer the generic 404, so a stale client
-// fails loudly instead of reaching a handler that no longer means the same thing.
+// A dropped route answers the generic 404, so a stale client fails loudly instead of reaching a handler with a new meaning.
 test.each([
   ["POST", "/api/v1/transactions/pair-existing"],
   ["GET", "/api/v1/transactions"],
@@ -325,8 +324,7 @@ function undocumentedKey(value: unknown, schema: JsonSchema, root: PublishedDocu
   return null;
 }
 
-/** Rows that give every Insights report something to say: income, a refund,
- * an owned card with a billing cycle and spend on it, and a schedule. */
+/** Income, a refund, card spend in a billing cycle and a schedule, so every Insights report has something to say. */
 function seedInsights(sqlite: Database) {
   const db = drizzle(sqlite, { schema: tables });
   db.update(tables.accounts).set({ ownerUserId: "p1" }).run();
@@ -387,8 +385,7 @@ test("seeded API responses satisfy their published mobile response schemas", asy
       expect(published ? undocumentedKey(body, published, spec) : "response schema missing", `${item} has undocumented response keys`).toBeNull();
       bodies.set(path, body);
     }
-    // A conforming empty array proves little, so each Insights report must
-    // have found the seeded rows.
+    // A conforming empty array proves little, so each Insights report must find the seeded rows.
     expect(bodies.get("/api/v1/reports/pace")).toMatchObject({
       days: expect.arrayContaining([expect.objectContaining({ date: "2026-09-26", currentCents: 3_500 })]),
     });
@@ -491,7 +488,7 @@ test("published route-specific and shared error schemas accept real error bodies
     if (!errorSchema) throw new Error("The shared Error schema is missing");
     const genericBody = await generic.json();
     expect(conforms(genericBody, errorSchema, spec)).toBe(true);
-    // The former closed extension must reject the shared error property.
+    // A closed extension of Error must reject the shared error property.
     expect(conforms(genericBody, {
       allOf: [errorSchema, { type: "object", properties: { code: { type: "string" } }, additionalProperties: false }],
     }, spec)).toBe(false);
@@ -595,8 +592,7 @@ test("login routes answer in their published schemas, and no library endpoint is
   const web = testWebAuth(db, policy);
   const app = createApp({ db, config: { ...seedConfig, trustProxy: false, webSession: policy }, web });
   try {
-    // better-auth's own endpoints are never routed, so they need no contract:
-    // src/routes/auth.ts forwards to two of them in-process.
+    // better-auth's endpoints are never routed, so they need no contract; src/routes/auth.ts calls two in-process.
     expect(app.routes.filter((route) => route.path.startsWith("/api/v1/auth/internal"))).toEqual([]);
     // A fixture value for this throwaway database, not a real password.
     const password = "contract test password";

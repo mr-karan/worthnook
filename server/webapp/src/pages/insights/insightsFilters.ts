@@ -1,5 +1,4 @@
-/** Filter state lives in the URL so a view can be linked. Months are household
- * months (YYYY-MM); the server turns each into its salary-day window. */
+/** Months are household months (YYYY-MM); the server turns each into its salary-day window. */
 
 export const REPORTS = [
   { key: "breakdown", label: "Spending Breakdown" },
@@ -27,7 +26,6 @@ export type Grouping = "categories" | "groups";
 export interface InsightsState {
   report: ReportKey;
   range: RangeKey;
-  /** Only for a custom range. */
   from: string | null;
   to: string | null;
   categoryIds: string[];
@@ -35,8 +33,6 @@ export interface InsightsState {
   grouping: Grouping;
 }
 
-/** Which filters a report reads. Net Worth has no categories; Age of Money
- * reads cash accounts only and takes neither. */
 export const REPORT_FILTERS: Record<ReportKey, { categories: boolean; accounts: boolean }> = {
   "breakdown": { categories: true, accounts: true },
   "trends": { categories: true, accounts: true },
@@ -73,7 +69,6 @@ export function readState(params: URLSearchParams): InsightsState {
   };
 }
 
-/** Leaves unrelated keys alone and keeps defaults out of the URL. */
 export function writeState(params: URLSearchParams, state: InsightsState): URLSearchParams {
   const next = new URLSearchParams(params);
   for (const key of ["report", "range", "from", "to", "categoryId", "accountId", "by"]) next.delete(key);
@@ -101,7 +96,6 @@ function monthsBetween(from: string, to: string): number {
   return (toYear * 12 + toNumber) - (fromYear * 12 + fromNumber);
 }
 
-/** All Dates has no start: the server reads from the first recorded month. */
 export function resolveMonths(state: InsightsState, currentMonth: string): { startMonth?: string; endMonth: string } {
   const year = Number(currentMonth.slice(0, 4));
   switch (state.range) {
@@ -129,17 +123,14 @@ export function stepRange(state: InsightsState, currentMonth: string, direction:
 const MONTH_FORMAT = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 const SHORT_MONTH_FORMAT = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" });
 
-/** "Jul 2026" */
 export function monthLabel(month: string): string {
   return MONTH_FORMAT.format(new Date(`${month}-01T00:00:00Z`));
 }
 
-/** "Jul", with the year when the range spans more than one. */
 export function monthTick(month: string, withYear: boolean): string {
   return withYear ? monthLabel(month) : SHORT_MONTH_FORMAT.format(new Date(`${month}-01T00:00:00Z`));
 }
 
-/** "Jul 2026 to Oct 2026", or one month alone. */
 export function rangeLabel(startMonth: string, endMonth: string): string {
   return startMonth === endMonth ? monthLabel(startMonth) : `${monthLabel(startMonth)} to ${monthLabel(endMonth)}`;
 }

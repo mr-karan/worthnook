@@ -1,6 +1,5 @@
 import Foundation
 
-/// Where a bank message stands. The server books what it can read; the rest waits for a person.
 public enum CaptureStatus: String, Codable, Sendable {
     /// Not read yet: AI is off or the model was unreachable.
     case pending
@@ -11,7 +10,6 @@ public enum CaptureStatus: String, Codable, Sendable {
     /// It booked a row.
     case confirmed
 
-    /// The message is not in the ledger, so a person adds it or says it is not spending.
     public var couldNotBook: Bool { self == .pending || self == .unreadable }
 }
 

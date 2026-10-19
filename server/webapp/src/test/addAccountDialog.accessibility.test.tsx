@@ -117,8 +117,7 @@ describe("add account dialog", () => {
     expect(screen.getByText("Enter a number, such as 250 or 1,250.50.")).toBeDefined();
   });
 
-  // aria-invalid does not say what is wrong and submit does not move focus, so
-  // without an association and alert semantics a screen reader user is never told. Axe misses this.
+  // Axe misses it, but aria-invalid alone never tells a screen reader user what is wrong.
   test("names each validation failure to the field it belongs to", () => {
     renderDialog();
     fireEvent.change(screen.getByLabelText(/Starting balance/), { target: { value: "ten" } });

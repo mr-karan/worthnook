@@ -2,9 +2,7 @@ import axe, { type AxeResults, type RunOptions } from "axe-core";
 import { expect } from "vitest";
 
 const renderedPageRules: RunOptions["rules"] = {
-  // JSDOM does not perform layout or paint, so axe cannot measure rendered
-  // colour contrast here. Token contrast is verified separately against the
-  // actual light and dark palette values.
+  // JSDOM does not paint, so axe cannot measure contrast; tokenContrast.test.ts checks the palette instead.
   "color-contrast": { enabled: false },
 };
 

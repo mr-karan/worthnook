@@ -3,7 +3,6 @@ import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/
 import { Kbd } from "@/components/ui/kbd";
 import { Switch } from "@/components/ui/switch";
 
-/** The keyboard map, shown by ? or from the palette. Keep in sync with the handler in AppShell. */
 const SINGLE_KEY_GROUPS: Array<{ title: string; rows: Array<[string[], string]> }> = [
   {
     title: "Anywhere",

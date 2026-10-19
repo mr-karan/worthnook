@@ -14,7 +14,6 @@ let lines: Array<Record<string, unknown>> = [];
 
 beforeEach(() => {
   lines = [];
-  // The logger writes one JSON object per line; keep them for assertions.
   const capture = (line: unknown) => {
     lines.push(JSON.parse(String(line)) as Record<string, unknown>);
   };

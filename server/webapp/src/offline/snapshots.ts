@@ -29,8 +29,6 @@ function arrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-/** A syntactically valid origin with no real meaning, used whenever a base
-    URL is needed but no real one is available or relevant. */
 const PLACEHOLDER_ORIGIN = "https://worthnook.invalid";
 
 function currentOrigin(): string {

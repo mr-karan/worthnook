@@ -17,14 +17,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateLedger } from "@/api/invalidateLedger";
 import { toast } from "@/components/ui/toast";
 
-// Undo is a forward inverse mutation sent through the same validated hooks as a
-// manual edit. An entry is consumed when sent: a failed response can follow a
-// committed command, so a retry could apply it twice. In-session only, cleared
-// on logout. No redo.
+// An entry is consumed when sent: a failed response can follow a committed command, so a retry could apply it twice.
 
 const MAX_ENTRIES = 25;
 
-// `kind` picks the inverse in undo(); the payload is captured pre-mutation.
 type UndoEntry =
   | {
       kind: "assign";
@@ -49,7 +45,6 @@ type UndoEntry =
       label: string;
     }
   | {
-      // One command over many assignments (Auto-Assign) is one undo.
       kind: "assignBatch";
       month: string;
       assignments: Array<{ categoryId: string; previousAssignedCents: number }>;
@@ -81,7 +76,6 @@ export interface TrackMove {
   fromCategoryId: string | null;
   toCategoryId: string;
   amountCents: number;
-  /** Only an RTA-sourced move needs this, but the call site always captures it. */
   previousToAssignedCents: number;
   label: string;
 }
@@ -122,7 +116,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const sessionRef = useRef(session);
 
-  // Owns the hooks so an inverse stays live after the authoring screen unmounts.
   const assign = useAssignBudget();
   const move = useMoveBudget();
   const update = useUpdateTransaction();
@@ -130,10 +123,8 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<UndoEntry[]>([]);
   const feedbackId = useRef<string | null>(null);
 
-  // Authoritative stack, advanced synchronously so held Ctrl+Z auto-repeat cannot
-  // pop an entry twice. `entries` only mirrors it for render.
+  // Advanced synchronously so a held Ctrl+Z auto-repeat cannot pop an entry twice.
   const entriesRef = useRef<UndoEntry[]>([]);
-  // The pending request owns its completion only until the session changes.
   const inFlightRef = useRef<object | null>(null);
   const [pending, setPending] = useState(false);
 

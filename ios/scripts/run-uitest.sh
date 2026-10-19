@@ -37,8 +37,7 @@ xcrun simctl bootstatus "$simulator" -b
 xcrun simctl addmedia "$simulator" "$root/ios/WorthnookUITests/Fixtures/receipt.png"
 
 model_env=()
-# Opt in for the statement import and docs capture tests: the server reads with a stub model.
-# It turns AI on for the whole run, so run the other reading tests without it.
+# Opt in for the statement import and docs tests; the stub model turns AI on for the whole run, so run other reading tests without it.
 if [[ "${WORTHNOOK_TEST_STATEMENT_MODEL:-0}" == "1" ]]; then
     model_port=$((port + 1))
     bun "$root/ios/scripts/statement-model-stub.ts" --port "$model_port" &

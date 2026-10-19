@@ -33,7 +33,6 @@ describe("Overview category bars", () => {
       ["Uncategorised", 0.2, false],
       ["Other categories", 0.2, false],
     ]);
-    // A share basis means the bars re-add to the hero figure, never past it.
     expect(bars.rows.reduce((total, row) => total + (row.fill ?? 0), 0)).toBeCloseTo(1);
   });
 
@@ -93,8 +92,7 @@ describe("Overview category bars", () => {
   });
 
   test("a row wider than the total cannot overflow its track", () => {
-    // The server caps the ranked list at five, so a refund outside the top five
-    // can leave a listed category above the period's net spending.
+    // The server caps the ranked list at five, so a refund outside it can leave a listed category above net spending.
     const bars = categoryBars(
       overview([{ categoryId: "food", name: "Food", cents: 9000 }], -4000, 5000),
     );

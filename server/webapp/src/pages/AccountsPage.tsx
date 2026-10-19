@@ -41,7 +41,6 @@ import { AccountSettingsDialog } from "@/components/accounts/AccountSettingsDial
 import { AddAccountDialog, accountKindLabel } from "@/components/accounts/AddAccountDialog";
 import type { Account } from "@/lib/types";
 
-/** Below this width a full amount cannot sit beside a full name, so rows stack. */
 const STACKED_QUERY = "(max-width: 55rem)";
 
 type DateRange = { startDate: string; endDate: string };
@@ -173,7 +172,6 @@ function AccountsTable({ groups, range, activity, onReconcile, onUpdateBalance, 
         <TableBody>
           {groups.map((g) => (
             <Fragment key={g.key}>
-              {/* A filled band per group carries the group's total, like Plan's category groups. */}
               <TableRow className="bg-muted font-semibold hover:bg-muted">
                 <TableCell className="py-2">{g.label}</TableCell>
                 <TableCell className="py-2" />
@@ -278,7 +276,6 @@ function AccountsList({ groups, range, activity, onReconcile, onUpdateBalance, o
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
-                    {/* Own line, so neither figure is cut short. */}
                     <dl className="grid grid-cols-2 gap-3">
                       <div className="flex flex-col">
                         <dt className="text-sm text-muted-foreground">Spent this month</dt>
@@ -300,7 +297,6 @@ function AccountsList({ groups, range, activity, onReconcile, onUpdateBalance, o
   );
 }
 
-/** An unknown figure is named, never shown as zero. */
 function SpendFigure({ account, range, activity }: { account: Account; range: DateRange; activity: RegisterProps["activity"] }) {
   const row = activity.byAccount.get(account.id);
   if (activity.error) return <span className="text-muted-foreground">Unavailable</span>;

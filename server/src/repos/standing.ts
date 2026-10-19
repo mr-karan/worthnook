@@ -1,4 +1,3 @@
-
 import { and, eq, inArray, lt, ne, sql } from "drizzle-orm";
 
 import { withBalances } from "../accounts/balances.ts";
@@ -48,8 +47,7 @@ export function computeStanding(db: Db, today: string) {
   const underfundedCount = planCategories.filter((category) => category.status === "underfunded").length;
 
   const balances = withBalances(db, db.select().from(accounts).all());
-  // Runway reads liquid on-budget cash: cash net of what the cards owe. A loan
-  // is long-term debt, not this month's money, and an archived account is shut.
+  // Runway reads liquid on-budget cash net of card debt; a loan is long-term debt and an archived account is shut.
   let liquidCents = 0;
   for (const account of balances) {
     const group = accountGroup(account.kind);
@@ -91,8 +89,7 @@ export function computeStanding(db: Db, today: string) {
   }
   cardBills.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name));
 
-  // Runway uses complete months only, and skips months with no spending rows:
-  // a month before the ledger starts is not proof of zero spending.
+  // Complete months with spending rows only: a month before the ledger starts is not proof of zero spending.
   const spendingMonths: number[] = [];
   for (let back = 1; back <= RUNWAY_MONTHS; back++) {
     const window = monthWindow(addMonths(month, -back), startDay);

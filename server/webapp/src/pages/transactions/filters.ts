@@ -14,8 +14,6 @@ export type TransactionType = "standard" | "transfer" | "reconciliation";
 const TRANSACTION_STATUSES: TransactionStatus[] = ["cleared", "uncleared", "reconciled"];
 export const TRANSACTION_TYPES: TransactionType[] = ["standard", "transfer", "reconciliation"];
 
-/** One label map per criterion, shared by the Filters surface and its chip so
- *  both say the same words. */
 export const STATUS_LABELS: Record<TransactionStatus, string> = {
   uncleared: "Uncleared",
   cleared: "Cleared",
@@ -32,7 +30,6 @@ export const MONEY_FLOW_LABELS: Record<MoneyFlow, string> = {
   in: "Money in",
   out: "Money out",
 };
-/** Offered in the order a reader works through them, not enum order. */
 export const STATUS_ORDER: TransactionStatus[] = ["uncleared", "cleared", "reconciled"];
 export const MONEY_FLOW_ORDER: MoneyFlow[] = ["all", "spend", "in", "out"];
 
@@ -49,12 +46,10 @@ export function isRangeKey(v: string | null): v is RangeKey {
   return v === "month" || v === "last-month" || v === "3m" || v === "year" || v === "all" || v === "custom";
 }
 
-/** The unbounded register window. Its bounds are real dates because every
- * server register fetch validates a closed [startDate, endDate] interval. */
+/** Real dates, because every server register fetch validates a closed [startDate, endDate] interval. */
 export const ALL_TIME_RANGE: DateRange = { startDate: "1900-01-01", endDate: "9999-12-31" };
 
-/** Inclusive [startDate, endDate]. A custom range missing an endpoint falls
- *  back to this month. */
+/** Inclusive; a custom range missing an endpoint falls back to this month. */
 export function rangeToDates(
   key: RangeKey,
   customStart: string,
@@ -75,16 +70,11 @@ export function rangeToDates(
 }
 
 export interface RangeScope {
-  /** The named period, exactly as the Period control shows it. */
   label: string;
-  /** The window it actually resolves to, or a plain word when it is unbounded. */
   detail: string;
-  /** True when the window already covers the whole ledger. */
   unbounded: boolean;
 }
 
-/** `detail` is the RESOLVED window, so a half-filled custom range states the
- *  dates actually searched. */
 export function activeRangeScope(key: RangeKey, range: DateRange): RangeScope {
   const label = RANGE_OPTIONS.find((option) => option.key === key)?.label ?? "This month";
   if (key === "all") return { label, detail: "every transaction", unbounded: true };
@@ -100,8 +90,7 @@ function uniqueNonBlank(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
-/** Unknown or empty values fall back to defaults, so a malformed or old link
- *  (retired `group` included) still opens. */
+/** Unknown or empty values fall back to defaults, so a malformed or old link still opens. */
 export function parseRegisterUrlFilters(params: URLSearchParams): {
   accountIds: string[];
   categoryIds: string[];
@@ -124,15 +113,13 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
 }
 
 
-/** The server's per-card payment envelopes live in this group. They are not
- *  spending categories. */
+/** The server's per-card payment envelopes live in this group; they are not spending categories. */
 const CARD_PAYMENT_GROUP_NAME = "Credit card payments";
 
 export function isCardPaymentGroup(groupName: string | null | undefined): boolean {
   return groupName === CARD_PAYMENT_GROUP_NAME;
 }
 
-/** Empty buckets are dropped so the combobox never shows a bare heading. */
 export function buildCategoryGroups(
   categories: Category[],
   groups: CategoryGroup[],
@@ -183,14 +170,11 @@ export function groupByDate(rows: Transaction[], dayNets: DayNet[] = []): DateGr
     .map(([date, groupRows]) => ({ date, rows: groupRows, netCents: nets.get(date) ?? null }));
 }
 
-/** One line of the register: a year or month row, or a day with its rows. */
 export type RegisterBlock =
   | { kind: "year" | "month"; key: string; netCents: number | null }
   | { kind: "day"; group: DateGroup };
 
-/** Year rows use the calendar year, so a configured month crossing January 1
- *  never moves a day. A year's net sums the server's whole-window day nets and
- *  is null when they are absent or miss a listed day. */
+/** Year rows use the calendar year; a year's net sums the server's day nets and is null when they are absent or miss a listed day. */
 export function registerBlocks(groups: DateGroup[], monthNets?: RegisterTotals["monthNets"], dayNets?: DayNet[]): RegisterBlock[] {
   const bucket = (date: string) => monthNets?.find((net) => net.startDate <= date && date <= net.endDate);
   const showMonths = new Set(groups.map((group) => bucket(group.date)?.key).filter(Boolean)).size > 1;
@@ -220,13 +204,11 @@ export function registerBlocks(groups: DateGroup[], monthNets?: RegisterTotals["
   return blocks;
 }
 
-/** "September 2026" for a `YYYY-MM` key. */
 export function monthHeaderLabel(value: string): string {
   const [year, month] = value.split("-").map(Number);
   return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
 }
 
-/** API dates remain ISO; this is the display-only boundary for the register. */
 export function formatRegisterDate(dateStr: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   return new Intl.DateTimeFormat(undefined, options).format(new Date(year, month - 1, day));

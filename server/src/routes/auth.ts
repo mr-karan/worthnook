@@ -85,8 +85,7 @@ function refusal(upstream: Response): Response {
     }, 400);
   }
   if (upstream.status === 401) {
-    // One answer for an unknown username, a user with no password and a
-    // wrong password, so a caller cannot tell which usernames can log in.
+    // One answer for unknown user, no password and wrong password, so a caller cannot probe which usernames log in.
     return withCookiesFrom(upstream, { error: "Wrong username or password.", code: "invalid_credentials" }, 401);
   }
   if (upstream.status === 429) {
@@ -115,8 +114,7 @@ authRouter.get("/status", (c) => {
 authRouter.post("/login", async (c) => {
   const { oauthQuery, ...body } = loginSchema.parse(await readJson(c));
   const web = requireWeb(c);
-  // The library's origin check covers only cookie-carrying requests, so a
-  // cross-site form login meets Hono's check here first.
+  // The library's origin check covers only cookie requests, so a cross-site form login meets Hono's check first.
   const crossSite = await crossSiteRefusal(c);
   if (crossSite) return crossSite;
   if (oauthQuery !== undefined) return connectLogin(c, web, body, oauthQuery);
@@ -166,9 +164,7 @@ authRouter.post("/setup", async (c) => {
 authRouter.post("/logout", async (c) => {
   emptySchema.parse(await readJson(c, true));
   const web = requireWeb(c);
-  // A non-browser client sends no Origin, which the library refuses on a cookie request. A forged logout only
-  // ends a session, and SameSite=Strict keeps cross-site POSTs cookieless, so no Origin, no cross-site
-  // Sec-Fetch-Site and a live cookie signs out through the library directly.
+  // The library refuses a no-Origin cookie request, but a forged logout only ends a session and SameSite=Strict blocks cross-site cookies.
   const originless = c.req.header("origin") === undefined && c.req.header("sec-fetch-site") !== "cross-site";
   if (originless && (await lookupSession(web, c.req.raw.headers)).userId !== null) {
     return withCookiesFrom(await web.api.signOut({ headers: c.req.raw.headers, returnHeaders: true }), { ok: true });

@@ -1,7 +1,6 @@
 import SwiftUI
 
-// Shared with the app, widgets and Share extension. Every role uses a system
-// text style so accessibility text sizes continue to scale with iOS settings.
+// Every role uses a system text style so accessibility text sizes scale with iOS settings.
 public enum DesignTypography {
     public static let heroFigure = Font.system(.title, weight: .light)
     public static let heroCaption = Font.subheadline

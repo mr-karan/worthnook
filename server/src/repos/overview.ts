@@ -13,8 +13,7 @@ function safe(value: number): number {
   return value === 0 ? 0 : value;
 }
 
-/** The one definition of a window's flows, shared by the hero and `/api/v1/reports/*`: add readers here, not new SQL.
- *  Spending is gross minus refunds and a refund is never income; an income-category outflow nets against `incomeCents`. */
+// periodFlows() is the one definition of window flows: spending is gross minus refunds, and a refund is never income.
 /** Narrows a window to some accounts or categories. Omitted means all. */
 export interface FlowFilter {
   accountIds?: readonly string[];

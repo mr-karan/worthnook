@@ -6,12 +6,6 @@ import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
-/**
- * The shadcn AI Elements Tool pattern on Base UI's Collapsible. The header
- * names the step and its state in words; the panel holds the arguments the
- * model sent, for a reader who wants to check them.
- */
-
 type ToolState = ToolUIPart["state"]
 
 const STATE_LABEL: Record<ToolState, string> = {

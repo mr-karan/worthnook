@@ -16,8 +16,6 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-/** The one transaction form, for logging and editing, so order and controls cannot drift. Callers own the values and what saving means. */
-
 export type Direction = "out" | "in" | "transfer";
 
 const DIRECTION_LABEL: Record<Direction, string> = { out: "Out", in: "In", transfer: "Transfer" };
@@ -34,8 +32,7 @@ export interface CategoryOption {
   name: string;
 }
 
-/** "Always use <category> for <payee>": relearn this payee's category. The logging form
- *  sets `pressed`, because there is no row to relearn from until it saves. */
+/** The logging form sets `pressed`, because there is no row to relearn from until it saves. */
 export interface RememberAction {
   payeeName: string;
   onClick: () => void;
@@ -92,7 +89,6 @@ export interface TransactionFieldsProps {
   directions: readonly Direction[];
   date: string;
   onDateChange: (value: string) => void;
-  /** The server's reason it refused the date, shown under the field. */
   dateError?: string | null;
   shape: TransactionFieldsShape;
   locked?: ReactNode;
@@ -318,9 +314,6 @@ export function AccountSelect({
   );
 }
 
-/** Free-text payee field with a suggestion list drawn from existing payees.
-    Typing records any value; the popover offers matching names and stays out
-    of the way once the text is an exact match. */
 export function PayeeCombobox({
   id,
   value,
@@ -401,7 +394,6 @@ function TagsField({ control, disabled }: { control: TagsControl; disabled?: boo
   );
 }
 
-/** Find, attach or create one tag. The row editor and the detail form share it. */
 export function TagPicker({
   control,
   disabled,

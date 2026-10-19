@@ -3,8 +3,6 @@
 import { useUsers } from "@/api/users";
 import { formatRegisterDate } from "./filters";
 
-/** "Wed, 24 Sept", with the year only outside the current one. Today and
- *  yesterday keep their relative word ahead of the date. */
 export function dayHeading(date: string, today: string | null = null): string {
   const [year, month, day] = date.split("-").map(Number);
   const label = formatRegisterDate(date, {
@@ -20,14 +18,12 @@ export function dayHeading(date: string, today: string | null = null): string {
   return label;
 }
 
-/** The household timezone, or null until the users response has arrived. */
 export function useHouseholdTimeZone(): string | null {
   return useUsers().timezone;
 }
 
 const timeFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** "10:42" for an occurrence instant, read on the household clock. */
 export function formatTimeOfDay(epochMs: number, timeZone: string): string {
   let format = timeFormats.get(timeZone);
   if (!format) {
@@ -53,7 +49,6 @@ export function timestampLabel(epochMs: number, timeZone: string | null): string
   }).format(epochMs);
 }
 
-/** "1 needs a category", "3 need a category". */
 export function uncategorizedNote(count: number): string {
   return `${count} ${count === 1 ? "needs" : "need"} a category`;
 }

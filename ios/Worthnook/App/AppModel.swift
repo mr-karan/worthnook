@@ -240,7 +240,7 @@ import WorthnookKit
         await CategoryIndex.update(entities)
     }
 
-    /// Turns the reminders on or off. Returns false when iOS refuses notifications.
+    /// Returns false when iOS refuses notifications.
     func setCardBillReminders(_ enabled: Bool) async -> Bool {
         guard enabled else {
             cardBillRemindersEnabled = false

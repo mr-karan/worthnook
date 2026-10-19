@@ -1,7 +1,6 @@
 import Foundation
 
-/// The exact scheme, host and port a session belongs to. Two origins that differ
-/// only in port are different servers, because cookies do not isolate ports.
+/// Cookies do not isolate ports, so two origins that differ only in port are different servers.
 public struct ServerOrigin: Hashable, Sendable {
     public enum Scheme: String, Sendable { case https, http }
     public let scheme: Scheme
@@ -9,9 +8,7 @@ public struct ServerOrigin: Hashable, Sendable {
     public let host: String
     public let port: Int
 
-    /// Parses an address a person typed, adding `https://` when it has no scheme.
-    /// Refuses user info, a path other than "/", a query and a fragment. Plain
-    /// http is accepted only for a loopback host, and only when `allowsHTTP`.
+    /// Adds `https://` when no scheme; refuses user info, a path, a query and a fragment; plain http only for loopback with `allowsHTTP`.
     public init?(_ text: String, allowsHTTP: Bool = ServerOrigin.appAllowsLocalHTTP) {
         var typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !typed.contains("://") { typed = "https://" + typed }

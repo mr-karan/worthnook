@@ -61,8 +61,7 @@ export const MANIFEST_NAME = "manifest.json";
 export const POINTER_NAME = "current.json";
 const LOCK_NAME = ".worthnook-backup.lock";
 export const GENERATIONS_DIR = "generations";
-/** The exact shape `generationName` writes. Retention deletes only names that
- *  match it, so a directory a person put there by hand is never touched. */
+/** Retention deletes only names that match it, so a directory a person put there by hand is never touched. */
 export const GENERATION_NAME_PATTERN =
   /^\d{8}T\d{9}Z-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

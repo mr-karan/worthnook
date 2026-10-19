@@ -1,5 +1,4 @@
-// What the server sends as `editableFields` (server/src/transactions/editable.ts),
-// for fixtures that stand in for its rows.
+// Mirrors server/src/transactions/editable.ts for fixture rows.
 
 export const ANNOTATION_FIELDS = [
   "notes", "bookingReference", "documentReference", "rewardPointsUsed", "originalAmountCents", "originalCurrency",

@@ -152,8 +152,7 @@ describe("principal UI token contrast", () => {
     expect(active, "active wash against the rail").toBeGreaterThan(1.05);
   });
 
-  // Control boundaries and focus ring are non-text indicators (WCAG 1.4.11): 3:1
-  // on every surface. Decorative --border is exempt.
+  // WCAG 1.4.11: control boundaries and the focus ring need 3:1 on every surface; decorative --border is exempt.
   test.each([
     ["light", light],
     ["dark", dark],
@@ -174,9 +173,7 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "transfer", "card", 3);
   });
 
-  // Chart marks are non-text: every category hue, Other and both money tokens hold 3:1
-  // on both chart surfaces. The money tokens also colour key figures, so they
-  // hold 4.5:1 as text, and stay apart by hue for colour-blind readers.
+  // Chart marks need 3:1; money tokens also colour key figures, so 4.5:1 as text and apart by hue for colour-blind readers.
   test.each([
     ["light", light],
     ["dark", dark],
@@ -196,8 +193,7 @@ describe("principal UI token contrast", () => {
     expect(oklabDistance(oklabOf(block, "warning"), oklabOf(block, "money-out")), "warning vs money-out").toBeGreaterThanOrEqual(0.1);
   });
 
-  // Money chips use badgeVariants' exact weights, so a token or tint change fails
-  // here, which a string match on Badge would not catch.
+  // badgeVariants' exact weights, so a token or tint change fails here where a string match on Badge would not.
   const CHIP_TINT = 0.1;
 
   test.each([
@@ -214,8 +210,7 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "money-out", "muted");
   });
 
-  // Status pills put foreground ink on a soft fill. The fill must read as a
-  // shape on a card, and the three states must not read as one colour.
+  // A status pill fill must read as a shape on a card, and the three states must not look alike.
   test.each([
     ["light", light],
     ["dark", dark],
@@ -231,8 +226,7 @@ describe("principal UI token contrast", () => {
     }
   });
 
-  // Mid-lightness categorical hues cannot clear AA against a wash of their own
-  // hue, so the glyph uses foreground ink on a 15% wash.
+  // Mid-lightness hues cannot clear AA on their own wash, so the glyph uses foreground ink on a 15% wash.
   test.each([
     ["light", light],
     ["dark", dark],

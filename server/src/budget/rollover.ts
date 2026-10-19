@@ -1,9 +1,4 @@
-/**
- * Envelope rollover: only a positive Available carries forward; a negative one resets to zero next month.
- * - Cash overspending comes out of Ready to Assign, because that cash is gone.
- * - Credit overspending stays card debt and never reaches the payment envelope, which holds only money set aside.
- * A mixed deficit counts cash first, then card; any remainder is cash.
- */
+// Only a positive Available carries forward; cash overspending leaves Ready to Assign, card overspending stays card debt, and a mixed deficit counts cash first.
 
 export type MonthMap = Map<string, number>;
 

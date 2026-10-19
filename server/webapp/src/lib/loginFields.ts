@@ -1,6 +1,5 @@
 import { ApiError } from "@/lib/api";
 
-
 // The server's limits (server/src/auth/usernames.ts, passwords.ts, routes/users.ts).
 // Inputs carry no maxLength: a cut paste saves a value the person never typed.
 export const MAX_USERNAME_LENGTH = 32;
@@ -19,8 +18,7 @@ export function savedUsername(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** The stored form, when it differs from what was typed; shown live so a
- *  person never writes down a login the server does not hold. */
+/** Shown live so a person never writes down a login the server does not hold. */
 export function savedUsernameNotice(value: string): string | undefined {
   const saved = savedUsername(value);
   return saved && saved !== value ? `Saved as: ${saved}` : undefined;

@@ -87,7 +87,7 @@ test("a failed later page stops the automatic drain and waits for an explicit re
     const cursor = new URL(path, "http://localhost").searchParams.get("cursor");
     requested.push(cursor);
     if (cursor === null) return { transactions: [{ id: "a" }], nextCursor: "page2" };
-    // A slow 503 like the audit's probe: the error lands after React has settled.
+    // The delay lands the error after React has settled.
     await new Promise((resolve) => setTimeout(resolve, 30));
     throw new ApiError("Service unavailable", 503);
   });

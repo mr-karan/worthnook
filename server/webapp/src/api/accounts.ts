@@ -17,8 +17,6 @@ export function useAccounts(enabled = true) {
 
 export interface CreateAccountVars {
   name: string;
-  /** Must be one of the taxonomy strings `accountNavGroup`/`isBankAccount`
-      already understand, or the account lands in the wrong sidebar group. */
   kind: string;
   openingBalanceCents: number;
   onBudget: boolean;
@@ -29,11 +27,6 @@ export interface CreateAccountVars {
   paymentDueDay?: number | null;
 }
 
-/**
- * Create an account (POST /api/v1/accounts). It changes every balance-bearing
- * readout (planning snapshot, card obligations, salary cycle, cash-flow
- * summaries, the envelope plan via Ready-to-Assign), so all those caches are invalidated together.
- */
 export function useCreateAccount() {
   const client = useQueryClient();
   return useMutation({
@@ -50,8 +43,6 @@ export interface UpdateAccountSettingsVars {
   paymentDueDay?: number | null;
 }
 
-/** Change an account's owner and, for a card, billing days. Both move household
- *  split and card cycles, so ledger caches are invalidated. */
 export function useUpdateAccountSettings() {
   const client = useQueryClient();
   return useMutation({
@@ -61,11 +52,7 @@ export function useUpdateAccountSettings() {
   });
 }
 
-/**
- * Reconcile (#42): submit the bank's actual balance. With createAdjustment the
- * server may create one adjustment txn and lock the cleared rows; without it, a
- * non-zero diff is only reported.
- */
+/** Without `createAdjustment` a non-zero difference is only reported; with it the server books one adjustment and locks the cleared rows. */
 export function useReconcileAccount() {
   const client = useQueryClient();
   return useMutation({
@@ -84,9 +71,7 @@ export function useReconcileAccount() {
   });
 }
 
-/** Set an asset or liability account's balance. The server books the
- *  difference as one adjustment, which moves the net position and no cash-flow
- *  figure. */
+/** The server books the difference as one adjustment: it moves net position, never a cash-flow figure. */
 export function useUpdateTrackingBalance() {
   const client = useQueryClient();
   return useMutation({

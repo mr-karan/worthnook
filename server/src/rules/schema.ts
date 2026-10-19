@@ -36,8 +36,7 @@ const ruleConditionSchema = z.union([
 
 export const ruleTriggerSchema = z.strictObject({
   match: z.enum(["all", "any"]).default("all"),
-  // Empty + `all` is an intentional global rule. The action envelope and
-  // strict schema still validate its effect.
+  // Empty with `all` is an intentional global rule; the strict action schema still validates its effect.
   conditions: z.array(ruleConditionSchema),
 });
 

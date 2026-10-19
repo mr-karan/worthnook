@@ -40,12 +40,7 @@ export interface RestoreResult {
   sha256: string;
 }
 
-/**
- * Copies one verified snapshot to `to`, staged beside it: size, SHA-256 and `PRAGMA
- * integrity_check` run on the staged bytes, so the landed file is the verified file. Nothing at
- * `to` changes until every check passes. Without `force` an existing database is refused, and the
- * final link fails rather than overwrite one that appeared mid-copy.
- */
+/** Checks size, SHA-256 and integrity_check on the staged bytes so the landed file is the verified file; `to` is untouched until all pass. */
 export async function restoreGeneration(
   options: RestoreOptions,
   io: RestoreIo = { rename },
@@ -108,12 +103,7 @@ export async function restoreGeneration(
   }
 }
 
-/**
- * Puts the verified `staged` file at `to` without deleting first. The old database, WAL and SHM
- * move into one `.pre-restore-*` set (a restored file beside the old WAL would replay its pages),
- * the staged file lands, and the set is removed only after `verify` passes. A failure before that
- * moves the set back; a crash midway leaves it on disk under its name.
- */
+/** Old db, WAL and SHM move aside together (a restored file beside an old WAL would replay its pages) and are removed only after `verify`. */
 async function replaceDestination(
   staged: string,
   to: string,

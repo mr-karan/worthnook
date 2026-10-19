@@ -6,11 +6,7 @@ import { currencies, settings } from "../db/schema.ts";
 
 export const SETTINGS_ID = "household";
 
-/**
- * Locks money interpretation on first boot: every stored integer amount relies on the currency's
- * precision, so an operator migrates data deliberately instead of changing
- * WORTHNOOK_DEFAULT_CURRENCY under a live database.
- */
+/** Every stored integer relies on the currency's precision, so an operator migrates data deliberately instead of changing the env under a live ledger. */
 export function ensureLedgerCurrency(db: Db, config: Pick<AppConfig, "defaultCurrency" | "currencyMinorDigits">): void {
   db.transaction((tx) => {
     const existing = tx.select().from(settings).where(eq(settings.id, SETTINGS_ID)).get();

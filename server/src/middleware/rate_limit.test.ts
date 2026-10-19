@@ -4,8 +4,7 @@ import { expect, test } from "vitest";
 import type { AppEnv } from "../app.ts";
 import { rateLimit } from "./rate_limit.ts";
 
-/** A handler that resolves only when the test says so, so several requests can
- *  be genuinely in flight at the same moment. */
+/** Resolves only when the test says so, so several requests are in flight at once. */
 function gate() {
   let release!: () => void;
   const opened = new Promise<void>((resolve) => {

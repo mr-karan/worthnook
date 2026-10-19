@@ -23,12 +23,7 @@ const SHARED_REFERENCE_DAYS = 3;
 const SELF_TRANSFER_DAYS = 1;
 const SMS_REF_PREFIX = "sms:ref:";
 
-/**
- * Links a newly booked row with the one row that records the other side of the same move between two household
- * accounts, so the pair counts as a transfer and not as spending plus income. Evidence must be unambiguous: one
- * opposite row sharing the bank reference, or, failing a reference, one opposite row a day apart where both sides
- * name a household member. Anything else leaves the row as booked. Runs inside the caller's command.
- */
+/** Pairs only on unambiguous evidence (one shared bank reference, else one household-named opposite row a day apart), so the move is a transfer, not spending plus income. */
 export function pairOwnTransfer(db: Db, rowId: string, evidence: TransferEvidence): boolean {
   const row = db.select().from(transactions).where(eq(transactions.id, rowId)).get();
   if (!row || row.amountCents === 0 || row.reconciled || row.transferGroupId || row.transferAccountId) return false;

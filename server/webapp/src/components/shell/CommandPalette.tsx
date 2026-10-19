@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/command";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 
-// Controlled by the shell so the top-bar search and ⌘K open the same dialog.
 export function CommandPalette({
   open,
   onOpenChange,

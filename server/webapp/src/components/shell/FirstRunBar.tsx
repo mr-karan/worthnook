@@ -11,10 +11,6 @@ import { isPlanUnstarted } from "@/pages/month/priority";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-// The step is derived from the ledger, never stored, so it cannot go stale.
-// Only the "finished" latch is stored: derived completion resets monthly
-// (assignments, Ready to assign) and would bring the bar back for good.
-
 export const FIRSTRUN_DISMISSED_STORAGE = "worthnook_firstrun_dismissed";
 export const FIRSTRUN_DONE_STORAGE = "worthnook_firstrun_done";
 
@@ -36,7 +32,6 @@ function writeFlag(key: string): void {
 
 type Phase = "accounts" | "categories" | "assign";
 
-// Numbers and titles follow the Overview First steps; categories are part of its step 2.
 const PHASE_COPY: Record<Phase, { step: 1 | 2; title: string; detail: string }> = {
   accounts: {
     step: 1,
@@ -46,7 +41,6 @@ const PHASE_COPY: Record<Phase, { step: 1 | 2; title: string; detail: string }> 
   categories: {
     step: 2,
     title: "Assign money to categories",
-    // No manual alternative: nothing can create a category by hand yet.
     detail: "First add categories. Start from a standard set. Rename or delete them later.",
   },
   assign: {
@@ -79,30 +73,24 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
   const groups = groupsQ.data;
   const plan = planQ.data;
 
-  // isLoading covers only the first load; stale empty arrays after an invalidation
-  // would re-enable the starter plan and duplicate every group and category.
+  // isLoading covers only the first load; stale empty arrays after an invalidation would rerun the starter plan and duplicate every category.
   const busy = [accountsQ, categoriesQ, groupsQ, planQ].some(
     (query) => query.isLoading || query.isFetching,
   );
-  // A failed read is not an empty ledger: treating it as one misdirects the user
-  // and duplicates groups the starter plan should reuse.
+  // A failed read is not an empty ledger: treating it as one duplicates groups the starter plan should reuse.
   const failed =
     accountsQ.isError || categoriesQ.isError || groupsQ.isError || planQ.isError;
 
   const readable = !!month && !todayQ.isError && !busy && !failed && !!accounts && !!categories && !!groups && !!plan;
   const planCategories = plan?.groups.flatMap((group) => group.categories) ?? [];
   // Card reservations do not count as funding.
-  // While the starter plan runs, each create refetches the plan; hold the
-  // categories phase so the bar neither hides nor advances before every category exists.
   const phase: Phase | "done" | null = seeding
     ? "categories"
     : !readable
     ? null
     : accounts.length === 0
       ? "accounts"
-      // A failed starter-plan run leaves real categories behind and the seeder is
-      // resumable, so keep offering it. Count categories from the plan: reading it
-      // stores card payment envelopes that look user-made.
+      // The starter plan is resumable. Count categories from the plan: reading it stores card payment envelopes that look user-made.
       : seedError !== null || isPlanUnstarted(planCategories)
         ? "categories"
         : plan.readyToAssign > 0 &&
@@ -133,9 +121,7 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
       // The starter plan is resumable, so a retry completes it.
       setSeedError(err instanceof Error ? err.message : "Could not create the starter plan. Try again.");
     } finally {
-      // Hold the busy state until the reads hold the new rows, or the Plan list
-      // shows "No categories yet" with no button while a slow link refetches.
-      // A refetch cancels one an earlier create started, so it reads every write.
+      // Hold busy until the reads hold the new rows; a refetch cancels one an earlier create started, so it reads every write.
       await Promise.all([accountsQ.refetch(), categoriesQ.refetch(), groupsQ.refetch(), planQ.refetch()]);
       setSeeding(false);
     }
@@ -145,7 +131,6 @@ export function FirstRunBar({ onOpenAddAccount }: { onOpenAddAccount: () => void
   const onPlanPage = location.pathname === "/budget";
 
   return (
-    // Never an overlay: it must not cover the register.
     <section
       className="flex shrink-0 items-center gap-2 border-t bg-card px-4 py-2 sm:gap-4 sm:px-8 sm:py-3"
       aria-labelledby="firstrun-title"

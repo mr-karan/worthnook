@@ -16,12 +16,7 @@ export interface BalanceUpdate {
   adjustmentId: string | null;
 }
 
-/**
- * Set a tracking account's balance as of a date. The difference becomes one
- * reconciliation adjustment: it moves the position and never counts as cash
- * flow. Unlike reconcile, the comparison is with the whole balance through
- * `asOf`, because a tracking account has no bank clearing to wait for.
- */
+/** The difference becomes one reconciliation adjustment, never cash flow, compared with the whole balance because nothing clears. */
 export function updateTrackingBalance(db: Db, accountId: string, balanceCents: number, asOf: string): BalanceUpdate {
   const account = db.select().from(accounts).where(eq(accounts.id, accountId)).get();
   if (!account) throw new DomainError("Not found", 404, "not_found");
@@ -29,8 +24,7 @@ export function updateTrackingBalance(db: Db, accountId: string, balanceCents: n
     throw new DomainError("Only an asset or liability account takes a balance update. Reconcile this account instead.", 409, "not_tracking_account");
   }
   return recordCommand(db, (tx) => {
-    // A later update states a whole balance. An adjustment dated before it
-    // would move that stated balance too, so the person corrects the later one.
+    // An adjustment dated before a later update would move that stated balance too.
     const later = tx.select({ date: transactions.date }).from(transactions)
       .where(and(eq(transactions.accountId, accountId), eq(transactions.origin, "reconcile"), gt(transactions.date, asOf)))
       .orderBy(desc(transactions.date)).limit(1).get();

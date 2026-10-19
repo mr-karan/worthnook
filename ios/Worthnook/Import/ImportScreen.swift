@@ -284,7 +284,7 @@ struct ImportScreen: View {
     }
 }
 
-/// The person's choices over one upload. Only selection and categories are the phone's; every row's meaning is the server's.
+/// Only selection and categories are the phone's; every row's meaning is the server's.
 struct StatementReview {
     let upload: StatementUpload
     let rows: [StatementReviewRow]
@@ -377,8 +377,7 @@ private struct PasswordStep: View {
     }
 }
 
-/// The server does all three steps in one request. The list advances on a timer so a person
-/// sees what is happening, and stays on the last step until the server answers, as on the web.
+/// The server does all three steps in one request, so the list advances on a timer and holds the last step until it answers.
 private struct ReadingSteps: View {
     static let steps = ["Reading the file", "Finding transactions", "Matching against Worthnook"]
     let fileName: String

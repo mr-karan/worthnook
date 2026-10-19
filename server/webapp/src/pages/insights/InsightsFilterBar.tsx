@@ -22,11 +22,9 @@ const OPTION_ROW = "flex min-h-8 cursor-pointer items-center gap-2 rounded-md px
 const SEARCHABLE_FROM = 8;
 const CUSTOM_MONTHS = 120;
 
-/** Links, not buttons, so Back walks between reports. */
 export function ReportTabs({ state, params }: { state: InsightsState; params: URLSearchParams }) {
   const { pathname } = useLocation();
   const activeRef = useRef<HTMLAnchorElement>(null);
-  // On a phone the row scrolls; keep the open report's tab in view.
   useEffect(() => { activeRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }, [state.report]);
   return (
     <nav aria-label="Reports" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b">
@@ -126,7 +124,6 @@ function withRange(state: InsightsState, range: RangeKey): InsightsState {
   return { ...state, range, from: null, to: null };
 }
 
-/** All, or a chosen set. An empty selection means all, never nothing. */
 function ChoiceFilter({ noun, allLabel, groups, selected, disabled, disabledReason, onChange }: {
   noun: string; allLabel: string; groups: ChoiceGroup[]; selected: string[];
   disabled: boolean; disabledReason: string; onChange: (ids: string[]) => void;
@@ -184,11 +181,9 @@ function ChoiceFilter({ noun, allLabel, groups, selected, disabled, disabledReas
   );
 }
 
-/** A filter a report cannot read is faded, not hidden. */
 export function InsightsFilterBar({ state, currentMonth, shown, categories, accounts, onChange }: {
   state: InsightsState;
   currentMonth: string;
-  /** The range the server answered for, when it has. */
   shown: { startDate: string; endDate: string } | undefined;
   categories: ChoiceGroup[];
   accounts: ChoiceGroup[];

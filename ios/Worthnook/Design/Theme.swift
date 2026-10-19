@@ -2,8 +2,7 @@ import Charts
 import SwiftUI
 import WorthnookKit
 
-// All fills are generated web tokens. A category's index is stable in the caller's
-// server-ordered collection, not derived from a transaction's financial meaning.
+// A category's colour index comes from the server's order, never from a row's financial meaning.
 enum Theme {
     typealias Typography = DesignTypography
     enum Spacing {
@@ -140,7 +139,6 @@ extension EnvironmentValues {
 }
 
 struct DesignBackdrop: View {
-    // Flat, as on the web: colour carries meaning, never decoration.
     var body: some View {
         Tokens.background.ignoresSafeArea()
     }
@@ -151,8 +149,7 @@ struct CountFigure: View {
     let text: String
     var tint: Color = Tokens.foreground
 
-    // One line always: a figure that wraps reads as two numbers, so it
-    // shrinks to fit instead.
+    // A figure that wraps reads as two numbers, so it shrinks to fit one line.
     var body: some View {
         Text(text)
             .font(.system(size: figureSize, weight: .light))

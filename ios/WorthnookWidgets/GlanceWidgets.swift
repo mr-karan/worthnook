@@ -32,8 +32,7 @@ struct WidgetReader: Sendable {
         } catch { return .unavailable }
     }
 
-    /// A fresh read, or the cached body with its fetch time when the server is
-    /// unreachable. An ended session never shows cached figures.
+    /// Falls back to the cached body with its fetch time when the server is unreachable; an ended session never shows cached figures.
     func read<T: Decodable & Sendable>(path: String, _ fetch: @Sendable (APIClient) async throws -> T) async -> WidgetRead<T> {
         do { return .value(try await fetch(client), fetchedAt: nil) }
         catch {

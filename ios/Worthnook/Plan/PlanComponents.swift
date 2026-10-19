@@ -1,8 +1,7 @@
 import SwiftUI
 import WorthnookKit
 
-/// The server's `status` as a colour. Card-only overspending is a warning,
-/// because it is card debt and does not come out of Ready to Assign.
+/// Card-only overspending is a warning: it is card debt and does not come out of Ready to Assign.
 enum PlanStatusStyle {
     static func color(_ category: BudgetCategoryPlan) -> Color {
         switch category.status {
@@ -14,8 +13,7 @@ enum PlanStatusStyle {
     }
 }
 
-/// The Available balance in the status colour. The status word goes to
-/// VoiceOver with the amount, so colour is never the only signal.
+/// The status word goes to VoiceOver with the amount, so colour is never the only signal.
 struct AvailablePill: View {
     @Environment(AppModel.self) private var app
     let category: BudgetCategoryPlan

@@ -3,11 +3,6 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 
-/**
- * The shadcn AI Elements Suggestion pattern on this project's Button. The
- * chips wrap instead of scrolling sideways, so a phone shows every one.
- */
-
 function Suggestions({ className, ...props }: React.ComponentProps<"div">) {
   return <div role="group" className={cn("flex flex-wrap gap-2", className)} {...props} />
 }

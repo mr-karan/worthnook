@@ -58,7 +58,6 @@ private enum Failure: Error { case offline }
     #expect(pending.first?.lastError != nil)
 }
 
-
 @Test(arguments: [0, 3]) func formatterRespectsHouseholdMinorDigits(_ digits: Int) {
     let formatter = MoneyFormatter(currencyCode: digits == 0 ? "JPY" : "KWD", minorDigits: digits)
     #expect(formatter.formatSigned(-1234).hasPrefix("-"))
@@ -113,7 +112,7 @@ private enum Failure: Error { case offline }
     for body in bodies {
         let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(EncodableValue(body))) as! [String: Any]
         #expect(object["force"] == nil)
-        // The server refuses reviewedBy: nothing records a verdict any more.
+        // The server refuses reviewedBy: no column records a verdict.
         #expect(object["reviewedBy"] == nil)
     }
 }

@@ -491,8 +491,7 @@ struct OverviewScreen: View {
                     startedReports = true
                     Task { await loadReports(period: value.period, key: key, window: window) }
                 }
-                // An Overview cached before household months has no month key.
-                // History waits for the fresh response, which carries one.
+                // A cached Overview may lack a month key, so History waits for the fresh response.
                 if !startedHistory, let month = value.period.month {
                     startedHistory = true
                     Task { await loadHistory(endMonth: month, key: key, window: window) }

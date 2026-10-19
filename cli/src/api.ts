@@ -124,7 +124,6 @@ export function normalizeServerUrl(input: string): string {
   return url.toString().replace(/\/$/, "");
 }
 
-/** The household settings every money command needs before it runs. */
 export interface Household {
   currencyCode: string;
   minorDigits: number;

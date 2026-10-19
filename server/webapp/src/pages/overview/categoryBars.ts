@@ -1,10 +1,6 @@
 import type { OverviewResponse } from "@/api/overview";
 
-/**
- * Rows are net of refunds and can be net credits, so a bar is drawn only where a proportion exists.
- * `share`: bars are shares of net spending. `relative`: a credit or overflow exists, so bars scale
- * to the largest row. `none`: no net spending. A net-credit row never gets a bar.
- */
+/** Rows are net of refunds and can be net credits, so a bar is drawn only where a proportion exists. */
 export type CategoryBarBasis = "share" | "relative" | "none";
 
 export interface CategoryBarRow {
@@ -58,5 +54,4 @@ export function categoryBars(data: OverviewResponse): CategoryBars {
   };
 }
 
-/** A relative bar would be misread as a share of the total, so it gets a note. */
 export const CATEGORY_BAR_RELATIVE_COPY = "Bars compare to the largest category, not to total spending.";

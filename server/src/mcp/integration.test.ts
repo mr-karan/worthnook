@@ -790,8 +790,7 @@ test("every server string and every server error stays inside one untrusted-data
   await direct("/categories", { id: "inj-cat", groupId: "inj-group", name: `${INJECTED} category` });
   await direct("/tags", { name: `${INJECTED} tag` });
   await direct("/transactions", { id: "inj-row", accountId: "inj-bank", categoryId: "inj-cat", date: today, amountCents: -900, payeeName: `${INJECTED} payee`, notes: `${INJECTED} notes`, bookingReference: `${INJECTED} booking`, documentReference: `${INJECTED} document` });
-  // Monthly history for one payee makes statement_insights echo it as a recurring normalizedPayee.
-  // Insights need every line matched, so each line has a ledger row.
+  // Monthly history makes statement_insights echo a recurring payee; insights need every line matched, so each has a row.
   await direct("/transactions", { id: "inj-row-2", accountId: "inj-bank", date: today, amountCents: -900, payeeName: `${INJECTED} line payee` });
   for (const month of ["06", "07", "08", "09"]) await direct("/transactions", { id: `inj-sub-${month}`, accountId: "inj-bank", date: `2026-${month}-20`, amountCents: -300, payeeName: `${INJECTED} subscription`, origin: "statement", originRef: `inj:sub-${month}` });
   const line = (lineId: string) => ({ lineId, importedId: `inj:${lineId}`, date: today, amountCents: -900, payee: `${INJECTED} line payee`, notes: `${INJECTED} line notes` });
@@ -891,8 +890,7 @@ test("every tool refuses extra, judgement and unsafe-id arguments before any req
   }
 }, 30_000);
 
-// The server trusts a write key like a person, so the adapter alone keeps an agent from judging. Runs last, after every tool has run against the live server.
-/** Every route an adapter tool may reach, as the server logs its template. Anything else fails. */
+/** The server trusts a write key like a person, so only this allowlist of route templates keeps an agent from judging. */
 const ADAPTER_ROUTES = new Set([
   "POST /mcp", "GET /api/v1/health", "GET /api/v1/users", "GET /api/v1/accounts", "GET /api/v1/categories", "GET /api/v1/category-groups",
   "GET /api/v1/payees", "GET /api/v1/tags", "GET /api/v1/overview", "GET /api/v1/budget/plan", "GET /api/v1/standing", "GET /api/v1/net-position",
@@ -930,8 +928,7 @@ test("no adapter traffic reaches a route outside its allowlist, sends force, or 
   // What the ledger holds after every tool ran. Seeds wrote no adjustments or rules, so any here came from a tool.
   expect(ledger("SELECT id FROM transactions WHERE origin = 'reconcile'")).toEqual([]);
   expect(ledger("SELECT id, trigger_type FROM rules")).toEqual([]);
-  // Every transfer pair was born whole from create_transfer: an MCP leg and its synthesised leg, in one command.
-  // A link on a stored row would show another origin or two creation times.
+  // Every pair was born whole from create_transfer; a link on a stored row would show another origin or two creation times.
   const pairs = ledger("SELECT transfer_group_id AS pair, group_concat(origin) AS origins, count(*) AS legs, count(DISTINCT created_at) AS times FROM transactions WHERE transfer_group_id IS NOT NULL GROUP BY transfer_group_id");
   expect(pairs.length).toBeGreaterThan(0);
   for (const pair of pairs) expect(pair).toMatchObject({ legs: 2, times: 1, origins: expect.stringMatching(/^(mcp,transfer|transfer,mcp)$/) });

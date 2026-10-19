@@ -15,16 +15,11 @@ export function hasWorkflowTabs(workflow: Workflow): boolean {
   return ITEMS[workflow].length > 1;
 }
 
-/** The name of a secondary view (Insights, Bills and payees). The first view is the page
- * itself, so it adds no name. */
 export function secondaryViewLabel(workflow: Workflow, pathname: string): string | undefined {
   const index = ITEMS[workflow].findIndex((item) => item.to === pathname);
   return index > 0 ? ITEMS[workflow][index]?.label : undefined;
 }
 
-/** Keeps secondary capabilities inside their money job instead of promoting them
- * to the global rail. Routes, not tab panels, so links with a tab affordance. The
- * marker is an underline: a filled chip would compete with the page's primary action. */
 export function WorkflowNav({ workflow }: { workflow: Workflow }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();

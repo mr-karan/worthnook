@@ -10,11 +10,7 @@ import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { memoryDatabase, seedPlanCurrency } from "../db/test_database.ts";
 
-/**
- * Converting a card bill payment must lower spend by the bank debit and income by the card credit,
- * raise the card's payment envelope by the payment and leave balances unchanged.
- * A new aggregate that forgets the rule fails here.
- */
+// A converted card bill payment lowers spend and income, raises the card's payment envelope and leaves balances unchanged.
 
 let db: Db;
 let app: ReturnType<typeof createApp>;

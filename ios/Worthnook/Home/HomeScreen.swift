@@ -1,9 +1,7 @@
 import SwiftUI
 import WorthnookKit
 
-/// What a person opens the app for: where the month stands and what needs
-/// them. Every figure is the server's (`/standing` and `/budget/plan`); the
-/// screen orders and labels them and adds nothing.
+/// Every figure is the server's (`/standing` and `/budget/plan`); the screen orders and labels them and adds nothing.
 struct HomeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
@@ -15,8 +13,7 @@ struct HomeScreen: View {
     @State private var planState: LoadState<BudgetPlan> = .loading
     @State private var showingSettings = false
 
-    // Fixed English names: the system's month symbols depend on the phone's
-    // locale data and can come back as "M10".
+    // The system's month symbols depend on locale data and can come back as "M10".
     private static let monthNames = ["January", "February", "March", "April", "May", "June", "July",
                                      "August", "September", "October", "November", "December"]
 
@@ -207,8 +204,7 @@ struct HomeScreen: View {
     }
 
     @ViewBuilder private func spending(_ plan: BudgetPlan) -> some View {
-        // The categories this month is spending in, most first. Each figure is
-        // the plan's own Available; nothing is summed here.
+        // Each figure is the plan's own Available; nothing is summed here.
         let rows = plan.groups.flatMap(\.categories)
             .filter { !$0.isCreditCardPayment && $0.spendingCents > 0 }
             .sorted { $0.spendingCents > $1.spendingCents }

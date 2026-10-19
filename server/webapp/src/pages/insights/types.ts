@@ -1,7 +1,6 @@
 import type { OverviewResponse } from "@/api/overview";
 
-/** Boundaries come from the server's period, so a salary cycle is the household's,
- * never the browser's. Trend sections look back from `period.endDate`. */
+/** Period bounds come from the server, so a salary cycle is the household's, never the browser's. */
 export interface InsightsSectionProps {
   period: OverviewResponse["period"];
 }

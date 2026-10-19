@@ -9,16 +9,12 @@ import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { memoryDatabase, seedPlanCurrency } from "../db/test_database.ts";
 
-/**
- * Seeds a yen account whose native figures differ about 56x from their rupee value; every total
- * must carry the rupee figure.
- */
+// A yen account's native figures differ about 56x from their rupee value, so a total that reads amount_cents fails here.
 
 let db: Db;
 let app: ReturnType<typeof createApp>;
 
-// JPY has no minor digits: 1000 is one thousand yen. At 0.5662 INR per yen that
-// is 566.20 rupees, 56 620 paise.
+// JPY has no minor digits: 1000 yen at 0.5662 INR is 56 620 paise.
 const YEN_SPEND = -1_000;
 const PLAN_SPEND = -566_20;
 const YEN_OPENING = 100_000;

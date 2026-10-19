@@ -45,8 +45,6 @@ export function useDeleteRule() {
   });
 }
 
-// Correct-and-relearn: one PATCH sets the category and, with relearn, repoints
-// the payee's learned rule in the same server command.
 export function useRecategorise() {
   const client = useQueryClient();
   return useMutation({
@@ -62,7 +60,6 @@ export function useRecategorise() {
   });
 }
 
-// Learned rules are excluded by default. Returns the parsed export.
 export function exportRules(includeLearned = false) {
   const suffix = includeLearned ? "?includeLearned=true" : "";
   return api.get<RulesExport>(`/api/v1/rules/export${suffix}`);

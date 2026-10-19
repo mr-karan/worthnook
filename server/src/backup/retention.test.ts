@@ -80,14 +80,11 @@ describe("backup retention", () => {
     const names = generationNames(6);
     const [linked, asFile, real1, real2, real3, newest] = names;
     if (!linked || !asFile || !real1 || !real2 || !real3 || !newest) throw new Error("names");
-    // A symlink named like a generation, pointing outside the backup dir.
     const outside = join(root, "precious");
     await mkdir(outside);
     await writeFile(join(outside, "ledger.db"), "keep me");
     await symlink(outside, join(generationsDir, linked));
-    // A plain file named like a generation.
     await writeFile(join(generationsDir, asFile), "not a directory");
-    // A hand-made directory and an in-progress temp directory.
     await mkdir(join(generationsDir, "manual-copy"));
     await mkdir(join(generationsDir, `.${real1}.tmp`));
     for (const name of [real1, real2, real3, newest]) await makeGeneration(generationsDir, name);

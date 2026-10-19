@@ -40,20 +40,14 @@ import {
 import { inversePatch, rowPatch } from "./rowPatch";
 import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 
-// Wide-screen register with fixed columns, edited in place. Phones use RegisterList.
-
-/** The columns in order. One grid template on the table sizes them, and every
- *  row is a subgrid of it, so the Amount column fits its widest figure. */
 type Column = "date" | "payee" | "category" | "notes" | "account" | "amount";
 const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "account", "amount"];
 
 const HEAD = "text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground";
 const CELL = "flex min-w-0 items-center px-2";
 const MONEY_CELL = "justify-end gap-1.5 text-right tabular-nums";
-/** A row spans the table and takes its columns from it. */
 const ROW = "col-span-full grid grid-cols-subgrid";
 
-/** "16 Oct", with the year only outside the household's current year. */
 function registerDate(date: string, thisYear: string | null): string {
   return formatRegisterDate(date, { day: "numeric", month: "short", year: thisYear && date.startsWith(thisYear) ? undefined : "numeric" });
 }
@@ -84,14 +78,12 @@ export function RegisterTable({
   accountName: (id: string) => string;
   /** The account's currency code, or null before accounts load (the plan currency is shown). */
   accountCurrency: (id: string) => string | null;
-  /** False when Activity shows one account: every row would repeat its name. */
   showAccount: boolean;
   entryCount: number;
   upcoming?: UpcomingOccurrence[];
   selection: SelectionApi;
   onTransactionDetails: (transaction: Transaction, unsaved?: UnsavedRowEdits) => void;
   onUpcomingDetails?: (recurrenceId: string) => void;
-  /** Filters Activity by a tag; without it tag chips are plain labels. */
   onTagFilter?: (tag: TransactionTag) => void;
 }) {
   const thisYear = useHouseholdToday().today?.slice(0, 4) ?? null;
@@ -105,7 +97,6 @@ export function RegisterTable({
   const hasUpcoming = !!upcoming && upcoming.length > 0;
 
   const startEdit = useCallback((id: string, focus: Column) => setEditing({ id, focus }), []);
-  // Return focus to the edited row so a keyboard user carries on from there.
   const stopEdit = useCallback((id: string) => {
     setEditing(null);
     requestAnimationFrame(() => {
@@ -116,7 +107,6 @@ export function RegisterTable({
   return (
     <div ref={tableRef} role="table" aria-label="Register"
       className={cn("grid w-full min-w-0 text-sm", gridTemplate(showAccount))}>
-      {/* A filled header band instead of a heavy rule. */}
       <div role="row" className={cn(ROW, "h-8 items-center rounded-md bg-muted")}>
         <span role="columnheader" className={cn(CELL, "justify-center")}>
           {selectableIds.length > 0 ? <Checkbox checked={allSelected}
@@ -185,9 +175,7 @@ type TableRowProps = {
   onTagFilter?: (tag: TransactionTag) => void;
 };
 
-/** A click on the row's own text starts the edit in the column under the
- *  pointer. A click on a control, or inside a popover the row opened, belongs
- *  to that control: React bubbles portal events through the row. */
+/** React bubbles portal events through the row, so a click on a control, or in a popover the row opened, belongs to that control. */
 function columnUnder(event: MouseEvent<HTMLElement>): Column | null {
   const target = event.target as HTMLElement;
   if (!event.currentTarget.contains(target)) return null;
@@ -215,7 +203,6 @@ const TableRow = memo(function TableRow({
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
       </span>
       <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
-        {/* The row's keyboard way in. Enter or a click opens the edit here. */}
         <button type="button" data-row-open aria-label={`Edit ${title}`}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
           className="min-w-0 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -250,8 +237,7 @@ const TableRow = memo(function TableRow({
   );
 });
 
-/** "+ tag" on row hover or focus. It reads the row's revision when it opens
- *  and writes the whole tag set with it, so a change made meanwhile is refused. */
+/** Writes the whole tag set with the revision read on open, so a change made meanwhile is refused. */
 function RowTagAdder({ transaction, title }: { transaction: Transaction; title: string }) {
   const [open, setOpen] = useState(false);
   const tags = useTags(open);
@@ -293,7 +279,6 @@ function RowTagAdder({ transaction, title }: { transaction: Transaction; title: 
 
 type Sign = "out" | "in";
 
-/** Outflow or Inflow, so a person never types a minus sign. */
 function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: Sign) => void }) {
   return (
     <ToggleGroup aria-label="Direction" size="sm" spacing={0} value={[sign]} className="w-full"
@@ -308,8 +293,7 @@ function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: S
   );
 }
 
-/** Saves with the row's revision as If-Match, so a row changed since the edit
- *  opened is refused instead of overwritten. */
+/** Saves with the row's revision as If-Match, so a row changed since the edit opened is refused instead of overwritten. */
 function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, accountName, accountCurrency, showAccount, onDone, onDetails }: {
   row: DisplayRow;
   thisYear: string | null;
@@ -411,7 +395,6 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
     }
   };
 
-  /** Only what the person changed, so Details reads every other value from the stored row. */
   const unsavedEdits = (): UnsavedRowEdits => ({
     ...(date !== committed.date ? { date } : {}),
     ...(payeeName !== (committed.payeeName ?? "") ? { payeeName } : {}),
@@ -423,8 +406,6 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key !== "Escape") return;
     const target = event.target as HTMLElement;
-    // An open list inside the row takes Escape first, and a popover that is
-    // portaled out of the row is not the row's to close.
     if (!formRef.current?.contains(target) || target.getAttribute("aria-expanded") === "true") return;
     event.preventDefault();
     onDone();
@@ -510,7 +491,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   );
 }
 
-/** A projected recurrence posting: muted, never a transaction. Opening it edits the schedule. */
+/** A projected recurrence posting, never a transaction. */
 function UpcomingTableRow({ occurrence, thisYear, categoryName, accountName, accountCurrency, showAccount, onOpen }: {
   occurrence: UpcomingOccurrence;
   thisYear: string | null;

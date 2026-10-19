@@ -44,7 +44,6 @@ function RowLine({ row, currency }: { row: ReadStatementRow; currency: string })
   );
 }
 
-/** The rows the server could not check: a person picks which to add. */
 function AddThese({ rows, currency, adding, onAdd }: {
   rows: ReadStatementRow[];
   currency: string;
@@ -84,7 +83,6 @@ function AddThese({ rows, currency, adding, onAdd }: {
 export function StatementSummary({ upload, rows, added, accountName, accountId, adding, addError, onAdd, onStartOver }: {
   upload: StatementUpload;
   rows: ReadStatementRow[];
-  /** Line ids the server booked from this file. */
   added: ReadonlySet<string>;
   accountName: string;
   accountId: string;
@@ -157,7 +155,6 @@ export function StatementSummary({ upload, rows, added, accountName, accountId, 
   );
 }
 
-/** A failed booking keeps the read rows so the person can try again. */
 export function BookingFailed({ message, retrying, onRetry, onStartOver }: {
   message: string;
   retrying: boolean;

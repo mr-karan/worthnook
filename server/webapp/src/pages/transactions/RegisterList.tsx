@@ -34,8 +34,6 @@ import {
   useHouseholdTimeZone,
 } from "./registerFormat";
 
-/** Spending in ink, money in green with a plus, a transfer muted with its icon.
- *  Colour is never the only signal. */
 export type RowFlow = "in" | "out" | "transfer";
 
 export function rowFlow(txn: DisplayRow["txn"], cents: number): RowFlow {
@@ -49,8 +47,7 @@ const FLOW_TONE: Record<RowFlow, string> = {
   transfer: "text-muted-foreground",
 };
 
-/** Minor digits render smaller and muted, never dropped. `currency` is the
- *  account's code for a row amount; without it the figure is in the plan currency. */
+/** `currency` is the account's code for a row amount; without it the figure is in the plan currency. */
 export function Money({ cents, className, signed = true, currency }: {
   cents: number; className?: string; signed?: boolean; currency?: string | null;
 }) {
@@ -66,7 +63,6 @@ export function Money({ cents, className, signed = true, currency }: {
   );
 }
 
-/** The typographic minus, so a negative figure lines up with a plus. */
 const MINUS = "\u2212";
 
 /** One signed figure: the sign is the sign of amountCents as the server sent it. */
@@ -85,8 +81,7 @@ export function RowAmount({ cents, flow, currency, className }: {
 
 export const PENDING_HINT = "Your bank has not posted this yet. Click when it shows in your bank.";
 
-/** A fixed slot after the amount, so figures line up: a clock until the bank
- *  posts the row, a lock once reconciled, empty when cleared. */
+/** A clock until the bank posts the row, a lock once reconciled, empty when cleared. */
 export function RowState({ transaction }: { transaction: Transaction }) {
   const update = useUpdateTransaction();
   const state = bookkeepingState(transaction);
@@ -112,8 +107,6 @@ export function RowState({ transaction }: { transaction: Transaction }) {
   );
 }
 
-/** A transfer leg has no payee, so it names the counterpart account. An
- *  unnamed row reads "Unknown", an unresolved counterpart "Transfer". */
 export function rowTitle(txn: DisplayRow["txn"], accountName: (id: string) => string): string {
   if (txn.payeeName) return txn.payeeName;
   if (!txn.transferGroupId) return "Unknown";
@@ -122,8 +115,6 @@ export function rowTitle(txn: DisplayRow["txn"], accountName: (id: string) => st
   return txn.amountCents > 0 ? `Transfer from ${counterpart}` : `Transfer to ${counterpart}`;
 }
 
-/** The mark at the head of a row: one glyph in muted ink for the category, a
- *  transfer, or no category. Decorative: line 2 names the category in words. */
 function RowMark({ txn, categoryLabel, className }: {
   txn: DisplayRow["txn"]; categoryLabel: string; className?: string;
 }) {
@@ -138,16 +129,12 @@ function RowMark({ txn, categoryLabel, className }: {
 export interface SelectionApi {
   isSelected: (id: string) => boolean;
   toggle: (id: string) => void;
-  /** Bulk set (used by the header select-all). */
   setMany: (ids: string[], selected: boolean) => void;
 }
 
 const FLAG = "inline-flex items-center gap-1 text-xs text-muted-foreground";
-/** Interactive controls inside a row sit above the row's stretched open button. */
 export const ABOVE_ROW = "relative z-10";
 
-// Two-line rows at every width. The payee button's hit area stretches over the
-// row to open the detail dialog.
 export function RegisterList({
   title,
   blocks,
@@ -164,7 +151,6 @@ export function RegisterList({
   onTagFilter,
 }: {
   title?: string;
-  /** Day groups, with the year and month rows above them. */
   blocks: RegisterBlock[];
   categoryGroups: CatGroup[];
   categoryName: (id: string | null) => string | null;
@@ -177,16 +163,13 @@ export function RegisterList({
   upcoming?: UpcomingOccurrence[];
   selection?: SelectionApi;
   onTransactionDetails: (transaction: DisplayRow["txn"]) => void;
-  /** Opens the schedule behind a projected row. */
   onUpcomingDetails?: (recurrenceId: string) => void;
-  /** Filters the register by a tag; without it tag chips are plain labels. */
   onTagFilter?: (tag: TransactionTag) => void;
 }) {
   const timeZone = useHouseholdTimeZone();
   const { today } = useHouseholdToday();
   const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY);
 
-  // Collapsed by default so projections cannot crowd out posted rows.
   const hasUpcoming = !!upcoming && upcoming.length > 0;
   const [upcomingOpen, setUpcomingOpen] = useState(false);
 
@@ -198,8 +181,7 @@ export function RegisterList({
   const selecting = !!selection && selectableIds.some((id) => selection.isSelected(id));
 
   return (
-    // Full width: an inline-size container collapses to zero in a shrink-to-fit
-    // parent (Overview's Recent activity).
+    // An inline-size container collapses to zero in a shrink-to-fit parent, such as Overview's Recent activity.
     <div className="w-full min-w-0">
     <Panel
       className="@container/register w-full"
@@ -278,14 +260,13 @@ export function RegisterList({
   );
 }
 
-/** Green marks money in and nothing else, as on the rows. */
 function netTone(cents: number): string {
   return cents > 0 ? "text-positive" : "text-muted-foreground";
 }
 
 const HEADING_TAG = { 3: "h3", 4: "h4", 5: "h5" } as const;
 
-/** Opaque so scrolled rows never show through. The net is the server's. */
+/** The net is the server's. */
 function DayHeading({ date, today, netCents, level }: { date: string; today: string | null; netCents: number | null; level: 3 | 4 | 5 }) {
   const Heading = HEADING_TAG[level];
   return (
@@ -296,8 +277,7 @@ function DayHeading({ date, today, netCents, level }: { date: string; today: str
   );
 }
 
-/** A year or month row above its first day. The net is left out when the
- *  server figures cannot give it whole. */
+/** The net is left out when the server figures cannot give it whole. */
 export function PeriodHeading({ kind, periodKey, netCents, level }: {
   kind: "year" | "month"; periodKey: string; netCents: number | null; level: 3 | 4;
 }) {
@@ -322,8 +302,7 @@ export function PeriodHeading({ kind, periodKey, netCents, level }: {
   );
 }
 
-/** Closed, it still states the count and that none has posted, so it never
- *  reads as part of the totals. */
+/** Closed, it still states the count and that none has posted, so it never reads as part of the totals. */
 export function UpcomingToggle({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
   return (
     <Button
@@ -341,14 +320,11 @@ export function UpcomingToggle({ count, open, onToggle }: { count: number; open:
   );
 }
 
-// Flags only for exceptions that change the next action; routine clearing and
-// source stay in the summary, dialog and filters.
 export function RowFlags({
   row,
   showReconciled = true,
 }: {
   row: DisplayRow;
-  /** The register table has a cleared column that already shows the lock. */
   showReconciled?: boolean;
 }) {
   const txn = row.txn;
@@ -371,7 +347,6 @@ export function RowFlags({
   );
 }
 
-/** With `onTagFilter` each chip is a button that filters the register by its tag. */
 export function TransactionTagChips({ tags, onTagFilter }: {
   tags: DisplayRow["txn"]["tags"]; onTagFilter?: (tag: TransactionTag) => void;
 }) {
@@ -398,8 +373,6 @@ export function TransactionTagChips({ tags, onTagFilter }: {
   );
 }
 
-/** Notes and tags. The captions stay in the DOM for assistive technology but
- *  are not drawn: the value beside them already says which is which. */
 function TransactionAnnotations({ transaction, onTagFilter }: {
   transaction: DisplayRow["txn"]; onTagFilter?: (tag: TransactionTag) => void;
 }) {
@@ -422,7 +395,6 @@ function TransactionAnnotations({ transaction, onTagFilter }: {
   );
 }
 
-/** Line 2's plain facts, joined by a middle dot. */
 function DotList({ items }: { items: ReactNode[] }) {
   return (
     <>
@@ -464,8 +436,6 @@ function sameRowProps(a: RegisterRowProps, b: RegisterRowProps): boolean {
     a.selection?.isSelected(a.row.txn.id) === b.selection?.isSelected(b.row.txn.id);
 }
 
-// With hover, the checkbox covers the avatar only on avatar hover, focus or
-// selection mode, so reading never swaps icons for boxes. Touch shows it beside.
 const CHECKBOX_SLOT =
   "flex items-center justify-center [@media(hover:hover)]:absolute [@media(hover:hover)]:inset-0 [@media(hover:hover)]:z-10 [@media(hover:hover)]:rounded-full [@media(hover:hover)]:border [@media(hover:hover)]:border-input [@media(hover:hover)]:bg-background [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/media:opacity-100 [@media(hover:hover)]:group-focus-within/media:opacity-100 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-100";
 const AVATAR_UNDER_CHECKBOX =
@@ -490,8 +460,6 @@ const Row = memo(function Row({
 }: RegisterRowProps) {
   const txn = row.txn;
   const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY);
-  // A transfer has no category, so the slot states what the row is and the
-  // name carries the counterpart.
   const isTransfer = !!txn.transferGroupId;
   const isRowSelected = !!selection?.isSelected(txn.id);
   const title = rowTitle(txn, accountName);
@@ -508,7 +476,6 @@ const Row = memo(function Row({
       />
     </span>
   );
-  // Rendered once at every width so the picker has one accessible name per row.
   const details: ReactNode[] = categoryColumn ? [] : [category];
   if (showAccount) details.push(<span className="truncate">{accountName(txn.accountId)}</span>);
   if (categoryColumn && txn.occurredAt != null && timeZone) {
@@ -545,8 +512,6 @@ const Row = memo(function Row({
 
       <ItemContent className={PAYEE_COLUMN}>
         <ItemTitle className="max-w-full">
-          {/* A raw button: Button's height, padding and focus ring fight the
-              stretched hit area. */}
           <button
             type="button"
             className="min-w-0 truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
@@ -572,7 +537,7 @@ const Row = memo(function Row({
   );
 }, sameRowProps);
 
-// Server projections, not transactions: no checkbox, no totals. Opening one edits its schedule.
+// Server projections, not transactions: no checkbox, no totals.
 function UpcomingRow({
   occurrence,
   categoryName,

@@ -15,8 +15,6 @@ import {
 } from "./card_payments.ts";
 import { memoryDatabase, seedPlanCurrency } from "../db/test_database.ts";
 
-/** Wording rules are tested in `card_payments/rules.test.ts`; this file covers conversion. */
-
 describe("conversion", () => {
   let db: Db;
   let app: ReturnType<typeof createApp>;

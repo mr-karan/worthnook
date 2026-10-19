@@ -19,7 +19,6 @@ vi.mock("@/api/categories", () => ({
   useCategories: () => ({ data: [{ id: "dining", name: "Dining out" }] }),
 }));
 
-/** The chat endpoint is the panel's one boundary: each call answers with the next scripted stream. */
 const replies: unknown[][] = [];
 const sent: Array<{ messages: Array<{ role: string; parts: Array<Record<string, unknown>> }> }> = [];
 

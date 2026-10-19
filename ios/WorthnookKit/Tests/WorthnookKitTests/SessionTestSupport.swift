@@ -135,8 +135,7 @@ final class TestGroup: Sendable {
     let group: AppGroup
     var store: SessionStore { group.sessions }
 
-    /// `deleteStatus` is what the group's Keychain deletions return instead of
-    /// calling `SecItemDelete`; `keychain` itself always deletes for real.
+    /// `deleteStatus` stands in for `SecItemDelete` on the group's deletions; `keychain` itself always deletes for real.
     init(transport: URLSession = StubProtocol.session(), deleteStatus: OSStatus? = nil) throws {
         directory = FileManager.default.temporaryDirectory.appending(path: "worthnook-test-\(UUID().uuidString)")
         let service = "WorthnookSessionTest-\(UUID().uuidString)"

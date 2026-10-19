@@ -28,7 +28,6 @@ export function overviewPath(asOf?: string): string {
 
 export function useOverview(asOf?: string, enabled = true) {
   return useQuery({
-    // Existing transaction and import mutations invalidate ["summary"].
     queryKey: ["summary", "overview", asOf ?? "today"],
     enabled,
     queryFn: () => api.get<OverviewResponse>(overviewPath(asOf)),

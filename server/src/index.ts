@@ -21,8 +21,7 @@ const sqlite = getSqliteConnection();
 
 migrateAndLog(db, sqlite);
 ensureLedgerCurrency(db, config);
-// Migrations can change connection pragmas: reassert production durability, then run SQLite's
-// startup optimize and daily bounded planner maintenance.
+// Migrations can change connection pragmas, so production durability is reasserted after them.
 configureSqliteConnection(sqlite);
 optimizeSqlite(sqlite, true);
 scheduleSqliteOptimize(sqlite);
@@ -46,8 +45,7 @@ Bun.serve({
   fetch: (request, server) => app.fetch(request, { server }),
   hostname: config.host,
   port: config.port,
-  // Bun closes a connection after 10 idle seconds by default. A model call
-  // sends nothing until it answers, so wait as long as Bun allows.
+  // Bun closes a connection after 10 idle seconds; a model call sends nothing until it answers, so wait as long as Bun allows.
   idleTimeout: 255,
 });
 
@@ -61,8 +59,7 @@ const backups = config.backup
   : null;
 if (!backups) log.info("backup_scheduler_disabled");
 
-// Let a backup in progress finish so it releases its lock file; a killed run
-// leaves the lock behind and every later run refuses to start.
+// A killed backup leaves its lock file behind and every later run refuses to start.
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   log.info("shutdown", { signal });
   await backups?.stop();

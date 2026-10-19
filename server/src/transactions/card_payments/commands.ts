@@ -130,10 +130,7 @@ function writeRows(tx: DbOrTx, updated: Transaction[], inserted: NewTransaction[
   }
 }
 
-/**
- * A synthesised mirror lets later card evidence match it instead of becoming a second row.
- * Several candidate legs need a named one: guessing between equal amounts makes duplicates.
- */
+/** The synthesised mirror lets later card evidence match it; several candidates need a named one, since a guess makes duplicates. */
 export function convertToTransfer(
   db: DbOrTx,
   transactionId: string,

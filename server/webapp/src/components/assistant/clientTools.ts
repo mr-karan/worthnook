@@ -1,5 +1,4 @@
-// The assistant's browser tools. Each changes what the person sees and writes
-// nothing; the line it returns is what the tool card and the model are told.
+// Browser tools write nothing; the line each returns is what the tool card and the model are told.
 
 import { MONEY_FLOW_LABELS, MONEY_FLOW_ORDER, RANGE_OPTIONS } from "@/pages/transactions/filters";
 import { PAGE_PATHS, type Lookup } from "./toolText";

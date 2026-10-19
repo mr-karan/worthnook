@@ -164,7 +164,6 @@ export function TransactionsPage() {
     setSelectedTransaction(transaction);
   }, []);
 
-  // A new URL is a different register, so selection and open detail must not leak into it.
   const registerUrl = searchParams.toString();
   const openedRequest = useRef<string | null>(null);
   useEffect(() => {
@@ -204,7 +203,6 @@ export function TransactionsPage() {
     accountIds.length > 0 || categoryIds.length > 0 || payeeNames.length > 0 ||
     tagIds.length > 0 || statuses.length > 0 || types.length > 0 ||
     moneyFlow !== "all" || uncategorizedOnly || metric !== undefined || hasCategoryExclusions;
-  // One URL update, so the criteria cannot race through separate history entries.
   const clearCriteria = () =>
     patchParams((p) => {
       for (const k of ["account", "accounts", "category", "payee", "tag", "status", "type", "flow"]) p.delete(k);
@@ -279,7 +277,6 @@ export function TransactionsPage() {
     const map = new Map(accounts.map((a) => [a.id, a.currencyCode]));
     return (id: string) => map.get(id) ?? null;
   }, [accounts]);
-  // A tag chip in a row narrows Activity to that one tag.
   const filterByTag = useCallback((tag: TransactionTag) => setSearchParams((prev) => {
     const next = new URLSearchParams(prev);
     next.delete("tag");
@@ -462,13 +459,11 @@ export function TransactionsPage() {
       />
       <div className="grid min-w-0 gap-4">
       <UnreadCapturesLine enabled={connected} />
-      {/* Selection never hides these controls; its actions live in a floating bar. */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
             <FilterControls {...controlProps} layout={isMobile ? "mobile" : "bar"} />
           </div>
-          {/* Icon-only on a phone, where the search field needs the row's width. */}
           {isMobile ? (
             <Button variant="ghost" size="icon-sm" aria-label="Export CSV" title="Export CSV"
               disabled={exporting || !rangeReady} onClick={() => void exportCsv()}>
@@ -538,7 +533,6 @@ export function TransactionsPage() {
         </p>
       ) : null}
 
-      {/* Name the lens so its total is never mistaken for the whole register. */}
       {metric ? (
         <Alert aria-label="Overview evidence">
           <AlertTitle>
@@ -601,7 +595,6 @@ export function TransactionsPage() {
         </div>
       ) : null}
 
-      {/* Stay above the phone navigation and inside the page's scroll area. */}
       {selectedIds.size > 0 ? (
         <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-30 order-last flex justify-center px-2">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
@@ -616,7 +609,6 @@ export function TransactionsPage() {
         </div>
       ) : null}
 
-      {/* State the window so a date-scoped miss does not read as a missing row. */}
       {searchInput.trim() ? (
         <div className="flex flex-wrap items-center gap-2 text-sm" role="status" aria-label="Search scope">
           <span className="font-medium tabular-nums">
@@ -764,7 +756,6 @@ export function TransactionsPage() {
   );
 }
 
-/** Colour marks only money in: a routine outflow is not a fault, and every figure is signed. */
 function amountTone(cents: number): string | undefined {
   if (cents > 0) return "text-positive";
   return undefined;
@@ -851,7 +842,6 @@ function ActiveFilters({
     ...categoryIds.map((id) => ({ key: `category-${id}`, label: `Category: ${categoryNames.get(id) ?? id}`, remove: () => onCategories(categoryIds.filter((value) => value !== id)) })),
     ...payeeNames.map((name) => ({ key: `payee-${name}`, label: `Payee: ${name}`, remove: () => onPayees(payeeNames.filter((value) => value !== name)) })),
     ...tagIds.map((id) => ({ key: `tag-${id}`, label: `Tag: ${tagNames.get(id) ?? id}`, remove: () => onTags(tagIds.filter((value) => value !== id)) })),
-    // Match the Filters surface wording, not the URL enum.
     ...statuses.map((status) => ({ key: `status-${status}`, label: `Status: ${STATUS_LABELS[status]}`, remove: () => onStatuses(statuses.filter((value) => value !== status)) })),
     ...types.map((type) => ({ key: `type-${type}`, label: `Type: ${TYPE_LABELS[type]}`, remove: () => onTypes(types.filter((value) => value !== type)) })),
   ];

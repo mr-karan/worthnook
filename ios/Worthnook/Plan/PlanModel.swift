@@ -2,8 +2,7 @@ import Foundation
 import Observation
 import WorthnookKit
 
-/// The Plan tab's one month. Every write returns the server's refreshed plan,
-/// which replaces this one whole; nothing is projected on the phone.
+/// Every write returns the server's refreshed plan, which replaces this one whole; nothing is projected on the phone.
 @MainActor @Observable final class PlanModel {
     private(set) var state: LoadState<BudgetPlan> = .loading
     private(set) var preview: AutoAssignPreview?
