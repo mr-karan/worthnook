@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { CAPTURES_PAGE_MAX } from "../../../src/limits";
 import type { Transaction } from "@/lib/types";
 import { invalidateLedger } from "./invalidateLedger";
 
@@ -36,14 +37,12 @@ export interface CaptureFields {
   notes?: string;
 }
 
-const UNREAD_LIMIT = 200;
-
 /** Bank messages the server could not book: GET /captures with its default filter. */
 export function useUnreadCaptures(enabled: boolean) {
   return useQuery({
     queryKey: ["captures", "unread"],
     enabled,
-    queryFn: () => api.get<{ captures: Capture[]; nextCursor: string | null }>(`/api/v1/captures?limit=${UNREAD_LIMIT}`),
+    queryFn: () => api.get<{ captures: Capture[]; nextCursor: string | null }>(`/api/v1/captures?limit=${CAPTURES_PAGE_MAX}`),
   });
 }
 

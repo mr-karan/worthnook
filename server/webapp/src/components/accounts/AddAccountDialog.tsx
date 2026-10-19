@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useAccounts, useCreateAccount } from "@/api/accounts";
 import { useSignedIn } from "@/hooks/useSession";
+import { NAME_MAX_CHARS } from "../../../../src/limits";
 import { formErrors } from "@/lib/api";
 import type { Account } from "@/lib/types";
 import { currencyMinorDigits, currencySymbol, majorUnitErrorText, readMajorUnits } from "@/lib/money";
@@ -95,8 +96,6 @@ const ACCOUNT_TYPE_ITEMS = ACCOUNT_TYPE_GROUPS.flatMap((group) =>
 
 const DEFAULT_KIND = "checking";
 
-export const ACCOUNT_NAME_MAX = 200;
-
 /** Kinds whose balance is normally money owed: typed positive, stored negative. */
 const OWED_KINDS: ReadonlySet<string> = new Set(["credit_card", "loan", "liability"]);
 
@@ -160,8 +159,8 @@ export function AddAccountDialog({
   const trimmedName = name.trim();
   const nameError = trimmedName.length === 0
     ? "Give the account a name."
-    : trimmedName.length > ACCOUNT_NAME_MAX
-      ? `Use ${ACCOUNT_NAME_MAX} characters or fewer. This name has ${trimmedName.length}.`
+    : trimmedName.length > NAME_MAX_CHARS
+      ? `Use ${NAME_MAX_CHARS} characters or fewer. This name has ${trimmedName.length}.`
       : null;
   // An omitted balance is zero. An owed amount is typed positive and stored negative.
   const balanceReading = openingBalance.trim() === ""

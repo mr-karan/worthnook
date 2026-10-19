@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { AppConfig } from "../config.ts";
+import { QUICK_ENTRY_TEXT_MAX_CHARS } from "../limits.ts";
 import { chatJson } from "../llm/client.ts";
 import { formatYmdParts, isValidYmd } from "../time.ts";
 import { assertHomeCurrency, normalizeCurrency } from "./currency.ts";
@@ -101,7 +102,7 @@ const namedRow = z.strictObject({ id: z.string(), name: z.string() });
 const payeeRow = z.strictObject({ name: z.string(), categoryId: z.string().nullable().optional() });
 
 export const quickEntryRequest = z.strictObject({
-  text: z.string().min(0).max(2000),
+  text: z.string().max(QUICK_ENTRY_TEXT_MAX_CHARS),
   today: z.string().refine(isValidYmd, "today must be a valid YYYY-MM-DD date"),
   minorDigits: z.number().int().min(0).max(4),
   accounts: z.array(namedRow).max(200).default([]),

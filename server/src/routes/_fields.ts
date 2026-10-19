@@ -6,6 +6,7 @@ import type { AppEnv } from "../app.ts";
 import type { Db } from "../db/index.ts";
 import { accounts } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
+import { NAME_MAX_CHARS, TEXT_MAX_CHARS } from "../limits.ts";
 import { dayDiff, EARLIEST_TRANSACTION_DATE, isValidYm, isValidYmd, latestTransactionDate } from "../time.ts";
 
 export interface RouteError {
@@ -115,13 +116,13 @@ export function dateParam(description: string) {
 
 // The command layer validates payloads separately, so the Zod fields here only bound direct REST callers.
 
-export const nameField = z.string().min(1).max(200);
+export const nameField = z.string().min(1).max(NAME_MAX_CHARS);
 
 /** An annotation: unsigned minor units of `originalCurrency`, never added to a total. */
 export const originalAmountField = z.number().int().positive().safe();
 export const originalCurrencyField = z.string().regex(/^[A-Z]{3}$/, "an uppercase ISO 4217 code such as USD");
 
-export const textField = z.string().max(2000);
+export const textField = z.string().max(TEXT_MAX_CHARS);
 
 export function reportDate(value: string | undefined, name: string): string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new DomainError(`${name} must be YYYY-MM-DD`, 400, "invalid_period");
