@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { parseCsv } from "./csv.ts";
-import { datesInText, parseMoney } from "./values.ts";
+import { datesInText, monthDaysInText, parseMoney } from "./values.ts";
 
 describe("parseMoney", () => {
   test.each([
@@ -26,6 +26,10 @@ describe("parseMoney", () => {
     expect(parseMoney("UPI-1234", 2)).toBeNull();
     expect(parseMoney("1,2,3", 2)).toBeNull();
   });
+});
+
+test("monthDaysInText reads yearless month-first dates and skips dated or impossible ones", () => {
+  expect(monthDaysInText("August 07 SWIGGY 1,217.83 and Sept 3 but not February 30 or August 25, 2026")).toEqual(["08-07", "09-03"]);
 });
 
 test("datesInText reads day-first, named and ISO dates and skips impossible ones", () => {

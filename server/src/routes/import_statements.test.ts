@@ -218,6 +218,23 @@ test("a PDF reads through the model, and rows the text does not support are refu
   }
 });
 
+test("a card statement that prints month-first dates without a year grounds against the printed year", async () => {
+  const { app, sqlite } = makeApp();
+  try {
+    const answer = (line: number, date: string, amount: string, direction: string) =>
+      ({ line, date, description: "SWIGGY", payee: "Swiggy", amount, direction, balance: null, reference: null });
+    mockChat.mockImplementation(async (_config: AppConfig, opts: ChatJsonOptions) => opts.route !== "statement_rows"
+      ? { suggestions: [] }
+      : { rows: [answer(3, "2026-08-31", "1217.83", "debit"), answer(4, "2026-09-03", "1200.00", "credit"), answer(5, "2026-09-05", "99.00", "debit")], openingBalance: null, closingBalance: null });
+    const csv = "Statement Period From August 26 to September 25, 2026\nDate,Details,Amount\nAugust 31,SWIGGY,1217.83\nSeptember 03,PAYMENT RECEIVED,1200.00 CR\nSeptember 04,SWIGGY,99.00\n";
+    const body = await (await upload(app, { name: "amex.csv", bytes: csv })).json() as UploadBody;
+    expect(lines(body).map((line) => [line.date, line.amountCents])).toEqual([["2026-08-31", -121_783], ["2026-09-03", 120_000]]);
+    expect(body.rows.filter((item) => item.status === "refused").map((item) => item.reason)).toEqual(["date_not_in_text"]);
+  } finally {
+    sqlite.close();
+  }
+});
+
 test("a long statement is read a chunk at a time", async () => {
   const { app, sqlite } = makeApp(true);
   try {

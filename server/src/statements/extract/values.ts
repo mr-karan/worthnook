@@ -21,6 +21,18 @@ function ymd(year: number, month: number | undefined, day: number): string | nul
   return isValidYmd(value) ? value : null;
 }
 
+const MONTH_DAY = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?![\d,]*\s*\d{4})(?!\d)/gi;
+
+/** Month-first dates printed without a year ("August 07", as Amex prints), as `MM-DD`. */
+export function monthDaysInText(text: string): string[] {
+  const found: string[] = [];
+  for (const m of text.matchAll(MONTH_DAY)) {
+    const value = ymd(2000, MONTHS.get((m[1] ?? "").toLowerCase().slice(0, 3)), Number(m[2]));
+    if (value) found.push(value.slice(5));
+  }
+  return found;
+}
+
 /** Every calendar date written in `text`, as `YYYY-MM-DD`, in reading order. */
 export function datesInText(text: string): string[] {
   const found: { at: number; value: string }[] = [];

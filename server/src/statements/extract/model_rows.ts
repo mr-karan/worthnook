@@ -7,7 +7,7 @@ import { chatJson, LlmOutputError } from "../../llm/client.ts";
 import { log } from "../../log.ts";
 import { isValidYmd } from "../../time.ts";
 import type { ReadRows, RefusedLine, SourceLine, StatementRow } from "./types.ts";
-import { datesInText, parseMoney } from "./values.ts";
+import { datesInText, monthDaysInText, parseMoney } from "./values.ts";
 
 const CHUNK_LINES = 120;
 /** Every later chunk sees the file's first lines, where the header and the account summary sit. */
@@ -101,7 +101,10 @@ function figureOnLine(line: SourceLine, minorUnits: number, minorDigits: number)
 function dateOnLine(lines: readonly SourceLine[], line: number, date: string): boolean {
   const own = datesInText(lines[line - 1]?.text ?? "");
   if (own.length > 0) return own.includes(date);
-  return [line - 2, line - 3].some((index) => datesInText(lines[index]?.text ?? "").includes(date));
+  if ([line - 2, line - 3].some((index) => datesInText(lines[index]?.text ?? "").includes(date))) return true;
+  // A yearless date grounds the month and day; the year must then be printed somewhere in the statement.
+  return [line - 1, line - 2, line - 3].some((index) => monthDaysInText(lines[index]?.text ?? "").includes(date.slice(5)))
+    && lines.some((source) => source.text.includes(date.slice(0, 4)));
 }
 
 function toRow(row: Omit<ModelRow, "line">, source: number, minorUnits: number, balanceCents: number | null, verified: boolean, householdNames: readonly string[]): StatementRow {
