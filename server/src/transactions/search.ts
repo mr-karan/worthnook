@@ -1,4 +1,4 @@
-import { monthKeySql, monthWindow } from "../month.ts";
+import { monthContaining, monthWindow } from "../month.ts";
 import { salaryDay } from "../repos/salary_day.ts";
 import { isOrdinaryFlow } from "./predicates.ts";
 import {
@@ -351,53 +351,55 @@ function registerFilterConditions(raw: TransactionSearchParams): SQL[] {
   return conditions;
 }
 
+type NetGroup = RegisterTotals["groupNets"][number];
+
+/** Sums day nets into groups in date order; `window` names each group's dates. */
+function rollUp(days: Array<{ date: string; netCents: number }>, keyOf: (date: string) => string,
+  window: (key: string) => { startDate: string; endDate: string }): NetGroup[] {
+  const groups = new Map<string, number>();
+  for (const day of days) {
+    const key = keyOf(day.date);
+    groups.set(key, (groups.get(key) ?? 0) + day.netCents);
+  }
+  return [...groups].map(([key, netCents]) => ({ key, netCents: safeTotal(netCents), ...window(key) }));
+}
+
+// One scan by day; months, years and the whole range are sums of those days.
 function registerTotals(db: Db, base: SQL[], raw: TransactionSearchParams, filters: SQL[]): RegisterTotals {
   const conditions = [...base, ...filters];
-
-  const amount = sql<number>`coalesce(sum(case when ${activityContributions}
-    then ${transactions.planAmountCents} else 0 end), 0)`;
-  const row = db.select({
+  const days = db.select({
+    date: transactions.date,
     entryCount: sql<number>`count(*)`,
     inflowCents: sql<number>`coalesce(sum(case when ${activityContributions}
       and ${transactions.planAmountCents} > 0 then ${transactions.planAmountCents} else 0 end), 0)`,
     outflowCents: sql<number>`coalesce(sum(case when ${activityContributions}
       and ${transactions.planAmountCents} < 0 then ${transactions.planAmountCents} else 0 end), 0)`,
-    netCents: amount,
+    netCents: sql<number>`coalesce(sum(case when ${activityContributions}
+      then ${transactions.planAmountCents} else 0 end), 0)`,
     uncategorizedCount: sql<number>`coalesce(sum(case when ${uncategorisedPredicate()}
       then 1 else 0 end), 0)`,
-  }).from(transactions).where(and(...conditions)).get()!;
-  const netCents = safeTotal(row.netCents);
+  }).from(transactions).where(and(...conditions)).groupBy(transactions.date).orderBy(transactions.date).all();
+  const total = (pick: (day: typeof days[number]) => number) => safeTotal(days.reduce((sum, day) => sum + pick(day), 0));
+  const netCents = total((day) => day.netCents);
   const startDay = salaryDay(db);
-  const monthlyKey = monthKeySql(transactions.date, startDay);
-  const groupKey = raw.filterGrouping === "year"
-    ? sql<string>`substr(${transactions.date}, 1, 4)`
-    : raw.filterGrouping === "month"
-      ? monthlyKey
-      : transactions.date;
-  const groupNets = raw.filterGrouping === "none" ? [] : db
-    .select({ key: groupKey, netCents: amount }).from(transactions)
-    .where(and(...conditions)).groupBy(groupKey).all()
-    .map((group) => {
-      const { startDate, endDate } = raw.filterGrouping === "month" ? monthWindow(group.key, startDay)
-        : { startDate: raw.filterGrouping === "year" ? `${group.key}-01-01` : group.key,
-          endDate: raw.filterGrouping === "year" ? `${group.key}-12-31` : group.key };
-      return { key: group.key, netCents: safeTotal(group.netCents), startDate, endDate };
-    });
-  const monthNets = raw.filterGrouping === "month" ? groupNets : db
-    .select({ key: monthlyKey, netCents: amount }).from(transactions)
-    .where(and(...conditions)).groupBy(monthlyKey).all()
-    .map((group) => {
-      const { startDate, endDate } = monthWindow(group.key, startDay);
-      return { key: group.key, startDate, endDate, netCents: safeTotal(group.netCents) };
-    });
+  const monthKey = (date: string) => monthContaining(date, startDay);
+  const monthDates = (key: string) => {
+    const { startDate, endDate } = monthWindow(key, startDay);
+    return { startDate, endDate };
+  };
+  const groupNets = raw.filterGrouping === "none" ? []
+    : raw.filterGrouping === "year" ? rollUp(days, (date) => date.slice(0, 4), (key) => ({ startDate: `${key}-01-01`, endDate: `${key}-12-31` }))
+      : raw.filterGrouping === "month" ? rollUp(days, monthKey, monthDates)
+        : rollUp(days, (date) => date, (key) => ({ startDate: key, endDate: key }));
+  const monthNets = raw.filterGrouping === "month" ? groupNets : rollUp(days, monthKey, monthDates);
 
   return {
-    inflowCents: safeTotal(row.inflowCents),
-    outflowCents: safeTotal(row.outflowCents),
+    inflowCents: total((day) => day.inflowCents),
+    outflowCents: total((day) => day.outflowCents),
     groupNets, monthNets,
     netCents,
     metricCents: raw.metric ? safeTotal(raw.metric === "income" || raw.metric === "refunds" ? netCents : -netCents) : null,
-    entryCount: row.entryCount,
-    uncategorizedCount: row.uncategorizedCount,
+    entryCount: days.reduce((sum, day) => sum + day.entryCount, 0),
+    uncategorizedCount: days.reduce((sum, day) => sum + day.uncategorizedCount, 0),
   };
 }
