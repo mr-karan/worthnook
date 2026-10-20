@@ -364,7 +364,7 @@ function rollUp(days: Array<{ date: string; netCents: number }>, keyOf: (date: s
   return [...groups].map(([key, netCents]) => ({ key, netCents: safeTotal(netCents), ...window(key) }));
 }
 
-// One scan by day; months, years and the whole range are sums of those days.
+// Months, years and the range total are sums of day nets, so the filtered rows are read once.
 function registerTotals(db: Db, base: SQL[], raw: TransactionSearchParams, filters: SQL[]): RegisterTotals {
   const conditions = [...base, ...filters];
   const days = db.select({

@@ -123,7 +123,7 @@ function proposedEnrichment(target: TxnRow, line: ReconcileLineInput) {
   };
 }
 
-/** Every row one run can match, read once: the account's rows around the statement and other accounts' open rows a payment could pair with. */
+/** Read once per run so a long statement costs no query per line. */
 interface StatementLedger {
   account: typeof accounts.$inferSelect | undefined;
   accounts: Map<string, typeof accounts.$inferSelect>;
