@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
 import type { NewTransaction, Transaction } from "../db/schema.ts";
-import { transactions } from "../db/schema.ts";
+import { accounts, transactions } from "../db/schema.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
@@ -236,6 +236,11 @@ export function patchTransaction(
   return { ok: true, transaction: finalTransaction, before: existing };
 }
 
+function chargeOf(tx: DbOrTx, row: NewTransaction, notes: string | null | undefined) {
+  const account = tx.select({ kind: accounts.kind }).from(accounts).where(eq(accounts.id, row.accountId)).get();
+  return account ? { notes: notes ?? null, amountCents: row.amountCents, accountKind: account.kind } : undefined;
+}
+
 /** One command for rules, insert and card conversion, so a failed POST cannot leave a booked expense a retry books twice; `explicit` fields beat rules. */
 export function createTransaction(
   db: Db,
@@ -247,7 +252,7 @@ export function createTransaction(
   return recordCommand(db, (tx) => {
     const ruled = runRulesForWrite(tx, toTxnLike(row), explicit);
     const resolved = !explicit.has("categoryId") && !ruled.categoryId && !row.transferAccountId
-      ? resolveCategory(tx, { payeeName: ruled.payeeName, hintId: categoryHintId }).categoryId
+      ? resolveCategory(tx, { payeeName: ruled.payeeName, hintId: categoryHintId, charge: chargeOf(tx, row, ruled.notes) }).categoryId
       : ruled.categoryId ?? null;
     const final = insertTransactionRow(tx, {
       ...row,

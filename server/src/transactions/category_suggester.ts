@@ -5,6 +5,7 @@ import { categories, transactions } from "../db/schema.ts";
 import { matchUnique } from "../ai/name_matching.ts";
 import { staticCategoryForPayee } from "../ai/payee_rules.ts";
 import { runRules } from "../rules/engine.ts";
+import { cardChargeCategoryName, classifyCardCharge } from "./card_charges.ts";
 import { isOrdinaryFlow } from "./predicates.ts";
 
 export type CategorySuggestionSource = "rule" | "dictionary" | "history";
@@ -88,12 +89,19 @@ export function resolveCategory(
     hint?: string | null;
     hintId?: string | null;
     payeeName?: string | null;
+    /** The row's card narration; an EMI or card fee outranks the model's hint. */
+    charge?: { notes: string | null; amountCents: number; accountKind: string };
     categories?: { id: string; name: string }[];
   },
 ): { categoryId: string | null; source: "rule" | "hint" | "dictionary" | "history" | "none" } {
   const list = input.categories ?? db.select({ id: categories.id, name: categories.name }).from(categories).all();
   const known = new Set(list.map(category => category.id));
   if (input.ruledCategoryId && known.has(input.ruledCategoryId)) return { categoryId: input.ruledCategoryId, source: "rule" };
+  if (input.charge) {
+    const kind = classifyCardCharge({ payeeName: input.payeeName ?? null, ...input.charge });
+    const charge = matchUnique(cardChargeCategoryName(kind), list);
+    if (charge) return { categoryId: charge, source: "dictionary" };
+  }
   const hint = input.hintId && known.has(input.hintId) ? input.hintId : matchUnique(input.hint, list);
   if (hint) return { categoryId: hint, source: "hint" };
   const dictionary = matchUnique(staticCategoryForPayee(input.payeeName), list);
