@@ -22,7 +22,7 @@ vi.mock("@/api/accounts", () => ({
 const base: Account = {
   id: "gold", name: "Gold", kind: "asset", openingBalanceCents: 0, reconciledBalanceCents: null, reconciledAt: null,
   balanceCents: 0, clearedBalanceCents: 0, unclearedBalanceCents: 0, currencyCode: "INR", balancePlanCents: 0,
-  onBudget: false, archived: false, sortOrder: 0, ownerUserId: null, statementDay: null, paymentDueDay: null,
+  onBudget: false, archived: false, sortOrder: 0, ownerUserId: null, statementDay: null, paymentDueDay: null, frozenSince: null,
 };
 
 beforeEach(() => {

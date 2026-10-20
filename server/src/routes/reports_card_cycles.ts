@@ -13,6 +13,7 @@ const ymd = z.string();
 const bounds = z.object({ startDate: ymd, endDate: ymd });
 export const cardCyclesResponse = z.object({
   asOf: ymd,
+  costsSince: ymd,
   cards: z.array(z.object({
     accountId: z.string(),
     name: z.string(),
@@ -31,8 +32,15 @@ export const cardCyclesResponse = z.object({
         z.object({ kind: z.literal("no_due_day") }),
       ]),
     }),
+    costsYearToDateCents: z.number().int(),
   })),
   unconfigured: z.array(z.object({ accountId: z.string(), name: z.string() })),
+  frozen: z.array(z.object({
+    accountId: z.string(),
+    name: z.string(),
+    since: ymd,
+    newCharges: z.object({ count: z.number().int(), cents: z.number().int(), latestDate: ymd.nullable() }),
+  })),
 });
 
 export const reportsCardCyclesRouter = new Hono<AppEnv>();
@@ -47,7 +55,7 @@ reportsCardCyclesRouter.get("/", (c) => {
 
 registerContracts("/api/v1/reports/card-cycles", {
   "GET /": { summary: "Read credit card billing cycles", query: cardCyclesQuery,
-    description: "Net spending per statement cycle for each card with a statement day, and whether the last statement is paid, due or overdue as of asOf (default today). Card payments and other transfers never count as spending. unconfigured lists cards with no statement day.",
+    description: "Net spending per statement cycle for each card with a statement day, and whether the last statement is paid, due or overdue as of asOf (default today). Card payments and other transfers never count as spending. unconfigured lists cards with no statement day. costsYearToDateCents is the interest and fees the card charged from costsSince (1 January of asOf's year) through asOf, as /reports/card-costs counts them. frozen lists every open card with a frozenSince date and the purchases booked on it from that date through asOf, in plan currency; EMI, interest and fee rows do not count.",
     errors: { 400: { description: "asOf is not a valid date.", codes: ["invalid_period", "validation_failed"] } },
     responses: { 200: cardCyclesResponse } },
 });

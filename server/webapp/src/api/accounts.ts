@@ -41,6 +41,7 @@ export interface UpdateAccountSettingsVars {
   ownerUserId: string | null;
   statementDay?: number | null;
   paymentDueDay?: number | null;
+  frozenSince?: string | null;
 }
 
 export function useUpdateAccountSettings() {

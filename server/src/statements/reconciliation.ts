@@ -837,6 +837,7 @@ export function confirmStatementReconciliation(
   recordCommand(db, (tx) => {
     const compiledRules = compileEnabled(tx);
     const categoryNames = tx.select({ id: categories.id, name: categories.name }).from(categories).all();
+    const accountKind = tx.select({ kind: accounts.kind }).from(accounts).where(eq(accounts.id, accountId)).get()?.kind ?? "";
     const householdNames = listUsers(db).map((user) => user.name);
     if (refuseConversions) {
       const converting = report.lines
@@ -942,7 +943,8 @@ export function confirmStatementReconciliation(
         const resolved = chosen
           ? { categoryId: item.line.categoryId ?? null, source: "person" as const }
           : resolveCategory(tx, { ruledCategoryId: ruled.categoryId,
-            hint: item.line.categoryHint, payeeName: ruled.payeeName, categories: categoryNames });
+            hint: item.line.categoryHint, payeeName: ruled.payeeName, categories: categoryNames,
+            charge: { notes: ruled.notes ?? null, amountCents: row.amountCents, accountKind } });
         const categoryId = resolved.categoryId;
         const categoryRule = trace.findLast(application => application.changes.some(
           change => change.field === "categoryId" && change.after === categoryId));

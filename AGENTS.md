@@ -97,6 +97,9 @@ its own copy of a domain rule.
 | Server configuration | `server/src/config.ts`, `server/.env.example` |
 | SMS capture and parsing | `server/src/routes/sms.ts`, `server/src/routes/captures.ts`, `server/src/ai/sms_parser.ts`, `server/src/ai/payee_normalizer.ts` |
 | Card payments | `server/src/transactions/card_payments.ts` and `card_payments/` fixtures |
+| Card EMI and fee narration | `server/src/transactions/card_charges.ts` and its fixtures |
+| Frozen cards | `server/src/reports/frozen_cards.ts`, `server/src/routes/frozen_cards.test.ts`, `server/webapp/src/pages/overview/FrozenCardWarning.tsx` |
+| Cost of credit | `server/src/reports/card_costs.ts`, `server/src/routes/reports_card_costs.ts`, `server/webapp/src/pages/insights/CardCosts.tsx` |
 | Statement reconciliation | `server/src/routes/import_reconciliation.ts`, `server/src/statements/reconciliation.ts` |
 | Statement upload | `server/src/routes/import_statements.ts`, `server/src/statements/extract/`, `server/webapp/src/pages/ImportPage.tsx` |
 | Quick Entry | `server/src/ai/quick_entry_parser.ts`, `server/webapp/src/components/shell/QuickAddDialog.tsx` |
@@ -285,8 +288,10 @@ Rules that bind the app beyond the invariants above:
 
 Category resolution, for SMS rows, Quick Entry drafts and statement rows
 alike: a person's explicit choice, then server rules (learned rules included),
-then learned payee memory, then the model's or agent's hint (resolved only to a
-unique category name), then the built-in merchant dictionary, then payee
+then learned payee memory, then the card-charge dictionary (EMI and issuer
+fee narration on a card row, `server/src/transactions/card_charges.ts`, to
+the one category whose name holds "Card EMI" or "Fees"), then the model's or
+agent's hint (resolved only to a unique category name), then the built-in merchant dictionary, then payee
 history, then none. Deterministic answers always outrank the model. An optional parse
 hint travels as delimited untrusted parser context, and a changed hint must
 produce a fresh parse. The server holds no parse cache, so every ingest already

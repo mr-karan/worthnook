@@ -169,7 +169,8 @@ async function suggestCategories(
   const unresolved: ReconcileLineInput[] = [];
   for (const line of lines) {
     const { txn: ruled, trace } = runRulesTraced(db, { payeeName: line.payee, notes: line.notes, amountCents: line.amountCents, categoryId: null }, compiled);
-    const resolved = resolveCategory(db, { ruledCategoryId: ruled.categoryId, payeeName: ruled.payeeName, categories: categoryList });
+    const resolved = resolveCategory(db, { ruledCategoryId: ruled.categoryId, payeeName: ruled.payeeName, categories: categoryList,
+      charge: { notes: ruled.notes ?? null, amountCents: line.amountCents, accountKind } });
     if (resolved.categoryId === null || resolved.source === "none" || resolved.source === "hint") {
       unresolved.push(line);
       continue;

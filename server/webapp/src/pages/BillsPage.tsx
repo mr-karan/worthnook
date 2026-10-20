@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSignedIn } from "@/hooks/useSession";
+import { CardCosts } from "./insights/CardCosts";
 import { CardCycles } from "./insights/CardCycles";
 import { MerchantConcentration } from "./insights/MerchantConcentration";
 import { RecurringTimeline } from "./insights/RecurringTimeline";
@@ -26,6 +27,7 @@ export function BillsPage() {
           <RecurringTimeline period={period} />
           <CardCycles period={period} />
         </div>
+        <CardCosts period={period} />
         <MerchantConcentration period={period} />
       </section>
     ) : null}

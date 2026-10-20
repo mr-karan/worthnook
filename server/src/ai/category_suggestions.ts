@@ -259,6 +259,7 @@ export async function categoriseTransactions(db: Db, config: AppConfig, transact
   const known = new Set(categoryList.map((category) => category.id));
   const answered = new Map<string, CategorySuggestionResult>();
   const unresolved = [] as typeof rows;
+  const accountKinds = new Map(db.select({ id: accounts.id, kind: accounts.kind }).from(accounts).all().map((account) => [account.id, account.kind]));
 
   for (const id of new Set(transactionIds)) {
     const row = byId.get(id)!;
@@ -273,7 +274,8 @@ export async function categoriseTransactions(db: Db, config: AppConfig, transact
       answered.set(id, suggestion(id, ruled.categoryId, source, 1, source === "learned" ? "Matched a learned payee rule." : "Matched a server rule."));
       continue;
     }
-    const resolved = resolveCategory(db, { payeeName: ruled.payeeName, categories: categoryList });
+    const resolved = resolveCategory(db, { payeeName: ruled.payeeName, categories: categoryList,
+      charge: { notes: ruled.notes ?? null, amountCents: row.amountCents, accountKind: accountKinds.get(row.accountId) ?? "" } });
     if (resolved.categoryId && resolved.source === "dictionary") {
       answered.set(id, suggestion(id, resolved.categoryId, "dictionary", 1, "Matched the merchant dictionary."));
     } else if (resolved.categoryId && resolved.source === "history") {
@@ -282,7 +284,6 @@ export async function categoriseTransactions(db: Db, config: AppConfig, transact
   }
 
   if (unresolved.length) {
-    const accountKinds = new Map(db.select({ id: accounts.id, kind: accounts.kind }).from(accounts).all().map((account) => [account.id, account.kind]));
     const history = db.select({ id: transactions.id, payee: transactions.payeeName, categoryId: transactions.categoryId, date: transactions.date })
       .from(transactions)
       .where(and(isNotNull(transactions.categoryId), isOrdinaryFlow()))

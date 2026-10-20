@@ -26,6 +26,8 @@ export interface Account {
   /** Credit card billing days, 1..31; a day past the month's end means its last day. */
   statementDay: number | null;
   paymentDueDay: number | null;
+  /** A credit card a person stopped using, from this date; null while in use. */
+  frozenSince: string | null;
 }
 export interface AccountsResponse {
   accounts: Account[];

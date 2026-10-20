@@ -13,7 +13,7 @@ import { ScheduleDialog } from "./ScheduleDialog";
 const bank: Account = {
   id: "bank", name: "Synthetic Bank", kind: "checking", openingBalanceCents: 0, reconciledBalanceCents: null,
   reconciledAt: null, balanceCents: 0, clearedBalanceCents: 0, unclearedBalanceCents: 0, currencyCode: "INR",
-  balancePlanCents: 0, onBudget: true, archived: false, sortOrder: 0, ownerUserId: null, statementDay: null, paymentDueDay: null,
+  balancePlanCents: 0, onBudget: true, archived: false, sortOrder: 0, ownerUserId: null, statementDay: null, paymentDueDay: null, frozenSince: null,
 };
 const yen: Account = { ...bank, id: "yen", name: "Synthetic Yen", currencyCode: "JPY", sortOrder: 1 };
 const rent: Recurrence = {

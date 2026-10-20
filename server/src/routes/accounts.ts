@@ -51,6 +51,7 @@ const patchSchema = z.strictObject({
   ownerUserId: ownerUserIdField.optional(),
   statementDay: billingDayField.optional(),
   paymentDueDay: billingDayField.optional(),
+  frozenSince: transactionDateField.nullable().optional(),
 });
 
 const balanceSchema = z.strictObject({
@@ -148,6 +149,9 @@ accountsRouter.patch("/:id", async (c) => {
   const offBudget = partial.kind !== undefined && isTrackingKind(partial.kind) && partial.onBudget === undefined
     ? { onBudget: false } : {};
   const next = { ...existing, ...partial, ...offBudget, updatedAt: nowMs() };
+  if (next.frozenSince !== null && next.kind !== "credit_card") {
+    return jsonError(c, 400, "frozen_not_card", "Only a credit card can be frozen");
+  }
   recordCommand(db, (tx) => {
     tx.update(accounts).set(writableAccount(next)).where(eq(accounts.id, id)).run();
   });
@@ -230,7 +234,8 @@ registerContracts("/api/v1/accounts", {
     description: "Create-only: an id that is already stored is a 409 account_exists naming it, never an edit. Edits go through PATCH.",
     responses: { 201: z.object({ account: accountResponse }) },
     errors: { 409: { description: "The id is already stored.", codes: ["account_exists"], fields: { accountId: z.string() } } } },
-  "PATCH /:id": { body: patchSchema, responses: { 200: z.object({ account: accountResponse }) } },
+  "PATCH /:id": { body: patchSchema, responses: { 200: z.object({ account: accountResponse }) },
+    errors: { 400: { description: "frozenSince is set on an account that is not a credit card.", codes: ["frozen_not_card", "validation_failed", "unknown_owner"] } } },
   "POST /:id/reconcile": { summary: "Reconcile an account balance", body: reconcileSchema,
     description: "Compares the stated bank balance with the account's cleared balance through asOf. A zero difference locks cleared rows. A nonzero difference locks nothing unless createAdjustment is true; adjustments are annotations to the balance, not ordinary cash flow.",
     responses: { 200: z.object({

@@ -4,6 +4,8 @@ import type { Db } from "../db/index.ts";
 import { accounts, transactions } from "../db/schema.ts";
 import { periodFlows } from "../repos/overview.ts";
 import { addDays, addMonths, dayDiff, lastDayOfMonth } from "../time.ts";
+import { cardCosts } from "./card_costs.ts";
+import { frozenCards, type FrozenCard } from "./frozen_cards.ts";
 import { activityContributions } from "../transactions/activity_metrics.ts";
 
 const PREVIOUS_CYCLES = 6;
@@ -71,12 +73,18 @@ export interface CardStatement {
 
 export interface CardCycleReport extends CardStatement {
   cycles: CardCycle[];
+  /** Interest and fees the card charged from costsSince through asOf. */
+  costsYearToDateCents: number;
 }
 
 export interface CardCyclesResponse {
   asOf: string;
+  /** 1 January of asOf's year. */
+  costsSince: string;
   cards: CardCycleReport[];
   unconfigured: Array<{ accountId: string; name: string }>;
+  /** Every open card a person froze, configured or not. */
+  frozen: FrozenCard[];
 }
 
 function statusFor(asOf: string, dueDate: string | null, paymentCents: number): StatementStatus {
@@ -132,8 +140,11 @@ export function cardStatements(db: Db, asOf: string): { cards: CardStatement[]; 
 
 export function cardCycles(db: Db, asOf: string): CardCyclesResponse {
   const { cards, unconfigured } = cardStatements(db, asOf);
+  const costsSince = `${asOf.slice(0, 4)}-01-01`;
+  const costs = new Map(cardCosts(db, costsSince, asOf).cards.map((card) => [card.accountId, card.totalCents]));
   return {
     asOf,
+    costsSince,
     cards: cards.map((card) => {
       const currentMonth = openingMonth(asOf, card.statementDay);
       const cycles: CardCycle[] = [];
@@ -145,8 +156,9 @@ export function cardCycles(db: Db, asOf: string): CardCyclesResponse {
         cycles.push({ ...bounds, spendingCents: flows.spendingCents, current: offset === 0 });
       }
       const { lastStatement, ...rest } = card;
-      return { ...rest, cycles, lastStatement };
+      return { ...rest, cycles, lastStatement, costsYearToDateCents: costs.get(card.accountId) ?? 0 };
     }),
     unconfigured,
+    frozen: frozenCards(db, asOf),
   };
 }

@@ -115,3 +115,20 @@ test("card cycles refuse a bad asOf and unknown query keys", async () => {
   expect(stale.status).toBe(400);
   expect(((await stale.json()) as { error: string }).error).toContain("month");
 });
+
+test("each card carries the interest and fees it charged this calendar year", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  db.insert(schema.transactions).values([
+    { ...row, id: "fee-last-year", accountId: "card", amountCents: -900_00, date: "2025-12-20", notes: "FINANCE CHARGES" },
+    { ...row, id: "fee", accountId: "card", amountCents: -1_210_00, date: "2026-01-20", notes: "FINANCE CHARGES" },
+    { ...row, id: "gst", accountId: "card", amountCents: -217_80, date: "2026-01-20", notes: "IGST-VPS2601201234567-RATE 18.0" },
+    { ...row, id: "late", accountId: "unpaid", amountCents: -1_000_00, date: "2026-03-02", notes: "LATE PAYMENT FEE" },
+    { ...row, id: "after", accountId: "unpaid", amountCents: -1_000_00, date: "2026-03-21", notes: "LATE PAYMENT FEE" },
+  ]).run();
+  const body = await report(app, "2026-03-20");
+  expect(body.costsSince).toBe("2026-01-01");
+  expect(body.cards.map((card) => [card.accountId, card.costsYearToDateCents])).toEqual([
+    ["card", 1_427_80], ["unpaid", 1_000_00], ["eom", 0],
+  ]);
+});
