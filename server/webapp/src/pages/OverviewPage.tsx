@@ -20,6 +20,7 @@ import { buildCategoryGroups, groupByDate, registerBlocks } from "./transactions
 import { RegisterList } from "./transactions/RegisterList";
 import { TransactionDetailDialog } from "./transactions/TransactionDetailDialog";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
+import { MonthAhead } from "./overview/MonthAhead";
 import { FirstRun, showFirstRun, useFirstRunDismissal } from "./overview/FirstRun";
 import { activityEvidenceUrl, type ActivityMetric } from "./overview/evidence";
 import { PeriodNavigation } from "./overview/PeriodNavigation";
@@ -50,7 +51,7 @@ export function OverviewPage() {
   return <>
     {header}
     {firstRun ? <FirstRun setup={setup} onDismiss={dismiss} /> : null}
-    {today || period?.isCurrent ? <WhereYouStand enabled={connected} /> : null}
+    {today || period?.isCurrent ? <><MonthAhead enabled={connected} /><WhereYouStand enabled={connected} /></> : null}
     {thin ? null : <>
       <PeriodNavigation period={period} />
       {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}

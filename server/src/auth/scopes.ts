@@ -42,6 +42,7 @@ export const ROUTE_SCOPES: Readonly<Record<string, Scope>> = {
   "POST /api/v1/transactions/:id/convert-to-transfer": "write",
 
   "GET /api/v1/budget/plan": "read",
+  "GET /api/v1/budget/month-ahead": "read",
   "GET /api/v1/standing": "read",
   "POST /api/v1/budget/assign": "write",
   "POST /api/v1/budget/move": "write",

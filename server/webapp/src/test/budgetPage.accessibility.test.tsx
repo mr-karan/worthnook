@@ -86,6 +86,7 @@ vi.mock("@/api/householdToday", () => ({
 const viewport = vi.hoisted(() => ({ stacked: false }));
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => viewport.stacked }));
 
+vi.mock("@/api/monthAhead", () => ({ useMonthAhead: () => ({ data: undefined, isLoading: false, isError: false, error: null }) }));
 vi.mock("@/api/budget", async (loadOriginal) => {
   const original = await loadOriginal<typeof import("@/api/budget")>();
   return {

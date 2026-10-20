@@ -22,6 +22,7 @@ import { authRouter, ownPasswordRouter } from "./routes/auth.ts";
 import { aiRouter } from "./routes/ai.ts";
 import { assistantRouter } from "./routes/assistant.ts";
 import { budgetRouter } from "./routes/budget.ts";
+import { monthAheadRouter } from "./routes/month_ahead.ts";
 import { capturesRouter } from "./routes/captures.ts";
 import { categoriesRouter } from "./routes/categories.ts";
 import { categorySuggestionsRouter } from "./routes/category_suggestions.ts";
@@ -171,6 +172,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/transactions", transactionsRouter);
   app.route("/api/v1/tags", tagsRouter);
   // Envelope plan (assigned, activity, available, Ready to Assign), distinct from the raw /budgets CRUD.
+  app.route("/api/v1/budget/month-ahead", monthAheadRouter);
   app.route("/api/v1/budget", budgetRouter);
   app.route("/api/v1/recurrences", recurrencesRouter);
   app.route("/api/v1/reports", reportsRouter);

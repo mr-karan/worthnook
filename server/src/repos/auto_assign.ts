@@ -1,7 +1,7 @@
 import type { Db } from "../db/index.ts";
 import { addMonths, monthsBetween } from "../time.ts";
 import { recordCommand } from "./command.ts";
-import { type BudgetCategoryPlan, CategoryNotFoundError, adjustBudgetRow, categoryMonthFlows, computeBudgetPlan } from "./budget.ts";
+import { type BudgetCategoryPlan, type BudgetPlan, CategoryNotFoundError, adjustBudgetRow, categoryMonthFlows, computeBudgetPlan } from "./budget.ts";
 import { salaryDay } from "./salary_day.ts";
 
 export const AUTO_ASSIGN_STRATEGIES = [
@@ -123,6 +123,15 @@ export function previewAutoAssign(
     for (const delta of strategyDeltas(strategy, categories, plan.readyToAssign, history).values()) deltaCents += delta;
     return { strategy, deltaCents };
   });
+}
+
+const NO_HISTORY: History = { lastAssigned: new Map(), lastSpent: new Map(), averageAssigned: new Map(), averageSpent: new Map() };
+
+/** What `underfunded` would add to the plan's month; that strategy reads no history. */
+export function underfundedAssignableCents(plan: BudgetPlan): number {
+  let cents = 0;
+  for (const delta of strategyDeltas("underfunded", plan.groups.flatMap((g) => g.categories), plan.readyToAssign, NO_HISTORY).values()) cents += delta;
+  return cents;
 }
 
 export interface AssignmentChange {

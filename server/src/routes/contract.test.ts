@@ -359,6 +359,7 @@ test("seeded API responses satisfy their published mobile response schemas", asy
       "GET /api/v1/transactions/search?startDate=2026-09-01&endDate=2026-09-30&totals=register",
       "GET /api/v1/overview?period=month&asOf=2026-09-26", "GET /api/v1/reports/period?startDate=2026-09-01&endDate=2026-09-30",
       "GET /api/v1/reports/history?endMonth=2026-09&months=1", "GET /api/v1/budget/plan?month=2026-09",
+      "GET /api/v1/budget/month-ahead",
       "GET /api/v1/captures", "GET /api/v1/captures/cap1",
       "GET /api/v1/import/coverage?accountId=a1&fromMonth=2026-09&toMonth=2026-09",
       "GET /api/v1/reports/pace?period=month&asOf=2026-09-26",

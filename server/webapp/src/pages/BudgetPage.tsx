@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { useUndo } from "@/undo/UndoProvider";
 import { isPlanUnstarted } from "./month/priority";
 import { AutoAssignMenu } from "./budget/AutoAssignMenu";
+import { FundNextMonth } from "./budget/FundNextMonth";
 import { BudgetBurnDown } from "./budget/BudgetBurnDown";
 import { MoveMoneyForm, MoveMoneyPopover } from "./budget/MoveMoneyPopover";
 import { PlanCommitments } from "./budget/PlanCommitments";
@@ -147,6 +148,7 @@ export function BudgetPage() {
           unstarted={unstarted}
           range={formatPeriodRange(planQ.data.period.startDate, planQ.data.period.endDate)}
         />
+        <FundNextMonth month={month} />
         <div
           className={cn("grid gap-6", (!unstarted || selected !== null) && "min-[82rem]:grid-cols-[minmax(0,1fr)_22rem]")}
           ref={planRef}

@@ -47,6 +47,11 @@ export function monthTitle(now = new Date()): string {
   return now.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 }
 
+/** "November" for a YYYY-MM month key. */
+export function monthName(month: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" });
+}
+
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function isMonthKey(value: string | null | undefined): value is string {

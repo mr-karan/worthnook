@@ -154,8 +154,13 @@ Do not add a manual route catalog here.
   card overspending resets and stays card debt, so a card's payment envelope
   holds only spending a category had money for. Ready to Assign is cash in
   on-budget non-card accounts minus every Available minus this month's card
-  overspending; card debt is never subtracted twice. `budget.test.ts` pins
-  these rules.
+  overspending minus money assigned to later months (from the current month
+  on; a past month ignores later money); card debt is never subtracted twice.
+  `budget.test.ts` pins these rules. "Month ahead" is the plan's own answer to
+  "is next month funded before it starts": every target met, nothing
+  overspent, Ready to Assign not negative (`server/src/repos/month_ahead.ts`).
+  Age of Money is not that figure: it ignores opening balances and cannot see
+  card float.
 - Reconciliation adjustments are not ordinary cash flow. There are no splits
   and no transaction groups: a transaction is one row, and the only structural
   linkage left is the transfer pair. A person turns a row into one leg with

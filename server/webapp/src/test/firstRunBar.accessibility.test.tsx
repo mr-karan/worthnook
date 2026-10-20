@@ -92,6 +92,7 @@ vi.mock("@/api/categories", () => ({
   }),
 }));
 
+vi.mock("@/api/monthAhead", () => ({ useMonthAhead: () => ({ data: undefined, isLoading: false, isError: false, error: null }) }));
 vi.mock("@/api/budget", () => ({
   useBudgetPlan: () => ({
     data: state.planError ? undefined : state.plan,

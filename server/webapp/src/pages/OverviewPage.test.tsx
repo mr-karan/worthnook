@@ -28,6 +28,7 @@ vi.mock("@/api/tags", () => ({ useTags: () => ({ data: [] }) }));
 // jsdom has no matchMedia; the register asks it one layout question.
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => false }));
 vi.mock("@/undo/UndoProvider", () => ({ useUndo: () => ({ trackTxnCategory: vi.fn(), trackTxnEdit: vi.fn() }) }));
+vi.mock("@/api/monthAhead", () => ({ useMonthAhead: () => ({ data: undefined, isLoading: false, isError: false, error: null }) }));
 vi.mock("@/api/standing", () => ({ useStanding: () => ({ data: state.standing, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }));
 vi.mock("@/api/reports_pace", () => ({ useSpendingPace: () => ({ data: state.pace, isLoading: false, error: null }) }));
 
