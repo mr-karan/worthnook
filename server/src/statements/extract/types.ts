@@ -21,6 +21,8 @@ export interface StatementRow {
   reference: string | null;
   /** False for a row read from a page image: no extracted text could confirm it. */
   verified: boolean;
+  /** The dates and money figures its cited line prints, so a second read of the file gets the same identity; null for a scan. */
+  printed: string | null;
 }
 
 export const REFUSAL_REASONS = [

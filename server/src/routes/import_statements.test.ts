@@ -218,6 +218,30 @@ test("a PDF reads through the model, and rows the text does not support are refu
   }
 });
 
+test("a second read that picks the other printed date or reference finds the line already imported", async () => {
+  const { app, sqlite } = makeApp();
+  try {
+    const csv = "Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\n01/10/26,INTEREST PAID TILL 30-SEP-2026,0000000000000000,30/09/26,,\"3,188.00\",\"4,02,425.40\"\n";
+    const read = (date: string, reference: string | null, balance: string | null) => mockChat.mockImplementation(async (_config: AppConfig, opts: ChatJsonOptions) => opts.route !== "statement_rows"
+      ? { suggestions: [] }
+      : { rows: [{ line: 2, date, description: "INTEREST PAID", payee: null, amount: "3,188.00", direction: "credit", balance, reference }], openingBalance: null, closingBalance: null });
+    read("2026-10-01", "0000000000000000", "4,02,425.40");
+    const first = await (await upload(app, { name: "hdfc.csv", bytes: csv })).json() as UploadBody;
+    const confirm = await app.request("/api/v1/import/confirm", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accountId: "bank", lines: lines(first), selectedMissingLineIds: ["line-1"] }),
+    });
+    expect(await confirm.json()).toMatchObject({ created: 1 });
+
+    read("2026-09-30", null, null);
+    const again = await (await upload(app, { name: "hdfc.csv", bytes: csv })).json() as UploadBody;
+    expect(lines(again)[0]?.importedId).toBe(lines(first)[0]?.importedId);
+    expect(readRows(again).map((item) => item.status)).toEqual(["recorded"]);
+  } finally {
+    sqlite.close();
+  }
+});
+
 test("a card statement that prints month-first dates without a year grounds against the printed year", async () => {
   const { app, sqlite } = makeApp();
   try {

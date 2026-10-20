@@ -140,14 +140,13 @@ function balanceCheck(read: ReadRows, polarity: Polarity): BalanceCheck {
   return { openingBalanceCents, closingBalanceCents, netCents, status: differenceCents === 0 ? "agrees" : "differs", differenceCents };
 }
 
-/** Built from the grounded values so a PDF line and its CSV twin share one id; narration joins only when no balance or reference is printed, and an occurrence count separates identical lines. */
+/** A text row's id is what its line prints, so a re-read never mints a second id and a PDF line and its CSV twin share one; a scan falls back to the model's reading. An occurrence count separates identical lines. */
 function importedIds(rows: StatementRow[]): string[] {
   const seen = new Map<string, number>();
   return rows.map((row) => {
-    const narration = row.balanceCents === null && row.reference === null
-      ? row.description.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
-      : "";
-    const key = [row.date, row.amountCents, row.balanceCents ?? "", row.reference ?? "", narration].join("|");
+    const key = row.printed !== null
+      ? [row.amountCents, row.printed].join("|")
+      : [row.date, row.amountCents, row.balanceCents ?? "", row.reference ?? "", row.description.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")].join("|");
     const occurrence = (seen.get(key) ?? 0) + 1;
     seen.set(key, occurrence);
     const hash = createHash("sha256").update(occurrence === 1 ? key : `${key}#${occurrence}`).digest("hex").slice(0, 32);

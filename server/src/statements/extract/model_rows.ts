@@ -107,7 +107,14 @@ function dateOnLine(lines: readonly SourceLine[], line: number, date: string): b
     && lines.some((source) => source.text.includes(date.slice(0, 4)));
 }
 
-function toRow(row: Omit<ModelRow, "line">, source: number, minorUnits: number, balanceCents: number | null, verified: boolean, householdNames: readonly string[]): StatementRow {
+/** Only what the file prints: two reads of one line may pick different dates or references, but never change these. */
+function printedOnLine(line: SourceLine, minorDigits: number): string {
+  const dates = [...new Set([...datesInText(line.text), ...monthDaysInText(line.text)])].sort();
+  const figures = [...new Set(extractAmountEvidence(line.text, minorDigits).map((evidence) => evidence.minorUnits))].sort((a, b) => a - b);
+  return `${dates.join(",")}|${figures.join(",")}`;
+}
+
+function toRow(row: Omit<ModelRow, "line">, source: number, minorUnits: number, balanceCents: number | null, printed: string | null, householdNames: readonly string[]): StatementRow {
   return {
     source,
     date: row.date,
@@ -116,7 +123,8 @@ function toRow(row: Omit<ModelRow, "line">, source: number, minorUnits: number, 
     amountCents: (row.direction === "debit" ? -1 : 1) * minorUnits,
     balanceCents,
     reference: row.reference?.trim().slice(0, 64) || null,
-    verified,
+    verified: printed !== null,
+    printed,
   };
 }
 
@@ -141,7 +149,7 @@ function groundRow(
     balanceCents = (balance.sign ?? 1) * balance.minorUnits;
   }
   if (!isValidYmd(row.date) || !dateOnLine(lines, row.line, row.date)) return refuse("date_not_in_text");
-  return toRow(row, row.line, amount.minorUnits, balanceCents, true, householdNames);
+  return toRow(row, row.line, amount.minorUnits, balanceCents, printedOnLine(line, minorDigits), householdNames);
 }
 
 function figure(value: string | null, minorDigits: number): number | null {
@@ -238,7 +246,7 @@ export async function readRowsFromImages(
         refused.push({ source: page, text, reason: "date_unreadable" });
         continue;
       }
-      rows.push(toRow(candidate, page, amount.minorUnits, figure(candidate.balance, minorDigits), false, householdNames));
+      rows.push(toRow(candidate, page, amount.minorUnits, figure(candidate.balance, minorDigits), null, householdNames));
     }
     openingBalanceCents ??= figure(answer.openingBalance, minorDigits);
     closingBalanceCents = figure(answer.closingBalance, minorDigits) ?? closingBalanceCents;
