@@ -312,6 +312,15 @@ export function TransactionsPage() {
   };
 
   const rows = txnQ.transactions;
+  // The window resets per query: a revisited query keeps its cached pages but shows its first 200 rows again.
+  const [rowWindow, setRowWindow] = useState({ url: registerUrl, count: 200 });
+  if (rowWindow.url !== registerUrl) setRowWindow({ url: registerUrl, count: 200 });
+  const visibleCount = rowWindow.url === registerUrl ? rowWindow.count : 200;
+  const visibleRows = useMemo(() => rows.slice(0, visibleCount), [rows, visibleCount]);
+  const showMore = () => {
+    setRowWindow({ url: registerUrl, count: visibleCount + 200 });
+    if (rows.length < visibleCount + 200 && txnQ.hasNextPage) void txnQ.fetchNextPage();
+  };
   const requestedTransaction = searchParams.get("transaction");
   const detailQ = useQuery({ ...transactionQuery(requestedTransaction, connected), retry: false });
   useEffect(() => {
@@ -355,7 +364,7 @@ export function TransactionsPage() {
     [payeesQ.data, payeeNames],
   );
   const dayNets = txnQ.totals?.groupNets;
-  const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), txnQ.totals?.monthNets, dayNets), [rows, dayNets, txnQ.totals?.monthNets]);
+  const blocks = useMemo(() => registerBlocks(groupByDate(visibleRows, dayNets), txnQ.totals?.monthNets, dayNets), [visibleRows, dayNets, txnQ.totals?.monthNets]);
 
   const scopedAccount = scoped ? accounts.find((a) => a.id === accountId) : undefined;
   // A tracking account takes no ordinary rows, so an empty register is not a filter result.
@@ -706,7 +715,7 @@ export function TransactionsPage() {
             accountName={accountName}
             accountCurrency={accountCurrency}
             showAccount={!scoped}
-            entryCount={rows.length}
+            entryCount={visibleRows.length}
             upcoming={upcoming}
             selection={selection}
             onTransactionDetails={openTransactionDetails}
@@ -719,7 +728,7 @@ export function TransactionsPage() {
             accountName={accountName}
             accountCurrency={accountCurrency}
             showAccount={!scoped}
-            entryCount={rows.length}
+            entryCount={visibleRows.length}
             upcoming={upcoming}
             selection={selection}
             onTransactionDetails={openTransactionDetails}
@@ -728,10 +737,10 @@ export function TransactionsPage() {
           />}
           </CategorySuggestionContext.Provider>
         )}
-        {txnQ.hasNextPage && !txnQ.isFetchNextPageError ? (
+        {(visibleRows.length < rows.length || txnQ.hasNextPage) && !txnQ.isFetchNextPageError ? (
           <div className="flex flex-wrap items-center justify-center gap-3 py-4">
-            <span className="text-sm text-muted-foreground" role="status">Showing {rows.length} of {txnQ.totals?.entryCount ?? rows.length} entries</span>
-            <Button variant="outline" disabled={txnQ.isFetchingNextPage} onClick={() => void txnQ.fetchNextPage()}>
+            <span className="text-sm text-muted-foreground" role="status">Showing {visibleRows.length} of {txnQ.totals?.entryCount ?? rows.length} entries</span>
+            <Button variant="outline" disabled={txnQ.isFetchingNextPage} onClick={showMore}>
               {txnQ.isFetchingNextPage ? "Loading…" : "Load more"}
             </Button>
           </div>

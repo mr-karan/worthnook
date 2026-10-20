@@ -100,20 +100,19 @@ vi.mock("@/api/transactions", async (importOriginal) => {
   const { useState } = await import("react");
   return {
     ...await importOriginal<typeof import("@/api/transactions")>(),
-    // Pages of 200 like the server; a new query starts again from the first page.
+    // Pages of 200 like the server, kept per query like React Query's cache.
     useTransactionPages: (...args: unknown[]) => {
       evidenceSource.metric = args[5];
       evidenceSource.tagIds = args[4];
       const key = JSON.stringify(args);
-      const [loaded, setLoaded] = useState({ key, pages: 1 });
-      if (loaded.key !== key) setLoaded({ key, pages: 1 });
-      const pages = loaded.key === key ? loaded.pages : 1;
+      const [loaded, setLoaded] = useState<Record<string, number>>({});
+      const pages = loaded[key] ?? 1;
       const totals = evidenceSource.totalsFor?.(args[6] as string) ?? evidenceSource.totals;
       const rows = (evidenceSource.rows ?? data.transactions).slice(0, pages * 200);
       const hasNextPage = evidenceSource.pageFailed || rows.length < (evidenceSource.rows ?? data.transactions).length;
       return { ...query(undefined), transactions: rows, totals, hasNextPage,
         isError: evidenceSource.pageFailed, isFetchNextPageError: evidenceSource.pageFailed,
-        isFetchingNextPage: false, fetchNextPage: () => { evidenceSource.fetchNextPage(); setLoaded({ key, pages: pages + 1 }); } };
+        isFetchingNextPage: false, fetchNextPage: () => { evidenceSource.fetchNextPage(); setLoaded({ ...loaded, [key]: pages + 1 }); } };
     },
     useUncategorisedTransactions: () => query(aiState.eligible),
     useGroupTransactions: () => ({ mutate: vi.fn(), isPending: false }),
@@ -483,9 +482,15 @@ test("large history mounts 200 rows, loads more, and keeps full server totals", 
   expect(view.getByText("200 selected")).toBeTruthy();
   fireEvent.click(view.getByText("Load more"));
   expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(400);
-  // A new search is a new query, which starts again from its first page.
   fireEvent.change(view.getByLabelText("Search transactions"), { target: { value: "History" } });
   await waitFor(() => expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200));
+  // Back on the first query its two cached pages stay loaded, but the window shows 200 again.
+  fireEvent.change(view.getByLabelText("Search transactions"), { target: { value: "" } });
+  await waitFor(() => expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200));
+  const fetches = evidenceSource.fetchNextPage.mock.calls.length;
+  fireEvent.click(view.getByText("Load more"));
+  expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(400);
+  expect(evidenceSource.fetchNextPage.mock.calls.length).toBe(fetches);
 });
 
 test("a failed later page keeps loaded rows and retries that page", () => {
