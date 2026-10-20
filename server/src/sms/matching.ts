@@ -66,36 +66,52 @@ function normalizeName(v: string | null | undefined): string {
   return (v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+export interface DedupeOptions {
+  accountId: string;
+  signedAmount: number;
+  date: string;
+  originRef: string;
+  payeeName: string | null;
+  /** Separates a row this feed identified (its next payment) from another feed's. */
+  source: EvidenceSource;
+  claimedIds?: Set<string>;
+}
+
 /** "exact" is an evidence identity a caller may dedupe on silently; "fuzzy-amount" is a guess that needs more evidence before a write. */
-export function findDedupeMatch(
-  db: Db,
-  opts: {
-    accountId: string;
-    signedAmount: number;
-    date: string;
-    originRef: string;
-    payeeName: string | null;
-    /** Separates a row this feed identified (its next payment) from another feed's. */
-    source: EvidenceSource;
-    claimedIds?: Set<string>;
-  },
-): DedupeMatch {
+export function findDedupeMatch(db: Db, opts: DedupeOptions): DedupeMatch {
+  return matchDedupe(opts, {
+    // No date window: the fuzzy window cannot see a correction re-sent weeks later.
+    exactRows: () => opts.originRef
+      ? db.select().from(transactions).where(and(
+        eq(transactions.accountId, opts.accountId),
+        eq(transactions.originRef, opts.originRef),
+        eq(transactions.reconciled, false),
+        isNull(transactions.transferGroupId),
+      )).orderBy(transactions.id).all()
+      : [],
+    windowRows: () => db.select().from(transactions).where(and(
+      eq(transactions.accountId, opts.accountId),
+      // A reconciled (locked) row must not be claimed by a later import.
+      eq(transactions.reconciled, false),
+      // A transfer leg must never claim a real purchase SMS.
+      isNull(transactions.transferGroupId),
+      gte(transactions.date, addDays(opts.date, -MATCH_WINDOW_DAYS)),
+      lte(transactions.date, addDays(opts.date, MATCH_WINDOW_DAYS)),
+    )).all(),
+  });
+}
+
+/** The rows `findDedupeMatch` reads: unreconciled, non-transfer rows of the account, by source identity (ordered by id) and within the date window. */
+export interface DedupeRows {
+  exactRows: () => TxnRow[];
+  windowRows: () => TxnRow[];
+}
+
+/** The matching rules over rows a caller already read, so a statement run reads its account once instead of once per line. */
+export function matchDedupe(opts: DedupeOptions, rows: DedupeRows): DedupeMatch {
   const claimed = opts.claimedIds ?? new Set<string>();
-  // No date window: the fuzzy window cannot see a correction re-sent weeks later.
   if (opts.originRef) {
-    const exactRows = db
-      .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.accountId, opts.accountId),
-          eq(transactions.originRef, opts.originRef),
-          eq(transactions.reconciled, false),
-          isNull(transactions.transferGroupId),
-        ),
-      )
-      .orderBy(transactions.id)
-      .all();
+    const exactRows = rows.exactRows();
     if (exactRows.length > 0) {
       const available = exactRows.filter((row) => !claimed.has(row.id));
       if (available.length > 1) {
@@ -113,25 +129,7 @@ export function findDedupeMatch(
     }
   }
 
-  const lo = addDays(opts.date, -MATCH_WINDOW_DAYS);
-  const hi = addDays(opts.date, MATCH_WINDOW_DAYS);
-  const windowRows = db
-    .select()
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.accountId, opts.accountId),
-        // A reconciled (locked) row must not be claimed by a later import.
-        eq(transactions.reconciled, false),
-        // A transfer leg must never claim a real purchase SMS.
-        isNull(transactions.transferGroupId),
-        gte(transactions.date, lo),
-        lte(transactions.date, hi),
-      ),
-    )
-    .all();
-
-  const availableRows = windowRows.filter((row) => !claimed.has(row.id));
+  const availableRows = rows.windowRows().filter((row) => !claimed.has(row.id));
 
   const normalizedPayee = opts.payeeName?.trim().toLowerCase() ?? "";
   const eligible = (row: TxnRow) =>

@@ -1,11 +1,11 @@
-import { and, eq, gte, inArray, isNotNull, isNull, lte, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
 import type { Db } from "../db/index.ts";
 import { DomainError } from "../errors.ts";
 import { accounts, categories, transactions } from "../db/schema.ts";
 import { type DbOrTx, newId, recordCommand } from "../repos/command.ts";
 import { compileEnabled, runRulesForWriteTraced } from "../rules/engine.ts";
 import { addDays, dayDiff, nowMs } from "../time.ts";
-import { findDedupeMatch, MATCH_WINDOW_DAYS } from "../sms/matching.ts";
+import { matchDedupe, MATCH_WINDOW_DAYS } from "../sms/matching.ts";
 import { normalizePayee } from "../ai/payee_normalizer.ts";
 import { listUsers } from "../auth/users.ts";
 import { pairOwnTransfer } from "../transactions/own_transfers.ts";
@@ -123,102 +123,86 @@ function proposedEnrichment(target: TxnRow, line: ReconcileLineInput) {
   };
 }
 
-function ordinaryCandidates(
-  db: Db,
-  accountId: string,
-  line: ReconcileLineInput,
-  claimed: Set<string>,
-): TxnRow[] {
-  return db
-    .select()
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.accountId, accountId),
-        eq(transactions.reconciled, false),
-        isNull(transactions.transferGroupId),
-        gte(transactions.date, addDays(line.date, -MATCH_WINDOW_DAYS)),
-        lte(transactions.date, addDays(line.date, MATCH_WINDOW_DAYS)),
-      ),
-    )
-    .all()
-    .filter((row) => !claimed.has(row.id));
+/** Every row one run can match, read once: the account's rows around the statement and other accounts' open rows a payment could pair with. */
+interface StatementLedger {
+  account: typeof accounts.$inferSelect | undefined;
+  accounts: Map<string, typeof accounts.$inferSelect>;
+  /** The account's rows dated within the match window of any line, every state included. */
+  own: TxnRow[];
+  /** Other accounts' unreconciled, unlinked, uncategorised rows in the same window. */
+  others: TxnRow[];
 }
 
-function transferCandidates(
-  db: Db,
-  accountId: string,
-  line: ReconcileLineInput,
-  claimed: Set<string>,
-): TxnRow[] {
-  return db
-    .select()
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.accountId, accountId),
-        isNotNull(transactions.transferGroupId),
-        eq(transactions.amountCents, line.amountCents),
-        gte(transactions.date, addDays(line.date, -MATCH_WINDOW_DAYS)),
-        lte(transactions.date, addDays(line.date, MATCH_WINDOW_DAYS)),
-      ),
-    )
-    .all()
-    .filter((row) => !claimed.has(row.id));
+function readStatementLedger(db: DbOrTx, accountId: string, lines: readonly ReconcileLineInput[]): StatementLedger {
+  const allAccounts = db.select().from(accounts).all();
+  const dates = lines.map((line) => line.date).sort();
+  if (dates.length === 0) {
+    return { account: allAccounts.find((row) => row.id === accountId), accounts: new Map(allAccounts.map((row) => [row.id, row])), own: [], others: [] };
+  }
+  const from = addDays(dates[0]!, -MATCH_WINDOW_DAYS);
+  const to = addDays(dates.at(-1)!, MATCH_WINDOW_DAYS);
+  return {
+    account: allAccounts.find((row) => row.id === accountId),
+    accounts: new Map(allAccounts.map((row) => [row.id, row])),
+    own: db.select().from(transactions).where(and(
+      eq(transactions.accountId, accountId), gte(transactions.date, from), lte(transactions.date, to),
+    )).orderBy(transactions.id).all(),
+    others: db.select().from(transactions).where(and(
+      ne(transactions.accountId, accountId),
+      eq(transactions.reconciled, false),
+      ordinaryUnlinked(),
+      // A row the owner has categorised is a decision already made.
+      isNull(transactions.categoryId),
+      gte(transactions.date, from),
+      lte(transactions.date, to),
+    )).orderBy(transactions.id).all(),
+  };
+}
+
+function nearLine(row: TxnRow, line: ReconcileLineInput): boolean {
+  return row.date >= addDays(line.date, -MATCH_WINDOW_DAYS) && row.date <= addDays(line.date, MATCH_WINDOW_DAYS);
+}
+
+function ordinaryCandidates(ledger: StatementLedger, line: ReconcileLineInput, claimed: Set<string>): TxnRow[] {
+  return ledger.own.filter((row) => !row.reconciled && row.transferGroupId === null && nearLine(row, line) && !claimed.has(row.id));
+}
+
+function transferCandidates(ledger: StatementLedger, line: ReconcileLineInput, claimed: Set<string>): TxnRow[] {
+  return ledger.own.filter((row) => row.transferGroupId !== null && row.amountCents === line.amountCents
+    && nearLine(row, line) && !claimed.has(row.id));
 }
 
 /** The fuzzy window skips locked rows (#42), so recognise them here or a reconciled payment books twice; the payee must agree. */
-function reconciledCandidates(
-  db: Db,
-  accountId: string,
-  line: ReconcileLineInput,
-  claimed: Set<string>,
-): TxnRow[] {
+function reconciledCandidates(ledger: StatementLedger, line: ReconcileLineInput, claimed: Set<string>): TxnRow[] {
   const payee = line.payee?.trim().toLowerCase() ?? "";
   if (payee === "") return [];
-  return db
-    .select()
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.accountId, accountId),
-        eq(transactions.reconciled, true),
-        isNull(transactions.transferGroupId),
-        eq(transactions.amountCents, line.amountCents),
-        gte(transactions.date, addDays(line.date, -MATCH_WINDOW_DAYS)),
-        lte(transactions.date, addDays(line.date, MATCH_WINDOW_DAYS)),
-      ),
-    )
-    .all()
-    .filter(
-      (row) =>
-        !claimed.has(row.id) && row.payeeName?.trim().toLowerCase() === payee,
-    );
+  return ledger.own.filter((row) => row.reconciled && row.transferGroupId === null && row.amountCents === line.amountCents
+    && nearLine(row, line) && !claimed.has(row.id) && row.payeeName?.trim().toLowerCase() === payee);
 }
 
 /** Two formats of one line can print different dates, so their ids differ; a stored statement row on a date this line prints, for the same amount, is that line. */
-function statementTwinCandidates(
-  db: Db,
-  accountId: string,
-  line: ReconcileLineInput,
-  printedDates: readonly string[],
-): TxnRow[] {
+function statementTwinCandidates(ledger: StatementLedger, line: ReconcileLineInput, printedDates: readonly string[]): TxnRow[] {
   if (printedDates.length === 0) return [];
-  return db
-    .select()
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.accountId, accountId),
-        eq(transactions.origin, "statement"),
-        isNotNull(transactions.originRef),
-        eq(transactions.amountCents, line.amountCents),
-        gte(transactions.date, addDays(line.date, -MATCH_WINDOW_DAYS)),
-        lte(transactions.date, addDays(line.date, MATCH_WINDOW_DAYS)),
-      ),
-    )
-    .all()
-    .filter((row) => printedDates.includes(row.date) || printedDates.includes(row.date.slice(5)));
+  return ledger.own.filter((row) => row.origin === "statement" && row.originRef !== null && row.amountCents === line.amountCents
+    && nearLine(row, line) && (printedDates.includes(row.date) || printedDates.includes(row.date.slice(5))));
+}
+
+/** `findDedupeMatch` over the rows already read: exact by source identity, else the fuzzy window. */
+function statementDedupeMatch(ledger: StatementLedger, accountId: string, line: ReconcileLineInput, claimed: Set<string>) {
+  const open = (row: TxnRow) => !row.reconciled && row.transferGroupId === null;
+  return matchDedupe({
+    accountId,
+    signedAmount: line.amountCents,
+    date: line.date,
+    originRef: line.importedId,
+    payeeName: line.payee,
+    source: "statement",
+    claimedIds: claimed,
+  }, {
+    // Rows holding this id may sit outside the window; a run claims those through `alreadyImportedByOriginRef` before it gets here.
+    exactRows: () => ledger.own.filter((row) => open(row) && row.originRef === line.importedId),
+    windowRows: () => ledger.own.filter((row) => open(row) && nearLine(row, line)),
+  });
 }
 
 function nearestTies(rows: TxnRow[], date: string): TxnRow[] {
@@ -232,44 +216,13 @@ function nearestTies(rows: TxnRow[], date: string): TxnRow[] {
 }
 
 /** Needs the exact opposite amount and strong payment wording; ties at the nearest date stay ambiguous. */
-function proposedTransferCandidates(
-  db: DbOrTx,
-  accountId: string,
-  line: ReconcileLineInput,
-): TxnRow[] {
+function proposedTransferCandidates(ledger: StatementLedger, line: ReconcileLineInput): TxnRow[] {
   if (line.amountCents === 0) return [];
-  const sourceAccount = db
-    .select()
-    .from(accounts)
-    .where(eq(accounts.id, accountId))
-    .get();
+  const sourceAccount = ledger.account;
   if (!sourceAccount) return [];
-
-  const rows = db
-    .select()
-    .from(transactions)
-    .where(
-      and(
-        ne(transactions.accountId, accountId),
-        eq(transactions.amountCents, -line.amountCents),
-        eq(transactions.reconciled, false),
-        ordinaryUnlinked(),
-        // A row the owner has categorised is a decision already made.
-        isNull(transactions.categoryId),
-        gte(transactions.date, addDays(line.date, -MATCH_WINDOW_DAYS)),
-        lte(transactions.date, addDays(line.date, MATCH_WINDOW_DAYS)),
-      ),
-    )
-    .all();
+  const rows = ledger.others.filter((row) => row.amountCents === -line.amountCents && nearLine(row, line));
   if (rows.length === 0) return [];
 
-  const candidateAccounts = new Map(
-    db
-      .select()
-      .from(accounts)
-      .all()
-      .map((account) => [account.id, account]),
-  );
   const sourceIsCard = sourceAccount.kind === "credit_card";
   // Wording on either side proposes; the other leg may be an SMS capture, manual entry or statement line.
   const lineSignal = detectCardPayment({
@@ -280,7 +233,7 @@ function proposedTransferCandidates(
   });
   return nearestTies(
     rows.filter((row) => {
-      const candidateAccount = candidateAccounts.get(row.accountId);
+      const candidateAccount = ledger.accounts.get(row.accountId);
       if (!candidateAccount || candidateAccount.archived) return false;
       const candidateIsCard = candidateAccount.kind === "credit_card";
       if (sourceIsCard === candidateIsCard) return false;
@@ -424,7 +377,7 @@ function splitCandidates(
   };
 }
 
-/** Read-only. One-row matches go through `findDedupeMatch` to keep its guards; ambiguity is surfaced, never broken arbitrarily. `printedDates` holds, by lineId, the dates an uploaded line prints. */
+/** Read-only. One-row matches go through `matchDedupe` to keep its guards; ambiguity is surfaced, never broken arbitrarily. `printedDates` holds, by lineId, the dates an uploaded line prints. */
 export function buildStatementReconciliation(
   db: Db,
   accountId: string,
@@ -438,6 +391,7 @@ export function buildStatementReconciliation(
   for (const line of lines) {
     contentCounts.set(line.importedId, (contentCounts.get(line.importedId) ?? 0) + 1);
   }
+  const ledger = readStatementLedger(db, accountId, lines);
   // A content id from an earlier import is authoritative even on a locked row.
   const alreadyImportedByOriginRef = new Map(
     (lines.length === 0
@@ -461,7 +415,7 @@ export function buildStatementReconciliation(
   const twins = new Map<number, TxnRow[]>();
   for (const [index, line] of lines.entries()) {
     if ((contentCounts.get(line.importedId) ?? 0) > 1 || alreadyImportedByOriginRef.has(line.importedId)) continue;
-    const candidates = statementTwinCandidates(db, accountId, line, printedDates.get(line.lineId) ?? []).filter((row) => !claimed.has(row.id));
+    const candidates = statementTwinCandidates(ledger, line, printedDates.get(line.lineId) ?? []).filter((row) => !claimed.has(row.id));
     if (candidates.length > 0) twins.set(index, candidates);
   }
   for (let settled = true; settled;) {
@@ -515,7 +469,7 @@ export function buildStatementReconciliation(
 
     // The dedupe matcher excludes transfers from enrichment, so legs need their own recognition.
     const transferTies = nearestTies(
-      transferCandidates(db, accountId, line, claimed),
+      transferCandidates(ledger, line, claimed),
       line.date,
     );
     if (transferTies.length > 1) {
@@ -539,15 +493,7 @@ export function buildStatementReconciliation(
       continue;
     }
 
-    const one = findDedupeMatch(db, {
-      accountId,
-      signedAmount: line.amountCents,
-      date: line.date,
-      originRef: line.importedId,
-      payeeName: line.payee,
-      source: "statement",
-      claimedIds: claimed,
-    });
+    const one = statementDedupeMatch(ledger, accountId, line, claimed);
     if (!one.matched && one.ambiguous) {
       reconciled[index] = {
         line,
@@ -570,7 +516,7 @@ export function buildStatementReconciliation(
 
     // Last in phase one: a locked row can only be recognised, so every tier that can act goes first. It still outranks the speculative split search.
     const lockedTies = nearestTies(
-      reconciledCandidates(db, accountId, line, claimed),
+      reconciledCandidates(ledger, line, claimed),
       line.date,
     );
     if (lockedTies.length > 1) {
@@ -613,7 +559,7 @@ export function buildStatementReconciliation(
         index,
         line,
         split: splitCandidates(
-          ordinaryCandidates(db, accountId, line, claimed),
+          ordinaryCandidates(ledger, line, claimed),
           line,
           splitBudget,
         ),
@@ -684,7 +630,7 @@ export function buildStatementReconciliation(
     ) {
       continue;
     }
-    const candidates = proposedTransferCandidates(db, accountId, search.line);
+    const candidates = proposedTransferCandidates(ledger, search.line);
     transferSearches.set(search.index, candidates);
     for (const candidate of candidates) {
       addOwner(transferOwners, candidate.id, search.index);
@@ -912,11 +858,7 @@ export function confirmStatementReconciliation(
         }
         if (item.proposedTransfer) {
           // The report is a proposal: re-check for the same sole candidate inside the transaction.
-          const freshCandidates = proposedTransferCandidates(
-            tx,
-            accountId,
-            item.line,
-          );
+          const freshCandidates = proposedTransferCandidates(readStatementLedger(tx, accountId, [item.line]), item.line);
           if (
             freshCandidates.length !== 1 ||
             freshCandidates[0]!.id !== item.proposedTransfer.transactionId ||
