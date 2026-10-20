@@ -12,15 +12,16 @@ export const activityContributions = and(isNotReconciliation(), sql`${transactio
   (select a.id from accounts a where a.kind in (${sql.raw(TRACKING_KINDS_SQL)}))`)!;
 
 /** The category decides before the sign: a positive expense is a refund, a negative income reduces income; uncategorised inflows count as income. */
+// Uncorrelated IN lists so SQLite builds each lookup once per statement, not a subquery per row.
 export const activityBucket = sql<string>`case
   when ${transactions.transferGroupId} is not null then
     case when ${transactions.planAmountCents} >= 0 then 'transfer_in'
-      when (select lower(a.kind) from accounts a where a.id = ${transactions.transferAccountId})
-        in ('credit_card', 'loan', 'liability') then 'repayments'
+      when ${transactions.transferAccountId} in (select a.id from accounts a
+        where lower(a.kind) in ('credit_card', 'loan', 'liability')) then 'repayments'
       else 'transfers' end
   when ${transactions.planAmountCents} = 0 then 'zero'
-  when exists (select 1 from categories c inner join category_groups g on g.id = c.group_id
-    where c.id = ${transactions.categoryId} and g.is_income = 1) then 'income'
+  when ${transactions.categoryId} in (select c.id from categories c inner join category_groups g on g.id = c.group_id
+    where g.is_income = 1) then 'income'
   when ${transactions.planAmountCents} < 0 then 'gross'
   when ${transactions.categoryId} is null then 'income'
   else 'refunds' end`;
