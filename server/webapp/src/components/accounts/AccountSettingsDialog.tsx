@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { useUpdateAccountSettings } from "@/api/accounts";
+import { useHouseholdMonth } from "@/api/month";
 import { useUsers } from "@/api/users";
 import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -14,12 +16,14 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Account } from "@/lib/types";
+import { formatRegisterDate } from "@/pages/transactions/filters";
 
 /** An empty string is the "Shared" or "Not set" option, because a native select holds strings. */
 export interface AccountOwnershipDraft {
@@ -160,12 +164,15 @@ export function AccountSettingsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const update = useUpdateAccountSettings();
+  const month = useHouseholdMonth();
   const [draft, setDraft] = useState(EMPTY_OWNERSHIP_DRAFT);
+  const [frozen, setFrozen] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     if (account === null) return;
     setDraft(ownershipDraftFrom(account));
+    setFrozen(account.frozenSince !== null);
     setFailure(null);
   }, [account]);
 
@@ -175,8 +182,15 @@ export function AccountSettingsDialog({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setFailure(null);
+    const today = month.data?.today;
+    // A card frozen earlier keeps its date, so charges since then stay visible.
+    const frozenSince = !frozen ? null : target.frozenSince ?? today;
+    if (frozenSince === undefined) {
+      setFailure("Could not read today's date. Try again.");
+      return;
+    }
     update.mutate(
-      { accountId: target.id, ...ownershipPayload(draft, target.kind) },
+      { accountId: target.id, ...ownershipPayload(draft, target.kind), ...(target.kind === "credit_card" ? { frozenSince } : {}) },
       {
         onSuccess: () => {
           onOpenChange(false);
@@ -208,6 +222,19 @@ export function AccountSettingsDialog({
               onChange={setDraft}
               disabled={update.isPending}
             />
+            {target.kind === "credit_card" ? (
+              <Field orientation="horizontal">
+                <Checkbox id="as-frozen" checked={frozen} onCheckedChange={(checked) => setFrozen(checked)} disabled={update.isPending} />
+                <FieldContent>
+                  <FieldLabel htmlFor="as-frozen">Frozen</FieldLabel>
+                  <FieldDescription>
+                    {target.frozenSince
+                      ? `Frozen since ${formatRegisterDate(target.frozenSince, { day: "numeric", month: "short", year: "numeric" })}. Overview warns when a new charge books on this card.`
+                      : "Select this when you stop using the card. Overview warns when a new charge books on it."}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+            ) : null}
             {failure ? (
               <p className="text-sm text-destructive" role="alert">
                 {failure}

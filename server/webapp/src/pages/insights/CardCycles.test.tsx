@@ -56,6 +56,7 @@ const report: CardCyclesResponse = {
     costsYearToDateCents: 26_096_00,
   }],
   unconfigured: [],
+  frozen: [],
 };
 
 test("card-cycle evidence links preserve the account, exact dates and amount", async () => {

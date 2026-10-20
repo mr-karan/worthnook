@@ -27,6 +27,7 @@ function account(patch: Partial<Account> & Pick<Account, "id" | "name" | "kind">
     ownerUserId: null,
     statementDay: null,
     paymentDueDay: null,
+    frozenSince: null,
     ...patch,
   };
 }

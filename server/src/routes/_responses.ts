@@ -25,6 +25,7 @@ export const accountResponse = z.object({
   reconciledAt: epochMs.nullable(), onBudget: z.boolean(), archived: z.boolean(), sortOrder: money,
   ownerUserId: nullableText.describe("The user who owns this account, or null for a shared one."),
   statementDay: money.nullable().describe("Credit card billing day, 1 to 31."), paymentDueDay: money.nullable(),
+  frozenSince: nullableText.describe("A credit card a person stopped using, from this YYYY-MM-DD date; null while in use."),
   createdAt: epochMs,
 }).loose().meta({ id: "Account" });
 export const categoryGroupResponse = z.object({ id: text, name: text, isIncome: z.boolean(), sortOrder: money }).loose().meta({ id: "CategoryGroup" });

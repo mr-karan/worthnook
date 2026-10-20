@@ -5,6 +5,7 @@ import { accounts, transactions } from "../db/schema.ts";
 import { periodFlows } from "../repos/overview.ts";
 import { addDays, addMonths, dayDiff, lastDayOfMonth } from "../time.ts";
 import { cardCosts } from "./card_costs.ts";
+import { frozenCards, type FrozenCard } from "./frozen_cards.ts";
 import { activityContributions } from "../transactions/activity_metrics.ts";
 
 const PREVIOUS_CYCLES = 6;
@@ -82,6 +83,8 @@ export interface CardCyclesResponse {
   costsSince: string;
   cards: CardCycleReport[];
   unconfigured: Array<{ accountId: string; name: string }>;
+  /** Every open card a person froze, configured or not. */
+  frozen: FrozenCard[];
 }
 
 function statusFor(asOf: string, dueDate: string | null, paymentCents: number): StatementStatus {
@@ -156,5 +159,6 @@ export function cardCycles(db: Db, asOf: string): CardCyclesResponse {
       return { ...rest, cycles, lastStatement, costsYearToDateCents: costs.get(card.accountId) ?? 0 };
     }),
     unconfigured,
+    frozen: frozenCards(db, asOf),
   };
 }

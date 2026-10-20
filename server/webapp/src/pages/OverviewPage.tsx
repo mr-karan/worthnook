@@ -21,6 +21,7 @@ import { RegisterList } from "./transactions/RegisterList";
 import { TransactionDetailDialog } from "./transactions/TransactionDetailDialog";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { FirstRun, showFirstRun, useFirstRunDismissal } from "./overview/FirstRun";
+import { FrozenCardWarning } from "./overview/FrozenCardWarning";
 import { activityEvidenceUrl, type ActivityMetric } from "./overview/evidence";
 import { PeriodNavigation } from "./overview/PeriodNavigation";
 import { formatPeriodDate } from "./overview/periodDates";
@@ -50,6 +51,7 @@ export function OverviewPage() {
   return <>
     {header}
     {firstRun ? <FirstRun setup={setup} onDismiss={dismiss} /> : null}
+    {today || period?.isCurrent ? <FrozenCardWarning enabled={connected} /> : null}
     {today || period?.isCurrent ? <WhereYouStand enabled={connected} /> : null}
     {thin ? null : <>
       <PeriodNavigation period={period} />

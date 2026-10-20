@@ -36,13 +36,22 @@ export interface CardCyclesResponse {
   costsSince: string;
   cards: CardCycleReport[];
   unconfigured: Array<{ accountId: string; name: string }>;
+  frozen: Array<{
+    accountId: string;
+    name: string;
+    since: string;
+    /** Purchases from since through asOf; issuer EMI and fee rows do not count. */
+    newCharges: { count: number; cents: number; latestDate: string | null };
+  }>;
 }
 
-export function useCardCycles(asOf: string) {
+/** Without asOf the server reads the household's today. */
+export function useCardCycles(asOf?: string, enabled = true) {
   return useQuery({
-    queryKey: ["summary", "reports", "card-cycles", asOf],
+    queryKey: ["summary", "reports", "card-cycles", asOf ?? "today"],
+    enabled,
     queryFn: () => api.get<CardCyclesResponse>(
-      `/api/v1/reports/card-cycles?${new URLSearchParams({ asOf })}`,
+      `/api/v1/reports/card-cycles${asOf ? `?${new URLSearchParams({ asOf })}` : ""}`,
     ),
   });
 }

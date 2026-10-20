@@ -53,6 +53,8 @@ export const accounts = sqliteTable("accounts", {
   // Credit card billing days. A day past the month's length means its last day.
   statementDay: integer("statement_day"),
   paymentDueDay: integer("payment_due_day"),
+  // A card a person stopped using, from this date; NULL is in use. Validated at the route.
+  frozenSince: text("frozen_since"),
   createdAt: integer("created_at").notNull().default(now),
 }, (t) => [
   check("accounts_kind_valid", sql`${t.kind} IN ('savings', 'checking', 'credit_card', 'cash', 'wallet', 'loan', 'asset', 'liability')`),
