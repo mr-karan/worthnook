@@ -1,5 +1,7 @@
-import type { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, mkdirSync, type readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, test, vi } from "vitest";
 
 import { createApp } from "../app.ts";
@@ -67,5 +69,39 @@ describe("web route namespace", () => {
 
     const docs = await app.request("/docs/");
     expect(docs.status).toBe(404);
+  });
+});
+
+describe("transfer cost", () => {
+  test("gzips a JSON response only for a client that accepts it", async () => {
+    const plain = await app.request("/api/v1/openapi.json");
+    expect(plain.headers.get("content-encoding")).toBeNull();
+    const plainBody = await plain.text();
+
+    const gzipped = await app.request("/api/v1/openapi.json", { headers: { "accept-encoding": "gzip, deflate, br" } });
+    expect(gzipped.status).toBe(200);
+    expect(gzipped.headers.get("content-encoding")).toBe("gzip");
+    expect(gzipped.headers.get("vary")).toContain("Accept-Encoding");
+    const body = Buffer.from(await gzipped.arrayBuffer());
+    expect(body.length).toBeLessThan(plainBody.length / 4);
+    expect(gunzipSync(body).toString("utf8")).toBe(plainBody);
+  });
+
+  test("lets a browser keep a hashed build asset for a year", async () => {
+    const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "webapp", "dist", "assets");
+    const dist = dirname(assets);
+    const created = !existsSync(dist);
+    mkdirSync(assets, { recursive: true });
+    const file = join(assets, "cache-test-0123abcd.js");
+    writeFileSync(file, "export {};\n");
+    try {
+      const response = await app.request("/app/assets/cache-test-0123abcd.js");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      const missing = await app.request("/app/assets/index-OLDHASH.js");
+      expect(missing.headers.get("cache-control")).toBeNull();
+    } finally {
+      rmSync(created ? dist : file, { recursive: true, force: true });
+    }
   });
 });

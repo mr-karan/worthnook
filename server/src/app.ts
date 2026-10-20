@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { ZodError } from "zod";
@@ -79,6 +80,8 @@ export function createApp(ctx: AppContext) {
 
   app.use("*", requestId());
   app.use("*", requestLog());
+  // A month of register rows is about 500 KB of JSON; gzip cuts it about tenfold. Event streams are left alone.
+  app.use("*", compress());
   const restCors = cors();
   app.use("*", (c, next) => c.req.path === "/mcp" ? next() : restCors(c, next));
 
