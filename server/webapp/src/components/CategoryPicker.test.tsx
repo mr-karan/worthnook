@@ -63,7 +63,7 @@ test("each envelope shows this month's Available in the server's status tone", a
   const totals = { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 };
   plan.data = {
     month: "2026-10", period: { startDate: "2026-10-01", endDate: "2026-10-31", elapsedDays: 16, totalDays: 31 },
-    readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, totals, targetsNeededCents: 0, underfundedCents: 0,
+    readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, totals, targetsNeededCents: 0, underfundedCents: 0,
     groups: [{ groupId: "g", groupName: "Everyday", totals,
       categories: [envelope("food", -450_00, "overspent"), envelope("rent", 12_000_00, "funded")] }],
   };

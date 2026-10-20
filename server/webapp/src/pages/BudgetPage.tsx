@@ -269,6 +269,8 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
             { label: "Available", cents: parts.availableCents, operator: "−" },
             ...(parts.creditOverspentCents !== 0
               ? [{ label: "Card overspending", cents: parts.creditOverspentCents, operator: "−" as const }] : []),
+            ...(parts.laterAssignedCents !== 0
+              ? [{ label: "Assigned to later months", cents: parts.laterAssignedCents, operator: "−" as const }] : []),
           ]}
           result={{ label: "Ready to Assign", cents: readyToAssign }} /> : null}
       </div>

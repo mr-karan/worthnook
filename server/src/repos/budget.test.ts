@@ -627,7 +627,7 @@ test("credit overspending stays card debt: the payment envelope and Ready to Ass
   expect(august.readyToAssign).toBe(1_000_00);
 });
 
-test("Ready to Assign is its published parts: cash minus Available minus card overspending", () => {
+test("Ready to Assign is its published parts: cash minus Available minus card overspending minus later months", () => {
   const db = makeDb();
   addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
   addAccount(db, "icici", { kind: "credit_card" });
@@ -637,11 +637,12 @@ test("Ready to Assign is its published parts: cash minus Available minus card ov
   assignBudget(db, { categoryId: "rent", month: "2026-07", assignedCents: 300_00 });
   addTxn(db, { id: "rent-paid", accountId: "cash", categoryId: "rent", amountCents: -100_00, date: "2026-07-02" });
   addTxn(db, { id: "swiggy", accountId: "icici", categoryId: "food", amountCents: -850_00, date: "2026-07-05" });
+  assignBudget(db, { categoryId: "rent", month: "2026-08", assignedCents: 200_00 });
 
-  const plan = computeBudgetPlan(db, "2026-07", TEST_TODAY);
-  expect(plan.readyToAssignParts).toEqual({ cashCents: 900_00, availableCents: -650_00, creditOverspentCents: 850_00 });
-  const { cashCents, availableCents, creditOverspentCents } = plan.readyToAssignParts;
-  expect(cashCents - availableCents - creditOverspentCents).toBe(plan.readyToAssign);
+  const plan = computeBudgetPlan(db, "2026-07", "2026-07-20");
+  expect(plan.readyToAssignParts).toEqual({ cashCents: 900_00, availableCents: -650_00, creditOverspentCents: 850_00, laterAssignedCents: 200_00 });
+  const { cashCents, availableCents, creditOverspentCents, laterAssignedCents } = plan.readyToAssignParts;
+  expect(cashCents - availableCents - creditOverspentCents - laterAssignedCents).toBe(plan.readyToAssign);
   expect(availableCents).toBe(plan.totals.availableCents);
 });
 

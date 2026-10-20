@@ -88,8 +88,8 @@ export interface BudgetPlan {
   month: string;
   period: BudgetPlanPeriod;
   readyToAssign: number;
-  /** cashCents - availableCents - creditOverspentCents = readyToAssign. */
-  readyToAssignParts: { cashCents: number; availableCents: number; creditOverspentCents: number };
+  /** cashCents - availableCents - creditOverspentCents - laterAssignedCents = readyToAssign. */
+  readyToAssignParts: { cashCents: number; availableCents: number; creditOverspentCents: number; laterAssignedCents: number };
   groups: BudgetGroupPlan[];
   totals: BudgetPlanTotals;
   /** Sum of neededCents over every target ("Cost to Be Me"). */
@@ -419,15 +419,22 @@ export function computeBudgetPlan(
     });
   }
 
+  // Money assigned to a later month already has a job; a past month's figure ignores later money, as its cash does.
+  const laterAssignedCents = month < currentMonth ? 0 : db
+    .select({ cents: sql<number>`COALESCE(SUM(${budgets.assignedCents}), 0)` })
+    .from(budgets)
+    .where(and(sql`${budgets.month} > ${month}`, inArray(budgets.categoryId, catRows.map((r) => r.categoryId))))
+    .get()?.cents ?? 0;
+
   // This month's credit overspending is card debt, not cash the plan spent, so it is added back.
-  const readyToAssign = onBudgetCash - totalAvailable - rolled.creditOverspentCents;
+  const readyToAssign = onBudgetCash - totalAvailable - rolled.creditOverspentCents - laterAssignedCents;
 
   const { elapsedDays, totalDays } = householdMonth(today, startDay, month);
   return {
     month,
     period: { startDate, endDate, elapsedDays, totalDays },
     readyToAssign,
-    readyToAssignParts: { cashCents: onBudgetCash, availableCents: totalAvailable, creditOverspentCents: rolled.creditOverspentCents },
+    readyToAssignParts: { cashCents: onBudgetCash, availableCents: totalAvailable, creditOverspentCents: rolled.creditOverspentCents, laterAssignedCents },
     groups,
     totals,
     targetsNeededCents,

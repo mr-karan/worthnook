@@ -105,7 +105,7 @@ vi.mock("@/api/budget", () => ({
 const AUGUST: BudgetPlan["period"] = { startDate: "2026-08-01", endDate: "2026-08-31", elapsedDays: 15, totalDays: 31 };
 
 function emptyPlan(): BudgetPlan {
-  return { month: "2026-08", period: AUGUST, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
+  return { month: "2026-08", period: AUGUST, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
 }
 
 function rentCategory() {
@@ -118,7 +118,7 @@ function cardOnlyPlan(readyToAssign: number): BudgetPlan {
     month: "2026-08",
     period: AUGUST,
     readyToAssign,
-    readyToAssignParts: { cashCents: readyToAssign, availableCents: 0, creditOverspentCents: 0 },
+    readyToAssignParts: { cashCents: readyToAssign, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 },
     targetsNeededCents: 0,
     underfundedCents: 0,
     totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 },
@@ -146,7 +146,7 @@ function fundedPlan(readyToAssign: number, assignedCents: number): BudgetPlan {
     month: "2026-08",
     period: AUGUST,
     readyToAssign,
-    readyToAssignParts: { cashCents: readyToAssign, availableCents: 0, creditOverspentCents: 0 },
+    readyToAssignParts: { cashCents: readyToAssign, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 },
     targetsNeededCents: 0,
     underfundedCents: 0,
     totals: { assignedCents, activityCents: 0, spendingCents: 0, monthLeftCents: assignedCents, availableCents: assignedCents },
