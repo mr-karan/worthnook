@@ -80,7 +80,7 @@ export function createApp(ctx: AppContext) {
 
   app.use("*", requestId());
   app.use("*", requestLog());
-  // A month of register rows is about 500 KB of JSON; gzip cuts it about tenfold. Event streams are left alone.
+  // Register pages are large JSON on a phone link; compress() leaves event streams alone.
   app.use("*", compress());
   const restCors = cors();
   app.use("*", (c, next) => c.req.path === "/mcp" ? next() : restCors(c, next));

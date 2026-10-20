@@ -100,6 +100,9 @@ describe("transfer cost", () => {
       expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
       const missing = await app.request("/app/assets/index-OLDHASH.js");
       expect(missing.headers.get("cache-control")).toBeNull();
+      // The bare folder path falls through to the app shell, which must revalidate.
+      const folder = await app.request("/app/assets");
+      expect(folder.headers.get("cache-control")).not.toContain("immutable");
     } finally {
       rmSync(created ? dist : file, { recursive: true, force: true });
     }

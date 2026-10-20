@@ -70,17 +70,15 @@ webRouter.get("/app/manifest.webmanifest", (c) => {
   return noCacheFile(c, "manifest.webmanifest");
 });
 
-// Vite names every built asset by its content hash, so a cached copy can never be stale.
-webRouter.use("/app/assets/*", async (c, next) => {
-  await next();
-  if (c.res.status === 200) c.header("Cache-Control", "public, max-age=31536000, immutable");
-});
-
 webRouter.use(
   "/app/*",
   serveStatic({
     root: webappDist,
     rewriteRequestPath: (path) => path.replace(/^\/app/, ""),
+    // Vite names every file under assets/ by its content hash, so a cached copy can never be stale.
+    onFound: (_path, c) => {
+      if (c.req.path.startsWith("/app/assets/")) c.header("Cache-Control", "public, max-age=31536000, immutable");
+    },
   }),
 );
 
