@@ -116,6 +116,17 @@ export function patchTransaction(
       error: "rewardPointsUsed is a count of points and cannot be negative.",
     };
   }
+  // A leg's account and link are frozen; saying so beats a 200 that keeps the stored values.
+  if (existing.transferGroupId) {
+    const relinked = TRANSFER_LINK_FIELDS.filter((field) => field in normalizedPartial && normalizedPartial[field] !== existing[field]);
+    if (relinked.length > 0) {
+      return {
+        ok: false,
+        status: 409,
+        error: `A transfer leg's ${relinked.join(", ")} cannot change. Delete the transfer and book it again.`,
+      };
+    }
+  }
   // Lock check runs before transfer propagation. A mixed patch fails whole.
   const lockedOnReconciledRow = existing.reconciled && !forced;
   if (lockedOnReconciledRow) {

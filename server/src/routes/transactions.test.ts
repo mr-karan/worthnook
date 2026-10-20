@@ -449,12 +449,17 @@ test("FIX 9: PATCH cannot move a transfer leg to another account", async () => {
     accountId: "a3",
     notes: "moved?",
   });
-  expect(res.status).toBe(200);
+  expect(res.status).toBe(409);
+  expect(((await res.json()) as { error: string }).error).toContain("accountId cannot change");
 
   const row = rowById(db, primary.id)!;
   expect(row.accountId).toBe("a1");
-  expect(row.notes).toBe("moved?");
+  expect(row.notes).toBeNull();
   expect(row.transferAccountId).toBe("a2");
+
+  // A client that resends the stored account with its edit still saves.
+  expect((await patchTxn(app, primary.id, { accountId: "a1", notes: "kept" })).status).toBe(200);
+  expect(rowById(db, primary.id)!.notes).toBe("kept");
 
   const sibling = transferLegs(db, primary.transferGroupId).find(
     (l) => l.id !== primary.id,
