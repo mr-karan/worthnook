@@ -6,6 +6,12 @@ export interface SourceLine {
   cells: string[] | null;
 }
 
+/** Dates are `YYYY-MM-DD`, or `MM-DD` where the line prints no year; figures are unsigned minor units. */
+export interface PrintedOnLine {
+  dates: string[];
+  figures: number[];
+}
+
 /** One statement line, read and checked, before it meets the ledger. */
 export interface StatementRow {
   /** 1-based line (text), row (table) or page (scan) the person can find in the file. */
@@ -21,8 +27,8 @@ export interface StatementRow {
   reference: string | null;
   /** False for a row read from a page image: no extracted text could confirm it. */
   verified: boolean;
-  /** The dates and money figures its cited line prints, so a second read of the file gets the same identity; null for a scan. */
-  printed: string | null;
+  /** The dates and money figures its cited line prints, sorted, so a second read of the file gets the same identity; null for a scan. */
+  printed: PrintedOnLine | null;
 }
 
 export const REFUSAL_REASONS = [

@@ -196,6 +196,31 @@ function reconciledCandidates(
     );
 }
 
+/** Two formats of one line can print different dates, so their ids differ; a stored statement row on a date this line prints, for the same amount, is that line. */
+function statementTwinCandidates(
+  db: Db,
+  accountId: string,
+  line: ReconcileLineInput,
+  printedDates: readonly string[],
+): TxnRow[] {
+  if (printedDates.length === 0) return [];
+  return db
+    .select()
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.accountId, accountId),
+        eq(transactions.origin, "statement"),
+        isNotNull(transactions.originRef),
+        eq(transactions.amountCents, line.amountCents),
+        gte(transactions.date, addDays(line.date, -MATCH_WINDOW_DAYS)),
+        lte(transactions.date, addDays(line.date, MATCH_WINDOW_DAYS)),
+      ),
+    )
+    .all()
+    .filter((row) => printedDates.includes(row.date) || printedDates.includes(row.date.slice(5)));
+}
+
 function nearestTies(rows: TxnRow[], date: string): TxnRow[] {
   if (rows.length < 2) return rows;
   const nearest = Math.min(
@@ -399,11 +424,12 @@ function splitCandidates(
   };
 }
 
-/** Read-only. One-row matches go through `findDedupeMatch` to keep its guards; ambiguity is surfaced, never broken arbitrarily. */
+/** Read-only. One-row matches go through `findDedupeMatch` to keep its guards; ambiguity is surfaced, never broken arbitrarily. `printedDates` holds, by lineId, the dates an uploaded line prints. */
 export function buildStatementReconciliation(
   db: Db,
   accountId: string,
   lines: ReconcileLineInput[],
+  printedDates: ReadonlyMap<string, readonly string[]> = new Map(),
 ): StatementReconciliationReport {
   const claimed = new Set<string>();
   const reconciled: Array<ReconciledLine | undefined> = Array(lines.length);
@@ -431,8 +457,38 @@ export function buildStatementReconciliation(
   // Claimed first: an earlier equal-amount line must not take a row a later line owns by identity.
   for (const row of alreadyImportedByOriginRef.values()) claimed.add(row.id);
 
+  // A line with one twin left takes it first, so a line printing two dates cannot take the row of a line that prints only one.
+  const twins = new Map<number, TxnRow[]>();
+  for (const [index, line] of lines.entries()) {
+    if ((contentCounts.get(line.importedId) ?? 0) > 1 || alreadyImportedByOriginRef.has(line.importedId)) continue;
+    const candidates = statementTwinCandidates(db, accountId, line, printedDates.get(line.lineId) ?? []).filter((row) => !claimed.has(row.id));
+    if (candidates.length > 0) twins.set(index, candidates);
+  }
+  for (let settled = true; settled;) {
+    settled = false;
+    for (const [index, candidates] of twins) {
+      const open = candidates.filter((row) => !claimed.has(row.id));
+      if (open.length > 1) continue;
+      twins.delete(index);
+      if (open.length === 0) continue;
+      claimed.add(open[0]!.id);
+      reconciled[index] = { line: lines[index]!, status: "matched", matchType: "already-imported", transactionIds: [open[0]!.id], enrichment: emptyEnrichment() };
+      settled = true;
+    }
+  }
+  for (const [index, candidates] of twins) {
+    reconciled[index] = {
+      line: lines[index]!,
+      status: "ambiguous",
+      matchType: "exact",
+      candidateTransactionIds: candidates.filter((row) => !claimed.has(row.id)).map((row) => [row.id]),
+      reason: "Several imported statement rows on a date this line prints have its amount; review them individually before saving.",
+    };
+  }
+
   // Phase one: direct matches win across the whole statement, so a split never consumes a row a later line matches directly.
   for (const [index, line] of lines.entries()) {
+    if (reconciled[index]) continue;
     if ((contentCounts.get(line.importedId) ?? 0) > 1) {
       reconciled[index] = {
         line,
