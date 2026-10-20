@@ -1,9 +1,9 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 
 import { withBalances } from "../accounts/balances.ts";
 import { accountGroup } from "../accounts/kinds.ts";
 import type { Db } from "../db/index.ts";
-import { accounts } from "../db/schema.ts";
+import { accounts, transactions } from "../db/schema.ts";
 import { monthContaining, monthWindow } from "../month.ts";
 import { salaryDay } from "../repos/salary_day.ts";
 import { addMonths } from "../time.ts";
@@ -58,8 +58,12 @@ function counted(db: Db, accountIds?: readonly string[]): Array<AccountRow & { s
 }
 
 function positionOf(db: Db, rows: Array<AccountRow & { side: NetPositionSide }>, throughDate: string): NetPosition {
+  return positionFrom(withBalances(db, rows, throughDate));
+}
+
+function positionFrom(rows: Array<AccountRow & { side: NetPositionSide; balanceCents: number; balancePlanCents: number }>): NetPosition {
   // A debt account in credit (a card overpaid) is money held, so debtsCents never holds a credit.
-  const balances = withBalances(db, rows, throughDate)
+  const balances = rows
     .map((row) => row.side === "debt" && row.balancePlanCents > 0 ? { ...row, side: "asset" as const } : row);
   const total = (side: NetPositionSide) => balances.filter((row) => row.side === side)
     .reduce((sum, row) => sum + row.balancePlanCents, 0);
@@ -76,6 +80,38 @@ function positionOf(db: Db, rows: Array<AccountRow & { side: NetPositionSide }>,
   };
 }
 
+/** The position through each date from one grouped scan, the same sums `withBalances` takes per date. */
+function positionsThrough(db: Db, rows: Array<AccountRow & { side: NetPositionSide }>, dates: readonly string[]): Map<string, NetPosition> {
+  const pending = [...new Set(dates)].sort();
+  const result = new Map<string, NetPosition>();
+  if (pending.length === 0) return result;
+  const daily = db.select({
+    accountId: transactions.accountId,
+    date: transactions.date,
+    cents: sql<number>`SUM(${transactions.amountCents})`,
+    planCents: sql<number>`SUM(${transactions.planAmountCents})`,
+  }).from(transactions)
+    .where(lte(transactions.date, pending.at(-1)!))
+    .groupBy(transactions.date, transactions.accountId)
+    .orderBy(transactions.date)
+    .all();
+  const sums = new Map(rows.map((row) => [row.id, { cents: 0, planCents: 0 }]));
+  const snapshot = () => positionFrom(rows.map((row) => {
+    const sum = sums.get(row.id)!;
+    return { ...row, balanceCents: row.openingBalanceCents + sum.cents, balancePlanCents: row.openingBalancePlanCents + sum.planCents };
+  }));
+  let next = 0;
+  for (const day of daily) {
+    while (next < pending.length && pending[next]! < day.date) result.set(pending[next++]!, snapshot());
+    const sum = sums.get(day.accountId);
+    if (sum === undefined) continue;
+    sum.cents += day.cents;
+    sum.planCents += day.planCents;
+  }
+  while (next < pending.length) result.set(pending[next++]!, snapshot());
+  return result;
+}
+
 /** The one net position, as of today: a row dated later has not moved money yet. Every surface that shows a net figure reads it so they cannot disagree. */
 export function netPosition(db: Db, today: string, accountIds?: readonly string[]): NetPosition {
   return positionOf(db, counted(db, accountIds), today);
@@ -87,14 +123,18 @@ export function netPositionHistory(db: Db, months: number, endMonth: string, tod
   const rows = counted(db, accountIds);
   const startDay = salaryDay(db);
   const currentMonth = monthContaining(today, startDay);
-  const history: NetPositionMonth[] = [];
-  let previousNet = positionOf(db, rows, monthWindow(addMonths(endMonth, -months), startDay).endDate).netCents;
+  const firstDate = monthWindow(addMonths(endMonth, -months), startDay).endDate;
+  const spans: Array<{ month: string; asOf: string }> = [];
   for (let offset = months - 1; offset >= 0; offset--) {
     const month = addMonths(endMonth, -offset);
-    const isCurrent = month === currentMonth;
-    const endDate = monthWindow(month, startDay).endDate;
-    const { assetsCents, debtsCents, netCents } = positionOf(db, rows, isCurrent ? today : endDate);
-    history.push({ month, asOf: isCurrent ? today : endDate, assetsCents, debtsCents, netCents, changeCents: netCents - previousNet });
+    spans.push({ month, asOf: month === currentMonth ? today : monthWindow(month, startDay).endDate });
+  }
+  const positions = positionsThrough(db, rows, [firstDate, ...spans.map((span) => span.asOf)]);
+  const history: NetPositionMonth[] = [];
+  let previousNet = positions.get(firstDate)!.netCents;
+  for (const { month, asOf } of spans) {
+    const { assetsCents, debtsCents, netCents } = positions.get(asOf)!;
+    history.push({ month, asOf, assetsCents, debtsCents, netCents, changeCents: netCents - previousNet });
     previousNet = netCents;
   }
   return history;
