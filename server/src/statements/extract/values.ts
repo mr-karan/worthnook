@@ -9,7 +9,7 @@ const MONTHS: ReadonlyMap<string, number> = new Map([
 // Day first, as Indian banks print; a month-first statement reads as another date or fails, so it never grounds by accident.
 const ISO_DATE = /(\d{4})-(\d{2})-(\d{2})/g;
 const NUMERIC_DATE = /(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/g;
-const NAMED_DATE = /(?<!\d)(\d{1,2})[\s/-]?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b[\s/,-]*(\d{4}|\d{2})(?!\d)/gi;
+const NAMED_DATE = /(?<!\d)(\d{1,2})[\s/-]?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b[\s/,'’-]*(\d{4}|\d{2})(?!\d)/gi;
 
 function fullYear(text: string): number {
   return text.length === 2 ? 2000 + Number(text) : Number(text);

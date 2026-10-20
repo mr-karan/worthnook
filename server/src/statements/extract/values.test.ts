@@ -34,6 +34,7 @@ test("monthDaysInText reads yearless month-first dates and skips dated or imposs
 
 test("datesInText reads day-first, named and ISO dates and skips impossible ones", () => {
   expect(datesInText("05/09/26 Swiggy 14-Sep-2026 and 2026-09-20, not 31/02/26")).toEqual(["2026-09-05", "2026-09-14", "2026-09-20"]);
+  expect(datesInText("18 Sep '26 Debit Interest and 05 Oct ’26")).toEqual(["2026-09-18", "2026-10-05"]);
 });
 
 test("parseCsv keeps quoted delimiters, doubled quotes and line breaks in one field", () => {
