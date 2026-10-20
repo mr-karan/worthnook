@@ -4,7 +4,7 @@ import type { Db } from "../db/index.ts";
 import { categories, categoryGroups, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { monthContaining, monthWindow } from "../month.ts";
-import { computeAgeOfMoney } from "../repos/age_of_money.ts";
+import { ageOfMoneyAt } from "../repos/age_of_money.ts";
 import {
   largestOutflow, periodFlows, periodFlowsByMonthAndCategory, type FlowFilter, type MonthCategoryFlow,
 } from "../repos/overview.ts";
@@ -243,14 +243,16 @@ export function netWorth(db: Db, range: InsightsRange, today: string, accountIds
 
 /** The current month reads as of today; a month that has not started has no value. */
 export function ageOfMoneyHistory(db: Db, range: InsightsRange, today: string) {
+  const asOfs = range.months.filter((span) => span.startDate <= today).map((span) => (span.endDate < today ? span.endDate : today));
+  const days = ageOfMoneyAt(db, [today, ...asOfs]);
   return {
     ...rangeHeader(range),
     asOf: today,
-    days: computeAgeOfMoney(db, today).days,
+    days: days.get(today) ?? null,
     months: range.months.map((span) => {
       if (span.startDate > today) return { month: span.month, asOf: span.endDate, days: null };
       const asOf = span.endDate < today ? span.endDate : today;
-      return { month: span.month, asOf, days: computeAgeOfMoney(db, asOf).days };
+      return { month: span.month, asOf, days: days.get(asOf) ?? null };
     }),
   };
 }
