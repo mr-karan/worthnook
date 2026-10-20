@@ -25,7 +25,7 @@ vi.mock("@/lib/api", async (original) => {
 const plan: BudgetPlan = {
   month: "2026-08",
   period: { startDate: "2026-08-01", endDate: "2026-08-31", elapsedDays: 15, totalDays: 31 },
-  readyToAssign: 250_00, readyToAssignParts: { cashCents: 250_00, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
+  readyToAssign: 250_00, readyToAssignParts: { cashCents: 250_00, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
   totals: { assignedCents: 100_00, activityCents: -800_00, spendingCents: 800_00, monthLeftCents: -700_00, availableCents: 900_00 },
   groups: [{
     groupId: "needs", groupName: "Needs",
@@ -78,7 +78,7 @@ test("the toolbar leads with Ready to Assign and the summary reads server totals
 });
 
 test("Ready to Assign shows its arithmetic from the server's parts", async () => {
-  returnedPlan = { ...plan, readyToAssign: 150_00, readyToAssignParts: { cashCents: 1_000_00, availableCents: 600_00, creditOverspentCents: 250_00 } };
+  returnedPlan = { ...plan, readyToAssign: 150_00, readyToAssignParts: { cashCents: 1_000_00, availableCents: 600_00, creditOverspentCents: 250_00, laterAssignedCents: 0 } };
   mount();
   const equation = await screen.findByLabelText("How Ready to Assign adds up");
   expect(equation.textContent?.replace(/\s+/g, " ")).toBe(

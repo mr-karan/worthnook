@@ -45,7 +45,7 @@ const beforeGroup: BudgetPlan["groups"][number] = {
 const before: BudgetPlan = {
   month: "2026-08",
   period: { startDate: "2026-08-01", endDate: "2026-08-31", elapsedDays: 1, totalDays: 31 },
-  readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
+  readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
   groups: [beforeGroup],
   totals: { assignedCents: 10_000_00, activityCents: 0, spendingCents: 0, monthLeftCents: 10_000_00, availableCents: 10_000_00 },
 };

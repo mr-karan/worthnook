@@ -11,7 +11,7 @@ import { expectNoSeriousAxeViolations } from "./accessibility";
 const basePlan: BudgetPlan = {
   month: "2026-08",
   period: { startDate: "2026-08-01", endDate: "2026-08-31", elapsedDays: 15, totalDays: 31 },
-  readyToAssign: 3_500_00, readyToAssignParts: { cashCents: 3_500_00, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
+  readyToAssign: 3_500_00, readyToAssignParts: { cashCents: 3_500_00, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
   totals: { assignedCents: 17_000_00, activityCents: 0, spendingCents: 17_120_00, monthLeftCents: -120_00, availableCents: -120_00 },
   groups: [
     {
@@ -86,6 +86,7 @@ vi.mock("@/api/householdToday", () => ({
 const viewport = vi.hoisted(() => ({ stacked: false }));
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => viewport.stacked }));
 
+vi.mock("@/api/monthAhead", () => ({ useMonthAhead: () => ({ data: undefined, isLoading: false, isError: false, error: null }) }));
 vi.mock("@/api/budget", async (loadOriginal) => {
   const original = await loadOriginal<typeof import("@/api/budget")>();
   return {
@@ -187,7 +188,7 @@ describe("Budget rendered accessibility", () => {
   });
 
   test("an unstarted plan suppresses the zero-value furniture", async () => {
-    plan = { month: "2026-08", period: basePlan.period, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
+    plan = { month: "2026-08", period: basePlan.period, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
     const view = render(<MemoryRouter><BudgetPage /></MemoryRouter>);
     const text = view.container.textContent ?? "";
 
@@ -208,7 +209,7 @@ describe("Budget rendered accessibility", () => {
   // A lone card leaves /categories empty while the plan reports a synthesised payment group.
   test("a plan holding only the synthesised card-payment category is still unstarted", async () => {
     const cards = required(basePlan.groups[0], "Card group");
-    plan = { month: "2026-08", period: basePlan.period, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [cards], totals: cards.totals };
+    plan = { month: "2026-08", period: basePlan.period, readyToAssign: 0, readyToAssignParts: { cashCents: 0, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [cards], totals: cards.totals };
     const view = render(<MemoryRouter><BudgetPage /></MemoryRouter>);
     const text = view.container.textContent ?? "";
 
@@ -223,7 +224,7 @@ describe("Budget rendered accessibility", () => {
   });
 
   test("an unstarted plan with money still names the money and offers no Auto-Assign", () => {
-    plan = { month: "2026-08", period: basePlan.period, readyToAssign: 5_000_00, readyToAssignParts: { cashCents: 5_000_00, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
+    plan = { month: "2026-08", period: basePlan.period, readyToAssign: 5_000_00, readyToAssignParts: { cashCents: 5_000_00, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0, groups: [], totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 } };
     render(<MemoryRouter><BudgetPage /></MemoryRouter>);
     expect(toolbar().textContent).toContain("Ready to Assign");
     expect(toolbar().textContent).toContain("5,000.00");
@@ -234,7 +235,7 @@ describe("Budget rendered accessibility", () => {
   test("over-assigning without an overspent category offers no empty review", () => {
     plan = {
       ...basePlan,
-      readyToAssign: -500_00, readyToAssignParts: { cashCents: -500_00, availableCents: 0, creditOverspentCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
+      readyToAssign: -500_00, readyToAssignParts: { cashCents: -500_00, availableCents: 0, creditOverspentCents: 0, laterAssignedCents: 0 }, targetsNeededCents: 0, underfundedCents: 0,
       groups: basePlan.groups.map((group) => ({
         ...group,
         categories: group.categories.map((category) => ({

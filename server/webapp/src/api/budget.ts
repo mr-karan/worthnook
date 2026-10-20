@@ -62,8 +62,8 @@ export interface BudgetPlan {
   /** `elapsedDays` counts to household today: all of a past month, none of a future one. */
   period: { startDate: string; endDate: string; elapsedDays: number; totalDays: number };
   readyToAssign: number;
-  /** The server's terms: cashCents - availableCents - creditOverspentCents = readyToAssign. */
-  readyToAssignParts: { cashCents: number; availableCents: number; creditOverspentCents: number };
+  /** The server's terms: cashCents - availableCents - creditOverspentCents - laterAssignedCents = readyToAssign. */
+  readyToAssignParts: { cashCents: number; availableCents: number; creditOverspentCents: number; laterAssignedCents: number };
   groups: BudgetGroupPlan[];
   totals: BudgetTotals;
   targetsNeededCents: number;
