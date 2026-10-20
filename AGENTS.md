@@ -98,6 +98,7 @@ its own copy of a domain rule.
 | SMS capture and parsing | `server/src/routes/sms.ts`, `server/src/routes/captures.ts`, `server/src/ai/sms_parser.ts`, `server/src/ai/payee_normalizer.ts` |
 | Card payments | `server/src/transactions/card_payments.ts` and `card_payments/` fixtures |
 | Card EMI and fee narration | `server/src/transactions/card_charges.ts` and its fixtures |
+| Cost of credit | `server/src/reports/card_costs.ts`, `server/src/routes/reports_card_costs.ts`, `server/webapp/src/pages/insights/CardCosts.tsx` |
 | Statement reconciliation | `server/src/routes/import_reconciliation.ts`, `server/src/statements/reconciliation.ts` |
 | Statement upload | `server/src/routes/import_statements.ts`, `server/src/statements/extract/`, `server/webapp/src/pages/ImportPage.tsx` |
 | Quick Entry | `server/src/ai/quick_entry_parser.ts`, `server/webapp/src/components/shell/QuickAddDialog.tsx` |

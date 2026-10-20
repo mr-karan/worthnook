@@ -366,6 +366,7 @@ test("seeded API responses satisfy their published mobile response schemas", asy
       "GET /api/v1/reports/merchants?startDate=2026-09-01&endDate=2026-09-30",
       "GET /api/v1/net-position?months=3",
       "GET /api/v1/reports/card-cycles?asOf=2026-09-26",
+      "GET /api/v1/reports/card-costs?startDate=2026-09-01&endDate=2026-09-30",
       "GET /api/v1/reports/breakdown?startMonth=2026-08&endMonth=2026-09",
       "GET /api/v1/reports/trends?startMonth=2026-08&endMonth=2026-09",
       "GET /api/v1/reports/income-expense?startMonth=2026-08&endMonth=2026-09",
@@ -397,6 +398,7 @@ test("seeded API responses satisfy their published mobile response schemas", asy
     expect(bodies.get("/api/v1/reports/card-cycles")).toMatchObject({
       cards: [{ accountId: "cc1", cycles: expect.arrayContaining([expect.objectContaining({ spendingCents: 2_500 })]) }],
     });
+    expect(bodies.get("/api/v1/reports/card-costs")).toMatchObject({ months: [{ month: "2026-09", totalCents: 0 }], cards: [] });
     expect(bodies.get("/api/v1/reports/period")).toMatchObject({ incomeCents: 90_000, spendingCents: 3_500, refundsCents: 300 });
     const db = drizzle(sqlite, { schema: tables });
     db.insert(tables.accounts).values({ id: "card", name: "Card", kind: "credit_card" }).run();

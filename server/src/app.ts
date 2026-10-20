@@ -43,6 +43,7 @@ import { reportsMerchantsRouter } from "./routes/reports_merchants.ts";
 import { reportsRecurringRouter } from "./routes/reports_recurring.ts";
 import { reportsPaceRouter } from "./routes/reports_pace.ts";
 import { reportsCardCyclesRouter } from "./routes/reports_card_cycles.ts";
+import { reportsCardCostsRouter } from "./routes/reports_card_costs.ts";
 import { rulesRouter } from "./routes/rules.ts";
 import { settingsRouter } from "./routes/settings.ts";
 import { smsRouter } from "./routes/sms.ts";
@@ -180,6 +181,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/reports/merchants", reportsMerchantsRouter);
   app.route("/api/v1/reports/pace", reportsPaceRouter);
   app.route("/api/v1/reports/card-cycles", reportsCardCyclesRouter);
+  app.route("/api/v1/reports/card-costs", reportsCardCostsRouter);
   app.route("/api/v1/overview", overviewRouter);
   app.route("/api/v1/standing", standingRouter);
   app.route("/api/v1/month", monthRouter);
