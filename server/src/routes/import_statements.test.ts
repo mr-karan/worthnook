@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("../llm/client.ts", async (original) => ({
   ...(await original<typeof import("../llm/client.ts")>()),
@@ -240,6 +240,85 @@ test("a second read that picks the other printed date or reference finds the lin
   } finally {
     sqlite.close();
   }
+});
+
+describe("a line imported from two formats that print different dates", () => {
+  const csv = "Transaction Date,Value Date,Description,Amount,Dr / Cr,Balance\n01-10-2026,30-09-2026,Int.Pd:01-07-2026 to 30-09-2026,149.00,CR,\"52,149.00\"\n";
+  const pdf = (date: string, amount: string, balance: string, narration = "Int.Pd:01-07-2026 to 30-09-2026") => `Date,Narration,Withdrawal,Deposit,Balance\n${date},${narration},,${amount},"${balance}"\n`;
+  const read = (date: string, amount: string, balance: string) => mockChat.mockImplementation(async (_config: AppConfig, opts: ChatJsonOptions) => opts.route !== "statement_rows"
+    ? { suggestions: [] }
+    : { rows: [{ line: 2, date, description: "Int.Pd", payee: null, amount, direction: "credit", balance, reference: null }], openingBalance: null, closingBalance: null });
+
+  async function book(app: App, file: { name: string; bytes: string }): Promise<UploadBody> {
+    const body = await (await upload(app, file)).json() as UploadBody;
+    const confirm = await app.request("/api/v1/import/confirm", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accountId: "bank", lines: lines(body), selectedMissingLineIds: lines(body).map((line) => line.lineId) }),
+    });
+    expect(await confirm.json()).toMatchObject({ created: 1 });
+    return body;
+  }
+
+  test("the PDF twin of a booked CSV line is already recorded", async () => {
+    const { app, db, sqlite } = makeApp();
+    try {
+      read("2026-09-30", "149.00", "52,149.00");
+      const first = await book(app, { name: "kotak.csv", bytes: csv });
+      const again = await (await upload(app, { name: "september.csv", bytes: pdf("30-09-2026", "149.00", "52,149.00") })).json() as UploadBody;
+      expect(lines(again)[0]?.importedId).not.toBe(lines(first)[0]?.importedId);
+      expect(readRows(again).map((item) => item.status)).toEqual(["recorded"]);
+      expect(db.select().from(schema.transactions).all()).toHaveLength(1);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  test("the CSV twin of a booked PDF line is already recorded, whichever printed date the model picks", async () => {
+    const { app, sqlite } = makeApp();
+    try {
+      read("2026-09-30", "149.00", "52,149.00");
+      await book(app, { name: "september.csv", bytes: pdf("30-09-2026", "149.00", "52,149.00") });
+      read("2026-10-01", "149.00", "52,149.00");
+      const again = await (await upload(app, { name: "kotak.csv", bytes: csv })).json() as UploadBody;
+      expect(readRows(again).map((item) => item.status)).toEqual(["recorded"]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  test("a line that prints two dates leaves the row of a line that prints one of them to that line", async () => {
+    const { app, sqlite } = makeApp();
+    try {
+      const credit = (line: number, date: string, balance: string) => ({ line, date, description: "credit", payee: null, amount: "149.00", direction: "credit", balance, reference: null });
+      const answer = (rows: object[]) => mockChat.mockImplementation(async (_config: AppConfig, opts: ChatJsonOptions) => opts.route !== "statement_rows"
+        ? { suggestions: [] } : { rows, openingBalance: null, closingBalance: null });
+      answer([credit(2, "2026-09-30", "52,149.00"), credit(3, "2026-10-01", "52,298.00")]);
+      const first = await (await upload(app, { name: "september.csv", bytes: "Date,Narration,Withdrawal,Deposit,Balance\n30-09-2026,Int.Pd,,149.00,\"52,149.00\"\n01-10-2026,UPI/REFUND,,149.00,\"52,298.00\"\n" })).json() as UploadBody;
+      await app.request("/api/v1/import/confirm", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountId: "bank", lines: lines(first), selectedMissingLineIds: ["line-1", "line-2"] }),
+      });
+      answer([credit(2, "2026-10-01", "52,149.00"), credit(3, "2026-10-01", "52,298.00")]);
+      const again = await (await upload(app, { name: "kotak.csv", bytes: "Transaction Date,Value Date,Description,Amount,Dr / Cr,Balance\n01-10-2026,30-09-2026,Int.Pd,149.00,CR,\"52,149.00\"\n01-10-2026,01-10-2026,UPI/REFUND,149.00,CR,\"52,298.00\"\n" })).json() as UploadBody;
+      expect(readRows(again).map((item) => item.status)).toEqual(["recorded", "recorded"]);
+      expect(new Set(readRows(again).flatMap((item) => item.transactionIds)).size).toBe(2);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  test("a same-amount line on a date the stored row does not have stays new", async () => {
+    const { app, sqlite } = makeApp();
+    try {
+      read("2026-09-30", "149.00", "52,149.00");
+      await book(app, { name: "september.csv", bytes: pdf("30-09-2026", "149.00", "52,149.00") });
+      read("2026-10-01", "149.00", "52,298.00");
+      const next = await (await upload(app, { name: "october.csv", bytes: pdf("01-10-2026", "149.00", "52,298.00", "UPI/REFUND/SWIGGY") })).json() as UploadBody;
+      expect(readRows(next).map((item) => item.status)).toEqual(["new"]);
+    } finally {
+      sqlite.close();
+    }
+  });
 });
 
 test("a card statement that prints month-first dates without a year grounds against the printed year", async () => {

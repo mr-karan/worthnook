@@ -145,8 +145,9 @@ function balanceCheck(read: ReadRows, polarity: Polarity): BalanceCheck {
 function importedIds(rows: StatementRow[]): string[] {
   const seen = new Map<string, number>();
   return rows.map((row) => {
+    // Unchanged since stored rows hold ids built from this exact string.
     const key = row.printed !== null
-      ? [row.amountCents, row.printed].join("|")
+      ? [row.amountCents, `${row.printed.dates.join(",")}|${row.printed.figures.join(",")}`].join("|")
       : [row.date, row.amountCents, row.balanceCents ?? "", row.reference ?? "", row.description.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")].join("|");
     const occurrence = (seen.get(key) ?? 0) + 1;
     seen.set(key, occurrence);
@@ -242,7 +243,11 @@ export async function readStatementUpload(
     payee: row.payee,
     notes: row.description !== "" && row.description !== row.payee ? row.description.slice(0, 4_096) : null,
   }));
-  const report = buildStatementReconciliation(db, accountId, lines);
+  const printedDates = new Map(lines.flatMap((line, index) => {
+    const printed = read.rows[index]!.printed;
+    return printed ? [[line.lineId, printed.dates] as const] : [];
+  }));
+  const report = buildStatementReconciliation(db, accountId, lines, printedDates);
   const missing = report.lines.filter((item) => item.status === "missing").map((item) => item.line);
   const categories = await suggestCategories(db, config, account.kind, missing);
 

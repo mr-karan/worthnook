@@ -6,7 +6,7 @@ import type { AppConfig } from "../../config.ts";
 import { chatJson, LlmOutputError } from "../../llm/client.ts";
 import { log } from "../../log.ts";
 import { isValidYmd } from "../../time.ts";
-import type { ReadRows, RefusedLine, SourceLine, StatementRow } from "./types.ts";
+import type { PrintedOnLine, ReadRows, RefusedLine, SourceLine, StatementRow } from "./types.ts";
 import { datesInText, monthDaysInText, parseMoney, signMarkersOf } from "./values.ts";
 
 const CHUNK_LINES = 120;
@@ -108,13 +108,13 @@ function dateOnLine(lines: readonly SourceLine[], line: number, date: string): b
 }
 
 /** Only what the file prints: two reads of one line may pick different dates or references, but never change these. */
-function printedOnLine(line: SourceLine, minorDigits: number): string {
+function printedOnLine(line: SourceLine, minorDigits: number): PrintedOnLine {
   const dates = [...new Set([...datesInText(line.text), ...monthDaysInText(line.text)])].sort();
   const figures = [...new Set(extractAmountEvidence(line.text, minorDigits).map((evidence) => evidence.minorUnits))].sort((a, b) => a - b);
-  return `${dates.join(",")}|${figures.join(",")}`;
+  return { dates, figures };
 }
 
-function toRow(row: Omit<ModelRow, "line">, source: number, minorUnits: number, balanceCents: number | null, printed: string | null, householdNames: readonly string[]): StatementRow {
+function toRow(row: Omit<ModelRow, "line">, source: number, minorUnits: number, balanceCents: number | null, printed: PrintedOnLine | null, householdNames: readonly string[]): StatementRow {
   return {
     source,
     date: row.date,
