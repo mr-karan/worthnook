@@ -1,6 +1,3 @@
-| `GET /budget/goals` | `read` | Lists envelopes with a `by_date` target as goals: balance, due date, the month's need and a status. |
-| `GET /budget/sweep` | `read` | Previews each leftover a sweep into a goal would move. Skips card payment envelopes, goals and overspending. |
-| `POST /budget/sweep` | `write` | Moves the leftovers into the goal in a single command and returns the updated plan. |
 ---
 title: Endpoints
 description: Every route the Worthnook server serves, grouped by area, with the credential each one needs.
@@ -84,6 +81,10 @@ Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected
 | `DELETE /budget/targets/{categoryId}` | `write` | Removes a category target for the requested `month`. |
 | `GET /budget/auto-assign` | `read` | Previews `deltaCents` for each Auto-Assign strategy without writing. |
 | `POST /budget/auto-assign` | `write` | Applies one Auto-Assign strategy in a single command and returns the updated plan. |
+| `GET /budget/goals` | `read` | Lists envelopes with a `by_date` target as goals: balance, due date, the month's need and a status. |
+| `GET /budget/sweep` | `read` | Previews each leftover a sweep into a goal would move. Skips card payment envelopes, goals and overspending. |
+| `POST /budget/sweep` | `write` | Moves the leftovers into the goal in a single command and returns the updated plan. |
+| `GET /budget/month-ahead` | `read` | Reports whether next month is funded before it starts. |
 | `GET /recurrences` | `read` | Lists recurring payment rules. |
 | `POST /recurrences` | `write` | Creates or updates a recurring payment rule. |
 | `PATCH /recurrences/{id}` | `write` | Updates fields on a recurring payment rule. |
@@ -109,6 +110,7 @@ Root-mounted OAuth 2.1 discovery and token routes (`/.well-known/oauth-protected
 | `GET /reports/pace` | `read` | Returns cumulative daily spending for the household month against earlier months. |
 | `GET /reports/recurring` | `read` | Returns scheduled payments, 12-month history, and price-change or missed-charge flags. |
 | `GET /reports/card-cycles` | `read` | Returns spending per card billing cycle and the due status of the latest statement. |
+| `GET /reports/card-costs` | `read` | Returns what card credit cost per month and per card: interest, late fees, forex and DCC markup, annual fees and GST. |
 
 ## Rules
 
