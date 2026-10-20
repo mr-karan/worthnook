@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { goalsKey } from "./goals";
 import { invalidateLedger } from "./invalidateLedger";
 
 export type TargetBehavior = "set_aside" | "refill";
@@ -117,6 +118,7 @@ function targetWritten(client: QueryClient) {
   return (plan: BudgetPlan, vars: { month: string }) => {
     client.setQueryData(budgetKey(vars.month), plan);
     void client.invalidateQueries({ queryKey: [...budgetKey(vars.month), "auto-assign"] });
+    void client.invalidateQueries({ queryKey: goalsKey });
   };
 }
 

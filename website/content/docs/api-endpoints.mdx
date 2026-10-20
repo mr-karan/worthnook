@@ -1,3 +1,6 @@
+| `GET /budget/goals` | `read` | Lists envelopes with a `by_date` target as goals: balance, due date, the month's need and a status. |
+| `GET /budget/sweep` | `read` | Previews each leftover a sweep into a goal would move. Skips card payment envelopes, goals and overspending. |
+| `POST /budget/sweep` | `write` | Moves the leftovers into the goal in a single command and returns the updated plan. |
 ---
 title: Endpoints
 description: Every route the Worthnook server serves, grouped by area, with the credential each one needs.

@@ -5,6 +5,7 @@ import {
   ALL_NAV,
   ASSET_NAV,
   OVERVIEW_NAV,
+  PLAN_NAV,
   PRIMARY_NAV,
   accountRegisterUrl,
   groupAccountsForNav,
@@ -44,12 +45,16 @@ describe("cohesive navigation hierarchy", () => {
       ["/insights", "Insights"],
       ["/bills", "Bills and payees"],
     ]);
+    expect(PLAN_NAV.map((item) => [item.to, item.label])).toEqual([
+      ["/budget", "Plan"],
+      ["/goals", "Goals"],
+    ]);
     expect(ASSET_NAV.map((item) => [item.to, item.label])).toEqual([
       ["/accounts", "Accounts"],
       ["/rules", "Rules"],
     ]);
     expect(ALL_NAV.map((item) => item.to)).toEqual([
-      "/overview", "/transactions", "/budget", "/insights", "/bills", "/accounts", "/rules", "/settings",
+      "/overview", "/transactions", "/budget", "/insights", "/bills", "/goals", "/accounts", "/rules", "/settings",
     ]);
   });
 

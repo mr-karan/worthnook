@@ -1,6 +1,6 @@
 import { Link, useLocation, useSearchParams } from "react-router";
 
-import { OVERVIEW_NAV, type NavItem } from "@/components/shell/nav";
+import { OVERVIEW_NAV, PLAN_NAV, type NavItem } from "@/components/shell/nav";
 import { cn } from "@/lib/utils";
 
 export type Workflow = "overview" | "activity" | "plan";
@@ -8,7 +8,7 @@ export type Workflow = "overview" | "activity" | "plan";
 const ITEMS: Record<Workflow, NavItem[]> = {
   overview: OVERVIEW_NAV,
   activity: [],
-  plan: [],
+  plan: PLAN_NAV,
 };
 
 export function hasWorkflowTabs(workflow: Workflow): boolean {
