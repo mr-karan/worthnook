@@ -14,7 +14,8 @@ const CHUNK_LINES = 120;
 const CONTEXT_LINES = 12;
 const PARALLEL_CHUNKS = 3;
 const MAX_LINE_CHARS = 400;
-const TOKENS_PER_LINE = 90;
+// Measured at 87 to 106 output tokens per line on long UPI narrations; twice that leaves headroom.
+const TOKENS_PER_LINE = 200;
 const TOKENS_PER_PAGE = 4_000;
 
 const rowFields = {
@@ -168,6 +169,8 @@ export async function readRowsFromText(
         user: chunkPrompt(lines, from, to),
         jsonSchema: { name: "statement_rows", schema: z.toJSONSchema(textAnswer) },
         maxTokens: Math.max(1024, (to - from + 1) * TOKENS_PER_LINE),
+        // The budget covers output only; grounding, not reasoning, checks each row.
+        reasoningEffort: "none",
       })),
     }))));
   }
@@ -219,6 +222,7 @@ export async function readRowsFromImages(
       imageMimeType: "image/png",
       jsonSchema: { name: "statement_rows", schema: z.toJSONSchema(imageAnswer) },
       maxTokens: TOKENS_PER_PAGE,
+      reasoningEffort: "none",
     }));
     for (const candidate of answer.rows) {
       const text = `${candidate.date} ${candidate.description} ${candidate.amount}`.slice(0, MAX_LINE_CHARS);

@@ -102,9 +102,13 @@ export async function chatJson<T = unknown>(
   });
 }
 
+function isOpenRouter(url: URL): boolean {
+  return /(^|\.)openrouter\.ai$/.test(url.hostname);
+}
+
 /** Ollama is recognised by its default port because a self-hosted install has no fixed hostname. */
 function supportsJsonSchema(url: URL): boolean {
-  return /(^|\.)api\.openai\.com$|(^|\.)openrouter\.ai$/.test(url.hostname) || url.port === "11434";
+  return /(^|\.)api\.openai\.com$/.test(url.hostname) || isOpenRouter(url) || url.port === "11434";
 }
 
 function buildRequest(
@@ -113,12 +117,14 @@ function buildRequest(
   opts: ChatJsonOptions,
 ): Record<string, unknown> {
   const format = reasoningFormatForModel(config);
+  const effort = opts.reasoningEffort ?? config.modelParserReasoningEffort;
   if (!format) {
-    return { ...base, temperature: opts.temperature ?? 0.1 };
+    // Models that think by default (Claude Haiku 5.5) otherwise spend the output budget on unrequested reasoning.
+    const reasoning = isOpenRouter(new URL(config.modelBaseUrl)) ? { reasoning: { effort } } : {};
+    return { ...base, ...reasoning, temperature: opts.temperature ?? 0.1 };
   }
 
   // GPT-5.6 owns sampling through reasoning mode, and OpenRouter exposes no temperature for Luna.
-  const effort = opts.reasoningEffort ?? config.modelParserReasoningEffort;
   return format === "openrouter"
     ? { ...base, reasoning: { effort } }
     : { ...base, reasoning_effort: effort };

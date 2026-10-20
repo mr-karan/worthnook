@@ -90,6 +90,26 @@ test("a configured parser default of low reaches direct OpenAI as reasoning_effo
 });
 
 test.each([
+  ["https://openrouter.ai/api/v1", { effort: "low" }],
+  ["https://other.example/v1", undefined],
+])("a non-GPT model on %s sends reasoning only through OpenRouter and keeps temperature", async (baseUrl, reasoning) => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] })),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  await chatJson(
+    config({ modelBaseUrl: baseUrl, modelId: "anthropic/claude-haiku-5.5", modelParserReasoningEffort: "low" }),
+    { route: "test", system: "system", user: "user" },
+  );
+
+  const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+  const body = JSON.parse(String(init.body));
+  expect(body.reasoning).toEqual(reasoning);
+  expect(body.temperature).toBe(0.1);
+});
+
+test.each([
   ["https://api.openai.com/v1", "json_schema"],
   ["https://openrouter.ai/api/v1", "json_schema"],
   ["http://localhost:11434/v1", "json_schema"],
