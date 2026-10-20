@@ -85,11 +85,12 @@ function positionsThrough(db: Db, rows: Array<AccountRow & { side: NetPositionSi
   const pending = [...new Set(dates)].sort();
   const result = new Map<string, NetPosition>();
   if (pending.length === 0) return result;
+  // Running totals stay in SQLite's 64-bit integers; adding daily sums in JavaScript would round past 2^53.
   const daily = db.select({
     accountId: transactions.accountId,
     date: transactions.date,
-    cents: sql<number>`SUM(${transactions.amountCents})`,
-    planCents: sql<number>`SUM(${transactions.planAmountCents})`,
+    cents: sql<number>`SUM(SUM(${transactions.amountCents})) OVER (PARTITION BY ${transactions.accountId} ORDER BY ${transactions.date})`,
+    planCents: sql<number>`SUM(SUM(${transactions.planAmountCents})) OVER (PARTITION BY ${transactions.accountId} ORDER BY ${transactions.date})`,
   }).from(transactions)
     .where(lte(transactions.date, pending.at(-1)!))
     .groupBy(transactions.date, transactions.accountId)
@@ -103,10 +104,7 @@ function positionsThrough(db: Db, rows: Array<AccountRow & { side: NetPositionSi
   let next = 0;
   for (const day of daily) {
     while (next < pending.length && pending[next]! < day.date) result.set(pending[next++]!, snapshot());
-    const sum = sums.get(day.accountId);
-    if (sum === undefined) continue;
-    sum.cents += day.cents;
-    sum.planCents += day.planCents;
+    if (sums.has(day.accountId)) sums.set(day.accountId, { cents: day.cents, planCents: day.planCents });
   }
   while (next < pending.length) result.set(pending[next++]!, snapshot());
   return result;

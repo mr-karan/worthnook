@@ -233,3 +233,17 @@ test("the net position is as of today: a row dated later does not move it", asyn
   const standing = await json(app, "/api/v1/standing") as { netPosition: unknown };
   expect(standing.netPosition).toEqual({ assetsCents: before.assetsCents, debtsCents: before.debtsCents, netCents: before.netCents });
 });
+
+test("month history sums past 2^53 exactly, the same as the live position", async () => {
+  const { app, db } = makeApp();
+  db.insert(schema.accounts).values({ id: "bank", name: "Bank", kind: "savings" }).run();
+  db.insert(schema.transactions).values([
+    { id: "a", accountId: "bank", amountCents: Number.MAX_SAFE_INTEGER, date: "2026-05-01" },
+    { id: "b", accountId: "bank", amountCents: 2, date: "2026-05-02" },
+    { id: "c", accountId: "bank", amountCents: -Number.MAX_SAFE_INTEGER, date: "2026-05-03" },
+  ]).run();
+
+  const position = netPositionResponse.parse(await json(app, "/api/v1/net-position?months=2"));
+  expect(position.netCents).toBe(2);
+  expect(position.months.map((month) => month.netCents)).toEqual([2, 2]);
+});
