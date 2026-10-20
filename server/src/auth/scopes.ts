@@ -49,6 +49,9 @@ export const ROUTE_SCOPES: Readonly<Record<string, Scope>> = {
   "DELETE /api/v1/budget/targets/:categoryId": "write",
   "GET /api/v1/budget/auto-assign": "read",
   "POST /api/v1/budget/auto-assign": "write",
+  "GET /api/v1/budget/goals": "read",
+  "GET /api/v1/budget/sweep": "read",
+  "POST /api/v1/budget/sweep": "write",
 
   "GET /api/v1/recurrences": "read",
   "POST /api/v1/recurrences": "write",
