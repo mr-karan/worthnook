@@ -313,12 +313,14 @@ export function TransactionsPage() {
 
   const rows = txnQ.transactions;
   // The window resets per query: a revisited query keeps its cached pages but shows its first 200 rows again.
-  const [rowWindow, setRowWindow] = useState({ url: registerUrl, count: 200 });
-  if (rowWindow.url !== registerUrl) setRowWindow({ url: registerUrl, count: 200 });
-  const visibleCount = rowWindow.url === registerUrl ? rowWindow.count : 200;
+  // Key it on the query the rows come from, not the URL, which runs ahead of the debounced search.
+  const rowsKey = JSON.stringify([range, accountId, search, tagIds, metric, totalsFilters]);
+  const [rowWindow, setRowWindow] = useState({ key: rowsKey, count: 200 });
+  if (rowWindow.key !== rowsKey) setRowWindow({ key: rowsKey, count: 200 });
+  const visibleCount = rowWindow.key === rowsKey ? rowWindow.count : 200;
   const visibleRows = useMemo(() => rows.slice(0, visibleCount), [rows, visibleCount]);
   const showMore = () => {
-    setRowWindow({ url: registerUrl, count: visibleCount + 200 });
+    setRowWindow({ key: rowsKey, count: visibleCount + 200 });
     if (rows.length < visibleCount + 200 && txnQ.hasNextPage) void txnQ.fetchNextPage();
   };
   const requestedTransaction = searchParams.get("transaction");

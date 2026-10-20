@@ -62,6 +62,7 @@ const evidenceSource = vi.hoisted(() => ({
   rows: undefined as Transaction[] | undefined,
   metric: undefined as unknown,
   tagIds: undefined as unknown,
+  search: undefined as unknown,
   totals: {
     inflowCents: 0, outflowCents: -433_500, netCents: -433_500,
     metricCents: null, entryCount: 3, uncategorizedCount: 1,
@@ -104,6 +105,7 @@ vi.mock("@/api/transactions", async (importOriginal) => {
     useTransactionPages: (...args: unknown[]) => {
       evidenceSource.metric = args[5];
       evidenceSource.tagIds = args[4];
+      evidenceSource.search = args[2];
       const key = JSON.stringify(args);
       const [loaded, setLoaded] = useState<Record<string, number>>({});
       const pages = loaded[key] ?? 1;
@@ -483,10 +485,15 @@ test("large history mounts 200 rows, loads more, and keeps full server totals", 
   fireEvent.click(view.getByText("Load more"));
   expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(400);
   fireEvent.change(view.getByLabelText("Search transactions"), { target: { value: "History" } });
-  await waitFor(() => expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200));
-  // Back on the first query its two cached pages stay loaded, but the window shows 200 again.
+  await waitFor(() => expect(evidenceSource.search).toBe("History"));
+  expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200);
+  // Until the cleared search settles, the rows and Load more still belong to the searched query.
   fireEvent.change(view.getByLabelText("Search transactions"), { target: { value: "" } });
-  await waitFor(() => expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200));
+  fireEvent.click(view.getByText("Load more"));
+  expect(evidenceSource.fetchNextPage).toHaveBeenCalledTimes(2);
+  // Back on the first query its two cached pages stay loaded, but the window shows 200 again.
+  await waitFor(() => expect(evidenceSource.search).toBe(""));
+  expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200);
   const fetches = evidenceSource.fetchNextPage.mock.calls.length;
   fireEvent.click(view.getByText("Load more"));
   expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(400);
