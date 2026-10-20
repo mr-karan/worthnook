@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { CategoryPicker } from "@/components/CategoryPicker";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, CalendarClock, Download, FileUp, PencilLine, Receipt, Scale, SearchX } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
@@ -353,6 +353,12 @@ export function TransactionsPage() {
   const blocks = useMemo(() => registerBlocks(groupByDate(visibleRows, dayNets), txnQ.totals?.monthNets, dayNets), [visibleRows, dayNets, txnQ.totals?.monthNets]);
 
   const scopedAccount = scoped ? accounts.find((a) => a.id === accountId) : undefined;
+  // A tracking account takes no ordinary rows, so an empty register is not a filter result.
+  const onlyTracking = accountIds.length > 0 && accountIds.every((id) => {
+    const account = accounts.find((a) => a.id === id);
+    return account != null && isTrackingKind(account.kind);
+  });
+  const navigate = useNavigate();
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
 
@@ -656,6 +662,15 @@ export function TransactionsPage() {
           <ErrorState message={txnQ.error?.message} onRetry={() => void txnQ.refetch()} />
         ) : txnQ.isLoading ? (
           <RegisterSkeleton />
+        ) : rows.length === 0 && upcoming.length === 0 && onlyTracking ? (
+          <EmptyState
+            icon={Receipt}
+            title={accountIds.length === 1 ? "A tracking account holds one balance. It has no transactions." : "Tracking accounts hold one balance. They have no transactions."}
+            hint={scopedAccount ? "To change it, update the balance." : "To change them, update each balance on the Accounts page."}
+            action={scopedAccount
+              ? { label: "Update balance", onClick: () => setBalanceOpen(true) }
+              : { label: "Open Accounts", onClick: () => void navigate("/accounts") }}
+          />
         ) : rows.length === 0 && upcoming.length === 0 ? (
           <EmptyState
             icon={searchInput.trim() || hasActiveFilters ? SearchX : Receipt}

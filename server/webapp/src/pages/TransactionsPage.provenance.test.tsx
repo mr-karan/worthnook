@@ -23,6 +23,8 @@ const data = vi.hoisted(() => ({
   accounts: [
     { id: "savings", name: "HDFC Savings", kind: "savings", openingBalanceCents: 0, reconciledBalanceCents: null, reconciledAt: null, balanceCents: 0, onBudget: true, archived: false, sortOrder: 1 },
     { id: "card", name: "Travel Card", kind: "credit_card", openingBalanceCents: 0, reconciledBalanceCents: null, reconciledAt: null, balanceCents: 0, onBudget: true, archived: false, sortOrder: 2 },
+    { id: "loan", name: "SBI Home Loan", kind: "liability", currencyCode: "INR", openingBalanceCents: 0, reconciledBalanceCents: null, reconciledAt: null, balanceCents: -50_00_000_00, onBudget: false, archived: false, sortOrder: 3 },
+    { id: "flat", name: "Flat", kind: "asset", currencyCode: "INR", openingBalanceCents: 0, reconciledBalanceCents: null, reconciledAt: null, balanceCents: 80_00_000_00, onBudget: false, archived: false, sortOrder: 4 },
   ],
   categories: [{ id: "travel", name: "Travel", groupId: "wants" }],
   groups: [{ id: "wants", name: "Wants" }],
@@ -80,7 +82,7 @@ vi.mock("@/hooks/useSession", () => ({
 }));
 vi.mock("@/api/householdToday", () => ({ useHouseholdToday: () => ({ today: "2026-06-15", month: "2026-06", data: { period: { month: "2026-06", startDate: "2026-06-01", endDate: "2026-06-15", cycleEnd: "2026-06-15" } }, isError: false }) }));
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => false }));
-vi.mock("@/api/accounts", () => ({ useAccounts: () => query(data.accounts), useReconcileAccount: () => ({ mutate: vi.fn(), isPending: false }) }));
+vi.mock("@/api/accounts", () => ({ useAccounts: () => query(data.accounts), useReconcileAccount: () => ({ mutate: vi.fn(), isPending: false }), useUpdateTrackingBalance: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock("@/api/users", () => ({
   useUsers: () => ({ data: [{ id: "p1", name: "Person 1", username: "person1" }], aiEnabled: aiState.enabled }),
 }));
@@ -222,6 +224,34 @@ describe("server account balance beside register totals", () => {
   });
 });
 
+
+describe("empty register on a tracking account", () => {
+  beforeEach(() => {
+    evidenceSource.rows = [];
+    evidenceSource.totals = { ...evidenceSource.totals, entryCount: 0, groupNets: [] };
+  });
+
+  test("one tracking account says it holds a balance and offers Update balance", () => {
+    const view = renderRegister("/transactions?accounts=loan&range=year");
+    view.getByText("A tracking account holds one balance. It has no transactions.");
+    expect(view.queryByText("No transactions match the filters.")).toBeNull();
+    const register = view.getByRole("region", { name: "Activity register" });
+    fireEvent.click(within(register).getByRole("button", { name: "Update balance" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  test("several tracking accounts point to Accounts", () => {
+    const view = renderRegister("/transactions?accounts=loan,flat");
+    view.getByText("Tracking accounts hold one balance. They have no transactions.");
+    within(view.getByRole("region", { name: "Activity register" })).getByRole("button", { name: "Open Accounts" });
+  });
+
+  test("a budget account in the selection keeps the filter message", () => {
+    const view = renderRegister("/transactions?accounts=loan,savings");
+    view.getByText("No transactions match the filters.");
+    expect(view.queryByText(/hold(s)? one balance/)).toBeNull();
+  });
+});
 
 describe("register layout and keyboard affordances", () => {
   test("renders one row form at every width, so each row's controls appear once", () => {
