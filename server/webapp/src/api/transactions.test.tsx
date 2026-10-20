@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError, api } from "@/lib/api";
 import { useRecategorise } from "./rules";
-import { useBulkSetCategory, useCompleteTransactions, useCreateTransaction, transactionExportPath, transactionSearchPath } from "./transactions";
+import { useBulkSetCategory, useCreateTransaction, useTransactionPages, transactionExportPath, transactionSearchPath } from "./transactions";
 
 describe("cursor-complete transaction search", () => {
   test("uses the server's bounded cursor endpoint with every register filter", () => {
@@ -79,30 +79,33 @@ test("manual entry POST sends only the typed fields", async () => {
   expect(post).toHaveBeenCalledWith("/api/v1/transactions", body);
 });
 
-test("a failed later page stops the automatic drain and waits for an explicit retry", async () => {
+test("loads one page and fetches the next only when asked, retrying a failed page", async () => {
   const { wrapper } = hookClient();
   const range = { startDate: "2026-01-01", endDate: "2026-01-31" };
   const requested: Array<string | null> = [];
   const get = vi.spyOn(api, "get").mockImplementation(async (path) => {
     const cursor = new URL(path, "http://localhost").searchParams.get("cursor");
     requested.push(cursor);
-    if (cursor === null) return { transactions: [{ id: "a" }], nextCursor: "page2" };
-    // The delay lands the error after React has settled.
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    if (cursor === null) return { transactions: [{ id: "a" }], nextCursor: "page2", totals: { entryCount: 2 } };
     throw new ApiError("Service unavailable", 503);
   });
-  const { result } = renderHook(() => useCompleteTransactions(range), { wrapper });
+  const { result } = renderHook(() => useTransactionPages(range), { wrapper });
 
+  await waitFor(() => expect(result.current.transactions.map((row) => row.id)).toEqual(["a"]));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(requested).toEqual([null]);
+  expect(result.current.hasNextPage).toBe(true);
+  expect(result.current.totals).toEqual({ entryCount: 2 });
+
+  await act(async () => { await result.current.fetchNextPage(); });
   await waitFor(() => expect(result.current.isFetchNextPageError).toBe(true));
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  expect(requested).toEqual([null, "page2"]);
-  expect(result.current.isComplete).toBe(false);
   expect(result.current.transactions.map((row) => row.id)).toEqual(["a"]);
 
   get.mockImplementation(async () => ({ transactions: [{ id: "b" }], nextCursor: null }));
   await act(async () => { await result.current.fetchNextPage(); });
-  await waitFor(() => expect(result.current.isComplete).toBe(true));
+  await waitFor(() => expect(result.current.hasNextPage).toBe(false));
   expect(result.current.transactions.map((row) => row.id)).toEqual(["a", "b"]);
+  expect(requested).toEqual([null, "page2"]);
 });
 
 test("correct-and-relearn is one PATCH carrying relearn", async () => {

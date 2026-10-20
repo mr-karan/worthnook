@@ -1,5 +1,5 @@
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import { api } from "@/lib/api";
 import type { DateRange } from "@/lib/dates";
@@ -120,8 +120,8 @@ export async function downloadTransactionsCsv(path: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-/** Drains every cursor page; a failed page stops the drain with `isComplete` false, and `fetchNextPage()` retries. */
-export function useCompleteTransactions(
+/** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
+export function useTransactionPages(
   range: DateRange,
   accountId?: string,
   query?: string,
@@ -140,20 +140,11 @@ export function useCompleteTransactions(
       api.get<TransactionSearchResponse>(transactionSearchPath(range, accountId, search, pageParam, stableTagIds, metric, totalsFilters)),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isLoading } = result;
-  useEffect(() => {
-    if (enabled && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
-  }, [enabled, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError]);
   const transactions = useMemo(
     () => result.data?.pages.flatMap((page) => page.transactions) ?? [],
     [result.data],
   );
-  return {
-    ...result,
-    transactions,
-    totals: result.data?.pages[0]?.totals,
-    isComplete: !isLoading && !hasNextPage && !isFetchingNextPage,
-  };
+  return { ...result, transactions, totals: result.data?.pages[0]?.totals };
 }
 
 /** The server owns eligibility; a register page must not reclassify rows. */

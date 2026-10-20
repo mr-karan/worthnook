@@ -22,7 +22,8 @@ import { CategorySuggestionBatch, CategorySuggestionContext } from "@/components
 import { useRecurringReport } from "@/api/reports_recurring";
 import { useRecurrences, type Recurrence } from "@/api/recurrences";
 import { ScheduleDialog, type ScheduleDraft } from "@/components/ScheduleDialog";
-import { downloadTransactionsCsv, transactionQuery, transactionSearchPath, transactionExportPath, type RegisterTotals, useBulkSetCategory, useCompleteTransactions, useUncategorisedTransactions } from "@/api/transactions";
+import { downloadTransactionsCsv, transactionQuery, transactionSearchPath, transactionExportPath, type RegisterTotals, useBulkSetCategory, useTransactionPages, useUncategorisedTransactions } from "@/api/transactions";
+import { usePayees } from "@/api/payees";
 import { useTags } from "@/api/tags";
 import { useSignedIn } from "@/hooks/useSession";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -257,9 +258,10 @@ export function TransactionsPage() {
   const accountsQ = useAccounts(connected);
   const categoriesQ = useCategories(connected);
   const groupsQ = useCategoryGroups(connected);
-  const txnQ = useCompleteTransactions(range, accountId ?? undefined, search, connected && rangeReady, tagIds, metric, totalsFilters);
+  const txnQ = useTransactionPages(range, accountId ?? undefined, search, connected && rangeReady, tagIds, metric, totalsFilters);
   const uncategorisedQ = useUncategorisedTransactions(range, connected && rangeReady);
   const tagsQ = useTags(connected);
+  const payeesQ = usePayees(connected);
   const accounts = accountsQ.data ?? [];
   const activeAccounts = useMemo(
     () => accounts.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder),
@@ -304,10 +306,6 @@ export function TransactionsPage() {
   };
 
   const rows = txnQ.transactions;
-  const [rowWindow, setRowWindow] = useState({ url: registerUrl, count: 200 });
-  if (rowWindow.url !== registerUrl) setRowWindow({ url: registerUrl, count: 200 });
-  const visibleCount = rowWindow.url === registerUrl ? rowWindow.count : 200;
-  const visibleRows = useMemo(() => rows.slice(0, visibleCount), [rows, visibleCount]);
   const requestedTransaction = searchParams.get("transaction");
   const detailQ = useQuery({ ...transactionQuery(requestedTransaction, connected), retry: false });
   useEffect(() => {
@@ -344,13 +342,13 @@ export function TransactionsPage() {
     [tagsQ.data],
   );
   const payees = useMemo(
-    () => [...new Set(rows.map((t) => t.payeeName).filter((name): name is string => Boolean(name)))]
+    () => (payeesQ.data ?? []).map((payee) => payee.name)
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({ id: name, label: name })),
-    [rows],
+    [payeesQ.data],
   );
   const dayNets = txnQ.totals?.groupNets;
-  const blocks = useMemo(() => registerBlocks(groupByDate(visibleRows, dayNets), txnQ.totals?.monthNets, dayNets), [visibleRows, dayNets, txnQ.totals?.monthNets]);
+  const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), txnQ.totals?.monthNets, dayNets), [rows, dayNets, txnQ.totals?.monthNets]);
 
   const scopedAccount = scoped ? accounts.find((a) => a.id === accountId) : undefined;
   // A tracking account takes no ordinary rows, so an empty register is not a filter result.
@@ -543,7 +541,7 @@ export function TransactionsPage() {
         <Alert aria-label="Overview evidence">
           <AlertTitle>
             {METRIC_LABELS[metric]}{" · "}
-            {txnQ.isError ? "Could not load this figure" : !txnQ.isComplete || !txnQ.totals ? "Loading…" : (
+            {txnQ.isError ? "Could not load this figure" : !txnQ.totals ? "Loading…" : (
               <b className="tabular-nums">{txnQ.totals.metricCents === null ? "Unavailable" : fmtCents(txnQ.totals.metricCents)}</b>
             )}
           </AlertTitle>
@@ -565,7 +563,7 @@ export function TransactionsPage() {
       ) : null}
 
       {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
-      {txnQ.totals && txnQ.isComplete && !txnQ.isError ? <RegisterStats
+      {txnQ.totals && !txnQ.isError ? <RegisterStats
         economic={economicFigures}
         showMovement={scoped}
         inflowCents={txnQ.totals.inflowCents}
@@ -645,10 +643,6 @@ export function TransactionsPage() {
           <AlertDescription><Button variant="outline" size="sm" disabled={txnQ.isFetchingNextPage}
             onClick={() => void txnQ.fetchNextPage()}>Retry</Button></AlertDescription>
         </Alert>
-      ) : !txnQ.isComplete && rows.length > 0 ? (
-        <p className="text-sm text-warning" role="status">
-          Loading more transactions…
-        </p>
       ) : null}
 
       <div ref={registerRef} role="region" aria-label="Activity register" tabIndex={-1} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -704,7 +698,7 @@ export function TransactionsPage() {
             accountName={accountName}
             accountCurrency={accountCurrency}
             showAccount={!scoped}
-            entryCount={visibleRows.length}
+            entryCount={rows.length}
             upcoming={upcoming}
             selection={selection}
             onTransactionDetails={openTransactionDetails}
@@ -717,7 +711,7 @@ export function TransactionsPage() {
             accountName={accountName}
             accountCurrency={accountCurrency}
             showAccount={!scoped}
-            entryCount={visibleRows.length}
+            entryCount={rows.length}
             upcoming={upcoming}
             selection={selection}
             onTransactionDetails={openTransactionDetails}
@@ -726,10 +720,12 @@ export function TransactionsPage() {
           />}
           </CategorySuggestionContext.Provider>
         )}
-        {visibleRows.length < rows.length ? (
+        {txnQ.hasNextPage && !txnQ.isFetchNextPageError ? (
           <div className="flex flex-wrap items-center justify-center gap-3 py-4">
-            <span className="text-sm text-muted-foreground" role="status">Showing {visibleRows.length} of {txnQ.totals?.entryCount ?? rows.length} entries</span>
-            <Button variant="outline" onClick={() => setRowWindow({ url: registerUrl, count: visibleCount + 200 })}>Load more</Button>
+            <span className="text-sm text-muted-foreground" role="status">Showing {rows.length} of {txnQ.totals?.entryCount ?? rows.length} entries</span>
+            <Button variant="outline" disabled={txnQ.isFetchingNextPage} onClick={() => void txnQ.fetchNextPage()}>
+              {txnQ.isFetchingNextPage ? "Loading…" : "Load more"}
+            </Button>
           </div>
         ) : null}
       </div>

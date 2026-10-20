@@ -72,7 +72,7 @@ vi.mock("@/api/reports_recurring", () => ({
 }));
 vi.mock("@/api/transactions", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/api/transactions")>(),
-  useCompleteTransactions: () => ({
+  useTransactionPages: () => ({
     ...query(undefined),
     transactions: registerData.transactions,
     totals: {
@@ -83,7 +83,7 @@ vi.mock("@/api/transactions", async (importOriginal) => ({
         { key: "2026-08-21", netCents: -46_000 },
       ],
     },
-    isComplete: true,
+    hasNextPage: false,
   }),
   useUncategorisedTransactions: () => query([]),
   useGroupTransactions: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),

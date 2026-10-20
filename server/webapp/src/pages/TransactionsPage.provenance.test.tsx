@@ -60,7 +60,6 @@ const evidenceSource = vi.hoisted(() => ({
   pageFailed: false,
   fetchNextPage: vi.fn(),
   rows: undefined as Transaction[] | undefined,
-  complete: true,
   metric: undefined as unknown,
   tagIds: undefined as unknown,
   totals: {
@@ -97,25 +96,34 @@ vi.mock("@/api/tags", () => ({
 vi.mock("@/api/reports_recurring", () => ({
   useRecurringReport: () => query({ asOf: "2026-06-15", upcoming: scheduled.occurrences, monthly: [], flags: [] }),
 }));
-vi.mock("@/api/transactions", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/api/transactions")>(),
-  useCompleteTransactions: (...args: unknown[]) => {
-    evidenceSource.metric = args[5];
-    evidenceSource.tagIds = args[4];
-    const totals = evidenceSource.totalsFor?.(args[6] as string) ?? evidenceSource.totals;
-    const rows = evidenceSource.rows ?? data.transactions;
-    return { ...query(undefined), transactions: rows, totals, isComplete: evidenceSource.complete,
-      isError: evidenceSource.pageFailed, isFetchNextPageError: evidenceSource.pageFailed,
-      isFetchingNextPage: false, fetchNextPage: evidenceSource.fetchNextPage };
-  },
-  useUncategorisedTransactions: () => query(aiState.eligible),
-  useGroupTransactions: () => ({ mutate: vi.fn(), isPending: false }),
-  useUngroup: () => ({ mutate: vi.fn(), isPending: false }),
-  useBulkSetCategory: () => ({ mutate: vi.fn(), isPending: false }),
-  useDeleteTransaction: () => ({ mutate: vi.fn(), isPending: false }),
-  useSetTransactionTags: () => ({ mutate: vi.fn(), isPending: false }),
-  useUpdateTransaction: () => ({ mutate: vi.fn(), isPending: false }),
-}));
+vi.mock("@/api/transactions", async (importOriginal) => {
+  const { useState } = await import("react");
+  return {
+    ...await importOriginal<typeof import("@/api/transactions")>(),
+    // Pages of 200 like the server; a new query starts again from the first page.
+    useTransactionPages: (...args: unknown[]) => {
+      evidenceSource.metric = args[5];
+      evidenceSource.tagIds = args[4];
+      const key = JSON.stringify(args);
+      const [loaded, setLoaded] = useState({ key, pages: 1 });
+      if (loaded.key !== key) setLoaded({ key, pages: 1 });
+      const pages = loaded.key === key ? loaded.pages : 1;
+      const totals = evidenceSource.totalsFor?.(args[6] as string) ?? evidenceSource.totals;
+      const rows = (evidenceSource.rows ?? data.transactions).slice(0, pages * 200);
+      const hasNextPage = evidenceSource.pageFailed || rows.length < (evidenceSource.rows ?? data.transactions).length;
+      return { ...query(undefined), transactions: rows, totals, hasNextPage,
+        isError: evidenceSource.pageFailed, isFetchNextPageError: evidenceSource.pageFailed,
+        isFetchingNextPage: false, fetchNextPage: () => { evidenceSource.fetchNextPage(); setLoaded({ key, pages: pages + 1 }); } };
+    },
+    useUncategorisedTransactions: () => query(aiState.eligible),
+    useGroupTransactions: () => ({ mutate: vi.fn(), isPending: false }),
+    useUngroup: () => ({ mutate: vi.fn(), isPending: false }),
+    useBulkSetCategory: () => ({ mutate: vi.fn(), isPending: false }),
+    useDeleteTransaction: () => ({ mutate: vi.fn(), isPending: false }),
+    useSetTransactionTags: () => ({ mutate: vi.fn(), isPending: false }),
+    useUpdateTransaction: () => ({ mutate: vi.fn(), isPending: false }),
+  };
+});
 vi.mock("@/undo/UndoProvider", () => ({ useUndo: () => ({ trackTxnEdit: vi.fn() }) }));
 
 beforeEach(() => {
@@ -129,7 +137,6 @@ beforeEach(() => {
   });
   rulesMock.recategorise.mockClear();
   evidenceSource.rows = undefined;
-  evidenceSource.complete = true;
   evidenceSource.pageFailed = false;
   evidenceSource.fetchNextPage.mockClear();
   evidenceSource.metric = undefined;
@@ -184,11 +191,12 @@ describe("Overview economic evidence", () => {
     expect(stat(view, "Money in")).toBeNull();
   });
 
-  test("never presents a partial page as a complete evidence total", () => {
-    evidenceSource.complete = false;
+  test("shows the server's whole-range figure before later pages load", () => {
+    evidenceSource.rows = Array.from({ length: 300 }, (_, index) => ({ ...data.transactions[2]!, id: `spend-${index}`, amountCents: -1000 }));
+    evidenceSource.totals = { ...evidenceSource.totals, outflowCents: -300_000, netCents: -300_000, metricCents: 300_000, entryCount: 300 };
     const view = renderRegister("/transactions?metric=spending");
-    expect(view.getByRole("alert", { name: "Overview evidence" }).textContent).toContain("Loading…");
-    expect(view.queryByRole("region", { name: "Register totals" })).toBeNull();
+    expect(view.getByRole("alert", { name: "Overview evidence" }).textContent).toContain("₹3,000.00");
+    expect(view.getByText("Showing 200 of 300 entries")).toBeTruthy();
   });
 
   test("Other categories excludes the shown categories and has a visible reset", () => {
@@ -463,7 +471,7 @@ describe("closing the detail dialog returns the keyboard to the row", () => {
 
 
 // 400 real row controls can exceed the default timeout in the full suite.
-test("large history mounts 200 rows, loads more, and keeps full server totals", { timeout: 30_000 }, () => {
+test("large history mounts 200 rows, loads more, and keeps full server totals", { timeout: 30_000 }, async () => {
   evidenceSource.rows = Array.from({ length: 1000 }, (_, index) => ({
     ...data.transactions[2], id: `history-${index}`, payeeName: `History ${index}`,
   }));
@@ -475,14 +483,12 @@ test("large history mounts 200 rows, loads more, and keeps full server totals", 
   expect(view.getByText("200 selected")).toBeTruthy();
   fireEvent.click(view.getByText("Load more"));
   expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(400);
+  // A new search is a new query, which starts again from its first page.
   fireEvent.change(view.getByLabelText("Search transactions"), { target: { value: "History" } });
-  expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200);
-  fireEvent.change(view.getByLabelText("Search transactions"), { target: { value: "" } });
-  expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200);
+  await waitFor(() => expect(view.getAllByRole("listitem", { hidden: true })).toHaveLength(200));
 });
 
 test("a failed later page keeps loaded rows and retries that page", () => {
-  evidenceSource.complete = false;
   evidenceSource.pageFailed = true;
   const view = renderRegister();
   const alert = view.getByText("Some transactions did not load.").closest('[role="alert"]');
