@@ -27,7 +27,7 @@ export interface FilterControlsProps extends FilterState {
   uncategorizedCount: number; layout: "bar" | "mobile";
   onRange: (key: RangeKey) => void; onCustom: (which: "start" | "end", value: string) => void;
   onAccounts: (ids: string[]) => void; onCategories: (ids: string[]) => void;
-  onPayees: (names: string[]) => void; onTags: (ids: string[]) => void; onStatuses: (statuses: TransactionStatus[]) => void;
+  onPayees: (names: string[]) => void; onPayeeSearch?: (query: string) => void; onTags: (ids: string[]) => void; onStatuses: (statuses: TransactionStatus[]) => void;
   onTypes: (types: TransactionType[]) => void;
   onMoneyFlow: (flow: MoneyFlow) => void; onToggleUncategorized: () => void; onSearch: (value: string) => void;
   onClearCriteria: () => void;
@@ -38,11 +38,11 @@ const TYPE_CHOICES: Choice[] = TRANSACTION_TYPES.map((id) => ({ id, label: TYPE_
 const MONEY_FLOW_CHOICES: Choice[] = MONEY_FLOW_ORDER.map((id) => ({ id, label: MONEY_FLOW_LABELS[id] }));
 
 function pickerDimensions(props: FilterControlsProps): FilterDimension[] {
-  const { accountIds, categoryIds, payeeNames, tagIds, statuses, types, moneyFlow, accounts, categoryGroups, payees, tags, showAccount, onAccounts, onCategories, onPayees, onTags, onStatuses, onTypes, onMoneyFlow } = props;
+  const { accountIds, categoryIds, payeeNames, tagIds, statuses, types, moneyFlow, accounts, categoryGroups, payees, tags, showAccount, onAccounts, onCategories, onPayees, onPayeeSearch, onTags, onStatuses, onTypes, onMoneyFlow } = props;
   const categories = categoryGroups.flatMap((group) => group.categories.map((category) => ({ id: category.id, label: category.name, detail: group.group })));
   const dimensions: FilterDimension[] = [
     { key: "category", label: "Category", choices: categories, selected: categoryIds, onChange: onCategories, mode: "multi" },
-    { key: "payee", label: "Payee", choices: payees, selected: payeeNames, onChange: onPayees, mode: "multi" },
+    { key: "payee", label: "Payee", choices: payees, selected: payeeNames, onChange: onPayees, mode: "multi", onSearch: onPayeeSearch },
     { key: "tag", label: "Tag", choices: tags, selected: tagIds, onChange: onTags, mode: "multi" },
     { key: "status", label: "Status", choices: STATUS_CHOICES, selected: statuses, onChange: (next) => onStatuses(next as TransactionStatus[]), mode: "multi" },
     { key: "type", label: "Type", choices: TYPE_CHOICES, selected: types, onChange: (next) => onTypes(next as TransactionType[]), mode: "multi" },

@@ -261,7 +261,13 @@ export function TransactionsPage() {
   const txnQ = useTransactionPages(range, accountId ?? undefined, search, connected && rangeReady, tagIds, metric, totalsFilters);
   const uncategorisedQ = useUncategorisedTransactions(range, connected && rangeReady);
   const tagsQ = useTags(connected);
-  const payeesQ = usePayees(connected);
+  const [payeeSearch, setPayeeSearch] = useState("");
+  const [payeeQuery, setPayeeQuery] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setPayeeQuery(payeeSearch), 250);
+    return () => clearTimeout(t);
+  }, [payeeSearch]);
+  const payeesQ = usePayees(connected, payeeQuery);
   const accounts = accountsQ.data ?? [];
   const activeAccounts = useMemo(
     () => accounts.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder),
@@ -341,11 +347,12 @@ export function TransactionsPage() {
     () => (tagsQ.data ?? []).filter((tag) => /^(to be expensed|claimed|owner(?:\s*[:\-]|\b))/i.test(tag.name)),
     [tagsQ.data],
   );
+  // A chosen payee stays listed so it can be cleared, whatever the search returned.
   const payees = useMemo(
-    () => (payeesQ.data ?? []).map((payee) => payee.name)
+    () => [...new Set([...payeeNames, ...(payeesQ.data ?? []).map((payee) => payee.name)])]
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({ id: name, label: name })),
-    [payeesQ.data],
+    [payeesQ.data, payeeNames],
   );
   const dayNets = txnQ.totals?.groupNets;
   const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), txnQ.totals?.monthNets, dayNets), [rows, dayNets, txnQ.totals?.monthNets]);
@@ -416,6 +423,7 @@ export function TransactionsPage() {
     onAccounts: setAccounts,
     onCategories: setCategoryIds,
     onPayees: setPayeeNames,
+    onPayeeSearch: setPayeeSearch,
     onTags: setTagIds,
     onStatuses: setStatuses,
     onTypes: setTypes,

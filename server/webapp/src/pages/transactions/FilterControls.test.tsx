@@ -107,6 +107,17 @@ describe("Activity filter toolbar", () => {
     expect(onPayees).toHaveBeenCalledWith(["Payee 7"]);
   });
 
+  test("a payee search reaches the server, so names past the most-used page can be found", () => {
+    const onPayeeSearch = vi.fn();
+    const view = render(<FilterControls {...props({ payees: payees.slice(0, 2), onPayeeSearch })} />);
+    openPicker(view);
+    fireEvent.click(view.getByRole("button", { name: /^Payee:/ }));
+    expect(onPayeeSearch).toHaveBeenLastCalledWith("");
+    const search = view.getByRole("searchbox", { name: "Search payee" });
+    fireEvent.change(search, { target: { value: "rare shop" } });
+    expect(onPayeeSearch).toHaveBeenLastCalledWith("rare shop");
+  });
+
   test("short lists show their choices directly, and Back returns focus to the dimension", () => {
     const view = render(<FilterControls {...props()} />);
     openPicker(view);

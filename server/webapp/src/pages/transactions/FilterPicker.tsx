@@ -19,6 +19,8 @@ export interface FilterDimension {
   onChange: (next: string[]) => void;
   mode: "multi" | "single";
   emptyValue?: string;
+  /** Set when the caller searches the server for choices; `choices` then holds the latest answer. */
+  onSearch?: (query: string) => void;
 }
 
 const SEARCHABLE_FROM = 8;
@@ -70,7 +72,8 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
       ?? backRef.current)?.focus();
   }, [activeKey]);
 
-  const open = (key: string) => { setQuery(""); setActiveKey(key); };
+  const search = (next: string) => { setQuery(next); dimensions.find((dimension) => dimension.key === activeKey)?.onSearch?.(next); };
+  const open = (key: string) => { setQuery(""); dimensions.find((dimension) => dimension.key === key)?.onSearch?.(""); setActiveKey(key); };
   const back = () => { returnTo.current = activeKey; setActiveKey(null); };
 
   if (!active) {
@@ -114,7 +117,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
     );
   }
 
-  const searchable = active.choices.length >= SEARCHABLE_FROM;
+  const searchable = active.onSearch !== undefined || active.choices.length >= SEARCHABLE_FROM;
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? active.choices.filter((choice) => `${choice.label} ${choice.detail ?? ""}`.toLowerCase().includes(needle))
@@ -158,7 +161,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
             value={query}
             placeholder={`Search ${lower}`}
             aria-label={`Search ${lower}`}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => search(e.target.value)}
           />
         </InputGroup>
       ) : null}

@@ -1,16 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import type { PayeesResponse } from "@/lib/types";
 
 import { qk } from "./keys";
 
-export function usePayees(enabled = true) {
+/** `query` narrows on the server, so a name past the most-used page can still be found. */
+export function usePayees(enabled = true, query = "") {
+  const search = query.trim();
   return useQuery({
-    queryKey: qk.payees,
+    queryKey: search ? [...qk.payees, "search", search] : qk.payees,
     enabled,
-    queryFn: () => api.get<PayeesResponse>("/api/v1/payees"),
+    queryFn: () => api.get<PayeesResponse>(search ? `/api/v1/payees?${new URLSearchParams({ query: search })}` : "/api/v1/payees"),
     select: (d) => d.payees,
+    placeholderData: keepPreviousData,
   });
 }
 
