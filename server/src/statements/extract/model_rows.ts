@@ -43,7 +43,7 @@ const FIELDS = `Row fields:
 
 openingBalance and closingBalance: the figure exactly as printed when the statement states its opening or closing balance (on a card statement, the previous balance and the total amount due). Otherwise null.
 
-Give one row per transaction. Do not give rows for headers, page totals, opening or closing balance lines, reward summaries or other summaries. The layout differs from bank to bank: find the columns from the header and the rows themselves.`;
+Give one row per transaction, from every section of the statement. Instalment or EMI principal, interest, finance charges, late fees, other fees and the GST or tax on them are transactions, also when a statement prints them in a separate section after the purchases. Do not give rows for headers, page totals, "Total of ..." lines, opening or closing balance lines, reward summaries, instalment plan summaries or other summaries. The layout differs from bank to bank: find the columns from the header and the rows themselves.`;
 
 const TEXT_SYSTEM = `You read part of a bank account or credit card statement and list its transactions.
 
