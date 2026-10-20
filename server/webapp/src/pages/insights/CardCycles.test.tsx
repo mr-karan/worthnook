@@ -41,6 +41,7 @@ const period: OverviewResponse["period"] = {
 
 const report: CardCyclesResponse = {
   asOf: "2026-09-30",
+  costsSince: "2026-01-01",
   cards: [{
     accountId: "card",
     name: "Everyday Card",
@@ -52,6 +53,7 @@ const report: CardCyclesResponse = {
       { startDate: "2026-09-16", endDate: "2026-10-15", spendingCents: 30_000, current: true },
     ],
     lastStatement: { statementDate: "2026-09-15", dueDate: "2026-09-28", paymentCents: 50_000, status: { kind: "paid" } },
+    costsYearToDateCents: 26_096_00,
   }],
   unconfigured: [],
 };
@@ -73,4 +75,13 @@ test("card-cycle evidence links preserve the account, exact dates and amount", a
   expect(cycle.getAttribute("href")).toBe(
     "/transactions?range=custom&start=2026-08-16&end=2026-09-15&metric=spending&accounts=card",
   );
+});
+
+test("a card shows the interest and fees it charged this year", async () => {
+  http.get.mockResolvedValue(report);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter><CardCycles period={period} /></MemoryRouter></QueryClientProvider>);
+  const since = formatRegisterDate("2026-01-01", { day: "numeric", month: "short", year: "numeric" });
+  expect(await screen.findByText(`Interest and fees since ${since}:`, { exact: false })).toBeTruthy();
+  expect(screen.getByText(fmtCents(26_096_00))).toBeTruthy();
 });

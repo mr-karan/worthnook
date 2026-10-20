@@ -27,10 +27,13 @@ export interface CardCycleReport {
     paymentCents: number;
     status: StatementStatus;
   };
+  /** Interest and fees charged from the response's costsSince through asOf. */
+  costsYearToDateCents: number;
 }
 
 export interface CardCyclesResponse {
   asOf: string;
+  costsSince: string;
   cards: CardCycleReport[];
   unconfigured: Array<{ accountId: string; name: string }>;
 }

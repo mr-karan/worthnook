@@ -55,7 +55,7 @@ export function CardCycles({ period }: InsightsSectionProps) {
           {query.data.cards.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {query.data.cards.map((card) => (
-                <CardCycleChart key={card.accountId} card={card} asOf={query.data.asOf} />
+                <CardCycleChart key={card.accountId} card={card} asOf={query.data.asOf} costsSince={query.data.costsSince} />
               ))}
             </div>
           ) : null}
@@ -75,7 +75,7 @@ export function CardCycles({ period }: InsightsSectionProps) {
   );
 }
 
-function CardCycleChart({ card, asOf }: { card: CardCycleReport; asOf: string }) {
+function CardCycleChart({ card, asOf, costsSince }: { card: CardCycleReport; asOf: string; costsSince: string }) {
   const navigate = useNavigate();
   const { lastStatement } = card;
   return (
@@ -161,6 +161,12 @@ function CardCycleChart({ card, asOf }: { card: CardCycleReport; asOf: string })
           {lastStatement.dueDate ? `, due ${formatRegisterDate(lastStatement.dueDate)}` : null}
         </span>
         <StatusBadge status={lastStatement.status} />
+        {card.costsYearToDateCents !== 0 ? (
+          <span className="tabular-nums">
+            Interest and fees since {formatRegisterDate(costsSince, { day: "numeric", month: "short", year: "numeric" })}:{" "}
+            <strong className="text-money-out">{fmtCents(card.costsYearToDateCents)}</strong>
+          </span>
+        ) : null}
       </div>
     </section>
   );
