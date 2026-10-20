@@ -212,6 +212,6 @@ function readStoredOpen(key: string): boolean | null {
 function isItemActive(item: NavItem, pathname: string, accountId: string | null): boolean {
   if (item.to === "/overview") return ["/overview", "/insights", "/bills", "/accounts"].includes(pathname);
   if (item.to === "/transactions") return pathname === item.to && accountId === null;
-  if (item.to === "/budget") return pathname === item.to;
+  if (item.to === "/budget") return pathname === item.to || pathname === "/goals";
   return pathname === item.to;
 }

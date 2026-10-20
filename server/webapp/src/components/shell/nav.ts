@@ -1,6 +1,7 @@
 import {
   CalendarClock,
   ChartNoAxesCombined,
+  Goal,
   Landmark,
   LayoutDashboard,
   Settings,
@@ -43,6 +44,11 @@ export const OVERVIEW_NAV: NavItem[] = [
   { to: "/bills", label: "Bills and payees", icon: CalendarClock, keywords: ["Card billing cycles", "Recurring", "Payees"] },
 ];
 
+export const PLAN_NAV: NavItem[] = [
+  { to: "/budget", label: "Plan", icon: Wallet },
+  { to: "/goals", label: "Goals", icon: Goal, keywords: ["Savings", "Sinking funds", "Sweep"] },
+];
+
 export const RULES_NAV: NavItem = {
   to: "/rules",
   label: "Rules",
@@ -55,6 +61,7 @@ export const ASSET_NAV: NavItem[] = [ACCOUNTS_NAV, RULES_NAV];
 export const ALL_NAV = [
   ...PRIMARY_NAV,
   ...OVERVIEW_NAV,
+  ...PLAN_NAV,
   ...ASSET_NAV,
   SETTINGS_NAV,
 ].filter((item, index, items) => items.findIndex((candidate) => candidate.to === item.to) === index);

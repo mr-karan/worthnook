@@ -18,6 +18,7 @@ const AppShell = lazyPage(() => import("@/components/shell/AppShell"), "AppShell
 const AccountsPage = lazyPage(() => import("@/pages/AccountsPage"), "AccountsPage");
 const BillsPage = lazyPage(() => import("@/pages/BillsPage"), "BillsPage");
 const BudgetPage = lazyPage(() => import("@/pages/BudgetPage"), "BudgetPage");
+const GoalsPage = lazyPage(() => import("@/pages/GoalsPage"), "GoalsPage");
 const ImportPage = lazyPage(() => import("@/pages/ImportPage"), "ImportPage");
 const InsightsPage = lazyPage(() => import("@/pages/InsightsPage"), "InsightsPage");
 const OverviewPage = lazyPage(() => import("@/pages/OverviewPage"), "OverviewPage");
@@ -63,6 +64,7 @@ export function App() {
             <Route path="import" element={<ImportPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="budget" element={<BudgetPage />} />
+            <Route path="goals" element={<GoalsPage />} />
             <Route path="rules" element={<RulesPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
