@@ -84,6 +84,7 @@ const REFUSAL_TEXT: Record<RefusalReason, string> = {
   balance_not_in_text: "The balance is not on this line.",
   date_not_in_text: "The date is not on this line.",
   sign_conflicts_with_balance: "The running balance shows the other direction.",
+  sign_conflicts_with_marker: "The Dr or Cr after the amount shows the other direction.",
 };
 
 /** A card payment is a stored counterpart reconciliation proposes to pair, or the shared classifier's signal on the line. */

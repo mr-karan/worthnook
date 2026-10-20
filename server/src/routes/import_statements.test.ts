@@ -13,7 +13,7 @@ import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { memoryDatabase } from "../db/test_database.ts";
 import { type ChatJsonOptions, chatJson } from "../llm/client.ts";
-import { HDFC_SEPTEMBER, hdfcCsv, hdfcPdf } from "../statements/fixtures/synthetic.ts";
+import { AMEX_AUGUST, amexPdf, HDFC_SEPTEMBER, hdfcCsv, hdfcPdf } from "../statements/fixtures/synthetic.ts";
 
 const mockChat = vi.mocked(chatJson);
 const at = 1_700_000_000_000;
@@ -254,6 +254,32 @@ test("a card statement that prints month-first dates without a year grounds agai
     const body = await (await upload(app, { name: "amex.csv", bytes: csv })).json() as UploadBody;
     expect(lines(body).map((line) => [line.date, line.amountCents])).toEqual([["2026-08-31", -121_783], ["2026-09-03", 120_000]]);
     expect(body.rows.filter((item) => item.status === "refused").map((item) => item.reason)).toEqual(["date_not_in_text"]);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("an Amex refund keeps the CR printed under its amount, and a debit read against that CR is refused", async () => {
+  const { app, sqlite } = makeApp();
+  try {
+    mockChat.mockImplementation(async (_config: AppConfig, opts: ChatJsonOptions) => {
+      if (opts.route !== "statement_rows") return { suggestions: [] };
+      // Reads the first refund right and misses the CR on the second, as a model did on the real file.
+      const directions = new Map([["10,000.00", "credit"], ["1,217.83", "credit"], ["2,499.00", "debit"], ["1,308.17", "debit"]]);
+      const rows = [...opts.user.matchAll(/^L(\d+)\| (\w+ \d+)   .*   ([\d,]+\.\d{2})/gm)].map(([, line, date, amount]) => ({
+        line: Number(line), date: `2026-${date!.startsWith("July") ? "07" : "08"}-${date!.split(" ")[1]!.padStart(2, "0")}`,
+        description: "SHOPKART", payee: "Shopkart", amount, direction: directions.get(amount!), balance: null, reference: null,
+      }));
+      return { rows, openingBalance: null, closingBalance: null };
+    });
+    const body = await (await upload(app, { name: "amex.pdf", bytes: amexPdf(AMEX_AUGUST) })).json() as UploadBody;
+    expect(lines(body).map((line) => [line.date, line.amountCents])).toEqual([
+      ["2026-08-07", 1_000_000], ["2026-07-31", 121_783], ["2026-08-02", -249_900],
+    ]);
+    const refused = body.rows.filter((item) => item.status === "refused");
+    expect(refused.map((item) => [item.reason, item.refusal])).toEqual([
+      ["sign_conflicts_with_marker", "The Dr or Cr after the amount shows the other direction."],
+    ]);
   } finally {
     sqlite.close();
   }

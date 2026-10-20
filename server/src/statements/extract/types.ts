@@ -33,6 +33,7 @@ export const REFUSAL_REASONS = [
   "balance_not_in_text",
   "date_not_in_text",
   "sign_conflicts_with_balance",
+  "sign_conflicts_with_marker",
 ] as const;
 export type RefusalReason = (typeof REFUSAL_REASONS)[number];
 

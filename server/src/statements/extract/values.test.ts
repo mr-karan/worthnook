@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { parseCsv } from "./csv.ts";
-import { datesInText, monthDaysInText, parseMoney } from "./values.ts";
+import { datesInText, monthDaysInText, parseMoney, signMarkersOf } from "./values.ts";
 
 describe("parseMoney", () => {
   test.each([
@@ -26,6 +26,13 @@ describe("parseMoney", () => {
     expect(parseMoney("UPI-1234", 2)).toBeNull();
     expect(parseMoney("1,2,3", 2)).toBeNull();
   });
+});
+
+test("signMarkersOf reads the Dr or Cr after each printing of one figure", () => {
+  expect(signMarkersOf("July 31 SHOPKART 1,217.83 CR", 121_783, 2)).toEqual([1]);
+  expect(signMarkersOf("05/09/26 ATM 500.00   500.00 Dr", 50_000, 2)).toEqual([null, -1]);
+  expect(signMarkersOf("SHOPKART 2,499.00 CREDIT CARD 1,217.83cr.", 249_900, 2)).toEqual([null]);
+  expect(signMarkersOf("SHOPKART 2,499.00", 121_783, 2)).toEqual([]);
 });
 
 test("monthDaysInText reads yearless month-first dates and skips dated or impossible ones", () => {

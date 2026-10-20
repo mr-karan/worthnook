@@ -73,6 +73,38 @@ function origin(item: TextItem): { x: number; y: number } {
   return { x, y };
 }
 
+/** Where pdf.js ends an item: right-aligned columns share this edge. */
+function rightEdge(item: TextItem): number {
+  return origin(item).x + item.width;
+}
+
+const SIGN_MARKER = /^(cr|dr)\.?$/i;
+// Amex prints a refund's CR about 11.5pt under its amount; a gap past this is another line's text.
+const MARKER_DROP = 14;
+
+// An unsigned amount with a fraction or digit grouping, so a bare card or reference number never counts.
+const AMOUNT = /^\d[\d,]*\.\d+$|^\d{1,3}(?:,\d{2,3})+$/;
+
+function isMoney(item: TextItem): boolean {
+  return AMOUNT.test(item.str.trim());
+}
+
+/** A lone Dr or Cr printed under a right-aligned amount, as Amex does, rejoins that amount, so the line says what the bank printed. */
+function attachSignMarkers(rows: { y: number; items: TextItem[] }[]): void {
+  for (const row of rows) {
+    if (row.items.some(isMoney)) continue;
+    for (const marker of row.items.filter((item) => SIGN_MARKER.test(item.str.trim()))) {
+      const above = rows
+        .filter((candidate) => candidate.y > row.y && candidate.y - row.y <= MARKER_DROP)
+        .sort((a, b) => a.y - b.y)[0];
+      const amount = above?.items.find((item) => isMoney(item) && Math.abs(rightEdge(item) - rightEdge(marker)) < 1.5);
+      if (!above || !amount) continue;
+      above.items[above.items.indexOf(amount)] = { ...amount, str: `${amount.str.trim()} ${marker.str.trim()}` };
+      row.items = row.items.filter((item) => item !== marker);
+    }
+  }
+}
+
 function pageLines(items: TextItem[]): string[] {
   const rows: { y: number; items: TextItem[] }[] = [];
   for (const item of items) {
@@ -82,7 +114,8 @@ function pageLines(items: TextItem[]): string[] {
     if (row) row.items.push(item);
     else rows.push({ y, items: [item] });
   }
-  return rows.sort((a, b) => b.y - a.y).map((row) => {
+  attachSignMarkers(rows);
+  return rows.filter((row) => row.items.length > 0).sort((a, b) => b.y - a.y).map((row) => {
     const sorted = row.items.sort((a, b) => origin(a).x - origin(b).x);
     let line = "";
     let end = Number.NEGATIVE_INFINITY;

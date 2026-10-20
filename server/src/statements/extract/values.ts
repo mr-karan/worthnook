@@ -94,3 +94,13 @@ export function parseMoney(raw: string, minorDigits: number): MoneyFigure | null
   if (!Number.isSafeInteger(minorUnits)) return null;
   return { minorUnits, sign };
 }
+
+const MARKED_FIGURE = /(?<![\d.,])\d[\d,]*(?:\.\d+)?(?:\s?(?:cr|dr)\b\.?)?/gi;
+
+/** For each place `text` writes `minorUnits`: 1 for a Cr after it, -1 for a Dr, null for no marker. */
+export function signMarkersOf(text: string, minorUnits: number, minorDigits: number): (-1 | 1 | null)[] {
+  return [...text.matchAll(MARKED_FIGURE)]
+    .map((m) => parseMoney(m[0], minorDigits))
+    .filter((figure) => figure?.minorUnits === minorUnits)
+    .map((figure) => figure?.sign ?? null);
+}

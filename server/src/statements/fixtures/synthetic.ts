@@ -146,12 +146,8 @@ function scannedPage(lines: SyntheticLine[]): string {
   return ["0.6 g", ...lines.map((_, index) => `36 ${780 - index * 14} 600 8 re f`)].join("\n");
 }
 
-/** An HDFC-style statement PDF, optionally protected by `password`, or `scanned` with no text layer. */
-export function hdfcPdf(statement: SyntheticStatement, options: { password?: string; scanned?: boolean } = {}): Uint8Array {
-  const id = md5(Buffer.from(`synthetic-${statement.from}-${statement.accountTail}`));
-  const crypt = options.password ? encryption(options.password, id) : null;
-  const pages: SyntheticLine[][] = [];
-  for (let start = 0; start < statement.lines.length; start += ROWS_PER_PAGE) pages.push(statement.lines.slice(start, start + ROWS_PER_PAGE));
+/** A PDF of one content stream per page, in Helvetica, encrypted when `crypt` is given. */
+function pdfFile(pages: string[], id: Buffer, crypt: ReturnType<typeof encryption> | null): Uint8Array {
   // Objects: 1 catalog, 2 pages, 3 font, then a page and its content per page.
   const pageObject = (index: number) => 4 + index * 2;
   const objects: Buffer[] = [
@@ -159,8 +155,7 @@ export function hdfcPdf(statement: SyntheticStatement, options: { password?: str
     Buffer.from(`<< /Type /Pages /Kids [${pages.map((_, index) => `${pageObject(index)} 0 R`).join(" ")}] /Count ${pages.length} >>`),
     Buffer.from("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
   ];
-  pages.forEach((lines, index) => {
-    const page = options.scanned ? scannedPage(lines) : statementPage(statement, lines, index === 0, index === pages.length - 1);
+  pages.forEach((page, index) => {
     const content = Buffer.from(page, "latin1");
     const contentObject = pageObject(index) + 1;
     const stream = crypt ? crypt.stream(contentObject, content) : content;
@@ -184,6 +179,61 @@ export function hdfcPdf(statement: SyntheticStatement, options: { password?: str
   const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /ID [<${id.toString("hex")}> <${id.toString("hex")}>]${encrypt} >>\nstartxref\n${length}\n%%EOF\n`;
   parts.push(Buffer.from(xref + trailer));
   return new Uint8Array(Buffer.concat(parts));
+}
+
+/** An HDFC-style statement PDF, optionally protected by `password`, or `scanned` with no text layer. */
+export function hdfcPdf(statement: SyntheticStatement, options: { password?: string; scanned?: boolean } = {}): Uint8Array {
+  const id = md5(Buffer.from(`synthetic-${statement.from}-${statement.accountTail}`));
+  const crypt = options.password ? encryption(options.password, id) : null;
+  const pages: SyntheticLine[][] = [];
+  for (let start = 0; start < statement.lines.length; start += ROWS_PER_PAGE) pages.push(statement.lines.slice(start, start + ROWS_PER_PAGE));
+  const contents = pages.map((lines, index) => options.scanned ? scannedPage(lines) : statementPage(statement, lines, index === 0, index === pages.length - 1));
+  return pdfFile(contents, id, crypt);
+}
+
+export interface SyntheticCardLine {
+  /** As Amex prints it: month first, no year. */
+  date: string;
+  description: string;
+  amount: string;
+  credit: boolean;
+  /** Text Amex prints under the description, on the CR's own line. */
+  note?: string;
+}
+
+export const AMEX_AUGUST: SyntheticCardLine[] = [
+  { date: "August 07", description: "PAYMENT RECEIVED. THANK YOU", amount: "10,000.00", credit: true, note: "Card Number XXXX-XXXXXX-91004" },
+  { date: "July 31", description: "Razorpay*SHOPKART Mumbai", amount: "1,217.83", credit: true },
+  { date: "August 2", description: "Razorpay*SHOPKART Mumbai", amount: "2,499.00", credit: false },
+  { date: "August 8", description: "Razorpay*SHOPKART Mumbai", amount: "1,308.17", credit: true },
+];
+
+// Helvetica advance widths per 1000 units, for the characters right-aligned below.
+const HELVETICA_WIDTHS: Readonly<Record<string, number>> = { ",": 278, ".": 278, C: 722, R: 722 };
+
+function helveticaWidth(text: string, size: number): number {
+  return [...text].reduce((sum, ch) => sum + (HELVETICA_WIDTHS[ch] ?? 556), 0) * size / 1000;
+}
+
+/** An Amex India card statement PDF: a credit's CR sits under its right-aligned amount, a line below the row. */
+export function amexPdf(lines: SyntheticCardLine[]): Uint8Array {
+  const ops: string[] = [];
+  const size = 8;
+  const amountRight = 560;
+  const text = (x: number, y: number, value: string) => ops.push(`BT /F1 ${size} Tf ${x.toFixed(2)} ${y} Td (${pdfText(value)}) Tj ET`);
+  let y = 800;
+  text(36, y, "American Express Platinum Reserve Credit Card"); y -= 14;
+  text(36, y, "Statement Period From July 26 to August 25, 2026"); y -= 20;
+  text(36, y, "Date"); text(100, y, "Transaction Details"); text(amountRight - helveticaWidth("Amount Rs", size), y, "Amount Rs"); y -= 16;
+  for (const line of lines) {
+    text(36, y, line.date);
+    text(100, y, line.description);
+    text(amountRight - helveticaWidth(line.amount, size), y, line.amount);
+    if (line.note) text(100, y - 11.5, line.note);
+    if (line.credit) text(amountRight - helveticaWidth("CR", size), y - 11.5, "CR");
+    y -= 27;
+  }
+  return pdfFile([ops.join("\n")], md5(Buffer.from("synthetic-amex")), null);
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {

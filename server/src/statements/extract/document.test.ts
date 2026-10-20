@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { HDFC_SEPTEMBER, hdfcCsv, hdfcPdf, hdfcXlsx } from "../fixtures/synthetic.ts";
+import { AMEX_AUGUST, amexPdf, HDFC_SEPTEMBER, hdfcCsv, hdfcPdf, hdfcXlsx } from "../fixtures/synthetic.ts";
 import { MAX_SCANNED_PAGES, MAX_STATEMENT_BYTES, readDocument, type StatementDocument } from "./document.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -15,6 +15,16 @@ test("a statement PDF reads as its printed lines, with columns kept apart", asyn
   expect(text).toContain("Account No : XXXXXXXX4821");
   expect(text).toContain("05/09/26   POS 416021XXXXXX1234 AMAZON PAY IN   0000000000000000   05/09/26   2,999.00   1,73,316.50");
   expect(text).toContain("53,000.00   7 rows   1 rows   1,27,638.50");
+});
+
+test("a CR printed under a right-aligned amount rejoins that amount's line", async () => {
+  const text = lines(await readDocument({ name: "amex.pdf", bytes: amexPdf(AMEX_AUGUST) }, undefined)).map((line) => line.text);
+  expect(text).toContain("August 07   PAYMENT RECEIVED. THANK YOU   10,000.00 CR");
+  expect(text).toContain("Card Number XXXX-XXXXXX-91004");
+  expect(text).toContain("July 31   Razorpay*SHOPKART Mumbai   1,217.83 CR");
+  expect(text).toContain("August 2   Razorpay*SHOPKART Mumbai   2,499.00");
+  expect(text).toContain("August 8   Razorpay*SHOPKART Mumbai   1,308.17 CR");
+  expect(text).not.toContain("CR");
 });
 
 test("a CSV and an XLSX read as raw rows with their cells, preamble and all", async () => {

@@ -7,7 +7,7 @@ import { chatJson, LlmOutputError } from "../../llm/client.ts";
 import { log } from "../../log.ts";
 import { isValidYmd } from "../../time.ts";
 import type { ReadRows, RefusedLine, SourceLine, StatementRow } from "./types.ts";
-import { datesInText, monthDaysInText, parseMoney } from "./values.ts";
+import { datesInText, monthDaysInText, parseMoney, signMarkersOf } from "./values.ts";
 
 const CHUNK_LINES = 120;
 /** Every later chunk sees the file's first lines, where the header and the account summary sit. */
@@ -37,7 +37,7 @@ const FIELDS = `Row fields:
 - description: the narration as printed. Join a narration that wraps onto the next line.
 - payee: the merchant or person, without gateway names, UPI handles, IFSC codes or reference numbers, in normal capitalisation ("Lakshmi Devi", not "LAKSHMI DEVI"). "ATM withdrawal" for a cash withdrawal. Null if the narration names nobody.
 - amount: the transaction amount exactly as printed, without a sign and without Dr or Cr.
-- direction: "debit" for money out of this account (a withdrawal, a payment, a card purchase). "credit" for money in (a deposit, a refund, a payment received on a card).
+- direction: "debit" for money out of this account (a withdrawal, a payment, a card purchase). "credit" for money in (a deposit, a refund, a payment received on a card). A Cr after the amount marks a credit and a Dr marks a debit.
 - balance: the running balance exactly as printed for that transaction, or null.
 - reference: the cheque or reference number printed for that transaction, or null.
 
@@ -142,6 +142,10 @@ function groundRow(
   const amount = parseMoney(row.amount, minorDigits);
   if (!amount || amount.minorUnits === 0) return refuse("amount_unreadable");
   if (!figureOnLine(line, amount.minorUnits, minorDigits)) return refuse("amount_not_in_text");
+  // Refuse only when every printing of the amount carries the other marker; an unmarked one may be the row's own.
+  const markers = signMarkersOf(line.text, amount.minorUnits, minorDigits);
+  const direction = row.direction === "debit" ? -1 : 1;
+  if (markers.length > 0 && markers.every((marker) => marker !== null && marker !== direction)) return refuse("sign_conflicts_with_marker");
   let balanceCents: number | null = null;
   if (row.balance !== null && row.balance.trim() !== "") {
     const balance = parseMoney(row.balance, minorDigits);
