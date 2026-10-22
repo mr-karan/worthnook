@@ -45,7 +45,11 @@ final class ActivityUITests: XCTestCase {
         XCTAssertEqual(editAmount.value as? String, "123.45")
         editAmount.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         editAmount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "1,299.00")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "-₹1,299.00")).firstMatch.waitForExistence(timeout: 5))
+        app.buttons["transactionForm.dismissKeyboard"].tap()
+        // The effect line sits below the form, and a Form builds only the rows on screen.
+        let effect = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "-₹1,299.00")).firstMatch
+        for _ in 0..<4 where !effect.exists { app.swipeUp() }
+        XCTAssertTrue(effect.waitForExistence(timeout: 5))
         app.buttons["Save"].tap()
         let edited = try await fetch("transactions/\(id)")
         XCTAssertEqual((edited["transaction"] as? [String: Any])?["amountCents"] as? Int, -129900)

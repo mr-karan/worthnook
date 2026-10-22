@@ -24,7 +24,6 @@ struct TransactionForm: View {
     var payees: [Payee] = []
     var confidence: ConfidenceLevel?
     var editable: Set<String>?
-    @State private var showingNotes = false
     @FocusState private var focusedField: Field?
     private enum Field: Hashable { case amount, payee, notes }
 
@@ -55,7 +54,7 @@ struct TransactionForm: View {
                     .font(Theme.Typography.rowSubtitle)
                     .foregroundStyle(Tokens.mutedForeground)
                 TextField("Amount", text: $amount)
-                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    .font(.system(.largeTitle, weight: .light))
                     .monospacedDigit()
                     .keyboardType(.decimalPad)
                     .focused($focusedField, equals: .amount)
@@ -122,20 +121,22 @@ struct TransactionForm: View {
                 }
                 .disabled(!allows("categoryId"))
             }
-            HouseholdDatePicker(title: "Date", date: Binding(
-                get: { LedgerDate(rawValue: date) }, set: { date = $0?.rawValue ?? "" }
-            ), timezone: app.household?.timezone ?? "UTC")
-            .accessibilityIdentifier(identifier("date"))
+            LogFormField(title: "Date", symbol: "calendar") {
+                HouseholdDatePicker(title: "Date", date: Binding(
+                    get: { LedgerDate(rawValue: date) }, set: { date = $0?.rawValue ?? "" }
+                ), timezone: app.household?.timezone ?? "UTC")
+                .labelsHidden()
+                .accessibilityIdentifier(identifier("date"))
+            }
             .disabled(!allows("date"))
             if mode != .capture && allows("notes") {
-                DisclosureGroup("Notes", isExpanded: $showingNotes) {
-                    TextField("Notes", text: $notes, axis: .vertical)
+                LogFormField(title: "Notes", symbol: "text.alignleft") {
+                    TextField("Optional", text: $notes, axis: .vertical)
                         .focused($focusedField, equals: .notes)
+                        .accessibilityLabel("Notes")
                 }
             }
         }
-        .onAppear { showingNotes = !notes.isEmpty }
-        .onChange(of: notes) { _, value in if !value.isEmpty { showingNotes = true } }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 if focusedField != nil {

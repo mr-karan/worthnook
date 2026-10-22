@@ -36,7 +36,7 @@ struct LogFormField<Content: View>: View {
         } icon: {
             Image(systemName: symbol)
                 .font(Theme.Typography.symbol)
-                .foregroundStyle(Tokens.primary)
+                .foregroundStyle(Tokens.mutedForeground)
                 .frame(width: 28)
                 .accessibilityHidden(true)
         }

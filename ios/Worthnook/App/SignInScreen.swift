@@ -23,7 +23,7 @@ struct SignInScreen: View {
                             .frame(width: 76, height: 76)
                             .accessibilityHidden(true)
                         Text("Welcome to Worthnook")
-                            .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                            .font(.largeTitle.weight(.bold))
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Tokens.foreground)
                         Text("Your household money, together and in focus.")
