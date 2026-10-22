@@ -145,6 +145,33 @@ public enum Tokens {
     })
     #endif
     #if canImport(UIKit)
+    public static let moneyInSoft: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.09098677, green: 0.25235716, blue: 0.24870064, alpha: 1) : UIColor(displayP3Red: 0.81048114, green: 0.92733634, blue: 0.92124259, alpha: 1)
+    })
+    #elseif canImport(AppKit)
+    public static let moneyInSoft: Color = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.09098677, green: 0.25235716, blue: 0.24870064, alpha: 1) : NSColor(displayP3Red: 0.81048114, green: 0.92733634, blue: 0.92124259, alpha: 1)
+    })
+    #endif
+    #if canImport(UIKit)
+    public static let warningSoft: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.25851842, green: 0.22913582, blue: 0.10682352, alpha: 1) : UIColor(displayP3Red: 0.96156739, green: 0.89546144, blue: 0.67002422, alpha: 1)
+    })
+    #elseif canImport(AppKit)
+    public static let warningSoft: Color = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.25851842, green: 0.22913582, blue: 0.10682352, alpha: 1) : NSColor(displayP3Red: 0.96156739, green: 0.89546144, blue: 0.67002422, alpha: 1)
+    })
+    #endif
+    #if canImport(UIKit)
+    public static let moneyOutSoft: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.28796101, green: 0.15264751, blue: 0.12667685, alpha: 1) : UIColor(displayP3Red: 0.97015450, green: 0.85040447, blue: 0.81243634, alpha: 1)
+    })
+    #elseif canImport(AppKit)
+    public static let moneyOutSoft: Color = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.28796101, green: 0.15264751, blue: 0.12667685, alpha: 1) : NSColor(displayP3Red: 0.97015450, green: 0.85040447, blue: 0.81243634, alpha: 1)
+    })
+    #endif
+    #if canImport(UIKit)
     public static let chartOther: Color = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.46081546, green: 0.48303633, blue: 0.50286235, alpha: 1) : UIColor(displayP3Red: 0.50695154, green: 0.52954062, blue: 0.54969754, alpha: 1)
     })
