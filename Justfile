@@ -183,12 +183,10 @@ ios-build:
     xcodebuild -project ios/Worthnook.xcodeproj -scheme Worthnook -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/worthnook-dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build
     ios/scripts/sign-simulator.sh /tmp/worthnook-dd
 
-# Test the shared kit and build the iPhone UI tests for any installed iOS simulator.
+# Test the shared kit, then run the iPhone UI suite against a seeded server on a concrete simulator.
 ios-test:
     cd ios/WorthnookKit && swift test
-    xcodebuild -project ios/Worthnook.xcodeproj -scheme Worthnook -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/worthnook-dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build-for-testing
-    ios/scripts/sign-simulator.sh /tmp/worthnook-dd
-    xcodebuild -project ios/Worthnook.xcodeproj -scheme Worthnook -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/worthnook-dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= test-without-building
+    ios/scripts/run-uitest.sh
 
 # Seed one isolated server, then run the complete iPhone UI suite on its own simulator.
 # Uses port 18999 and the seed's dev login; artifacts stay under /tmp/worthnook-dd-shell.
