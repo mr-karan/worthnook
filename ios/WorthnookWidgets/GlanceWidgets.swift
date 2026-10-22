@@ -199,11 +199,7 @@ private struct ReadyToAssignView: View {
     }
 
     private func tint(_ state: Standing.ReadyToAssign.State) -> Color {
-        switch state {
-        case .unassigned: Tokens.positive
-        case .assigned: Tokens.foreground
-        case .overAssigned: Tokens.destructive
-        }
+        state == .overAssigned ? Tokens.destructive : Tokens.foreground
     }
 }
 

@@ -4,11 +4,11 @@ import WorthnookKit
 enum PlanFilter: String, CaseIterable, Identifiable {
     case all, overspent, underfunded
     var id: String { rawValue }
-    var title: String {
+    func title(_ count: Int) -> String {
         switch self {
         case .all: "All"
-        case .overspent: "Overspent"
-        case .underfunded: "Needs money"
+        case .overspent: "\(count) overspent"
+        case .underfunded: "\(count) need money"
         }
     }
     func includes(_ category: BudgetCategoryPlan) -> Bool {
@@ -115,7 +115,7 @@ struct PlanScreen: View {
                 Section {
                     ForEach(rows) { category in
                         PlanRow(category: category) { route = PlanSheetRoute(categoryId: category.categoryId, start: .detail) }
-                            .listRowBackground(Tokens.background)
+                            .ledgerListRow()
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 if category.status.isOverspent {
                                     Button("Cover", systemImage: "arrow.down.to.line") {
@@ -130,16 +130,7 @@ struct PlanScreen: View {
                             }
                     }
                 } header: {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(group.groupName)
-                        Spacer()
-                        Text(app.money.formatSigned(group.totals.availableCents)).monospacedDigit()
-                    }
-                    .font(Theme.Typography.eyebrow)
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Tokens.mutedForeground)
-                    .accessibilityElement(children: .combine)
+                    ListSectionHeader(title: group.groupName, detail: app.money.formatSigned(group.totals.availableCents))
                 }
             }
             if filter == .all {
@@ -153,9 +144,11 @@ struct PlanScreen: View {
             }
         }
         .listStyle(.plain)
+        .listRowSeparatorTint(Tokens.border)
         .scrollContentBackground(.hidden)
         .scrollEdgeEffectHidden(true, for: .top)
-        .animation(.snappy, value: filter)
+        // A new filter is a new list from the top, so rows never slide or reflow under the finger.
+        .id(filter)
     }
 
     private var header: some View {
@@ -178,7 +171,7 @@ struct PlanScreen: View {
 
     private func filterChip(_ option: PlanFilter) -> some View {
         let count = model.plan.map { plan in plan.groups.flatMap(\.categories).filter(option.includes).count }
-        let title = option == .all ? option.title : "\(option.title) \(count.map(String.init) ?? "")"
+        let title = count.map(option.title) ?? PlanFilter.all.title(0)
         let selected = filter == option
         return Chip(title: title, selected: selected) { filter = option }
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -200,8 +193,6 @@ struct PlanScreen: View {
 
 private struct ReadyToAssignCapsule: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .title) private var figureSize = 40
     let plan: BudgetPlan
     let model: PlanModel
 
@@ -210,22 +201,14 @@ private struct ReadyToAssignCapsule: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
                 Eyebrow(plan.readyToAssign < 0 ? "Assigned more than you have"
                         : plan.readyToAssign == 0 ? "All money assigned" : "Ready to Assign")
-                Text(app.money.formatSigned(plan.readyToAssign))
-                    .font(.system(size: figureSize, weight: .light))
-                    .tracking(-0.8)
-                    .monospacedDigit()
-                    .foregroundStyle(plan.readyToAssign < 0 ? Tokens.destructive
-                                     : plan.readyToAssign > 0 ? Tokens.positive : Tokens.foreground)
-                    .contentTransition(reduceMotion ? .opacity : .numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                MoneyFigure(minor: plan.readyToAssign, size: .header, signed: true,
+                            tint: plan.readyToAssign < 0 ? Tokens.destructive : Tokens.foreground)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("plan.readyToAssign")
             Spacer(minLength: Theme.Spacing.grid)
             autoAssignMenu
         }
-        .animation(.smooth, value: plan.readyToAssign)
     }
 
     private var autoAssignMenu: some View {
@@ -285,15 +268,14 @@ private struct PlanRow: View {
                         Text(category.categoryName).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
                     }
                     if let note = PlanWording(money: app.money).categoryNote(category) {
-                        Text(note)
-                            .font(Theme.Typography.rowSubtitle)
-                            .foregroundStyle(category.status == .funded ? Tokens.mutedForeground : PlanStatusStyle.color(category))
+                        Text(note).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                     }
                 }
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 AvailablePill(category: category)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

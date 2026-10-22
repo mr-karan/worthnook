@@ -7,7 +7,6 @@ struct OverviewScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Namespace private var categoryTransition
     @State private var showingSettings = false
     @State private var asOf: LedgerDate?
     @State private var overviewState: LoadState<Overview> = .loading
@@ -23,9 +22,7 @@ struct OverviewScreen: View {
     private var historyError: String? { historyState.failure.map(AppModel.message) }
     @State private var displayedPeriodKey: String?
     @State private var displayedWindow: String?
-    @State private var chartProgress = 0.0
     @State private var selectedDay: Int?
-    @State private var appeared = false
     @State private var selectionHaptic = 0
 
     var body: some View {
@@ -79,25 +76,17 @@ struct OverviewScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Tokens.background)
                 }
-                .opacity(appeared ? 1 : 0)
-                .animation(Theme.Motion.stagger(0, reduceMotion: reduceMotion), value: appeared)
             }
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .background { DesignBackdrop() }
             .navigationTitle("Spending")
             .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Settings", systemImage: "gear") { showingSettings = true }
-                        .accessibilityLabel("Settings")
-                }
-            }
             .sheet(isPresented: $showingSettings) { SettingsScreen() }
             .task(id: asOf?.rawValue ?? "current") { await load() }
             .refreshable { await load() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await load() } }
             }
-            .onAppear { appeared = true }
             .sensoryFeedback(.selection, trigger: selectionHaptic)
     }
 
@@ -260,15 +249,15 @@ struct OverviewScreen: View {
             } else {
                 Chart {
                     ForEach(current) { point in
-                        AreaMark(x: .value("Day", point.id), y: .value("Spending", Double(point.cumulative) * chartProgress))
-                            .foregroundStyle(LinearGradient(colors: [Tokens.primary.opacity(0.34), Tokens.primary.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                        LineMark(x: .value("Day", point.id), y: .value("Spending", Double(point.cumulative) * chartProgress),
+                        AreaMark(x: .value("Day", point.id), y: .value("Spending", Double(point.cumulative)))
+                            .foregroundStyle(Tokens.primary.opacity(0.12))
+                        LineMark(x: .value("Day", point.id), y: .value("Spending", Double(point.cumulative)),
                                  series: .value("Period", "This period"))
                             .foregroundStyle(Tokens.primary)
                             .lineStyle(StrokeStyle(lineWidth: 2.5))
                     }
                     ForEach(prior) { point in
-                        LineMark(x: .value("Day", point.id), y: .value("Previous", Double(point.cumulative) * chartProgress),
+                        LineMark(x: .value("Day", point.id), y: .value("Previous", Double(point.cumulative)),
                                  series: .value("Period", "Previous"))
                             .foregroundStyle(Tokens.mutedForeground)
                             .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
@@ -341,26 +330,21 @@ struct OverviewScreen: View {
             if listed.isEmpty && overview.otherCategoryCents == 0 {
                 EmptyStateView(symbol: "square.grid.2x2", title: "No category spending in this period")
             }
-            ForEach(Array(listed.enumerated()), id: \.offset) { index, category in
+            ForEach(Array(listed.enumerated()), id: \.offset) { _, category in
                 categoryLink(category.name, cents: category.cents, total: value.spendingCents,
-                             index: index, filter: RegisterFilter(startDate: value.startDate, endDate: value.endDate,
+                             filter: RegisterFilter(startDate: value.startDate, endDate: value.endDate,
                              categoryId: category.categoryId, uncategorised: category.categoryId == nil, metric: "spending"))
             }
             if overview.otherCategoryCents != 0 {
-                categoryLink("Other", cents: overview.otherCategoryCents, total: value.spendingCents, index: 5,
+                categoryLink("Other", cents: overview.otherCategoryCents, total: value.spendingCents,
                              filter: otherFilter)
             }
         }
     }
 
-    private func categoryLink(_ name: String, cents: Int, total: Int, index: Int, filter: RegisterFilter) -> some View {
+    private func categoryLink(_ name: String, cents: Int, total: Int, filter: RegisterFilter) -> some View {
         NavigationLink {
-            if reduceMotion {
-                RegisterView(initialFilter: filter)
-            } else {
-                RegisterView(initialFilter: filter)
-                    .navigationTransition(.zoom(sourceID: "category-\(index)", in: categoryTransition))
-            }
+            RegisterView(initialFilter: filter)
         } label: {
             HStack(spacing: Theme.Spacing.cardInner) {
                 if !typeSize.isAccessibilitySize { CategoryIcon(name: name) }
@@ -384,10 +368,9 @@ struct OverviewScreen: View {
                     .frame(height: 6)
                 }
             }
-            .frame(minHeight: 52)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
             .padding(.vertical, Theme.Spacing.grid)
             .contentShape(Rectangle())
-            .matchedTransitionSource(id: "category-\(index)", in: categoryTransition)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(name), \(app.money.format(cents)), show transactions")
@@ -433,10 +416,10 @@ struct OverviewScreen: View {
             } else {
                 Chart {
                     ForEach(months, id: \.month) { month in
-                        BarMark(x: .value("Month", monthLabel(month.month)), y: .value("Amount", Double(month.spendingCents) * chartProgress))
+                        BarMark(x: .value("Month", monthLabel(month.month)), y: .value("Amount", Double(month.spendingCents)))
                             .position(by: .value("Flow", "Spending"))
                             .foregroundStyle(Tokens.moneyOut)
-                        BarMark(x: .value("Month", monthLabel(month.month)), y: .value("Amount", Double(month.incomeCents) * chartProgress))
+                        BarMark(x: .value("Month", monthLabel(month.month)), y: .value("Amount", Double(month.incomeCents)))
                             .position(by: .value("Flow", "Income"))
                             .foregroundStyle(Tokens.moneyIn)
                     }
@@ -479,7 +462,7 @@ struct OverviewScreen: View {
         await loader.load(path: "overview", query: query,
                           refresh: { try await client.overview(asOf: selectedDate) }) { state in
             guard !Task.isCancelled, displayedPeriodKey == key else { return }
-            withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { overviewState = state }
+            overviewState = state
             if case .loaded(let value, _, _) = state {
                 let window = "\(value.period.startDate.rawValue):\(value.period.endDate.rawValue)"
                 if displayedWindow != window {
@@ -511,10 +494,7 @@ struct OverviewScreen: View {
             refresh: { try await client.periodReport(startDate: start, endDate: end) }
         ) { (state: LoadState<PeriodReport>) in
             guard !Task.isCancelled, displayedPeriodKey == key, displayedWindow == window else { return }
-            withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) {
-                reportState = state
-                if state.value != nil { chartProgress = 1 }
-            }
+            reportState = state
         }
         if let previous = period.previousAsOf {
             async let priorLoad: Void = loadPrevious(previous, key: key, window: window, loader: loader, client: client)
@@ -532,7 +512,7 @@ struct OverviewScreen: View {
             refresh: { try await client.history(months: 6, endMonth: endMonth) }
         ) { (state: LoadState<[HistoryMonth]>) in
             guard !Task.isCancelled, displayedPeriodKey == key, displayedWindow == window else { return }
-            withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { historyState = state }
+            historyState = state
         }
     }
 
@@ -546,7 +526,7 @@ struct OverviewScreen: View {
                           query: [URLQueryItem(name: "startDate", value: start.rawValue), URLQueryItem(name: "endDate", value: end.rawValue)],
                           refresh: { try await client.periodReport(startDate: start, endDate: end) }) { (state: LoadState<PeriodReport>) in
             guard !Task.isCancelled, displayedPeriodKey == key, displayedWindow == window else { return }
-            withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { previousState = state }
+            previousState = state
         }
     }
 }

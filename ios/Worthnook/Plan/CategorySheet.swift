@@ -62,7 +62,7 @@ struct CategorySheet: View {
                             Text(PlanWording.statusLabel(category.status)).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                         }
                         Spacer()
-                        AvailablePill(category: category, large: true)
+                        AvailablePill(category: category)
                     }
                     HStack {
                         PlanFigure(title: "Assigned", minor: category.assignedCents)
@@ -110,7 +110,7 @@ struct CategorySheet: View {
                 Text("Assigned this month").font(Theme.Typography.sectionHeader).foregroundStyle(Tokens.foreground)
                 Spacer()
                 Text(amount.isEmpty ? app.money.formatSigned(category.assignedCents) : entered.map(app.money.format) ?? "Not a valid amount")
-                    .font(.title2.weight(.semibold))
+                    .font(Theme.Typography.heroFigure)
                     .monospacedDigit()
                     .foregroundStyle(!amount.isEmpty && entered == nil ? Tokens.destructive : Tokens.foreground)
                     .accessibilityIdentifier("plan.sheet.assignAmount")
@@ -147,7 +147,7 @@ struct CategorySheet: View {
                     .accessibilityIdentifier("plan.sheet.targetSentence")
                 if let progress = category.targetProgress {
                     ProgressView(value: Double(progress.neededCents - progress.toGoCents), total: Double(max(progress.neededCents, 1)))
-                        .tint(PlanStatusStyle.color(category))
+                        .tint(StatusTone(category).ink)
                         .accessibilityLabel("Assigned towards this month's target")
                     LabeledContent("Needed this month", value: app.money.format(progress.neededCents))
                     LabeledContent("Assigned so far", value: app.money.format(category.assignedCents))

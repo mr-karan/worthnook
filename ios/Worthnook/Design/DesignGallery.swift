@@ -72,9 +72,13 @@ private struct GallerySpecimen: View {
     let id: String
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                CountFigure(text: "8+").accessibilityLabel("At least 8 sample bank messages")
-                Text("bank messages could not be read").font(.title3)
+            ListSectionHeader(title: "Essentials", detail: "₹1,87,078.00")
+            VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+                StatusPill(text: "₹62,900.00", tone: .onTrack)
+                StatusPill(text: "₹4,000.00", tone: .behind)
+                StatusPill(text: "-₹1,200.00", tone: .over)
+                ChipLabel(title: "All", selected: true)
+                ChipLabel(title: "1 overspent")
             }
             HeroCard {
                 VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {

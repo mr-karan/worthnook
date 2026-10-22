@@ -55,10 +55,7 @@ struct RegisterView: View {
     @State private var totals: RegisterTotals?
     @State private var report: PeriodReport?
     @State private var householdToday: LedgerDate?
-    @State private var chartAppeared = false
-    @State private var appeared = false
     @State private var selectionFeedback = 0
-    @Namespace private var rowTransition
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var nextCursor: String?
     @State private var loading = false
@@ -101,7 +98,7 @@ struct RegisterView: View {
             if let couldNotRead {
                 Section {
                     couldNotRead
-                        .padding(.horizontal, Theme.Spacing.gutter)
+                        .listRowInsets(Self.gutterInsets)
                         .listRowBackground(Tokens.background)
                         .listRowSeparator(.hidden)
                 }
@@ -117,7 +114,7 @@ struct RegisterView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .padding(.horizontal, Theme.Spacing.gutter)
+                .listRowInsets(Self.gutterInsets)
                 .listRowBackground(Tokens.background)
                 .listRowSeparator(.hidden)
                 .accessibilityIdentifier("registerPeriod")
@@ -130,7 +127,9 @@ struct RegisterView: View {
                     }
                     .font(Theme.Typography.rowSubtitle)
                     .foregroundStyle(Tokens.mutedForeground)
-                    .padding(.horizontal, Theme.Spacing.gutter)
+                    .listRowInsets(Self.gutterInsets)
+                    .listRowBackground(Tokens.background)
+                    .listRowSeparator(.hidden)
                     .accessibilityIdentifier("register.monthRange")
                 }
                 if filter.startDate != nil && filter.endDate != nil {
@@ -156,18 +155,17 @@ struct RegisterView: View {
                             }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 8, leading: Theme.Spacing.gutter, bottom: 8, trailing: Theme.Spacing.gutter))
+                    .listRowInsets(Self.gutterInsets)
                     .listRowBackground(Tokens.background)
                     .listRowSeparator(.hidden)
-                    .opacity(appeared ? 1 : 0)
-                    .animation(Theme.Motion.stagger(0, reduceMotion: reduceMotion), value: appeared)
                 }
-                if let report, filter.startDate != nil, filter.endDate != nil, report.days.count >= 7 {
+                // The chart keeps its place while the report loads, so the rows below never move when it arrives.
+                if filter.startDate != nil, filter.endDate != nil {
                     CardSurface {
                         VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
                             SectionHeader(title: "Daily spending")
-                            Chart(report.days, id: \.date.rawValue) { day in
-                                BarMark(x: .value("Day", day.date.rawValue), y: .value("Spending", chartAppeared ? day.spendingCents : 0))
+                            Chart(report?.days ?? [], id: \.date.rawValue) { day in
+                                BarMark(x: .value("Day", day.date.rawValue), y: .value("Spending", day.spendingCents))
                                     .foregroundStyle(Tokens.moneyOut)
                                     .cornerRadius(3)
                                     .accessibilityLabel(dateHeading(day.date.rawValue))
@@ -178,7 +176,7 @@ struct RegisterView: View {
                             .chartYAxis(.hidden)
                             .frame(height: typeSize.isAccessibilitySize ? 88 : 52)
                             .accessibilityLabel("Daily spending for this period")
-                            if let first = report.days.first, let last = report.days.last {
+                            if let first = report?.days.first, let last = report?.days.last {
                                 HStack {
                                     Text(dateHeading(first.date.rawValue))
                                     Spacer(minLength: Theme.Spacing.grid)
@@ -188,13 +186,14 @@ struct RegisterView: View {
                                 .foregroundStyle(Tokens.mutedForeground)
                                 .lineLimit(1)
                                 .accessibilityHidden(true)
+                            } else {
+                                Text("Date placeholder").font(Theme.Typography.helper).redacted(reason: .placeholder)
                             }
                         }
                     }
-                    .padding(.horizontal, Theme.Spacing.gutter)
+                    .listRowInsets(Self.gutterInsets)
                     .listRowBackground(Tokens.background)
                     .listRowSeparator(.hidden)
-                    .onAppear { withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { chartAppeared = true } }
                 }
                 ScrollView(.horizontal) {
                     HStack {
@@ -216,8 +215,8 @@ struct RegisterView: View {
                         if let payee = filter.payee { ChipLabel(title: "Payee: \(payee)", selected: true) }
                         if filter.uncategorised { ChipLabel(title: "Uncategorised", selected: true) }
                         if let metric = filter.metric { ChipLabel(title: "Metric: \(filterLabel(metric))", selected: true) }
-                    }.padding(.vertical, Theme.Spacing.grid)
-                }.scrollIndicators(.hidden).listRowBackground(Tokens.background).listRowSeparator(.hidden)
+                    }.padding(.vertical, Theme.Spacing.grid).padding(.horizontal, Theme.Spacing.gutter)
+                }.scrollIndicators(.hidden).listRowInsets(EdgeInsets()).listRowBackground(Tokens.background).listRowSeparator(.hidden)
             }
             if let staleAt = monthDatesStaleAt ?? staleAt ?? reportStaleAt { Section { StaleBanner(fetchedAt: staleAt) } }
             if let error { Section { UnavailableValue(reason: error) } }
@@ -226,28 +225,19 @@ struct RegisterView: View {
             }
             ForEach(grouped, id: \.date) { group in
                 Section {
-                    ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
+                    ForEach(group.rows) { row in
                         NavigationLink {
-                            if reduceMotion {
-                                TransactionDetailView(transactionID: row.id)
-                            } else {
-                                TransactionDetailView(transactionID: row.id)
-                                    .navigationTransition(.zoom(sourceID: row.id, in: rowTransition))
-                            }
+                            TransactionDetailView(transactionID: row.id)
                         } label: { rowView(row) }
-                            .matchedTransitionSource(id: row.id, in: rowTransition)
-                            .opacity(appeared ? 1 : 0)
-                            .animation(Theme.Motion.stagger(index, reduceMotion: reduceMotion), value: appeared)
                             .swipeActions(edge: .trailing) {
                                 Button("Edit") { editID = row.id }.tint(Tokens.primary)
                             }
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Tokens.card)
+                            .ledgerListRow()
                             .onAppear { if row.id == rows.last?.id { Task { await loadMore() } } }
                     }
                 } header: {
-                    dateHeader(group.date)
-                        .listRowBackground(Tokens.background)
+                    ListSectionHeader(title: dateHeading(group.date),
+                                      detail: totals?.groupNets.first(where: { $0.key == group.date }).map { app.money.formatSigned($0.netCents) })
                 }
             }
             if loading { Section { ProgressView().frame(maxWidth: .infinity) } }
@@ -255,14 +245,14 @@ struct RegisterView: View {
             }
         }
         .listStyle(.plain)
-        .listRowSeparator(.hidden)
+        .listRowSeparatorTint(Tokens.border)
         .scrollContentBackground(.hidden)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .background { DesignBackdrop() }
         .navigationTitle("Activity")
         .navigationBarTitleDisplayMode(showsLargeTitle ? .large : .inline)
         .searchable(text: $filter.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Payee, notes, references")
         .sensoryFeedback(.selection, trigger: selectionFeedback)
-        .onAppear { appeared = true }
         .sheet(isPresented: $showingSettings) { SettingsScreen() }
         .sheet(isPresented: $showingCustom) {
             NavigationStack { Form {
@@ -330,7 +320,7 @@ struct RegisterView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
             Text("Period net").font(Theme.Typography.heroCaption).foregroundStyle(Tokens.mutedForeground)
             Text(totals.map { app.money.format($0.netCents) } ?? "…")
-                .font(.system(.title, design: .rounded, weight: .semibold))
+                .font(Theme.Typography.heroFigure)
                 .monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(reduceMotion ? .opacity : .numericText())
@@ -351,27 +341,13 @@ struct RegisterView: View {
             .frame(minHeight: 44)
     }
 
-    private func dateHeader(_ date: String) -> some View {
-        let net = totals?.groupNets.first(where: { $0.key == date })
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.grid))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner))
-        return layout {
-            Text(dateHeading(date)).font(Theme.Typography.sectionHeader)
-            if !typeSize.isAccessibilitySize { Spacer(minLength: Theme.Spacing.cardInner) }
-            if let net {
-                AmountText(minor: net.netCents, style: .signed, kind: .neutral)
-                    .font(Theme.Typography.rowSubtitle)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(Tokens.foreground)
-    }
-
     private func dateHeading(_ rawDate: String) -> String {
         guard let householdToday, let date = LedgerDate(rawValue: rawDate) else { return rawDate }
         return HumanDate.label(date, today: householdToday, timezone: app.household?.timezone ?? "UTC")
     }
+    private static let gutterInsets = EdgeInsets(top: Theme.Spacing.grid, leading: Theme.Spacing.gutter,
+                                                 bottom: Theme.Spacing.grid, trailing: Theme.Spacing.gutter)
+
     private var householdCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: app.household?.timezone ?? "UTC") ?? .gmt
@@ -435,7 +411,7 @@ struct RegisterView: View {
         let signature = filterSignature
         let request = filter.search()
         if renderedQuery != signature {
-            rows = []; totals = nil; report = nil; reportStaleAt = nil; chartAppeared = false; nextCursor = nil; staleAt = nil; error = nil; unreachable = false
+            rows = []; totals = nil; report = nil; reportStaleAt = nil; nextCursor = nil; staleAt = nil; error = nil; unreachable = false
             renderedQuery = signature
         }
         loading = true
@@ -464,7 +440,7 @@ struct RegisterView: View {
             ) { state in
                 guard signature == filterSignature else { return }
                 if case let .loaded(value, fetchedAt, stale) = state {
-                    withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { report = value }
+                    report = value
                     reportStaleAt = stale ? fetchedAt : nil
                 }
             }

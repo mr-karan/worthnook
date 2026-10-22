@@ -5,7 +5,6 @@ import WorthnookKit
 struct HomeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let openPlan: () -> Void
     let openLog: () -> Void
     let openImport: () -> Void
@@ -52,6 +51,7 @@ struct HomeScreen: View {
                 .padding(.vertical, Theme.Spacing.cardInner)
             }
             .scrollContentBackground(.hidden)
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .background(DesignBackdrop())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.large)
@@ -164,15 +164,14 @@ struct HomeScreen: View {
 
     private func readyToAssign(_ standing: Standing) -> some View {
         let words: (hint: String, tint: Color) = switch standing.readyToAssign.state {
-        case .unassigned: ("Give this money a job in Plan.", Tokens.positive)
+        case .unassigned: ("Give this money a job in Plan.", Tokens.foreground)
         case .assigned: ("All money has a job.", Tokens.foreground)
         case .overAssigned: ("Take money back from a category in Plan.", Tokens.destructive)
         }
         return Button(action: openPlan) {
             VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
                 Eyebrow(GlanceWording.readyToAssignLabel(standing.readyToAssign.state))
-                CountFigure(text: app.money.format(standing.readyToAssign.cents), tint: words.tint)
-                    .contentTransition(reduceMotion ? .opacity : .numericText())
+                MoneyFigure(minor: standing.readyToAssign.cents, tint: words.tint)
                 Text(words.hint)
                     .font(Theme.Typography.rowSubtitle)
                     .foregroundStyle(Tokens.mutedForeground)
@@ -192,10 +191,10 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 Rule()
                 Button(action: openPlan) {
-                    statusRow(word: "Overspent", tint: Tokens.destructive,
-                              text: overspent.categories.count == 1
-                                  ? "\(overspent.categories[0].name) by \(app.money.format(overspent.cents))"
-                                  : "\(overspent.categories.count) categories by \(app.money.format(overspent.cents))")
+                    statusRow(title: overspent.categories.count == 1
+                                  ? overspent.categories[0].name : "\(overspent.categories.count) categories",
+                              detail: "Overspent. Cover it in Plan.",
+                              figure: app.money.format(overspent.cents))
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("home.needsYou")
@@ -244,16 +243,19 @@ struct HomeScreen: View {
         }
     }
 
-    private func statusRow(word: String, tint: Color, text: String) -> some View {
+    private func statusRow(title: String, detail: String, figure: String) -> some View {
         VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
-                Eyebrow(word, tint: tint).frame(width: 84, alignment: .leading)
-                Text(text).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
+            HStack(spacing: Theme.Spacing.cardInner) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
+                    Text(detail).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                }
                 Spacer(minLength: Theme.Spacing.grid)
+                StatusPill(text: figure, tone: .over)
                 Image(systemName: "chevron.right").font(Theme.Typography.helper)
                     .foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
             }
-            .frame(minHeight: 48)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
             Rule()
         }
         .contentShape(Rectangle())
@@ -262,14 +264,12 @@ struct HomeScreen: View {
 
     private func categoryRow(_ category: BudgetCategoryPlan) -> some View {
         return VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
+            HStack(spacing: Theme.Spacing.cardInner) {
                 Text(category.categoryName).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
                 Spacer(minLength: Theme.Spacing.grid)
-                Text(GlanceWording(money: app.money).left(category))
-                    .font(Theme.Typography.rowAmount)
-                    .foregroundStyle(PlanStatusStyle.color(category))
+                StatusPill(text: GlanceWording(money: app.money).left(category), tone: StatusTone(category))
             }
-            .frame(minHeight: 48)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
             Rule()
         }
         .contentShape(Rectangle())
@@ -277,28 +277,28 @@ struct HomeScreen: View {
     }
 
     private func billRow(_ bill: Standing.CardBill, today: LedgerDate) -> some View {
-        let (word, tint): (String, Color) = switch bill.state {
-        case .overdue: ("Overdue", Tokens.destructive)
-        case .short: ("Short", Tokens.warning)
-        case .covered: ("Covered", Tokens.positive)
-        case .notInPlan: ("Not in plan", Tokens.mutedForeground)
+        let (word, tone): (String, StatusTone) = switch bill.state {
+        case .overdue: ("Overdue", .over)
+        case .short: ("Short", .behind)
+        case .covered: ("Covered", .onTrack)
+        case .notInPlan: ("Not in plan", .neutral)
         }
         let due = HumanDate.label(bill.dueDate, today: today, timezone: app.household?.timezone ?? "UTC")
         let detail = bill.state == .short
             ? "Due \(due) · \(app.money.format(bill.shortCents)) not set aside"
             : "Due \(due) · \(app.money.format(bill.owedCents))"
         return VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
+            HStack(spacing: Theme.Spacing.cardInner) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(bill.name).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
                     Text(detail)
                         .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                 }
                 Spacer(minLength: Theme.Spacing.grid)
-                Eyebrow(word, tint: tint)
+                StatusPill(text: word, tone: tone)
             }
             .padding(.vertical, Theme.Spacing.grid * 2)
-            .frame(minHeight: 48)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
             Rule()
         }
         .accessibilityElement(children: .combine)
@@ -333,7 +333,7 @@ struct HomeScreen: View {
     private var placeholder: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.group) {
             Eyebrow("Ready to Assign")
-            CountFigure(text: app.money.format(0)).redacted(reason: .placeholder)
+            MoneyFigure(minor: 0).redacted(reason: .placeholder)
             ForEach(0..<4, id: \.self) { _ in
                 Text("Category placeholder row").font(Theme.Typography.rowTitle).redacted(reason: .placeholder)
             }
@@ -350,14 +350,14 @@ struct HomeScreen: View {
             await app.standingArrived(fresh, from: client)
             return fresh
         }) { state in
-            withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { standingState = state }
+            standingState = state
         }
         async let plan: Void = loader.load(path: "budget/plan", refresh: {
             let fresh = try await client.budgetPlan()
             await app.planArrived(fresh, from: client)
             return fresh
         }) { state in
-            withAnimation(Theme.Motion.smooth(reduceMotion: reduceMotion)) { planState = state }
+            planState = state
         }
         _ = await (standing, plan)
     }

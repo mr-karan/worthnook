@@ -1,38 +1,17 @@
 import SwiftUI
 import WorthnookKit
 
-/// Card-only overspending is a warning: it is card debt and does not come out of Ready to Assign.
-enum PlanStatusStyle {
-    static func color(_ category: BudgetCategoryPlan) -> Color {
-        switch category.status {
-        case .overspent: return Tokens.destructive
-        case .overspentCard, .underfunded: return Tokens.warning
-        case .funded: return Tokens.positive
-        case .empty: return Tokens.mutedForeground
-        }
-    }
-}
-
 /// The status word goes to VoiceOver with the amount, so colour is never the only signal.
 struct AvailablePill: View {
     @Environment(AppModel.self) private var app
     let category: BudgetCategoryPlan
-    var large = false
 
     var body: some View {
-        let color = PlanStatusStyle.color(category)
-        HStack(spacing: Theme.Spacing.grid) {
-            if category.status == .overspentCard {
-                Image(systemName: "creditcard").accessibilityHidden(true)
-            }
-            Text(app.money.formatSigned(category.availableCents)).monospacedDigit()
-        }
-        .font(large ? Theme.Typography.bodyEmphasis : Theme.Typography.rowAmount)
-        .foregroundStyle(category.status == .empty ? Tokens.mutedForeground : color)
-        .fixedSize()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(PlanWording.availableLabel(category)): \(app.money.formatSigned(category.availableCents)) available")
-        .accessibilityIdentifier("plan.available.\(category.categoryName)")
+        StatusPill(text: app.money.formatSigned(category.availableCents), tone: StatusTone(category),
+                   symbol: category.status == .overspentCard ? "creditcard" : nil)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(PlanWording.availableLabel(category)): \(app.money.formatSigned(category.availableCents)) available")
+            .accessibilityIdentifier("plan.available.\(category.categoryName)")
     }
 }
 

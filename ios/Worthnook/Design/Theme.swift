@@ -10,6 +10,8 @@ enum Theme {
         static let gutter: CGFloat = 20
         static let group: CGFloat = 24
         static let cardInner: CGFloat = 12
+        /// Every list row is at least this tall, with or without a subtitle, so a row never changes height as data arrives.
+        static let rowMinHeight: CGFloat = 52
     }
 
     static let radius: CGFloat = 20
@@ -27,38 +29,17 @@ enum Theme {
         }
     }
 
-    enum Motion {
-        static func smooth(reduceMotion: Bool) -> Animation {
-            reduceMotion ? .easeInOut(duration: 0.16) : .smooth(duration: 0.38)
-        }
-
-        static func snappy(reduceMotion: Bool) -> Animation {
-            reduceMotion ? .easeInOut(duration: 0.14) : .snappy(duration: 0.25)
-        }
-
-        static func stagger(_ index: Int, reduceMotion: Bool) -> Animation {
-            reduceMotion ? .easeInOut(duration: 0.16) : .smooth(duration: 0.32).delay(min(Double(index), 6) * 0.04)
-        }
-    }
 }
 
 struct HeroFigure: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .largeTitle) private var figureSize = 52
     let minor: Int?
     let caption: String
     var loading = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-            Text(app.money.format(minor ?? 0))
-                .font(.system(size: figureSize, weight: .light))
-                .tracking(-1.2)
-                .monospacedDigit()
-                .foregroundStyle(Tokens.foreground)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(reduceMotion ? .opacity : .numericText())
+            MoneyFigure(minor: minor ?? 0)
                 .redacted(reason: loading || minor == nil ? .placeholder : [])
                 .accessibilityLabel(minor.map(app.money.format) ?? "Amount loading")
             Text(caption)
@@ -67,6 +48,122 @@ struct HeroFigure: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A summary figure, as on the web: light and tight, the minor digits smaller and muted, tabular so a new value keeps its width.
+struct MoneyFigure: View {
+    enum Size { case summary, header }
+    @Environment(AppModel.self) private var app
+    @ScaledMetric(relativeTo: .largeTitle) private var summarySize = 44
+    @ScaledMetric(relativeTo: .title) private var headerSize = 34
+    let minor: Int
+    var size: Size = .summary
+    var signed = false
+    var tint: Color = Tokens.foreground
+
+    var body: some View {
+        let text = signed ? app.money.formatSigned(minor) : app.money.format(minor)
+        let points = size == .summary ? summarySize : headerSize
+        let (major, fraction) = Self.split(text, minorDigits: app.money.minorDigits)
+        Text("\(Text(major))\(Text(fraction).font(.system(size: points * 0.5, weight: .regular)).foregroundStyle(Tokens.mutedForeground))")
+            .font(.system(size: points, weight: .light))
+            .tracking(-points * 0.03)
+            .monospacedDigit()
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .accessibilityLabel(text)
+    }
+
+    static func split(_ text: String, minorDigits: Int) -> (String, String) {
+        guard minorDigits > 0, let dot = text.lastIndex(of: ".") else { return (text, "") }
+        return (String(text[..<dot]), String(text[dot...]))
+    }
+}
+
+/// How a figure stands against its plan; the only reason a row may carry colour.
+enum StatusTone {
+    case onTrack, behind, over, neutral
+
+    init(_ category: BudgetCategoryPlan) {
+        switch category.status {
+        case .overspent: self = .over
+        // Card-only overspending is a warning: it is card debt and does not come out of Ready to Assign.
+        case .overspentCard, .underfunded: self = .behind
+        case .funded: self = .onTrack
+        case .empty: self = .neutral
+        }
+    }
+
+    var fill: Color {
+        switch self {
+        case .onTrack: Tokens.moneyInSoft
+        case .behind: Tokens.warningSoft
+        case .over: Tokens.moneyOutSoft
+        case .neutral: Tokens.muted
+        }
+    }
+
+    /// For a word or chart mark that stands without a fill.
+    var ink: Color {
+        switch self {
+        case .onTrack: Tokens.positive
+        case .behind: Tokens.warning
+        case .over: Tokens.destructive
+        case .neutral: Tokens.mutedForeground
+        }
+    }
+}
+
+/// The web's soft badge: status lives in the fill, the figure stays in the text colour.
+struct StatusPill: View {
+    let text: String
+    let tone: StatusTone
+    var symbol: String?
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.grid) {
+            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+            Text(text).monospacedDigit()
+        }
+        .font(Theme.Typography.rowAmount)
+        .foregroundStyle(tone == .neutral ? Tokens.mutedForeground : Tokens.foreground)
+        .lineLimit(1)
+        .padding(.horizontal, 10)
+        .padding(.vertical, Theme.Spacing.grid)
+        .background(tone.fill, in: Capsule())
+        .fixedSize()
+    }
+}
+
+/// A list section header that pins opaque, so rows scroll under it and never show through.
+struct ListSectionHeader: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let title: String
+    var detail: String?
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.grid))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner))
+        layout {
+            Text(title).font(Theme.Typography.sectionHeader).foregroundStyle(Tokens.foreground)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: Theme.Spacing.grid) }
+            if let detail {
+                Text(detail).font(Theme.Typography.secondaryFigure).foregroundStyle(Tokens.mutedForeground)
+            }
+        }
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        .padding(.horizontal, Theme.Spacing.gutter)
+        .padding(.top, Theme.Spacing.cardInner)
+        .padding(.bottom, Theme.Spacing.grid * 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tokens.background)
+        .overlay(alignment: .bottom) { Rule() }
+        .listRowInsets(EdgeInsets())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -134,6 +231,16 @@ struct HeroCard<Content: View>: View {
     }
 }
 
+extension View {
+    /// A list row on the gutter, with the same vertical rhythm and fill on every screen.
+    func ledgerListRow() -> some View {
+        listRowInsets(EdgeInsets(top: Theme.Spacing.grid, leading: Theme.Spacing.gutter,
+                                 bottom: Theme.Spacing.grid, trailing: Theme.Spacing.gutter))
+            .listRowBackground(Tokens.background)
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    }
+}
+
 extension EnvironmentValues {
     @Entry var designOpaqueSurfaces = false
 }
@@ -141,23 +248,6 @@ extension EnvironmentValues {
 struct DesignBackdrop: View {
     var body: some View {
         Tokens.background.ignoresSafeArea()
-    }
-}
-
-struct CountFigure: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var figureSize = 64
-    let text: String
-    var tint: Color = Tokens.foreground
-
-    // A figure that wraps reads as two numbers, so it shrinks to fit one line.
-    var body: some View {
-        Text(text)
-            .font(.system(size: figureSize, weight: .light))
-            .tracking(-1.5)
-            .monospacedDigit()
-            .foregroundStyle(tint)
-            .lineLimit(1)
-            .minimumScaleFactor(0.4)
     }
 }
 
@@ -191,7 +281,7 @@ struct LedgerRow: View {
                 amount
             }
         }
-        .frame(minHeight: 52)
+        .frame(minHeight: Theme.Spacing.rowMinHeight)
         .accessibilityElement(children: .combine)
     }
     private var labels: some View {
@@ -283,18 +373,21 @@ struct CategoryIcon: View {
     }
 }
 
+/// Selection changes only the fill and the text colour, never the weight or padding, so a chip keeps its width.
 struct ChipLabel: View {
     let title: String
     var selected = false
 
     var body: some View {
         Text(title)
-            .font(Theme.Typography.chip)
+            .font(Theme.Typography.chip.weight(.medium))
+            .lineLimit(1)
             .padding(.horizontal, Theme.Spacing.cardInner)
             .padding(.vertical, 8)
-            .foregroundStyle(selected ? Tokens.background : Tokens.foreground)
-            .background(selected ? Tokens.foreground : Color.clear, in: Capsule())
-            .overlay { if !selected { Capsule().strokeBorder(Tokens.border) } }
+            .foregroundStyle(selected ? Tokens.foreground : Tokens.mutedForeground)
+            .background(selected ? Tokens.muted : Color.clear, in: Capsule())
+            .overlay { Capsule().strokeBorder(selected ? Color.clear : Tokens.border) }
+            .contentShape(Capsule())
             .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }

@@ -25,7 +25,7 @@ struct MoveMoneyView: View {
                     Text("Amount").foregroundStyle(Tokens.foreground)
                     Spacer()
                     Text(amount.isEmpty ? app.money.format(0) : entered.map(app.money.format) ?? "Not a valid amount")
-                        .font(.title2.weight(.semibold))
+                        .font(Theme.Typography.heroFigure)
                         .monospacedDigit()
                         .foregroundStyle(entered == nil && !amount.isEmpty ? Tokens.destructive : Tokens.foreground)
                 }
