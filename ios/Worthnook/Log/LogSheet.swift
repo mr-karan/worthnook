@@ -224,7 +224,11 @@ struct LogSheet: View {
             // One fixed-height line for every state, so the field and button never move as the state changes.
             sentenceStatus
                 .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-            Button("Read it") { Task { await parse(SharedContent(text: sentence)) } }
+            Button("Read it") {
+                // The keyboard would cover the rows the draft is about to fill.
+                sentenceFocused = false
+                Task { await parse(SharedContent(text: sentence)) }
+            }
                 .frame(maxWidth: .infinity)
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy || voice != .idle)

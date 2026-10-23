@@ -70,6 +70,8 @@ Bun.serve({
   port: Number(values.port),
   hostname: "127.0.0.1",
   async fetch(request) {
+    // STUB_DELAY_MS stretches each answer, so a recording shows the app's waiting states.
+    await Bun.sleep(Number(process.env.STUB_DELAY_MS ?? 0));
     // The voice-note fixture says this sentence; the stub stands in for speech to text.
     if (request.method === "POST" && new URL(request.url).pathname.endsWith("/audio/transcriptions")) {
       return Response.json({ text: "450 swiggy dinner yesterday from hdfc" });
