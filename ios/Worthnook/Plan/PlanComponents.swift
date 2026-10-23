@@ -59,19 +59,20 @@ struct AmountPad: View {
     }
 }
 
-struct PlanFigure: View {
-    @Environment(AppModel.self) private var app
-    let title: String
-    let minor: Int
+/// A thin neutral bar for spent against assigned; the figures live in the words beside it.
+struct SpendingBar: View {
+    let fraction: Double
+    var fill: Color = Tokens.mutedForeground
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-            Text(title).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-            Text(app.money.formatSigned(minor))
-                .font(Theme.Typography.rowAmount)
-                .foregroundStyle(Tokens.foreground)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        Capsule()
+            .fill(Tokens.muted)
+            .frame(height: 4)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule().fill(fill).frame(width: proxy.size.width * min(max(fraction, 0), 1))
+                }
+            }
+            .accessibilityHidden(true)
     }
 }
