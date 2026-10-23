@@ -29,7 +29,9 @@ if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null; then
 fi
 simulator="$(xcrun simctl list devices available -j | SIMULATOR_NAME="$simulator_name" bun -e 'let s="";process.stdin.on("data",v=>s+=v);process.stdin.on("end",()=>{const all=Object.values(JSON.parse(s).devices).flat();process.stdout.write(all.find(d=>d.name===process.env.SIMULATOR_NAME)?.udid??"")})')"
 if [[ -z "$simulator" ]]; then
-    simulator="$(xcrun simctl create "$simulator_name" 'iPhone 17 Pro' com.apple.CoreSimulator.SimRuntime.iOS-26-3)"
+    # The newest installed iOS runtime: an Xcode update removes the old ones.
+    runtime="$(xcrun simctl list runtimes available -j | bun -e 'let s="";process.stdin.on("data",v=>s+=v);process.stdin.on("end",()=>{const ios=JSON.parse(s).runtimes.filter(r=>r.platform==="iOS");process.stdout.write(ios.at(-1)?.identifier??"")})')"
+    simulator="$(xcrun simctl create "$simulator_name" 'iPhone 17 Pro' "$runtime")"
 fi
 xcrun simctl boot "$simulator" 2>/dev/null || true
 xcrun simctl bootstatus "$simulator" -b
@@ -42,7 +44,8 @@ if [[ "${WORTHNOOK_TEST_STATEMENT_MODEL:-0}" == "1" ]]; then
     model_port=$((port + 1))
     bun "$root/ios/scripts/statement-model-stub.ts" --port "$model_port" &
     model_pid=$!
-    model_env=(WORTHNOOK_MODEL_BASE_URL="http://127.0.0.1:$model_port/v1" WORTHNOOK_MODEL_API_KEY=stub WORTHNOOK_MODEL_ID=stub)
+    model_env=(WORTHNOOK_MODEL_BASE_URL="http://127.0.0.1:$model_port/v1" WORTHNOOK_MODEL_API_KEY=stub WORTHNOOK_MODEL_ID=stub
+        WORTHNOOK_TRANSCRIBE_BASE_URL="http://127.0.0.1:$model_port/v1" WORTHNOOK_TRANSCRIBE_API_KEY=stub)
 fi
 
 (cd "$root/server" && WORTHNOOK_DB_PATH="$database" bun run db:seed -- --dev-passwords)
