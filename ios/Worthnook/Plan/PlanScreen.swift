@@ -162,6 +162,13 @@ struct PlanScreen: View {
                 }
                 Spacer(minLength: 0)
             }
+            // The pills are unlabelled figures, so the list says once what they are.
+            HStack {
+                Eyebrow("Category")
+                Spacer(minLength: Theme.Spacing.grid)
+                Eyebrow("Left to spend")
+            }
+            .accessibilityHidden(true)
         }
         .padding(.horizontal, Theme.Spacing.gutter)
         .padding(.bottom, Theme.Spacing.cardInner)
@@ -203,6 +210,12 @@ private struct ReadyToAssignCapsule: View {
                         : plan.readyToAssign == 0 ? "All money assigned" : "Ready to Assign")
                 MoneyFigure(minor: plan.readyToAssign, size: .header, signed: true,
                             tint: plan.readyToAssign < 0 ? Tokens.destructive : Tokens.foreground)
+                Text(plan.readyToAssign < 0 ? "Take money back from a category to cover it."
+                     : plan.readyToAssign == 0 ? "Every category has the money you gave it."
+                     : "Money with no job yet. Give it to the categories below.")
+                    .font(Theme.Typography.rowSubtitle)
+                    .foregroundStyle(Tokens.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("plan.readyToAssign")
@@ -253,6 +266,14 @@ private struct PlanRow: View {
     let category: BudgetCategoryPlan
     let open: () -> Void
 
+    /// What went out this month, then the target's state: the two things a person checks on a row.
+    private var subtitle: String? {
+        let spent = category.spendingCents > 0 ? "\(app.money.format(category.spendingCents)) spent" : nil
+        let note = PlanWording(money: app.money).categoryNote(category)
+        let parts = [spent, note].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         Button(action: open) {
             let layout = typeSize.isAccessibilitySize
@@ -267,8 +288,8 @@ private struct PlanRow: View {
                         }
                         Text(category.categoryName).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
                     }
-                    if let note = PlanWording(money: app.money).categoryNote(category) {
-                        Text(note).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    if let subtitle {
+                        Text(subtitle).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                     }
                 }
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)

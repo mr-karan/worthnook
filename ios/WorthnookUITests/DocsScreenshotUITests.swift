@@ -43,7 +43,7 @@ final class DocsScreenshotUITests: XCTestCase {
 
         XCTAssertTrue(selectTab("Activity", in: app))
         XCTAssertTrue(app.navigationBars["Activity"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Period net"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["register.totals"].waitForExistence(timeout: 15))
         // The day groups start below the period summary and the spending chart.
         scroll(app, by: 560)
         settleTabBar(app)

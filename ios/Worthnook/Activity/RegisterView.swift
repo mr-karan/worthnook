@@ -56,7 +56,6 @@ struct RegisterView: View {
     @State private var report: PeriodReport?
     @State private var householdToday: LedgerDate?
     @State private var selectionFeedback = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var nextCursor: String?
     @State private var loading = false
     @State private var error: String?
@@ -119,12 +118,10 @@ struct RegisterView: View {
                 .listRowSeparator(.hidden)
                 .accessibilityIdentifier("registerPeriod")
                 if let start = filter.startDate, let end = filter.endDate {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                        Text(HumanDate.range(start, fullMonthEnd ?? end, timezone: app.household?.timezone ?? "UTC"))
-                        if filter.period == .month {
-                            Text("Through \(HumanDate.range(end, end, timezone: app.household?.timezone ?? "UTC"))")
-                        }
-                    }
+                    // This month is still running, so it says how far it has got.
+                    Text(filter.period == .month
+                         ? "\(HumanDate.range(start, end, timezone: app.household?.timezone ?? "UTC")) so far"
+                         : HumanDate.range(start, fullMonthEnd ?? end, timezone: app.household?.timezone ?? "UTC"))
                     .font(Theme.Typography.rowSubtitle)
                     .foregroundStyle(Tokens.mutedForeground)
                     .listRowInsets(Self.gutterInsets)
@@ -134,26 +131,16 @@ struct RegisterView: View {
                 }
                 if filter.startDate != nil && filter.endDate != nil {
                     CardSurface {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                            if typeSize.isAccessibilitySize {
-                                VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                                    periodNet
-                                    periodFlows
-                                }
-                            } else {
-                                ViewThatFits(in: .horizontal) {
-                                    HStack(alignment: .top, spacing: Theme.Spacing.group) {
-                                        periodNet
-                                        Spacer(minLength: Theme.Spacing.grid)
-                                        periodFlows
-                                    }
-                                    VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                                        periodNet
-                                        periodFlows
-                                    }
-                                }
-                            }
+                        let layout = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.cardInner))
+                            : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Spacing.cardInner))
+                        layout {
+                            smallFigure("Came in", minor: totals?.inflowCents)
+                            smallFigure("Went out", minor: totals?.outflowCents)
+                            smallFigure("Difference", minor: totals?.netCents, signed: true)
                         }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("register.totals")
                     }
                     .listRowInsets(Self.gutterInsets)
                     .listRowBackground(Tokens.background)
@@ -294,15 +281,17 @@ struct RegisterView: View {
         "\(filter.query)|\(filter.period.rawValue)|\(filter.startDate?.rawValue ?? "")|\(filter.endDate?.rawValue ?? "")|\(filter.accounts.sorted())|\(filter.categories.sorted())|\(filter.statuses.sorted())|\(filter.types.sorted())|\(filter.flow ?? "")|\(filter.metric ?? "")|\(filter.uncategorised)"
     }
     private func toggle(_ value: String, in set: inout Set<String>) { if !set.insert(value).inserted { set.remove(value) } }
-    private func smallFigure(_ title: String, minor: Int?) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
+    private func smallFigure(_ title: String, minor: Int?, signed: Bool = false) -> some View {
+        let text = minor.map(signed ? app.money.formatSigned : app.money.format)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
             Text(title).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-            Text(minor.map(app.money.format) ?? "…").font(Theme.Typography.rowAmount).monospacedDigit()
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(reduceMotion ? .opacity : .numericText())
+            Text(text ?? "₹00,000.00").font(Theme.Typography.rowAmount).monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .redacted(reason: minor == nil ? .placeholder : [])
-                .accessibilityLabel("\(title) \(minor.map(app.money.format) ?? "loading")")
+                .accessibilityLabel("\(title) \(text ?? "loading")")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func filterLabel(_ value: String) -> String {
         switch value {
@@ -313,26 +302,6 @@ struct RegisterView: View {
         case "reconciled": "Reconciled (locked)"
         case "reconciliation": "Reconciliation adjustment"
         default: value.capitalized
-        }
-    }
-
-    private var periodNet: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-            Text("Period net").font(Theme.Typography.heroCaption).foregroundStyle(Tokens.mutedForeground)
-            Text(totals.map { app.money.format($0.netCents) } ?? "…")
-                .font(Theme.Typography.heroFigure)
-                .monospacedDigit()
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(reduceMotion ? .opacity : .numericText())
-                .redacted(reason: totals == nil ? .placeholder : [])
-                .accessibilityLabel(totals.map { "Period net \(app.money.format($0.netCents))" } ?? "Period net loading")
-        }
-    }
-
-    private var periodFlows: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-            smallFigure("All money in", minor: totals?.inflowCents)
-            smallFigure("All money out", minor: totals?.outflowCents)
         }
     }
 

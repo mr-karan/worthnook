@@ -27,7 +27,7 @@ final class PresentationUITests: XCTestCase {
         app.buttons["Apply"].tap()
         period.tap()
         app.buttons["All dates"].tap()
-        XCTAssertTrue(app.staticTexts["Period net"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["register.totals"].waitForNonExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Daily spending"].exists)
         attach(app, "All dates")
     }
