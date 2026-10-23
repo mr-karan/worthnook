@@ -414,11 +414,12 @@ struct EmptyStateView: View {
 
     var body: some View {
         VStack(spacing: Theme.Spacing.cardInner) {
+            // The symbol is a quiet marker; the words carry the message, so neither takes the accent colour.
             Image(systemName: symbol)
                 .font(Theme.Typography.heroFigure)
-                .foregroundStyle(Tokens.primary)
+                .foregroundStyle(Tokens.mutedForeground)
                 .accessibilityHidden(true)
-            Text(title).font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.mutedForeground)
+            Text(title).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
                 .multilineTextAlignment(.center)
             if let hint {
                 Text(hint).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)

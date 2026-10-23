@@ -216,6 +216,9 @@ private struct SharedDraftView: View {
     private func statementView(_ name: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(name, systemImage: "doc.text").font(DesignTypography.rowTitle)
+            Text("Worthnook opens Upload statement with this file. Nothing is stored.")
+                .font(DesignTypography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                .fixedSize(horizontal: false, vertical: true)
             if model.working || model.saved {
                 ProgressView("Opening Worthnook…").accessibilityIdentifier("share.statement.opening")
             }
@@ -286,8 +289,10 @@ private struct SharedDraftView: View {
                                 .accessibilityIdentifier("share.notes")
                         }
                     }
-                    .padding(18)
-                    .background(Tokens.card, in: RoundedRectangle(cornerRadius: 20))
+                    // Hairlines, not a filled tile: the same field rows as Log in the app.
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { Rectangle().fill(Tokens.border).frame(height: 1 / 3) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Tokens.border).frame(height: 1 / 3) }
                     if let effect = model.effect {
                         Text(effect)
                             .font(DesignTypography.bodyCopy)

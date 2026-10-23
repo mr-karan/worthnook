@@ -52,7 +52,7 @@ struct StaleBanner: View {
     }
 
     private var label: some View {
-        Label("Reading from \(fetchedAt.formatted(date: .omitted, time: .shortened)) · server unreachable",
+        Label("Figures from \(fetchedAt.formatted(date: .omitted, time: .shortened)). The server did not answer. Pull to try again.",
               systemImage: "wifi.exclamationmark")
             .font(Theme.Typography.helper)
             .foregroundStyle(Tokens.foreground)

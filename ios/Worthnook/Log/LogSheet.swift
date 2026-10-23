@@ -236,6 +236,8 @@ struct LogSheet: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
                     Text("You said").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                     Text("“\(text)”").font(Theme.Typography.bodyCopy).accessibilityIdentifier("log.heard")
+                    Text("Check the fields below, then save.")
+                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: Theme.Spacing.grid)

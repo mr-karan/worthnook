@@ -27,6 +27,17 @@ struct RegisterFilter {
         self.uncategorised = uncategorised; self.metric = metric
     }
 
+    /// True when anything beyond the period and the search text narrows the list.
+    var narrowed: Bool {
+        !accounts.isEmpty || !categories.isEmpty || !statuses.isEmpty || !types.isEmpty
+            || flow != nil || metric != nil || payee != nil || uncategorised
+    }
+
+    mutating func clearNarrowing() {
+        accounts = []; categories = []; statuses = []; types = []
+        flow = nil; metric = nil; payee = nil; uncategorised = false
+    }
+
     func search(cursor: String? = nil) -> SearchQuery {
         var request = SearchQuery()
         request.query = query.isEmpty ? nil : query
@@ -202,6 +213,13 @@ struct RegisterView: View {
                         if let payee = filter.payee { ChipLabel(title: "Payee: \(payee)", selected: true) }
                         if filter.uncategorised { ChipLabel(title: "Uncategorised", selected: true) }
                         if let metric = filter.metric { ChipLabel(title: "Metric: \(filterLabel(metric))", selected: true) }
+                        if filter.narrowed {
+                            Button { selectionFeedback += 1; filter.clearNarrowing() } label: {
+                                ChipLabel(title: "Clear all", selected: false).frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("register.clearFilters")
+                        }
                     }.padding(.vertical, Theme.Spacing.grid).padding(.horizontal, Theme.Spacing.gutter)
                 }.scrollIndicators(.hidden).listRowInsets(EdgeInsets()).listRowBackground(Tokens.background).listRowSeparator(.hidden)
             }
