@@ -4,7 +4,8 @@ import WorthnookKit
 struct LogAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let log: () -> Void
-    let speak: () -> Void
+    /// Nil when the server cannot transcribe, so the bar never offers a mic that does nothing.
+    let speak: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Theme.Spacing.cardInner) {
@@ -22,12 +23,14 @@ struct LogAccessory: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Log expense")
             .accessibilityIdentifier("log.accessory")
-            Button(action: speak) {
-                Image(systemName: "mic").frame(minWidth: 44, minHeight: 44)
+            if let speak {
+                Button(action: speak) {
+                    Image(systemName: "mic").frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Log by voice")
+                .accessibilityIdentifier("log.accessory.voice")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Log by voice")
-            .accessibilityIdentifier("log.accessory.voice")
         }
         .padding(.horizontal, Theme.Spacing.cardInner)
     }

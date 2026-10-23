@@ -47,8 +47,9 @@ struct LogSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var effectViewportHeight = 44
-    @State private var mode: Mode = .form
+    @State private var mode: Mode = .sentence
     @State private var sentence = ""
     @State private var amount = ""
     @State private var payee = ""
@@ -73,10 +74,11 @@ struct LogSheet: View {
     @State private var recorder = VoiceRecorder()
     @State private var voice: VoicePhase = .idle
     @State private var voiceAvailable = false
-    @State private var holdingMic = false
     /// The last recording, kept in memory until the server reads it so Retry can resend it.
     @State private var unsentNote: Data?
+    /// What the person said or typed, kept above the draft it became.
     @State private var heard: String?
+    @State private var heardBySpeech = false
     @State private var voiceError: String?
     /// False once the sheet is gone, so a start still waiting on loading or the permission prompt never records.
     @State private var onScreen = false
@@ -87,17 +89,14 @@ struct LogSheet: View {
     var startListening = false
 
     enum Mode: String, CaseIterable, Identifiable { case sentence = "Sentence", form = "Form"; var id: String { rawValue } }
+    enum VoicePhase: Equatable { case idle, recording, sending }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                        if voiceAvailable && !aiUnavailable {
-                            voiceSection
-                        }
                         if !aiUnavailable {
-                            captureActions
                             if typeSize.isAccessibilitySize {
                                 modePicker.pickerStyle(.menu)
                             } else {
@@ -106,23 +105,15 @@ struct LogSheet: View {
                         }
 
                         if mode == .sentence {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text("Describe what happened").font(Theme.Typography.sectionHeader)
-                                TextField("450 swiggy dinner yesterday from hdfc", text: $sentence, axis: .vertical)
-                                    .lineLimit(4...7)
-                                    .focused($sentenceFocused)
-                                    .accessibilityLabel("Transaction sentence")
-                                    .padding(Theme.Spacing.cardInner)
-                                    .background(Tokens.card, in: RoundedRectangle(cornerRadius: Theme.radius))
-                                Button("Read it") { Task { await parse(SharedContent(text: sentence)) } }
-                                    .frame(maxWidth: .infinity)
-                                    .buttonStyle(PrimaryButtonStyle())
-                                    .disabled(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
-                                    .accessibilityIdentifier("log.readSentence")
-                            }
+                            sentenceEntry
+                            if reading { DraftPlaceholder().transition(.opacity) }
+                            if !aiUnavailable { captureActions }
                         }
                         if let heard, mode == .form {
                             heardCard(heard)
+                        }
+                        if reading && mode == .form {
+                            WorkingLine(text: "Reading it").accessibilityIdentifier("log.reading")
                         }
                         if mode == .form || !amount.isEmpty {
                             CardSurface {
@@ -132,11 +123,6 @@ struct LogSheet: View {
                                                 accounts: accounts, categories: categories, payees: payees,
                                                 confidence: parsedConfidence)
                             }
-                        }
-                        if reading {
-                            ProgressView("Reading…")
-                                .frame(maxWidth: .infinity)
-                                .accessibilityIdentifier("log.reading")
                         }
                         if let error { Text(error).foregroundStyle(Tokens.destructive).accessibilityIdentifier("log.error") }
                     }
@@ -189,7 +175,13 @@ struct LogSheet: View {
             }
             .task {
                 await loadContext()
-                if startListening && voiceAvailable && !aiUnavailable && !Task.isCancelled { await beginVoice(held: false) }
+                guard !Task.isCancelled else { return }
+                if startListening {
+                    if voiceAvailable && !aiUnavailable { await beginVoice() }
+                    else { voiceError = "Voice notes are off on this server. Type the sentence instead."; sentenceFocused = mode == .sentence }
+                } else if mode == .sentence {
+                    sentenceFocused = true
+                }
             }
             .onAppear { onScreen = true }
             .onDisappear {
@@ -197,35 +189,83 @@ struct LogSheet: View {
                 cancelVoice()
             }
         }
-        .presentationDetents(mode == .form || !amount.isEmpty || typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        // One height: a sheet that grows when the keyboard or a draft arrives moves everything under the finger.
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .tint(Tokens.primary)
     }
 
-    private var voiceSection: some View {
-        VStack(spacing: Theme.Spacing.cardInner) {
-            VoiceNoteControl(
-                phase: voice, level: recorder.level, elapsed: recorder.elapsed,
-                onPress: pressMic, onRelease: releaseMic,
-                onToggle: {
-                    if case .recording = voice { Task { await finishVoice() } }
-                    else { Task { await beginVoice(held: false) } }
-                },
-                onCancel: cancelVoice
-            )
-            .disabled(busy && voice != .sending)
-            if let voiceError {
-                Text(voiceError)
-                    .font(Theme.Typography.rowSubtitle)
-                    .foregroundStyle(Tokens.destructive)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("log.voiceError")
+    /// The default way in: one line, typed or spoken, read into a draft.
+    private var sentenceEntry: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
+                Text("What did you spend?").font(.title3.weight(.semibold)).foregroundStyle(Tokens.foreground)
+                Text(voiceAvailable ? "Type or say it in one line. Worthnook fills in the rest." : "Type it in one line. Worthnook fills in the rest.")
+                    .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            if unsentNote != nil && voice == .idle {
-                Button { Task { await sendVoice() } } label: { Label("Retry", systemImage: "arrow.clockwise") }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityLabel("Send the voice note again")
-                    .accessibilityIdentifier("log.voiceRetry")
+            HStack(alignment: .center, spacing: Theme.Spacing.grid * 2) {
+                TextField("450 swiggy dinner yesterday from hdfc", text: $sentence, axis: .vertical)
+                    .lineLimit(1...4)
+                    .font(Theme.Typography.bodyCopy)
+                    .focused($sentenceFocused)
+                    .disabled(voice != .idle)
+                    .accessibilityLabel("Transaction sentence")
+                if voiceAvailable && !aiUnavailable {
+                    InlineMicButton(listening: voice == .recording, level: recorder.level, action: toggleVoice)
+                        .disabled(voice == .sending || (busy && voice == .idle))
+                }
+            }
+            .padding(.leading, Theme.Spacing.cardInner)
+            .padding(.trailing, Theme.Spacing.grid)
+            .padding(.vertical, Theme.Spacing.grid)
+            .frame(minHeight: 52)
+            .overlay(RoundedRectangle(cornerRadius: Theme.Spacing.cardInner).strokeBorder(voice == .recording ? Tokens.primary : Tokens.border))
+            // One fixed-height line for every state, so the field and button never move as the state changes.
+            sentenceStatus
+                .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            Button("Read it") { Task { await parse(SharedContent(text: sentence)) } }
+                .frame(maxWidth: .infinity)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy || voice != .idle)
+                .accessibilityIdentifier("log.readSentence")
+        }
+    }
+
+    @ViewBuilder private var sentenceStatus: some View {
+        switch voice {
+        case .recording:
+            HStack(spacing: Theme.Spacing.grid * 2) {
+                Text(Duration.seconds(recorder.elapsed).formatted(.time(pattern: .minuteSecond)))
+                    .font(Theme.Typography.rowSubtitle.monospacedDigit()).foregroundStyle(Tokens.foreground)
+                Text("Listening. Tap the mic to send.").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                Spacer(minLength: 0)
+                Button("Cancel", role: .cancel, action: cancelVoice)
+                    .font(Theme.Typography.rowSubtitle)
+                    .accessibilityLabel("Cancel recording")
+                    .accessibilityIdentifier("log.voiceCancel")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("log.listening")
+        case .sending:
+            WorkingLine(text: "Writing down what you said").accessibilityIdentifier("log.transcribing")
+        case .idle:
+            if reading {
+                WorkingLine(text: "Reading your sentence").accessibilityIdentifier("log.reading")
+            } else if let voiceError {
+                HStack(spacing: Theme.Spacing.grid * 2) {
+                    Text(voiceError).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("log.voiceError")
+                    if unsentNote != nil {
+                        Button("Retry") { Task { await sendVoice() } }
+                            .font(Theme.Typography.rowSubtitle)
+                            .accessibilityLabel("Send the voice note again")
+                            .accessibilityIdentifier("log.voiceRetry")
+                    }
+                }
+            } else {
+                Text(" ").font(Theme.Typography.rowSubtitle).accessibilityHidden(true)
             }
         }
     }
@@ -234,7 +274,7 @@ struct LogSheet: View {
         CardSurface {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                    Text("You said").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    Text(heardBySpeech ? "You said" : "You wrote").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                     Text("“\(text)”").font(Theme.Typography.bodyCopy).accessibilityIdentifier("log.heard")
                     Text("Check the fields below, then save.")
                         .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
@@ -246,26 +286,24 @@ struct LogSheet: View {
                     mode = .sentence
                     sentenceFocused = true
                 }
-                .accessibilityLabel("Edit what you said")
+                .accessibilityLabel("Edit the sentence")
                 .accessibilityIdentifier("log.editHeard")
             }
         }
     }
 
-    private func pressMic() {
-        holdingMic = true
-        if voice == .idle { Task { await beginVoice(held: true) } }
+    private func toggleVoice() {
+        switch voice {
+        case .idle: Task { await beginVoice() }
+        case .recording: Task { await finishVoice() }
+        case .sending: break
+        }
     }
 
-    private func releaseMic(cancelled: Bool) {
-        holdingMic = false
-        guard case .recording = voice else { return }
-        if cancelled { cancelVoice() } else { Task { await finishVoice() } }
-    }
-
-    private func beginVoice(held: Bool) async {
+    private func beginVoice() async {
         voiceError = nil
         unsentNote = nil
+        sentenceFocused = false
         do { try await recorder.start() } catch {
             switch error {
             case .denied: voiceError = "Worthnook cannot use the microphone. Allow it in Settings > Apps > Worthnook."
@@ -275,14 +313,8 @@ struct LogSheet: View {
             return
         }
         guard onScreen else { recorder.cancel(); return }
-        // The finger lifted before recording began, for example to answer the permission prompt.
-        if held && !holdingMic {
-            recorder.cancel()
-            voiceError = "Hold the mic while you speak."
-            return
-        }
         recorder.onLimit = { Task { await finishVoice() } }
-        voice = .recording(held: held)
+        voice = .recording
     }
 
     private func cancelVoice() {
@@ -291,11 +323,11 @@ struct LogSheet: View {
     }
 
     private func finishVoice() async {
-        guard case .recording = voice else { return }
+        guard voice == .recording else { return }
         let note = recorder.stop()
         voice = .idle
         guard let note else { voiceError = "Could not read the recording."; return }
-        guard note.seconds >= 0.6 else { voiceError = "Hold the mic while you speak."; return }
+        guard note.seconds >= 0.6 else { voiceError = "That was too short. Tap the mic and speak."; return }
         unsentNote = note.audio
         await sendVoice()
     }
@@ -308,7 +340,7 @@ struct LogSheet: View {
             transcript = try await app.client.transcribe(audio, format: .m4a)
         } catch APIError.aiUnavailable {
             voice = .idle; busy = false; unsentNote = nil; voiceAvailable = false
-            error = "Voice notes are off on this server. Type the sentence instead."
+            voiceError = "Voice notes are off on this server. Type the sentence instead."
             return
         } catch {
             voice = .idle; busy = false
@@ -317,9 +349,9 @@ struct LogSheet: View {
             return
         }
         voice = .idle; busy = false; unsentNote = nil
-        guard !transcript.isEmpty else { voiceError = "No speech was heard. Hold the mic and speak."; return }
-        heard = transcript
-        await parse(SharedContent(text: transcript))
+        guard !transcript.isEmpty else { voiceError = "No speech was heard. Tap the mic and speak."; return }
+        sentence = transcript
+        await parse(SharedContent(text: transcript), spoken: true)
     }
 
     /// The clipboard is read only when the person taps Paste.
@@ -361,9 +393,7 @@ struct LogSheet: View {
             get: { mode },
             set: { selected in
                 mode = selected
-                if let id = app.me?.id {
-                    UserDefaults(suiteName: "group.dev.mrkaran.worthnook")?.set(selected.rawValue, forKey: "logMode.\(id)")
-                }
+                if selected == .sentence { sentenceFocused = true }
             }
         )) {
             ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
@@ -431,7 +461,8 @@ struct LogSheet: View {
 
     private func loadContext() async {
         guard let person = app.me, let household = app.household else { error = "Household details unavailable. Pull to refresh."; return }
-        mode = Mode(rawValue: UserDefaults(suiteName: "group.dev.mrkaran.worthnook")?.string(forKey: "logMode.\(person.id)") ?? "") ?? .form
+        // Log always opens on the sentence; the form is one tap away.
+        mode = .sentence
         aiUnavailable = !household.aiEnabled
         voiceAvailable = household.aiEnabled && household.voiceEnabled == true
         if aiUnavailable { mode = .form }
@@ -458,7 +489,7 @@ struct LogSheet: View {
         } catch { self.error = "Could not load accounts, categories or payees. \(AppModel.message(for: error))" }
     }
 
-    private func parse(_ content: SharedContent) async {
+    private func parse(_ content: SharedContent, spoken: Bool = false) async {
         guard let household = app.household, let today = LedgerDate(rawValue: dateText) else { error = "Household date is not available."; return }
         busy = true; reading = true; error = nil
         defer { busy = false; reading = false }
@@ -482,7 +513,10 @@ struct LogSheet: View {
             categoryID = categories.first(where: { $0.id == draft.categoryId })?.id ?? ""
             dateText = draft.date?.rawValue ?? today.rawValue
             notes = draft.notes ?? content.text
-            mode = .form
+            heard = content.text.isEmpty ? nil : content.text
+            heardBySpeech = spoken
+            // The draft replaces the placeholder in place; a short fade, never a slide.
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { mode = .form }
             aiUnavailable = false
         } catch APIError.aiUnavailable {
             parsedConfidence = nil

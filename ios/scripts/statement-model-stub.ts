@@ -1,4 +1,4 @@
-// A fake model for UI tests: it reads statement.csv-shaped cells, and its SMS answer names no account so the server keeps the message for a person.
+// A fake model for UI tests: it reads statement.csv-shaped cells, transcribes the voice fixture, and its SMS answer names no account so the server keeps the message for a person.
 // Usage: bun ios/scripts/statement-model-stub.ts --port <port>
 import { parseArgs } from "node:util";
 
@@ -70,6 +70,10 @@ Bun.serve({
   port: Number(values.port),
   hostname: "127.0.0.1",
   async fetch(request) {
+    // The voice-note fixture says this sentence; the stub stands in for speech to text.
+    if (request.method === "POST" && new URL(request.url).pathname.endsWith("/audio/transcriptions")) {
+      return Response.json({ text: "450 swiggy dinner yesterday from hdfc" });
+    }
     if (request.method !== "POST" || !new URL(request.url).pathname.endsWith("/chat/completions")) {
       return new Response("not found", { status: 404 });
     }

@@ -69,7 +69,8 @@ struct WorthnookApp: App {
                             .tabBarMinimizeBehavior(.onScrollDown)
                             .tabViewBottomAccessory {
                                 LogAccessory(log: { logRequest = LogRequest() },
-                                             speak: { logRequest = LogRequest(listen: true) })
+                                             speak: app.household.map { $0.aiEnabled && $0.voiceEnabled == true } == true
+                                                 ? { logRequest = LogRequest(listen: true) } : nil)
                             }
                             .sheet(item: $importRequest) { request in
                                 ImportScreen(file: request.file, openActivity: { selectedTab = .activity })
