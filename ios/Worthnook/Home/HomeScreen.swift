@@ -1,27 +1,35 @@
 import SwiftUI
 import WorthnookKit
 
-/// Every figure is the server's (`/standing` and `/budget/plan`); the screen orders and labels them and adds nothing.
+/// Home answers, in order: am I OK this month, what needs me, where did the money go, what did I spend, the big picture.
+/// Every figure is the server's (`/standing`, `/budget/plan`, `/transactions/search`); the screen orders and words them and adds nothing.
 struct HomeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     let openPlan: () -> Void
     let openLog: () -> Void
     let openImport: () -> Void
+    let openActivity: () -> Void
+    let openBankMessages: () -> Void
     @State private var standingState: LoadState<Standing> = .loading
     @State private var planState: LoadState<BudgetPlan> = .loading
+    @State private var recent: [WorthnookKit.Transaction] = []
+    @State private var categories: [WorthnookKit.Category] = []
+    @State private var groups: [CategoryGroup] = []
+    @State private var accounts: [Account] = []
     @State private var showingSettings = false
 
     // The system's month symbols depend on locale data and can come back as "M10".
     private static let monthNames = ["January", "February", "March", "April", "May", "June", "July",
                                      "August", "September", "October", "November", "December"]
-
     private static let categoryLimit = 5
+    private static let recentLimit = 5
+    private static let sectionSpacing: CGFloat = 36
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.group) {
+                VStack(alignment: .leading, spacing: Self.sectionSpacing) {
                     if let fetchedAt = [standingState.staleAt, planState.staleAt].compactMap({ $0 }).min() {
                         StaleBanner(fetchedAt: fetchedAt)
                     }
@@ -29,15 +37,11 @@ struct HomeScreen: View {
                         if !standing.setup.isComplete { firstRun(standing.setup) }
                         // With no account every figure is a zero that means nothing.
                         if standing.setup.hasAccount {
-                            readyToAssign(standing)
-                            needsYou(standing)
-                            if let plan = planState.value { spending(plan) }
-                            cardBills(standing)
-                            position(standing)
-                            NavigationLink(value: HomeRoute.spending) {
-                                linkRow("Spending details")
-                            }
-                            .buttonStyle(.plain)
+                            thisMonth(standing)
+                            attention(standing)
+                            if let plan = planState.value { categorySection(plan) }
+                            if !recent.isEmpty { recentSection(today: standing.today) }
+                            bigPicture(standing)
                         }
                     } else if let failure = standingState.failure {
                         EmptyStateView(symbol: "wifi.exclamationmark", title: AppModel.message(for: failure),
@@ -48,12 +52,14 @@ struct HomeScreen: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Theme.Spacing.gutter)
-                .padding(.vertical, Theme.Spacing.cardInner)
+                .padding(.top, Theme.Spacing.grid)
+                .padding(.bottom, Theme.Spacing.group)
             }
             .scrollContentBackground(.hidden)
             .scrollEdgeEffectStyle(.hard, for: .top)
             .background(DesignBackdrop())
             .navigationTitle(title)
+            .navigationSubtitle(standingState.value.flatMap(monthLine) ?? "")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -64,6 +70,7 @@ struct HomeScreen: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .spending: OverviewScreen()
+                case .transaction(let id): TransactionDetailView(transactionID: id)
                 }
             }
             .refreshable { await load() }
@@ -80,19 +87,213 @@ struct HomeScreen: View {
         return Self.monthNames[number - 1]
     }
 
-    private func firstRun(_ setup: Standing.Setup) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                Text("First steps")
-                    .font(Theme.Typography.sectionHeader)
-                    .foregroundStyle(Tokens.foreground)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Do these three steps. Then Home shows where your money stands.")
-                    .font(Theme.Typography.rowSubtitle)
-                    .foregroundStyle(Tokens.mutedForeground)
+    private var timezone: String { app.household?.timezone ?? "UTC" }
+
+    private func monthLine(_ standing: Standing) -> String? {
+        guard let period = planState.value?.period, standing.setup.hasAccount else { return nil }
+        let next = HumanDate.label(standing.nextSalaryDate, today: standing.today, timezone: timezone)
+        return "Day \(period.elapsedDays) of \(period.totalDays). Next month starts \(next)."
+    }
+
+    // MARK: This month
+
+    private func thisMonth(_ standing: Standing) -> some View {
+        SummarySection("This month", explanation: "What your plan still lets you spend.") {
+            Button(action: openPlan) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+                    MoneyFigure(minor: standing.spending.leftCents)
+                    Text("left to spend. \(app.money.format(standing.spending.spentCents)) spent so far.")
+                        .font(Theme.Typography.heroCaption)
+                        .foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, Theme.Spacing.cardInner)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .padding(.bottom, Theme.Spacing.cardInner)
-            Rectangle().fill(Tokens.foreground.opacity(0.7)).frame(height: 1).accessibilityHidden(true)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Opens Plan")
+            .accessibilityIdentifier("home.leftToSpend")
+            Rule()
+            readyToAssign(standing.readyToAssign)
+        }
+    }
+
+    private func readyToAssign(_ ready: Standing.ReadyToAssign) -> some View {
+        let (title, detail, tone): (String, String, StatusTone) = switch ready.state {
+        case .unassigned: ("Ready to Assign", "Give this money a job in Plan.", .onTrack)
+        case .assigned: ("All money has a job", "Nothing is waiting to be assigned.", .neutral)
+        case .overAssigned: ("Assigned more than you have", "Take money back from a category in Plan.", .over)
+        }
+        return Button(action: openPlan) {
+            SummaryRow(title, subtitle: detail, chevron: true) {
+                StatusPill(text: app.money.format(ready.cents), tone: tone)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.readyToAssign")
+    }
+
+    // MARK: Needs your attention
+
+    private func attention(_ standing: Standing) -> some View {
+        let actions = standing.actions
+        let empty = actions.overspent.categories.isEmpty && actions.underfunded.count == 0
+            && actions.cardBills.isEmpty && actions.bankMessages.count == 0
+        return SummarySection("Needs your attention", explanation: "Fix these before they cost you.") {
+            if empty {
+                Text("Nothing needs you now.")
+                    .font(Theme.Typography.bodyCopy)
+                    .foregroundStyle(Tokens.mutedForeground)
+                    .frame(maxWidth: .infinity, minHeight: Theme.Spacing.rowMinHeight, alignment: .leading)
+                Rule()
+            }
+            if actions.bankMessages.count > 0 { bankMessagesRow(actions.bankMessages.count) }
+            overspentRows(actions.overspent)
+            if actions.underfunded.count > 0 {
+                Button(action: openPlan) {
+                    SummaryRow(actions.underfunded.count == 1 ? "1 target needs money" : "\(actions.underfunded.count) targets need money",
+                               subtitle: "Assign it in Plan to stay on track.", chevron: true) {
+                        StatusPill(text: app.money.format(actions.underfunded.cents), tone: .behind)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            ForEach(actions.cardBills) { bill in billRow(bill, today: standing.today) }
+        }
+        .accessibilityIdentifier("home.needsYou")
+    }
+
+    private func bankMessagesRow(_ count: Int) -> some View {
+        Button(action: openBankMessages) {
+            SummaryRow(count == 1 ? "1 bank message to add" : "\(count) bank messages to add",
+                       subtitle: count == 1 ? "Worthnook could not book it. Check it and add it." : "Worthnook could not book them. Check them and add them.",
+                       chevron: true) { EmptyView() }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.bankMessages")
+    }
+
+    @ViewBuilder private func overspentRows(_ overspent: Standing.Overspent) -> some View {
+        if overspent.categories.count > 3 {
+            Button(action: openPlan) {
+                SummaryRow("\(overspent.categories.count) categories overspent", subtitle: "Cover them in Plan.", chevron: true) {
+                    StatusPill(text: "\(app.money.format(overspent.cents)) over", tone: .over)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            ForEach(overspent.categories, id: \.categoryId) { category in
+                Button(action: openPlan) {
+                    SummaryRow(category.name, subtitle: "Overspent. Cover it in Plan.", chevron: true) {
+                        StatusPill(text: "\(app.money.format(-category.availableCents)) over", tone: .over)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func billRow(_ bill: Standing.CardBill, today: LedgerDate) -> some View {
+        let due = HumanDate.label(bill.dueDate, today: today, timezone: timezone)
+        let (word, tone, detail): (String, StatusTone, String) = switch bill.state {
+        case .overdue: ("Overdue", .over, "Was due \(due). \(app.money.format(bill.owedCents)) owed.")
+        case .short: ("Short", .behind, "Due \(due). \(app.money.format(bill.shortCents)) of \(app.money.format(bill.owedCents)) not set aside.")
+        case .covered: ("Covered", .onTrack, "Due \(due). \(app.money.format(bill.owedCents)) set aside.")
+        case .notInPlan: ("Not in plan", .neutral, "Due \(due). \(app.money.format(bill.owedCents)) owed. This card is off budget.")
+        }
+        return SummaryRow("\(bill.name) bill", subtitle: detail) { StatusPill(text: word, tone: tone) }
+    }
+
+    // MARK: Left in your categories
+
+    @ViewBuilder private func categorySection(_ plan: BudgetPlan) -> some View {
+        // Each figure is the plan's own Available; nothing is summed here.
+        let spent = plan.groups.flatMap(\.categories)
+            .filter { !$0.isCreditCardPayment && $0.spendingCents > 0 }
+            .sorted { $0.spendingCents > $1.spendingCents }
+        // A category with nothing left is not a decision, so it gets one quiet line instead of a "0 left" pill.
+        let rows = spent.filter { $0.availableCents != 0 }.prefix(Self.categoryLimit)
+        let used = spent.filter { $0.availableCents == 0 }.map(\.categoryName)
+        if !spent.isEmpty {
+            SummarySection("Left in your categories", explanation: "Where you spent most this month, and what is left.") {
+                ForEach(Array(rows)) { category in
+                    Button(action: openPlan) {
+                        SummaryRow(category.categoryName, subtitle: "\(app.money.format(category.spendingCents)) spent") {
+                            StatusPill(text: GlanceWording(money: app.money).left(category), tone: StatusTone(category))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                if !used.isEmpty {
+                    Text("Nothing left: \(ListFormatter.localizedString(byJoining: used)).")
+                        .font(Theme.Typography.rowSubtitle)
+                        .foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, Theme.Spacing.cardInner)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Rule()
+                }
+                linkRow("Open Plan", action: openPlan)
+            }
+        }
+    }
+
+    // MARK: Recent
+
+    private func recentSection(today: LedgerDate) -> some View {
+        SummarySection("Recent", explanation: "Your latest transactions, newest first.") {
+            ForEach(recent) { row in
+                NavigationLink(value: HomeRoute.transaction(row.id)) {
+                    VStack(spacing: 0) {
+                        TransactionRow(row: row, categories: categories, groups: groups, accounts: accounts,
+                                       detail: HumanDate.label(row.date, today: today, timezone: timezone))
+                            .padding(.vertical, Theme.Spacing.grid)
+                        Rule()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            linkRow("See all activity", action: openActivity)
+        }
+        .accessibilityIdentifier("home.recent")
+    }
+
+    // MARK: Big picture
+
+    private func bigPicture(_ standing: Standing) -> some View {
+        let runway = standing.runway
+        return SummarySection("Big picture", explanation: "How long your money lasts, and what you own.") {
+            if let months = runway.months {
+                SummaryRow("Cash lasts", subtitle: runway.averageMonthlySpendingCents.map {
+                    "Bank and cash money, at your average spending of \(app.money.format($0)) a month."
+                }) { RowFigure(runwayText(months)) }
+            } else {
+                SummaryRow("Cash lasts", subtitle: "Shows after one full month of spending.") { RowFigure("–") }
+            }
+            SummaryRow("Net position", subtitle: "What you own minus what you owe, loans included.") {
+                RowFigure(app.money.format(standing.netPosition.netCents))
+            }
+            if let days = runway.ageOfMoneyDays {
+                SummaryRow("Age of money", subtitle: "How long money waits between arriving and being spent.") {
+                    RowFigure(days == 1 ? "1 day" : "\(days) days")
+                }
+            }
+            NavigationLink(value: HomeRoute.spending) {
+                SummaryRow("Spending details", subtitle: "Where the money went, by category and month.", chevron: true) { EmptyView() }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.spendingDetails")
+        }
+        .accessibilityIdentifier("home.bigPicture")
+    }
+
+    // MARK: First run
+
+    private func firstRun(_ setup: Standing.Setup) -> some View {
+        SummarySection("First steps", explanation: "Do these three steps. Then Home shows where your money stands.") {
             ForEach(Standing.Setup.Step.allCases, id: \.self) { step in
                 firstRunStep(step, done: setup.isDone(step), current: setup.currentStep == step)
             }
@@ -162,158 +363,10 @@ struct HomeScreen: View {
         if current { content().buttonStyle(PrimaryButtonStyle()) } else { content().buttonStyle(SecondaryButtonStyle()) }
     }
 
-    private func readyToAssign(_ standing: Standing) -> some View {
-        let words: (hint: String, tint: Color) = switch standing.readyToAssign.state {
-        case .unassigned: ("Give this money a job in Plan.", Tokens.foreground)
-        case .assigned: ("All money has a job.", Tokens.foreground)
-        case .overAssigned: ("Take money back from a category in Plan.", Tokens.destructive)
-        }
-        return Button(action: openPlan) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-                Eyebrow(GlanceWording.readyToAssignLabel(standing.readyToAssign.state))
-                MoneyFigure(minor: standing.readyToAssign.cents, tint: words.tint)
-                Text(words.hint)
-                    .font(Theme.Typography.rowSubtitle)
-                    .foregroundStyle(Tokens.mutedForeground)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens Plan")
-        .accessibilityIdentifier("home.readyToAssign")
-    }
+    // MARK: Pieces
 
-    @ViewBuilder private func needsYou(_ standing: Standing) -> some View {
-        let overspent = standing.actions.overspent
-        if overspent.cents > 0 {
-            VStack(alignment: .leading, spacing: 0) {
-                Rule()
-                Button(action: openPlan) {
-                    statusRow(title: overspent.categories.count == 1
-                                  ? overspent.categories[0].name : "\(overspent.categories.count) categories",
-                              detail: "Overspent. Cover it in Plan.",
-                              figure: app.money.format(overspent.cents))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.needsYou")
-            }
-        }
-    }
-
-    @ViewBuilder private func spending(_ plan: BudgetPlan) -> some View {
-        // Each figure is the plan's own Available; nothing is summed here.
-        let rows = plan.groups.flatMap(\.categories)
-            .filter { !$0.isCreditCardPayment && $0.spendingCents > 0 }
-            .sorted { $0.spendingCents > $1.spendingCents }
-            .prefix(Self.categoryLimit)
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: "Left to spend", detail: nil)
-                    .padding(.bottom, Theme.Spacing.grid * 2)
-                ForEach(Array(rows)) { category in
-                    Button(action: openPlan) { categoryRow(category) }
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func cardBills(_ standing: Standing) -> some View {
-        let bills = standing.actions.cardBills
-        if !bills.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: "Card bills before payday", detail: nil)
-                    .padding(.bottom, Theme.Spacing.grid * 2)
-                ForEach(bills) { bill in billRow(bill, today: standing.today) }
-            }
-        }
-    }
-
-    private func position(_ standing: Standing) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-            Rule()
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.gutter) {
-                figure("Runway", standing.runway.months.map(runwayText) ?? "–")
-                figure("Net position", app.money.format(standing.netPosition.netCents))
-                if let days = standing.runway.ageOfMoneyDays { figure("Age of money", "\(days) days") }
-            }
-            .padding(.top, Theme.Spacing.grid)
-        }
-    }
-
-    private func statusRow(title: String, detail: String, figure: String) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: Theme.Spacing.cardInner) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
-                    Text(detail).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                }
-                Spacer(minLength: Theme.Spacing.grid)
-                StatusPill(text: figure, tone: .over)
-                Image(systemName: "chevron.right").font(Theme.Typography.helper)
-                    .foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
-            }
-            .frame(minHeight: Theme.Spacing.rowMinHeight)
-            Rule()
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-
-    private func categoryRow(_ category: BudgetCategoryPlan) -> some View {
-        return VStack(spacing: 0) {
-            HStack(spacing: Theme.Spacing.cardInner) {
-                Text(category.categoryName).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
-                Spacer(minLength: Theme.Spacing.grid)
-                StatusPill(text: GlanceWording(money: app.money).left(category), tone: StatusTone(category))
-            }
-            .frame(minHeight: Theme.Spacing.rowMinHeight)
-            Rule()
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-
-    private func billRow(_ bill: Standing.CardBill, today: LedgerDate) -> some View {
-        let (word, tone): (String, StatusTone) = switch bill.state {
-        case .overdue: ("Overdue", .over)
-        case .short: ("Short", .behind)
-        case .covered: ("Covered", .onTrack)
-        case .notInPlan: ("Not in plan", .neutral)
-        }
-        let due = HumanDate.label(bill.dueDate, today: today, timezone: app.household?.timezone ?? "UTC")
-        let detail = bill.state == .short
-            ? "Due \(due) · \(app.money.format(bill.shortCents)) not set aside"
-            : "Due \(due) · \(app.money.format(bill.owedCents))"
-        return VStack(spacing: 0) {
-            HStack(spacing: Theme.Spacing.cardInner) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(bill.name).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
-                    Text(detail)
-                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                }
-                Spacer(minLength: Theme.Spacing.grid)
-                StatusPill(text: word, tone: tone)
-            }
-            .padding(.vertical, Theme.Spacing.grid * 2)
-            .frame(minHeight: Theme.Spacing.rowMinHeight)
-            Rule()
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func figure(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-            Eyebrow(label)
-            Text(value).font(Theme.Typography.rowAmount).foregroundStyle(Tokens.foreground)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func linkRow(_ title: String) -> some View {
-        VStack(spacing: 0) {
+    private func linkRow(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack {
                 Text(title).font(Theme.Typography.bodyEmphasis).foregroundStyle(Tokens.primary)
                 Spacer()
@@ -321,9 +374,9 @@ struct HomeScreen: View {
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 48)
-            Rule()
+            .contentShape(Rectangle())
         }
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
     }
 
     private func runwayText(_ months: Double) -> String {
@@ -332,7 +385,7 @@ struct HomeScreen: View {
 
     private var placeholder: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-            Eyebrow("Ready to Assign")
+            Eyebrow("This month")
             MoneyFigure(minor: 0).redacted(reason: .placeholder)
             ForEach(0..<4, id: \.self) { _ in
                 Text("Category placeholder row").font(Theme.Typography.rowTitle).redacted(reason: .placeholder)
@@ -359,10 +412,27 @@ struct HomeScreen: View {
         }) { state in
             planState = state
         }
-        _ = await (standing, plan)
+        async let latest: Void = loadRecent()
+        _ = await (standing, plan, latest)
+    }
+
+    private func loadRecent() async {
+        var query = SearchQuery()
+        query.limit = Self.recentLimit
+        do {
+            async let page = app.client.search(query)
+            async let categoryList = app.client.categories()
+            async let groupList = app.client.categoryGroups()
+            async let accountList = app.client.accounts()
+            let (rows, names, kinds, owned) = try await (page, categoryList, groupList, accountList)
+            categories = names; groups = kinds; accounts = owned; recent = rows.transactions
+        } catch {
+            // Recent is a convenience; the section stays hidden until it loads.
+        }
     }
 }
 
 enum HomeRoute: Hashable {
     case spending
+    case transaction(String)
 }

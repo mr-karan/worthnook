@@ -83,7 +83,7 @@ func signInSeededServer(_ app: XCUIApplication, base: String) {
 @MainActor
 func openSpendingDetails(_ app: XCUIApplication) -> Bool {
     guard selectTab("Home", in: app) else { return false }
-    let link = app.buttons["Spending details"]
+    let link = app.buttons["home.spendingDetails"]
     for _ in 0..<6 where !link.isHittable { app.swipeUp() }
     guard link.waitForExistence(timeout: 10) else { return false }
     link.tap()

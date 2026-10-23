@@ -55,7 +55,9 @@ struct WorthnookApp: App {
                                 Tab("Home", systemImage: "house", value: AppTab.home) {
                                     HomeScreen(openPlan: { selectedTab = .plan },
                                                openLog: { logRequest = LogRequest() },
-                                               openImport: { importRequest = ImportRequest() })
+                                               openImport: { importRequest = ImportRequest() },
+                                               openActivity: { selectedTab = .activity },
+                                               openBankMessages: { openBankMessages(captureID: nil) })
                                 }
                                 Tab("Plan", systemImage: "square.grid.2x2", value: AppTab.plan) {
                                     PlanScreen(openCategory: $planCategory)

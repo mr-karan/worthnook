@@ -466,16 +466,7 @@ struct RegisterView: View {
         return dates.map { ($0, groups[$0] ?? []) }
     }
     private func rowView(_ row: WorthnookKit.Transaction) -> some View {
-        let category = categories.first(where: { $0.id == row.categoryId })
-        let name = category?.name ?? "Uncategorised"
-        return HStack(spacing: Theme.Spacing.cardInner) {
-            if !typeSize.isAccessibilitySize { CategoryIcon(name: name).accessibilityHidden(true) }
-            LedgerRow(title: row.payeeName ?? "Unknown payee",
-                      subtitle: "\(name) · \(accounts.first(where: { $0.id == row.accountId })?.name ?? "Unknown account")",
-                      minor: row.amountCents,
-                      symbol: CategoryIcon.symbol(for: name), showIcon: false,
-                      amountKind: .init(row: row, categories: categories, groups: groups))
-                .accessibilityLabel("\(row.payeeName ?? "Unknown payee"), \(name), \(app.money.formatSigned(row.amountCents))")
-        }
+        TransactionRow(row: row, categories: categories, groups: groups, accounts: accounts,
+                       detail: accounts.first(where: { $0.id == row.accountId })?.name ?? "Unknown account")
     }
 }
