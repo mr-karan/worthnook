@@ -93,6 +93,32 @@ decide what a screen shows and in which order.
 - Every scrolling screen ends with its last row clear of the floating Log
   bar.
 
+## Screens
+
+Each screen answers its own question first. The order below is the order
+on screen.
+
+| Screen | Order |
+| --- | --- |
+| Home | Month and days left in the title; This month (left to spend, spent so far, Ready to Assign); Needs your attention; Left in your categories; Recent; Big picture |
+| Plan | Ready to Assign with what to do; filters; a "Category / Left to spend" caption; rows with what each spent and its target state |
+| Category sheet | What is left, in words; spent-of-assigned bar; This month; Target as a sentence; Move and Cover |
+| Activity | Search; bank messages to add; period and its dates in one line; came in, went out, difference; daily bars; filters with Clear all; rows |
+| Transaction | Payee, amount, date and cleared state; account and category in place; notes; tags; more details; Source, folded; Delete |
+| Log | Amount; money out, in or transfer; fields; one effect line that names what Save writes or which fields are missing |
+| Bank message | What the bank sent, as a quote; why it was not added; Add it as; Add or Not spending |
+| Upload statement | Step 1 file, Step 2 account, Step 3 check the rows; one primary button with the row count |
+| Spending | One figure and the server's comparison; Where it went; Last six months; Top payees; Money in and out |
+| Accounts | Cash, Cards, Loans and tracking, each balance in its own currency; Net position last |
+| Settings | You, Bank messages, Reminders, Privacy, About; every row says its state |
+| Widgets | Left to spend and the same needs-you list as Home |
+
+- A sheet or pushed page has at most one primary button.
+- Empty states name the next action. Unreachable states say nothing was
+  changed. A stale banner says when the figures are from.
+- Status symbols and empty-state symbols are muted. The accent colour marks
+  only links and the one primary action.
+
 ## Section headers
 
 - In a scrolling list a section header pins, and it is opaque: it paints
