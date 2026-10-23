@@ -192,6 +192,7 @@ struct OverviewScreen: View {
                 categoryPlaceholderRows
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("overview.categories")
     }
 
@@ -265,6 +266,7 @@ struct OverviewScreen: View {
                     .redacted(reason: .placeholder)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("overview.history")
     }
 

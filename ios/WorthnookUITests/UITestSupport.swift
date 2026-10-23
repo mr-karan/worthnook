@@ -83,11 +83,16 @@ func signInSeededServer(_ app: XCUIApplication, base: String) {
 @MainActor
 func openSpendingDetails(_ app: XCUIApplication) -> Bool {
     guard selectTab("Home", in: app) else { return false }
-    let link = app.buttons["home.spendingDetails"]
-    for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+    let link = app.descendants(matching: .any)["home.spendingDetails"]
     guard link.waitForExistence(timeout: 10) else { return false }
-    link.tap()
-    return app.navigationBars["Spending"].waitForExistence(timeout: 10)
+    for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+    // A tap while the list still glides only stops the scroll, so let it settle and retry once.
+    for _ in 0..<2 {
+        Thread.sleep(forTimeInterval: 1)
+        link.tap()
+        if app.navigationBars["Spending"].waitForExistence(timeout: 5) { return true }
+    }
+    return false
 }
 
 @MainActor

@@ -229,7 +229,8 @@ struct SettingsScreen: View {
     }
 
     private func signOut() async {
-        do { try await app.signOut(); signOutError = nil }
+        // The sheet outlives the tab view it came from, so it closes itself rather than sit over sign-in.
+        do { try await app.signOut(); signOutError = nil; dismiss() }
         catch { signOutError = AppModel.message(for: error) }
     }
 
@@ -248,7 +249,7 @@ struct SettingsScreen: View {
         do {
             var latest: [String: Int] = [:]
             let page = try await app.client.captures(
-                status: ["pending", "draft", "unreadable", "linked", "confirmed"], limit: 100)
+                status: ["pending", "unreadable", "linked", "confirmed"], limit: 100)
             for capture in page.captures {
                 latest[capture.sender] = max(latest[capture.sender] ?? capture.receivedAt, capture.receivedAt)
             }

@@ -19,6 +19,8 @@ struct HomeScreen: View {
     @State private var groups: [CategoryGroup] = []
     @State private var accounts: [Account] = []
     @State private var showingSettings = false
+    // Buttons push routes: a NavigationLink around a combined row exposes no button to VoiceOver or UI tests.
+    @State private var path: [HomeRoute] = []
 
     // The system's month symbols depend on locale data and can come back as "M10".
     private static let monthNames = ["January", "February", "March", "April", "May", "June", "July",
@@ -28,7 +30,7 @@ struct HomeScreen: View {
     private static let sectionSpacing: CGFloat = 36
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Self.sectionSpacing) {
                     if let fetchedAt = [standingState.staleAt, planState.staleAt].compactMap({ $0 }).min() {
@@ -167,6 +169,7 @@ struct HomeScreen: View {
             }
             ForEach(actions.cardBills) { bill in billRow(bill, today: standing.today) }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.needsYou")
     }
 
@@ -250,7 +253,7 @@ struct HomeScreen: View {
     private func recentSection(_ recent: [WorthnookKit.Transaction], today: LedgerDate) -> some View {
         SummarySection("Recent", explanation: "Your latest transactions, newest first.") {
             ForEach(recent) { row in
-                NavigationLink(value: HomeRoute.transaction(row.id)) {
+                Button { path.append(.transaction(row.id)) } label: {
                     VStack(spacing: 0) {
                         TransactionRow(row: row, categories: categories, groups: groups, accounts: accounts,
                                        detail: HumanDate.label(row.date, today: today, timezone: timezone))
@@ -263,6 +266,7 @@ struct HomeScreen: View {
             }
             linkRow("See all activity", action: openActivity)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.recent")
     }
 
@@ -278,7 +282,7 @@ struct HomeScreen: View {
             } else {
                 SummaryRow("Cash lasts", subtitle: "Shows after one full month of spending.") { RowFigure("–") }
             }
-            NavigationLink(value: HomeRoute.accounts) {
+            Button { path.append(.accounts) } label: {
                 SummaryRow("Net position", subtitle: "What you own minus what you owe, loans included.", chevron: true) {
                     RowFigure(app.money.format(standing.netPosition.netCents))
                 }
@@ -291,12 +295,13 @@ struct HomeScreen: View {
                     RowFigure(days == 1 ? "1 day" : "\(days) days")
                 }
             }
-            NavigationLink(value: HomeRoute.spending) {
+            Button { path.append(.spending) } label: {
                 SummaryRow("Spending details", subtitle: "Where the money went, by category and month.", chevron: true) { EmptyView() }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.spendingDetails")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.bigPicture")
     }
 

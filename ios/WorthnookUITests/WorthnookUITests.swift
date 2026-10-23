@@ -68,9 +68,13 @@ final class WorthnookUITests: XCTestCase {
         app.buttons["Close Log"].tap()
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Version"].exists)
         XCTAssertTrue(app.staticTexts["Logged in as \(owner.name) (@\(seededUsername))"].exists)
         XCTAssertTrue(app.buttons["settings.captureSetup"].exists)
+        // About is the last section of a lazy list, so it exists only once scrolled to.
+        let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Version")).firstMatch
+        for _ in 0..<4 where !version.exists { app.swipeUp() }
+        XCTAssertTrue(version.exists)
+        for _ in 0..<4 where !app.buttons["settings.captureSetup"].isHittable { app.swipeDown() }
         attach(app, name: "Settings")
         app.buttons["settings.captureSetup"].tap()
         XCTAssertTrue(app.staticTexts["Bank message notifications"].waitForExistence(timeout: 5))
@@ -85,10 +89,19 @@ final class WorthnookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Recent senders"].exists)
         attach(app, name: "Capture guide")
         app.navigationBars["Capture setup"].buttons.firstMatch.tap()
-        for _ in 0..<5 where !app.buttons["Log out"].exists { app.swipeUp() }
-        app.buttons["Log out"].tap()
+        // A tap during the back animation is lost; Log out sits in the first section.
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        let logOut = app.buttons["Log out"]
+        // Under the translucent bar a row still reads as hittable, so scroll back to the top first.
+        app.swipeDown(); app.swipeDown()
+        // A tap while the list still glides lands on whichever row slides under it.
+        try await Task.sleep(for: .seconds(1))
+        logOut.tap()
         XCTAssertTrue(waitForSignIn(in: app))
-        XCTAssertEqual(app.textFields["serverURL"].value as? String, url, "Sign-in keeps the server address")
+        // The sign-in screen replaces the tab view as logout finishes, so wait for the settled field.
+        let address = app.textFields["serverURL"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10))
+        XCTAssertEqual(address.value as? String, url, "Sign-in keeps the server address")
         let keysAtEnd = try await keyCount(base: url)
         XCTAssertEqual(keysAtEnd, keysBefore)
     }

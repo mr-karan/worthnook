@@ -57,6 +57,7 @@ struct AccountsScreen: View {
                     SummarySection(group.title, explanation: group.explanation) {
                         ForEach(members) { account in row(account) }
                     }
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("accounts.\(group.rawValue)")
                 }
             }
