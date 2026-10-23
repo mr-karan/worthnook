@@ -13,8 +13,22 @@ public struct GlanceWording: Sendable {
         }
     }
 
+    /// One short phrase per kind of thing Home lists under "Needs your attention", most urgent first.
+    public static func needsYouLines(_ actions: Standing.Actions) -> [String] {
+        let overdue = actions.cardBills.filter { $0.state == .overdue }.count
+        let short = actions.cardBills.filter { $0.state == .short }.count
+        let messages = actions.bankMessages.count
+        return [
+            actions.overspent.cents > 0 ? "\(actions.overspent.categories.count) overspent" : nil,
+            overdue > 0 ? (overdue == 1 ? "1 bill overdue" : "\(overdue) bills overdue") : nil,
+            short > 0 ? (short == 1 ? "1 bill short" : "\(short) bills short") : nil,
+            messages > 0 ? (messages == 1 ? "1 message to add" : "\(messages) messages to add") : nil,
+        ].compactMap { $0 }
+    }
+
     public static func needsYou(_ actions: Standing.Actions) -> String? {
-        actions.overspent.cents > 0 ? "\(actions.overspent.categories.count) overspent" : nil
+        let lines = needsYouLines(actions)
+        return lines.isEmpty ? nil : lines.joined(separator: ", ")
     }
 
     public func left(_ category: BudgetCategoryPlan, compact: Bool = false) -> String {

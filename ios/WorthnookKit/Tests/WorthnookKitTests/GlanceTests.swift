@@ -85,15 +85,19 @@ private let morning = Date(timeIntervalSince1970: 1_792_125_000)
     #expect(GlanceWording.readyToAssignLabel(.overAssigned) == "Assigned more than you have")
 }
 
-@Test func needsYouCountsTheServersOverspentRows() throws {
+@Test func needsYouNamesEachKindTheServerFlags() throws {
     let standing = try fixture("standing", as: Standing.self)
-    #expect(GlanceWording.needsYou(standing.actions) == nil)
+    #expect(GlanceWording.needsYou(standing.actions) == "1 bill overdue, 1 bill short")
     let json = """
     {"overspent":{"cents":1500,"categories":[{"categoryId":"a","name":"Dining Out","availableCents":-1500}]},
      "underfunded":{"count":0,"cents":0},"cardBills":[],"bankMessages":{"count":0}}
     """
     let actions = try JSONDecoder().decode(Standing.Actions.self, from: Data(json.utf8))
     #expect(GlanceWording.needsYou(actions) == "1 overspent")
+    let messages = try JSONDecoder().decode(Standing.Actions.self, from: Data("""
+    {"overspent":{"cents":0,"categories":[]},"underfunded":{"count":0,"cents":0},"cardBills":[],"bankMessages":{"count":2}}
+    """.utf8))
+    #expect(GlanceWording.needsYouLines(messages) == ["2 messages to add"])
 }
 
 @Test func categoryLeftReadsAvailableOnly() throws {

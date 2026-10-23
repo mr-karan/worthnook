@@ -114,8 +114,8 @@ struct ReadyToAssignWidget: Widget {
                 .widgetURL(planURL)
                 .containerBackground(for: .widget) { Tokens.card }
         }
-        .configurationDisplayName("Ready to Assign")
-        .description("Money waiting for a job, and what needs you.")
+        .configurationDisplayName("This month")
+        .description("What is left to spend, and what needs you.")
         .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
@@ -128,38 +128,38 @@ private struct ReadyToAssignView: View {
         if case .value(let standing, let fetchedAt) = entry.read, let money = entry.money {
             content(standing, fetchedAt: fetchedAt, money: money)
         } else {
-            EmptyWidget(family: family, title: "Ready to Assign", label: entry.read.emptyLabel)
+            EmptyWidget(family: family, title: "Left to spend", label: entry.read.emptyLabel)
         }
     }
 
     @ViewBuilder
     private func content(_ standing: Standing, fetchedAt: Date?, money: MoneyFormatter) -> some View {
-        let rta = standing.readyToAssign
-        let label = GlanceWording.readyToAssignLabel(rta.state)
+        let left = standing.spending.leftCents
+        let lines = GlanceWording.needsYouLines(standing.actions)
         let needsYou = GlanceWording.needsYou(standing.actions)
         switch family {
         case .accessoryInline:
-            Text([money.formatCompact(rta.cents), needsYou].compactMap { $0 }.joined(separator: " · "))
+            Text(["\(money.formatCompact(left)) left", needsYou].compactMap { $0 }.joined(separator: " · "))
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
-                    Text(money.formatCompact(rta.cents))
+                    Text(money.formatCompact(left))
                         .font(DesignTypography.secondaryFigure)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
-                    Text(standing.actions.overspent.cents > 0 ? "overspent" : "assign")
+                    Text("left")
                         .font(DesignTypography.eyebrow).textCase(.uppercase)
                         .minimumScaleFactor(0.6).lineLimit(1)
                 }
                 .padding(4)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([label, money.format(rta.cents), needsYou].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityLabel(["Left to spend", money.format(left), needsYou].compactMap { $0 }.joined(separator: ", "))
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 0) {
-                Text(label).font(DesignTypography.eyebrow).textCase(.uppercase).widgetAccentable()
-                Text(money.format(rta.cents))
+                Text("Left to spend").font(DesignTypography.eyebrow).textCase(.uppercase).widgetAccentable()
+                Text(money.format(left))
                     .font(DesignTypography.heroFigure).monospacedDigit()
                     .minimumScaleFactor(0.6).lineLimit(1)
                 Text(fetchedAt.map(GlanceWording.staleLabel) ?? needsYou ?? "Nothing needs you")
@@ -169,37 +169,27 @@ private struct ReadyToAssignView: View {
             .accessibilityElement(children: .combine)
         default:
             VStack(alignment: .leading, spacing: 2) {
-                Eyebrow(label)
-                Text(money.format(rta.cents))
+                Eyebrow("Left to spend")
+                Text(money.format(left))
                     .font(DesignTypography.heroFigure).monospacedDigit()
-                    .foregroundStyle(tint(rta.state))
+                    .foregroundStyle(Tokens.foreground)
                     .minimumScaleFactor(0.5).lineLimit(1)
-                    .contentTransition(.numericText())
-                if let fetchedAt {
-                    Text(GlanceWording.staleLabel(fetchedAt)).font(DesignTypography.helper)
-                        .foregroundStyle(Tokens.mutedForeground).lineLimit(2)
-                }
+                Text(fetchedAt.map(GlanceWording.staleLabel) ?? "Until \(PlanWording.shortDate(standing.nextSalaryDate))")
+                    .font(DesignTypography.helper)
+                    .foregroundStyle(Tokens.mutedForeground).lineLimit(2)
                 Spacer(minLength: 6)
-                stats(standing.actions, money: money)
+                // The same list Home shows under "Needs your attention", in a few words each.
+                if lines.isEmpty {
+                    Text("Nothing needs you").font(DesignTypography.helper).foregroundStyle(Tokens.mutedForeground)
+                } else {
+                    ForEach(lines.prefix(3), id: \.self) { line in
+                        Text(line).font(DesignTypography.helper).foregroundStyle(Tokens.foreground).lineLimit(1)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .combine)
         }
-    }
-
-    private func stats(_ actions: Standing.Actions, money: MoneyFormatter) -> some View {
-        let bills = actions.cardBills
-        let short = bills.filter { $0.state == .short || $0.state == .overdue }.count
-        return VStack(spacing: 3) {
-            StatRow(label: "Overspent", value: money.formatCompact(actions.overspent.cents),
-                    tint: actions.overspent.cents > 0 ? Tokens.destructive : Tokens.foreground)
-            StatRow(label: "Card bills", value: short > 0 ? "\(short) short" : "\(bills.count) due",
-                    tint: short > 0 ? Tokens.warning : Tokens.foreground)
-        }
-    }
-
-    private func tint(_ state: Standing.ReadyToAssign.State) -> Color {
-        state == .overAssigned ? Tokens.destructive : Tokens.foreground
     }
 }
 
