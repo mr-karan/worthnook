@@ -20,92 +20,80 @@ struct SettingsScreen: View {
         @Bindable var app = app
         NavigationStack {
             Form {
-                Section {
-                    Label(signedInAs, systemImage: "person.crop.circle")
-                        .font(Theme.Typography.bodyEmphasis)
-                        .foregroundStyle(Tokens.foreground)
-                    Label { LabeledContent("Server", value: app.session?.server.serialized ?? "–").fixedSize(horizontal: false, vertical: true) } icon: {
-                        Image(systemName: "network").foregroundStyle(Tokens.primary)
-                    }
-                    HStack {
-                        Label { LabeledContent("Version", value: app.health?.version ?? "–") } icon: {
-                            Image(systemName: "server.rack").foregroundStyle(Tokens.primary)
-                        }
-                        InfoButton(explanation: "Server revision: \(app.health?.revision ?? "unavailable")")
-                    }
+                Section("You") {
+                    SettingRow(signedInAs, subtitle: app.session.map { "Server \($0.server.serialized)" } ?? "No server")
                     if let url = app.serverURL {
-                        Link(destination: url.appendingPathComponent("app/settings")) { Label("Open household settings", systemImage: "arrow.up.right.square") }
+                        Link(destination: url.appendingPathComponent("app/settings")) {
+                            SettingRow("Household settings", subtitle: "Accounts, rules and month start day are on the web.") {
+                                Image(systemName: "arrow.up.right").foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
+                            }
+                        }
                     }
-                } header: {
-                    Text("Household")
-                } footer: {
-                    Text("Accounts, rules and household settings are managed in the web client. Find Month start day under Advanced.")
+                    Button(role: .destructive) { Task { await signOut() } } label: {
+                        Text(app.signingOut ? "Logging out…" : "Log out")
+                            .font(Theme.Typography.rowTitle)
+                            .foregroundStyle(Tokens.destructive)
+                    }
+                    .disabled(app.signingOut)
+                    if let signOutError { ErrorLine(text: signOutError) }
                 }
                 .listRowBackground(Tokens.card)
-                Section("Capture") {
+                Section("Bank messages") {
                     NavigationLink {
                         captureGuide
                     } label: {
-                        Label("Capture setup", systemImage: "message.fill")
+                        SettingRow("Capture setup", subtitle: captureState)
                     }
                     .accessibilityIdentifier("settings.captureSetup")
                 }
                 .listRowBackground(Tokens.card)
-                Section {
+                Section("Reminders") {
                     Toggle(isOn: Binding(get: { app.cardBillRemindersEnabled }, set: { enabled in
                         Task { await setCardBillReminders(enabled) }
                     })) {
-                        Label("Card bill reminders", systemImage: "creditcard")
+                        SettingRow("Card bill reminders", subtitle: Self.reminderExplanation)
                     }
                     .accessibilityIdentifier("settings.cardBillReminders")
                     if let reminderError {
-                        Text(reminderError).foregroundStyle(Tokens.destructive)
+                        ErrorLine(text: reminderError)
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                             Link("Open notification settings", destination: url)
                         }
                     }
-                } header: {
-                    Text("Reminders")
-                } footer: {
-                    Text("A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone.")
                 }
                 .listRowBackground(Tokens.card)
-                Section {
+                Section("Privacy") {
                     Toggle(isOn: $app.appLockEnabled) {
-                        Label("App lock", systemImage: "faceid")
+                        SettingRow("App lock", subtitle: app.appLockEnabled
+                                   ? "\(Self.unlockMethod) when you open the app."
+                                   : "Off. The app opens without \(Self.unlockMethod).")
                     }
-                        .onChange(of: app.appLockEnabled) { _, enabled in
-                            if enabled {
-                                let context = LAContext()
-                                var error: NSError?
-                                if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
-                                    app.appLockEnabled = false
-                                    lockError = "Set a device passcode to enable app lock."
-                                }
+                    .onChange(of: app.appLockEnabled) { _, enabled in
+                        if enabled {
+                            let context = LAContext()
+                            var error: NSError?
+                            if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
+                                app.appLockEnabled = false
+                                lockError = "Set a device passcode to turn on app lock."
                             }
                         }
-                    if let lockError { Text(lockError).foregroundStyle(Tokens.destructive) }
-                } header: {
-                    Text("Privacy")
-                } footer: {
-                    Text("App lock uses this phone's device authentication.")
+                    }
+                    if let lockError { ErrorLine(text: lockError) }
                 }
                 .listRowBackground(Tokens.card)
                 Section("About") {
-                    LabeledContent("App version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
+                    SettingRow("Version", subtitle: app.health.map { "Server, revision \($0.revision)" } ?? "Server") {
+                        Text(app.health?.version ?? "–").font(Theme.Typography.rowAmount).monospacedDigit().foregroundStyle(Tokens.foreground)
+                    }
+                    SettingRow("App version", subtitle: "This iPhone") {
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
+                            .font(Theme.Typography.rowAmount).monospacedDigit().foregroundStyle(Tokens.foreground)
+                    }
                     #if DEBUG
                     NavigationLink("Design gallery") { DesignGallery() }
                         .font(Theme.Typography.helper)
                         .foregroundStyle(Tokens.mutedForeground)
                     #endif
-                }
-                .listRowBackground(Tokens.card)
-                Section {
-                    Button(role: .destructive) { Task { await signOut() } } label: {
-                        Text(app.signingOut ? "Logging out…" : "Log out").foregroundStyle(Tokens.destructive)
-                    }
-                    .disabled(app.signingOut)
-                    if let signOutError { Text(signOutError).foregroundStyle(Tokens.destructive) }
                 }
                 .listRowBackground(Tokens.card)
             }
@@ -116,6 +104,21 @@ struct SettingsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
             .task { await app.refreshHealth() }
+            .task { await loadCaptureSenders(); await refreshNotificationStatus() }
+        }
+    }
+
+    static let reminderExplanation = "A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."
+
+    /// The device's own word, so the subtitle never promises Face ID on a Touch ID phone.
+    private static var unlockMethod: String {
+        let context = LAContext()
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        switch context.biometryType {
+        case .faceID: return "Face ID"
+        case .touchID: return "Touch ID"
+        case .opticID: return "Optic ID"
+        default: return "the passcode"
         }
     }
 
@@ -124,49 +127,67 @@ struct SettingsScreen: View {
         return "Logged in as \(me.name) (@\(me.username))"
     }
 
+    private var captureState: String {
+        let senders: String
+        if captureHistoryError != nil {
+            senders = "History unavailable"
+        } else if captureSenders.isEmpty {
+            senders = "No messages yet"
+        } else {
+            senders = captureSenders.count == 1 ? "1 sender" : "\(captureSenders.count) senders"
+        }
+        return "\(senders) · Notifications \(notificationStatus == .authorized ? "on" : "off")"
+    }
+
     private var captureGuide: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                CardSurface {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                        SectionHeader(title: "Bank message notifications")
-                        Text("Get notified when the server cannot read a bank message.")
-                        Text(notificationStatus == .authorized ? "Notifications enabled" : "Notifications not enabled")
-                            .foregroundStyle(Tokens.mutedForeground)
-                        if notificationStatus == .notDetermined {
-                            Button("Enable notifications") { Task { await requestNotifications() } }
-                        } else if notificationStatus != .authorized,
-                                  let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                            Link("Open notification settings", destination: url)
+            VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+                    SectionHeader(title: "Bank message notifications")
+                    Text("Get a notification when the server cannot read a bank message.")
+                        .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(notificationStatus == .authorized ? "Notifications enabled" : "Notifications not enabled")
+                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    if notificationStatus == .notDetermined {
+                        Button { Task { await requestNotifications() } } label: {
+                            Text("Enable notifications").frame(maxWidth: .infinity)
                         }
-                        if let notificationError { Text(notificationError).foregroundStyle(Tokens.destructive) }
+                        .buttonStyle(SecondaryButtonStyle())
+                    } else if notificationStatus != .authorized,
+                              let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        Link("Open notification settings", destination: url).font(Theme.Typography.bodyCopy)
                     }
+                    if let notificationError { ErrorLine(text: notificationError) }
                 }
-                SectionHeader(title: "Shortcuts automation")
-                CardSurface {
-                    VStack(alignment: .leading, spacing: 18) {
-                        captureStep(1, "Create a personal automation for each bank sender.")
-                        captureStep(2, "Choose Message. Filter by sender or message content.")
-                        captureStep(3, "Turn Run Immediately on. Turn Notify When Run off.")
-                        captureStep(4, "Add Capture Bank Message with Shortcut Input's Sender and Content.")
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    SectionHeader(title: "Shortcuts automation").padding(.bottom, Theme.Spacing.grid * 2)
+                    Rule()
+                    captureStep(1, "Create a personal automation for each bank sender.")
+                    captureStep(2, "Choose Message. Filter by sender or message content.")
+                    captureStep(3, "Turn Run Immediately on. Turn Notify When Run off.")
+                    captureStep(4, "Add Capture Bank Message with Shortcut Input's Sender and Content.")
                 }
-                SectionHeader(title: "Recent senders")
-                CardSurface {
+                VStack(alignment: .leading, spacing: 0) {
+                    SectionHeader(title: "Recent senders").padding(.bottom, Theme.Spacing.grid * 2)
+                    Rule()
                     if captureSenders.isEmpty {
                         UnavailableValue(reason: captureHistoryError ?? "No bank senders captured yet.")
+                            .font(Theme.Typography.bodyCopy)
+                            .padding(.vertical, Theme.Spacing.cardInner)
                     } else {
-                        VStack(spacing: 16) {
-                            ForEach(captureSenders.keys.sorted(), id: \.self) { sender in
-                                if let fetchedAt = captureSenders[sender] {
-                                    LabeledContent(sender, value: Date(timeIntervalSince1970: Double(fetchedAt) / 1_000)
-                                        .formatted(.relative(presentation: .named)))
-                                }
+                        ForEach(captureSenders.keys.sorted(), id: \.self) { sender in
+                            if let fetchedAt = captureSenders[sender] {
+                                SummaryRow(sender, subtitle: "Last message " + Date(timeIntervalSince1970: Double(fetchedAt) / 1_000)
+                                    .formatted(.relative(presentation: .named))) { EmptyView() }
                             }
                         }
                     }
+                    Text("Message text is stored on your household server and every user can see it. The server discards OTPs and messages that are not transactions.")
+                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, Theme.Spacing.cardInner)
                 }
-                InfoButton(explanation: "Message text is stored on your household server and visible to every user. OTPs and messages that are not transactions are discarded.")
             }
             .padding(Theme.Spacing.gutter)
         }
@@ -180,14 +201,23 @@ struct SettingsScreen: View {
     }
 
     private func captureStep(_ number: Int, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Text(number.formatted())
-                .font(Theme.Typography.bodyEmphasis)
-                .foregroundStyle(Tokens.primary)
-                .frame(width: 30, height: 30)
-                .background(Tokens.primary.opacity(0.12), in: Circle())
-                .accessibilityHidden(true)
-            Text(text).font(Theme.Typography.bodyCopy)
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
+                Text(number.formatted())
+                    .font(Theme.Typography.rowAmount)
+                    .monospacedDigit()
+                    .foregroundStyle(Tokens.mutedForeground)
+                    .frame(minWidth: 20, alignment: .leading)
+                    .accessibilityHidden(true)
+                Text(text)
+                    .font(Theme.Typography.bodyCopy)
+                    .foregroundStyle(Tokens.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, Theme.Spacing.cardInner)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
+            Rule()
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Step \(number). \(text)")
@@ -227,5 +257,49 @@ struct SettingsScreen: View {
         } catch {
             captureHistoryError = "Capture history unavailable: \(AppModel.message(for: error))"
         }
+    }
+}
+
+/// A settings row: what it is, then its current state in one muted line.
+private struct SettingRow<Trailing: View>: View {
+    let title: String
+    var subtitle: String?
+    @ViewBuilder let trailing: Trailing
+
+    init(_ title: String, subtitle: String? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // At accessibility sizes the value moves under the words so neither truncates.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.grid))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.cardInner))
+        layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
+                if let subtitle {
+                    Text(subtitle).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+        }
+        .frame(minHeight: 44)
+    }
+}
+
+private struct ErrorLine: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(Theme.Typography.rowSubtitle)
+            .foregroundStyle(Tokens.destructive)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

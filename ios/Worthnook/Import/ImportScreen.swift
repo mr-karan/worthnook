@@ -90,51 +90,41 @@ struct ImportScreen: View {
 
     private func chooseView(file: StatementFile?, error: String?) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-                    Eyebrow("Account")
-                    if takesStatements.isEmpty {
-                        Text(loadError ?? (household == nil ? "Loading accounts…" : "Add an account on the web first."))
-                            .font(Theme.Typography.bodyCopy)
-                            .foregroundStyle(loadError == nil ? Tokens.mutedForeground : Tokens.destructive)
-                    } else {
-                        Picker("Account", selection: $accountID) {
-                            ForEach(takesStatements) { Text($0.name).tag($0.id) }
+            VStack(alignment: .leading, spacing: 32) {
+                ImportIntro()
+                ImportStep(1, "File") {
+                    if let file {
+                        FileRow(file: file) {
+                            Button("Change") { showingPicker = true }
+                                .font(Theme.Typography.bodyCopy)
                         }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .accessibilityIdentifier("import.account")
-                        Text("The transactions go into this account.")
-                            .font(Theme.Typography.helper).foregroundStyle(Tokens.mutedForeground)
-                    }
-                }
-                Rule()
-                if let file {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                        Label(file.name, systemImage: "doc.text")
-                            .font(Theme.Typography.rowTitle)
-                            .foregroundStyle(Tokens.foreground)
-                            .accessibilityIdentifier("import.fileName")
-                        Text(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file))
-                            .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                        Button { read(file) } label: { Text("Read the statement").frame(maxWidth: .infinity) }
+                    } else {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+                            Text("PDF, CSV or XLSX, up to 10 MB. You can also share a statement to Worthnook from Mail or Files.")
+                                .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button { showingPicker = true } label: {
+                                Text("Choose a file").frame(maxWidth: .infinity)
+                            }
                             .buttonStyle(PrimaryButtonStyle())
                             .disabled(accountID.isEmpty)
-                            .accessibilityIdentifier("import.read")
-                        Button { showingPicker = true } label: { Text("Choose another file").frame(maxWidth: .infinity) }
-                            .buttonStyle(SecondaryButtonStyle())
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                        Button { showingPicker = true } label: {
-                            Label("Choose a file", systemImage: "doc.badge.plus").frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("import.choose")
                         }
+                        .padding(.top, Theme.Spacing.cardInner)
+                    }
+                }
+                ImportStep(2, "Account") { accountRow }
+                VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+                    StepEyebrow(number: 3, title: "Check the rows")
+                    Text("The server reads the file and lists the rows here. Nothing is added until you choose.")
+                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let file {
+                    Button { read(file) } label: { Text("Read the statement").frame(maxWidth: .infinity) }
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(accountID.isEmpty)
-                        .accessibilityIdentifier("import.choose")
-                        Text("PDF, CSV or XLSX, up to 10 MB. You can also share a statement to Worthnook from Mail or Files. The server reads the file and does not keep it.")
-                            .font(Theme.Typography.helper).foregroundStyle(Tokens.mutedForeground)
-                    }
+                        .accessibilityIdentifier("import.read")
                 }
                 if let error {
                     VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
@@ -142,11 +132,41 @@ struct ImportScreen: View {
                         Text(error).font(Theme.Typography.bodyCopy)
                     }
                     .foregroundStyle(Tokens.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("import.error")
                 }
             }
-            .padding(Theme.Spacing.gutter)
+            .padding(.horizontal, Theme.Spacing.gutter)
+            .padding(.top, Theme.Spacing.cardInner)
+            .padding(.bottom, Theme.Spacing.group)
+        }
+    }
+
+    @ViewBuilder private var accountRow: some View {
+        if takesStatements.isEmpty {
+            Text(loadError ?? (household == nil ? "Loading accounts…" : "Add an account on the web first."))
+                .font(Theme.Typography.bodyCopy)
+                .foregroundStyle(loadError == nil ? Tokens.mutedForeground : Tokens.destructive)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, Theme.Spacing.cardInner)
+        } else {
+            let name = takesStatements.first(where: { $0.id == accountID })?.name
+            Menu {
+                Picker("Account", selection: $accountID) {
+                    ForEach(takesStatements) { Text($0.name).tag($0.id) }
+                }
+            } label: {
+                SummaryRow(name ?? "Choose an account", subtitle: "The transactions go into this account.") {
+                    if name == nil { StatusPill(text: "Choose", tone: .behind) }
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(Theme.Typography.helper)
+                        .foregroundStyle(Tokens.mutedForeground)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel("Account: \(name ?? "Choose")")
+            .accessibilityIdentifier("import.account")
         }
     }
 
@@ -180,7 +200,8 @@ struct ImportScreen: View {
             do {
                 let upload = try await client.uploadStatement(file, accountId: accountID, password: password)
                 if let digits = household.minorDigits(for: upload.currency) {
-                    outcome = .review(StatementReview(upload: upload, money: MoneyFormatter(currencyCode: upload.currency, minorDigits: digits)))
+                    outcome = .review(StatementReview(upload: upload, fileName: file.name,
+                                                      money: MoneyFormatter(currencyCode: upload.currency, minorDigits: digits)))
                 } else {
                     outcome = .choose(file: nil, error: "The server did not publish the decimal places of \(upload.currency). Update the server, then try again.")
                 }
@@ -231,11 +252,14 @@ struct ImportScreen: View {
 
     @ViewBuilder private var reviewView: some View {
         if case .review(let review) = phase {
-            StatementTable(review: review, categories: categories, timezone: household?.timezone ?? TimeZone.current.identifier,
+            StatementTable(review: review,
+                           accountName: accounts.first(where: { $0.id == review.upload.accountId })?.name ?? "The chosen account",
+                           categories: categories, timezone: household?.timezone ?? TimeZone.current.identifier,
                            toggle: { id in update { $0.toggle(id) } },
-                           choose: { id, category in update { $0.categories[id] = category } })
+                           choose: { id, category in update { $0.categories[id] = category } },
+                           startOver: startOver)
                 .safeAreaInset(edge: .bottom) {
-                    BookBar(review: review, book: book, startOver: startOver)
+                    BookBar(review: review, book: book)
                 }
         }
     }
@@ -254,7 +278,7 @@ struct ImportScreen: View {
                                                                selectedLineIds: request.selectedLineIds)
                 phase = .booked(result, account: accountName)
             } catch {
-                update { $0.booking = false; $0.error = "Nothing was booked. \(AppModel.message(for: error))" }
+                update { $0.booking = false; $0.error = "Nothing was added. \(AppModel.message(for: error))" }
             }
         }
     }
@@ -262,15 +286,18 @@ struct ImportScreen: View {
     private func bookedView(_ result: StatementConfirmation, account: String) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                    Text(result.created == 1 ? "1 transaction booked" : "\(result.created) transactions booked")
-                        .font(Theme.Typography.bodyEmphasis).foregroundStyle(Tokens.foreground)
+                VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+                    Text(result.created == 1 ? "1 transaction added" : "\(result.created) transactions added")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Tokens.foreground)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("import.booked")
+                    Text("They are in \(account)."
+                         + (result.enriched > 0 ? " \(result.enriched) \(result.enriched == 1 ? "transaction" : "transactions") already in Worthnook got the statement details." : "")
+                         + " The file was not kept.")
+                        .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("import.booked")
-                Text("The transactions are in \(account)."
-                     + (result.enriched > 0 ? " \(result.enriched) \(result.enriched == 1 ? "transaction" : "transactions") already in Worthnook got the statement details." : ""))
-                    .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.mutedForeground)
                 VStack(spacing: Theme.Spacing.cardInner) {
                     Button { dismiss(); openActivity() } label: { Text("Open Activity").frame(maxWidth: .infinity) }
                         .buttonStyle(PrimaryButtonStyle())
@@ -279,7 +306,9 @@ struct ImportScreen: View {
                         .buttonStyle(SecondaryButtonStyle())
                 }
             }
-            .padding(Theme.Spacing.gutter)
+            .padding(.horizontal, Theme.Spacing.gutter)
+            .padding(.top, Theme.Spacing.group)
+            .padding(.bottom, Theme.Spacing.group)
         }
     }
 }
@@ -287,6 +316,7 @@ struct ImportScreen: View {
 /// Only selection and categories are the phone's; every row's meaning is the server's.
 struct StatementReview {
     let upload: StatementUpload
+    let fileName: String
     let rows: [StatementReviewRow]
     let money: MoneyFormatter
     var selected: Set<String>
@@ -294,8 +324,9 @@ struct StatementReview {
     var booking = false
     var error: String?
 
-    init(upload: StatementUpload, money: MoneyFormatter) {
+    init(upload: StatementUpload, fileName: String, money: MoneyFormatter) {
         self.upload = upload
+        self.fileName = fileName
         self.money = money
         rows = upload.readRows
         selected = Set(rows.filter(\.selectedByDefault).map(\.lineId))
@@ -308,6 +339,8 @@ struct StatementReview {
     var selectedLineIds: [String] { chosen.map(\.lineId) }
     var recordedCount: Int { rows.filter { $0.status == .recorded }.count }
     var unverifiedCount: Int { bookable.filter { !$0.verified }.count }
+    /// Rows a person has to judge: the server could not check them, or they may already be booked.
+    var needsDecisionCount: Int { bookable.filter { !$0.verified || $0.status == .possibleDuplicate }.count }
 
     mutating func toggle(_ lineId: String) {
         guard rows.first(where: { $0.lineId == lineId })?.bookable == true else { return }
@@ -337,10 +370,15 @@ private struct PasswordStep: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                Label(file.name, systemImage: "lock.doc").font(Theme.Typography.rowTitle)
+            VStack(alignment: .leading, spacing: 32) {
+                ImportIntro()
+                ImportStep(1, "File") {
+                    FileRow(file: file, locked: true) {
+                        Button("Change", action: chooseAnother).font(Theme.Typography.bodyCopy)
+                    }
+                }
                 VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-                    Eyebrow("PDF password")
+                    Eyebrow("PDF password").accessibilityAddTraits(.isHeader)
                     SecureField("Password", text: $password)
                         .textContentType(.none)
                         .autocorrectionDisabled()
@@ -348,23 +386,23 @@ private struct PasswordStep: View {
                         .focused($focused)
                         .submitLabel(.go)
                         .onSubmit(submit)
-                        .padding(Theme.Spacing.cardInner)
-                        .background(Tokens.muted, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .font(Theme.Typography.bodyCopy)
+                        .frame(minHeight: 44)
+                        .overlay(alignment: .bottom) { Rule() }
                         .accessibilityIdentifier("import.password")
                     Text(error ?? "This PDF is protected. The server uses the password for this file only and does not keep it.")
-                        .font(Theme.Typography.helper)
+                        .font(Theme.Typography.rowSubtitle)
                         .foregroundStyle(error == nil ? Tokens.mutedForeground : Tokens.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                VStack(spacing: Theme.Spacing.cardInner) {
-                    Button(action: submit) { Text("Open the PDF").frame(maxWidth: .infinity) }
-                        .buttonStyle(PrimaryButtonStyle())
-                        .disabled(password.isEmpty)
-                        .accessibilityIdentifier("import.openPDF")
-                    Button(action: chooseAnother) { Text("Choose another file").frame(maxWidth: .infinity) }
-                        .buttonStyle(SecondaryButtonStyle())
-                }
+                Button(action: submit) { Text("Open the PDF").frame(maxWidth: .infinity) }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(password.isEmpty)
+                    .accessibilityIdentifier("import.openPDF")
             }
-            .padding(Theme.Spacing.gutter)
+            .padding(.horizontal, Theme.Spacing.gutter)
+            .padding(.top, Theme.Spacing.cardInner)
+            .padding(.bottom, Theme.Spacing.group)
         }
         .onAppear { focused = true }
     }
@@ -384,28 +422,35 @@ private struct ReadingSteps: View {
     @State private var active = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-            Label(fileName, systemImage: "doc.text").font(Theme.Typography.rowTitle)
-            VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(spacing: Theme.Spacing.cardInner) {
-                        Group {
-                            if index < active { Image(systemName: "checkmark").foregroundStyle(Tokens.positive) }
-                            else if index == active { ProgressView().controlSize(.small) }
-                            else { Color.clear }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                ImportIntro()
+                ImportStep(3, "Check the rows") {
+                    ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
+                        SummaryRow(step) {
+                            Group {
+                                if index < active { Image(systemName: "checkmark").foregroundStyle(Tokens.mutedForeground) }
+                                else if index == active { ProgressView().controlSize(.small) }
+                                else { Color.clear }
+                            }
+                            .frame(width: 20, height: 20)
                         }
-                        .frame(width: 20, height: 20)
-                        Text(step).foregroundStyle(index > active ? Tokens.mutedForeground : Tokens.foreground)
+                        .opacity(index > active ? 0.5 : 1)
+                        .accessibilityValue(index < active ? "Done" : index == active ? "In progress" : "")
                     }
-                    .font(Theme.Typography.bodyCopy)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityValue(index < active ? "Done" : index == active ? "In progress" : "")
                 }
+                Text("Large statements can take a minute.")
+                    .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(fileName)
+                    .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    .accessibilityLabel("File \(fileName)")
             }
-            Text("Large statements can take a minute.").font(Theme.Typography.helper).foregroundStyle(Tokens.mutedForeground)
+            .padding(.horizontal, Theme.Spacing.gutter)
+            .padding(.top, Theme.Spacing.cardInner)
+            .padding(.bottom, Theme.Spacing.group)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(Theme.Spacing.gutter)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("import.reading")
         .task {
             while active < Self.steps.count - 1 {
@@ -413,6 +458,57 @@ private struct ReadingSteps: View {
                 if Task.isCancelled { return }
                 active += 1
             }
+        }
+    }
+}
+
+/// The promise the upload screen makes before anything else.
+struct ImportIntro: View {
+    var body: some View {
+        Text("One file, one account. Nothing is stored.")
+            .font(Theme.Typography.bodyCopy)
+            .foregroundStyle(Tokens.mutedForeground)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The chosen file: its name, one muted detail, and an action to change it.
+struct FileRow<Action: View>: View {
+    let name: String
+    let detail: String
+    @ViewBuilder let action: Action
+
+    init(name: String, detail: String, @ViewBuilder action: () -> Action) {
+        self.name = name
+        self.detail = detail
+        self.action = action()
+    }
+
+    init(file: StatementFile, locked: Bool = false, @ViewBuilder action: () -> Action) {
+        let size = ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file)
+        self.init(name: file.name, detail: locked ? "\(size) · Protected PDF" : size, action: action)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: Theme.Spacing.cardInner) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(Theme.Typography.rowTitle)
+                        .foregroundStyle(Tokens.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("import.fileName")
+                    Text(detail)
+                        .font(Theme.Typography.rowSubtitle)
+                        .foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                action
+            }
+            .padding(.vertical, Theme.Spacing.grid * 2)
+            .frame(minHeight: Theme.Spacing.rowMinHeight)
+            Rule()
         }
     }
 }

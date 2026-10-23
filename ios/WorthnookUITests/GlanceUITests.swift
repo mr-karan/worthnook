@@ -34,6 +34,6 @@ final class GlanceUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 8))
         // A phone preference, like App lock: it outlives a sign-out, so the start value is not fixed.
         XCTAssertTrue(["0", "1"].contains(toggle.value as? String))
-        XCTAssertTrue(app.staticTexts["A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."].exists)
+        XCTAssertTrue(toggle.label.contains("A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."), toggle.label)
     }
 }

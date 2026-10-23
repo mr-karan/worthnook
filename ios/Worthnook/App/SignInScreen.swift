@@ -15,19 +15,23 @@ struct SignInScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
                         Image("WorthnookMark")
                             .resizable().renderingMode(.template).scaledToFit()
-                            .foregroundStyle(Tokens.primary)
-                            .frame(width: 76, height: 76)
-                            .accessibilityHidden(true)
-                        Text("Welcome to Worthnook")
-                            .font(.largeTitle.weight(.bold))
-                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Tokens.foreground)
-                        Text("Your household money, together and in focus.")
-                            .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.mutedForeground)
+                            .frame(width: 40, height: 40)
+                            .padding(.bottom, Theme.Spacing.cardInner)
+                            .accessibilityHidden(true)
+                        Text("Log in to Worthnook")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Tokens.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Use the username and password from the web app.")
+                            .font(Theme.Typography.bodyCopy)
+                            .foregroundStyle(Tokens.mutedForeground)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.top, Theme.Spacing.group)
                     if let notice {
@@ -37,59 +41,57 @@ struct SignInScreen: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("signIn.notice")
                     }
-                    CardSurface {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                            Label("Log in", systemImage: "person.crop.circle")
-                                .font(Theme.Typography.sectionHeader)
-                            field("Server address") {
-                                TextField("https://money.example.org", text: $address)
-                                    .textInputAutocapitalization(.never)
-                                    .keyboardType(.URL)
-                                    .autocorrectionDisabled()
-                                    .textContentType(.URL)
-                                    .focused($focus, equals: .address)
-                                    .submitLabel(.next)
-                                    .onSubmit { focus = .username }
-                                    .accessibilityIdentifier("serverURL")
-                                    .accessibilityLabel("Server address")
-                            }
-                            field("Username") {
-                                TextField("Username", text: $username)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                                    .textContentType(.username)
-                                    .focused($focus, equals: .username)
-                                    .submitLabel(.next)
-                                    .onSubmit { focus = .password }
-                                    .accessibilityIdentifier("username")
-                            }
-                            field("Password") {
-                                SecureField("Password", text: $password)
-                                    .textContentType(.password)
-                                    .focused($focus, equals: .password)
-                                    .submitLabel(.go)
-                                    .onSubmit { Task { await signIn() } }
-                                    .accessibilityIdentifier("password")
-                            }
-                            Text("Use the address you open Worthnook at in your browser, and your web username and password.")
-                                .font(Theme.Typography.helper)
-                                .foregroundStyle(Tokens.mutedForeground)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Rule()
+                        field("Server") {
+                            TextField("https://money.example.org", text: $address)
+                                .textInputAutocapitalization(.never)
+                                .keyboardType(.URL)
+                                .autocorrectionDisabled()
+                                .textContentType(.URL)
+                                .focused($focus, equals: .address)
+                                .submitLabel(.next)
+                                .onSubmit { focus = .username }
+                                .accessibilityIdentifier("serverURL")
+                                .accessibilityLabel("Server address")
+                        }
+                        field("Username") {
+                            TextField("Username", text: $username)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .textContentType(.username)
+                                .focused($focus, equals: .username)
+                                .submitLabel(.next)
+                                .onSubmit { focus = .password }
+                                .accessibilityIdentifier("username")
+                        }
+                        field("Password") {
+                            SecureField("Password", text: $password)
+                                .textContentType(.password)
+                                .focused($focus, equals: .password)
+                                .submitLabel(.go)
+                                .onSubmit { Task { await signIn() } }
+                                .accessibilityIdentifier("password")
                         }
                     }
-                    Button { Task { await signIn() } } label: {
-                        HStack {
-                            Spacer()
-                            if busy { ProgressView() }
-                            Text(app.signingOut ? "Logging out…" : busy ? "Logging in…" : "Log in")
-                            Spacer()
+                    VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+                        Button { Task { await signIn() } } label: {
+                            HStack(spacing: Theme.Spacing.cardInner) {
+                                if busy { ProgressView() }
+                                Text(app.signingOut ? "Logging out…" : busy ? "Logging in…" : "Log in")
+                            }
+                            .frame(maxWidth: .infinity)
                         }
-                        .font(Theme.Typography.bodyEmphasis).frame(minHeight: 52)
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(busy || address.isEmpty || username.isEmpty || password.isEmpty)
-                    .accessibilityLabel(busy ? "Logging in" : "Log in")
-                    if let error {
-                        Text(error).foregroundStyle(Tokens.destructive).accessibilityIdentifier("signIn.error")
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(busy || address.isEmpty || username.isEmpty || password.isEmpty)
+                        .accessibilityLabel(busy ? "Logging in" : "Log in")
+                        if let error {
+                            Text(error)
+                                .font(Theme.Typography.bodyCopy)
+                                .foregroundStyle(Tokens.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("signIn.error")
+                        }
                     }
                 }
                 .padding(Theme.Spacing.gutter)
@@ -113,13 +115,18 @@ struct SignInScreen: View {
         }
     }
 
+    /// A field row: the name above, the input under it, a hairline below, the same rhythm as a summary row.
     private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
             Text(title).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
             content()
-                .padding(Theme.Spacing.cardInner)
-                .background(Tokens.muted, in: RoundedRectangle(cornerRadius: Theme.Spacing.cardInner, style: .continuous))
+                .font(Theme.Typography.bodyCopy)
+                .foregroundStyle(Tokens.foreground)
+                .frame(minHeight: 32)
         }
+        .padding(.vertical, Theme.Spacing.cardInner)
+        .frame(minHeight: Theme.Spacing.rowMinHeight)
+        .overlay(alignment: .bottom) { Rule() }
     }
 
     private func signIn() async {
