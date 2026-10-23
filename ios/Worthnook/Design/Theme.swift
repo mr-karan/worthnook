@@ -60,10 +60,12 @@ struct MoneyFigure: View {
     let minor: Int
     var size: Size = .summary
     var signed = false
+    var moneyIn = false
     var tint: Color = Tokens.foreground
 
     var body: some View {
-        let text = signed ? app.money.formatSigned(minor) : app.money.format(minor)
+        // Money in carries "+", as it does in a list row.
+        let text = moneyIn ? "+\(app.money.format(minor))" : signed ? app.money.formatSigned(minor) : app.money.format(minor)
         let points = size == .summary ? summarySize : headerSize
         let (major, fraction) = Self.split(text, minorDigits: app.money.minorDigits)
         Text("\(Text(major))\(Text(fraction).font(.system(size: points * 0.5, weight: .regular)).foregroundStyle(Tokens.mutedForeground))")
