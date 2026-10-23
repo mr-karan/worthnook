@@ -4,7 +4,7 @@ import { withBalances } from "../accounts/balances.ts";
 import { accountGroup } from "../accounts/kinds.ts";
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import type { Db } from "../db/index.ts";
-import { accounts, budgets, transactions } from "../db/schema.ts";
+import { accounts, budgets, smsCaptures, transactions } from "../db/schema.ts";
 import { monthContaining, monthWindow } from "../month.ts";
 import { cardStatements, dueDateAfter } from "../reports/card_cycles.ts";
 import { netPosition } from "../reports/net_position.ts";
@@ -44,6 +44,10 @@ export function computeStanding(db: Db, today: string) {
 
   const overspent = planCategories.filter((category) => category.status === "overspent" || category.status === "overspent_card")
     .map((category) => ({ categoryId: category.categoryId, name: category.categoryName, availableCents: category.availableCents }));
+  // A card payment envelope holds money already spent on the card, so it is not money left to spend.
+  const leftToSpendCents = planCategories
+    .filter((category) => !category.isCreditCardPayment && category.availableCents > 0)
+    .reduce((total, category) => total + category.availableCents, 0);
   const underfundedCount = planCategories.filter((category) => category.status === "underfunded").length;
 
   const balances = withBalances(db, db.select().from(accounts).all());
@@ -112,10 +116,12 @@ export function computeStanding(db: Db, today: string) {
       cents: plan.readyToAssign,
       state: (plan.readyToAssign > 0 ? "unassigned" : plan.readyToAssign < 0 ? "over_assigned" : "assigned") satisfies ReadyToAssignState,
     },
+    spending: { spentCents: plan.totals.spendingCents, leftCents: leftToSpendCents },
     actions: {
       overspent: { cents: overspent.reduce((total, row) => total - row.availableCents, 0), categories: overspent },
       underfunded: { count: underfundedCount, cents: plan.underfundedCents },
       cardBills,
+      bankMessages: { count: waitingBankMessages(db) },
     },
     runway: {
       months: runwayMonths,
@@ -141,6 +147,12 @@ function setupState(db: Db): SetupState {
     hasAssigned: exists(db.select({ month: budgets.month }).from(budgets).where(ne(budgets.assignedCents, 0)).limit(1)),
     hasTransaction: exists(db.select({ id: transactions.id }).from(transactions).limit(1)),
   };
+}
+
+/** Captures the server could not book: the same set `GET /captures` lists by default. */
+function waitingBankMessages(db: Db): number {
+  return db.select({ count: sql<number>`COUNT(*)` }).from(smsCaptures)
+    .where(inArray(smsCaptures.status, ["pending", "unreadable"])).get()?.count ?? 0;
 }
 
 export type Standing = ReturnType<typeof computeStanding>;

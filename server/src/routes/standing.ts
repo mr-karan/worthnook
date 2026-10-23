@@ -30,6 +30,10 @@ const standingResponse = z.object({
     cents: cents.describe("The plan's Ready to Assign for this month."),
     state: z.enum(["unassigned", "assigned", "over_assigned"]),
   }),
+  spending: z.object({
+    spentCents: cents.describe("This month's spending, gross minus refunds: the plan's totals.spendingCents."),
+    leftCents: cents.describe("The sum of every positive Available outside card payment categories: what the plan still lets the household spend."),
+  }),
   actions: z.object({
     overspent: z.object({
       cents: cents.describe("Total overspending, as a positive amount."),
@@ -43,6 +47,9 @@ const standingResponse = z.object({
       shortCents: cents.describe("The part of owedCents the envelope does not hold. Zero means covered."),
       state: z.enum(["overdue", "short", "covered", "not_in_plan"]).describe("overdue when dueDate has passed, whatever the envelope holds; else not_in_plan for an off-budget card, short when shortCents is above zero, covered otherwise."),
     })).describe("Unpaid card bills due before nextSalaryDate, overdue ones included, soonest first. Cards without a statement or due day are left out."),
+    bankMessages: z.object({
+      count: z.number().int().describe("Bank messages the server could not book (pending or unreadable): the set GET /captures lists by default."),
+    }),
   }),
   runway: z.object({
     months: z.number().nullable().describe("Months that on-budget cash, net of on-budget card debt, covers at the average spending, rounded down to 0.1. Null with no spending history."),

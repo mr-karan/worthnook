@@ -90,7 +90,7 @@ private let morning = Date(timeIntervalSince1970: 1_792_125_000)
     #expect(GlanceWording.needsYou(standing.actions) == nil)
     let json = """
     {"overspent":{"cents":1500,"categories":[{"categoryId":"a","name":"Dining Out","availableCents":-1500}]},
-     "underfunded":{"count":0,"cents":0},"cardBills":[]}
+     "underfunded":{"count":0,"cents":0},"cardBills":[],"bankMessages":{"count":0}}
     """
     let actions = try JSONDecoder().decode(Standing.Actions.self, from: Data(json.utf8))
     #expect(GlanceWording.needsYou(actions) == "1 overspent")

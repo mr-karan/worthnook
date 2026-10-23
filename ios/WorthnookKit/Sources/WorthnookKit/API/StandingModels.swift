@@ -7,6 +7,7 @@ public struct Standing: Codable, Sendable, Hashable {
     public let today: LedgerDate
     public let nextSalaryDate: LedgerDate
     public let readyToAssign: ReadyToAssign
+    public let spending: Spending
     public let actions: Actions
     public let runway: Runway
     public let netPosition: NetPosition
@@ -47,10 +48,23 @@ public struct Standing: Codable, Sendable, Hashable {
         public let state: State
     }
 
+    public struct Spending: Codable, Sendable, Hashable {
+        /// This month's spending, gross minus refunds.
+        public let spentCents: Int
+        /// Every positive Available outside card payment categories.
+        public let leftCents: Int
+    }
+
     public struct Actions: Codable, Sendable, Hashable {
         public let overspent: Overspent
         public let underfunded: Underfunded
         public let cardBills: [CardBill]
+        public let bankMessages: BankMessages
+    }
+
+    /// Bank messages the server could not book: the set `GET /captures` lists by default.
+    public struct BankMessages: Codable, Sendable, Hashable {
+        public let count: Int
     }
 
     public struct Overspent: Codable, Sendable, Hashable {

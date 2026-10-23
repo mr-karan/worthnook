@@ -102,12 +102,14 @@ test("GET /standing answers every section from server figures", async () => {
   expect(res.status).toBe(200);
 
   const standing = await get<Standing & { currencyCode: string }>(app, "/api/v1/standing");
-  const plan = await get<{ readyToAssign: number; underfundedCents: number }>(app, "/api/v1/budget/plan");
+  const plan = await get<{ readyToAssign: number; underfundedCents: number; totals: { spendingCents: number } }>(app, "/api/v1/budget/plan");
 
   expect(standing).toMatchObject({ currencyCode: "INR", month: "2026-10", today: "2026-10-16", nextSalaryDate: "2026-11-01" });
   // 48,900 cash minus Available (rent 4,000, food -4,500, paid card -1,000) minus 4,500 unfunded credit overspending.
   expect(standing.readyToAssign).toEqual({ cents: 45_900_00, state: "unassigned" });
   expect(plan.readyToAssign).toBe(45_900_00);
+  // Only rent holds money; food is overspent and the paid card's envelope is a card payment.
+  expect(standing.spending).toEqual({ spentCents: plan.totals.spendingCents, leftCents: 4_000_00 });
 
   // Food spent 4,500 on cards unassigned; the paid card's 1,000 payment had no funded spend, so its envelope is overspent.
   expect(standing.actions.overspent).toEqual({
@@ -141,6 +143,8 @@ test("GET /standing answers every section from server figures", async () => {
   expect(funded.actions.cardBills.find((bill) => bill.accountId === "card2")).toMatchObject({
     envelopeAvailableCents: 2_000_00, shortCents: 0, state: "covered",
   });
+  // Money for a card bill is already spent, so it is not left to spend.
+  expect(funded.spending.leftCents).toBe(4_000_00);
 });
 
 test("runway leaves out an on-budget loan and an archived account", async () => {
@@ -166,9 +170,23 @@ test("GET /standing on an empty ledger reports no runway and an over-assigned pl
     overspent: { cents: 0, categories: [] },
     underfunded: { count: 0, cents: 0 },
     cardBills: [],
+    bankMessages: { count: 0 },
   });
   expect(standing.runway).toEqual({ months: null, averageMonthlySpendingCents: null, basisMonths: 0, ageOfMoneyDays: null });
   expect(standing.netPosition).toEqual({ assetsCents: 0, debtsCents: 0, netCents: 0 });
+});
+
+test("GET /standing counts the bank messages the server could not book", async () => {
+  const { app, db } = makeApp();
+  const capture = (id: string, status: schema.CaptureStatus) =>
+    ({ id, sender: "AX-HDFCBK", body: `message ${id}`, receivedAt: 1, sourceRef: `ref-${id}`, status });
+  db.insert(schema.smsCaptures).values([
+    capture("pending", "pending"), capture("unreadable", "unreadable"),
+    capture("confirmed", "confirmed"), capture("linked", "linked"),
+  ]).run();
+
+  const standing = await get<Standing>(app, "/api/v1/standing");
+  expect(standing.actions.bankMessages).toEqual({ count: 2 });
 });
 
 test("GET /standing reports the first-run steps from stored state", async () => {
