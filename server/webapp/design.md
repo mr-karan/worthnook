@@ -150,3 +150,22 @@ on screen.
   of at most 0.2 s, a fade under Reduce Motion.
 - Navigation uses the system push and sheet. No zoom transitions from list rows.
 - Tabular digits everywhere a figure can change, so a new value keeps its width.
+
+### Waiting on the model
+
+While the server reads a sentence, a voice note or a statement, the screen
+shows that it is working, in the place the answer will land. iPhone:
+`Design/Motion.swift`.
+
+- Words first: one line says what is happening ("Reading your sentence",
+  "Writing down what you said"). Typing dots (`ThinkingDots`) sit beside it.
+- The answer's shape breathes where it will appear (`DraftPlaceholder`): the
+  rows a draft fills, at their real height, so the result replaces them in
+  place.
+- Listening shows on the mic itself: a filled disc and a ring that follows
+  the voice level. The field's border takes the accent while it listens.
+- The motion loops softly and stops the moment the answer arrives. The
+  answer itself fades in for 0.2 s; nothing slides.
+- Under Reduce Motion every piece holds still; the words carry the state.
+- A state line keeps one fixed height for every state, so the field and the
+  button around it never move.

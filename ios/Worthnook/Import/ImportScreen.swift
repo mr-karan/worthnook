@@ -429,16 +429,20 @@ private struct ReadingSteps: View {
                     ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
                         SummaryRow(step) {
                             Group {
-                                if index < active { Image(systemName: "checkmark").foregroundStyle(Tokens.mutedForeground) }
-                                else if index == active { ProgressView().controlSize(.small) }
+                                if index < active {
+                                    Image(systemName: "checkmark").foregroundStyle(Tokens.mutedForeground)
+                                        .transition(.symbolEffect(.appear))
+                                } else if index == active { ThinkingDots() }
                                 else { Color.clear }
                             }
-                            .frame(width: 20, height: 20)
+                            .frame(width: 28, height: 20)
                         }
                         .opacity(index > active ? 0.5 : 1)
                         .accessibilityValue(index < active ? "Done" : index == active ? "In progress" : "")
                     }
                 }
+                // Where the rows will land, breathing until the server answers.
+                DraftPlaceholder(rows: ["Date", "Payee", "Amount"])
                 Text("Large statements can take a minute.")
                     .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                     .fixedSize(horizontal: false, vertical: true)
@@ -456,7 +460,7 @@ private struct ReadingSteps: View {
             while active < Self.steps.count - 1 {
                 try? await Task.sleep(for: .milliseconds(900))
                 if Task.isCancelled { return }
-                active += 1
+                withAnimation(.easeOut(duration: 0.2)) { active += 1 }
             }
         }
     }
