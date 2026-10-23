@@ -514,9 +514,11 @@ private struct FieldRow: View {
                 }
             }
             .padding(.vertical, Theme.Spacing.cardInner)
-            .frame(minHeight: Theme.Spacing.rowMinHeight)
+            .frame(maxWidth: .infinity, minHeight: Theme.Spacing.rowMinHeight, alignment: .leading)
             Rule()
         }
+        // A Menu or Button label centres its content; a field reads from the leading edge.
+        .multilineTextAlignment(.leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

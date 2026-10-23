@@ -125,9 +125,10 @@ struct BankMessageSheet: View {
         .disabled(busy)
     }
 
+    // The placeholder and the effect line already say an amount is missing, so this row carries no pill.
     private var amountRow: some View {
-        BankField("Amount", missing: amount.isEmpty, ask: "Enter") {
-            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Spacing.grid * 2) {
+        VStack(spacing: 0) {
+            BankField("Amount", missing: false) {
                 TextField("0", text: $amount)
                     .font(Theme.Typography.rowAmount)
                     .monospacedDigit()
@@ -136,8 +137,8 @@ struct BankMessageSheet: View {
                     .focused($focusedField, equals: .amount)
                     .accessibilityIdentifier("bankMessage.amount")
                     .accessibilityLabel("Amount in \(app.household?.currencyCode ?? "household currency")")
-                flowPicker
             }
+            BankField("Type", missing: false) { flowPicker }
         }
     }
 

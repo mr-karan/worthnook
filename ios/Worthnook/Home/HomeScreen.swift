@@ -13,7 +13,8 @@ struct HomeScreen: View {
     let openBankMessages: () -> Void
     @State private var standingState: LoadState<Standing> = .loading
     @State private var planState: LoadState<BudgetPlan> = .loading
-    @State private var recent: [WorthnookKit.Transaction] = []
+    /// Nil until the first read answers; empty hides the block.
+    @State private var recent: [WorthnookKit.Transaction]?
     @State private var categories: [WorthnookKit.Category] = []
     @State private var groups: [CategoryGroup] = []
     @State private var accounts: [Account] = []
@@ -39,8 +40,11 @@ struct HomeScreen: View {
                         if standing.setup.hasAccount {
                             thisMonth(standing)
                             attention(standing)
+                            // Later blocks hold their place while they load, so a row never moves under a finger.
                             if let plan = planState.value { categorySection(plan) }
-                            if !recent.isEmpty { recentSection(today: standing.today) }
+                            else if planState.failure == nil { placeholderSection("Left in your categories") }
+                            if let recent { if !recent.isEmpty { recentSection(recent, today: standing.today) } }
+                            else { placeholderSection("Recent") }
                             bigPicture(standing)
                         }
                     } else if let failure = standingState.failure {
@@ -243,7 +247,7 @@ struct HomeScreen: View {
 
     // MARK: Recent
 
-    private func recentSection(today: LedgerDate) -> some View {
+    private func recentSection(_ recent: [WorthnookKit.Transaction], today: LedgerDate) -> some View {
         SummarySection("Recent", explanation: "Your latest transactions, newest first.") {
             ForEach(recent) { row in
                 NavigationLink(value: HomeRoute.transaction(row.id)) {
@@ -389,6 +393,16 @@ struct HomeScreen: View {
         months == 1 ? "1 month" : "\(months.formatted(.number.precision(.fractionLength(0...1)))) months"
     }
 
+    private func placeholderSection(_ title: String) -> some View {
+        SummarySection(title, explanation: "Loading.") {
+            ForEach(0..<Self.categoryLimit, id: \.self) { _ in
+                SummaryRow("Category placeholder", subtitle: "₹00,000.00 spent") { RowFigure("₹00,000.00 left") }
+            }
+        }
+        .redacted(reason: .placeholder)
+        .accessibilityHidden(true)
+    }
+
     private var placeholder: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.group) {
             Eyebrow("This month")
@@ -433,7 +447,8 @@ struct HomeScreen: View {
             let (rows, names, kinds, owned) = try await (page, categoryList, groupList, accountList)
             categories = names; groups = kinds; accounts = owned; recent = rows.transactions
         } catch {
-            // Recent is a convenience; the section stays hidden until it loads.
+            // Recent is a convenience: a failed read hides the block rather than holding a placeholder.
+            if recent == nil { recent = [] }
         }
     }
 }

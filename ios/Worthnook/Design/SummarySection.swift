@@ -68,9 +68,11 @@ struct SummaryRow<Trailing: View>: View {
                 }
             }
             .padding(.vertical, Theme.Spacing.grid * 2)
-            .frame(minHeight: Theme.Spacing.rowMinHeight)
+            .frame(maxWidth: .infinity, minHeight: Theme.Spacing.rowMinHeight, alignment: .leading)
             Rule()
         }
+        // A Menu label centres wrapped text; a row always reads from the leading edge.
+        .multilineTextAlignment(.leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
