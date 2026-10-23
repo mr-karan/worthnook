@@ -10,15 +10,14 @@ struct CategorySheet: View {
     let model: PlanModel
     let route: PlanSheetRoute
     @State private var path: [Page]
-    @State private var detent: PresentationDetent
 
     init(model: PlanModel, route: PlanSheetRoute) {
         self.model = model
         self.route = route
         switch route.start {
-        case .detail: _path = State(initialValue: []); _detent = State(initialValue: .medium)
-        case .move: _path = State(initialValue: [.move]); _detent = State(initialValue: .large)
-        case .cover: _path = State(initialValue: [.cover]); _detent = State(initialValue: .large)
+        case .detail: _path = State(initialValue: [])
+        case .move: _path = State(initialValue: [.move])
+        case .cover: _path = State(initialValue: [.cover])
         }
     }
 
@@ -47,7 +46,8 @@ struct CategorySheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        // One height: a sheet that grows while a page pushes moves everything twice.
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         // Plan's own alert sits under this sheet and cannot show while it is open.
         .alert("Plan not changed", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
@@ -57,7 +57,6 @@ struct CategorySheet: View {
 
     private func open(_ page: Page) {
         path.append(page)
-        detent = .large
     }
 
     private func detail(_ plan: BudgetPlan, _ category: BudgetCategoryPlan) -> some View {

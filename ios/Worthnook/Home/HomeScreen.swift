@@ -65,7 +65,8 @@ struct HomeScreen: View {
             .scrollEdgeEffectStyle(.hard, for: .top)
             .background(DesignBackdrop())
             .navigationTitle(title)
-            .navigationSubtitle(standingState.value.flatMap(monthLine) ?? "")
+            // Never empty: a subtitle that arrives later grows the title and pushes every row down.
+            .navigationSubtitle(standingState.value.map(monthLine) ?? " ")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -96,9 +97,10 @@ struct HomeScreen: View {
 
     private var timezone: String { app.household?.timezone ?? "UTC" }
 
-    private func monthLine(_ standing: Standing) -> String? {
-        guard let period = planState.value?.period, standing.setup.hasAccount else { return nil }
+    /// The day count waits for the plan; the line itself is there from the first figure.
+    private func monthLine(_ standing: Standing) -> String {
         let next = HumanDate.label(standing.nextSalaryDate, today: standing.today, timezone: timezone)
+        guard let period = planState.value?.period else { return "Next month starts \(next)." }
         return "Day \(period.elapsedDays) of \(period.totalDays). Next month starts \(next)."
     }
 
@@ -408,14 +410,25 @@ struct HomeScreen: View {
         .accessibilityHidden(true)
     }
 
+    /// The first two blocks at their real size, so Home does not reflow when the figures arrive.
     private var placeholder: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-            Eyebrow("This month")
-            MoneyFigure(minor: 0).redacted(reason: .placeholder)
-            ForEach(0..<4, id: \.self) { _ in
-                Text("Category placeholder row").font(Theme.Typography.rowTitle).redacted(reason: .placeholder)
+        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            SummarySection("This month", explanation: "What your plan still lets you spend.") {
+                VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+                    MoneyFigure(minor: 0)
+                    Text("left to spend. ₹0,00,000.00 spent so far.").font(Theme.Typography.heroCaption)
+                }
+                .padding(.vertical, Theme.Spacing.cardInner)
+                Rule()
+                SummaryRow("Ready to Assign", subtitle: "Give this money a job in Plan.", chevron: true) { RowFigure("₹0,00,000.00") }
+            }
+            SummarySection("Needs your attention", explanation: "Fix these before they cost you.") {
+                SummaryRow("Placeholder row", subtitle: "Placeholder subtitle") { RowFigure("₹00,000.00") }
+                SummaryRow("Placeholder row", subtitle: "Placeholder subtitle") { RowFigure("₹00,000.00") }
             }
         }
+        .redacted(reason: .placeholder)
+        .accessibilityHidden(true)
     }
 
     private func load() async {
