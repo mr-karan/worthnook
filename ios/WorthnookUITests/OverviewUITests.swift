@@ -85,8 +85,8 @@ final class OverviewUITests: XCTestCase {
         try await cache.store(stale, path: "overview", query: cacheQuery)
 
         XCTAssertTrue(openSpendingDetails(app))
-        XCTAssertTrue(app.staticTexts["Categories"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Six-month history"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Where it went"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Last six months"].waitForExistence(timeout: 15))
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "Overview over a cached response without a month"
         attachment.lifetime = .keepAlways
@@ -158,8 +158,8 @@ final class OverviewUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["overview.throughDate"].exists)
         XCTAssertTrue(app.staticTexts["Spending over time"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Categories"].exists)
-        XCTAssertTrue(app.staticTexts["Six-month history"].exists)
+        XCTAssertTrue(app.staticTexts["Where it went"].exists)
+        XCTAssertTrue(app.staticTexts["Last six months"].exists)
         app.buttons["Previous month"].tap()
         let previousAmount = app.descendants(matching: .any).matching(identifier: "overview.spending")
             .matching(NSPredicate(format: "label != %@", "Spending, \(expected)")).firstMatch

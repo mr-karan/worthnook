@@ -70,6 +70,7 @@ struct HomeScreen: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .spending: OverviewScreen()
+                case .accounts: AccountsScreen()
                 case .transaction(let id): TransactionDetailView(transactionID: id)
                 }
             }
@@ -273,9 +274,14 @@ struct HomeScreen: View {
             } else {
                 SummaryRow("Cash lasts", subtitle: "Shows after one full month of spending.") { RowFigure("–") }
             }
-            SummaryRow("Net position", subtitle: "What you own minus what you owe, loans included.") {
-                RowFigure(app.money.format(standing.netPosition.netCents))
+            NavigationLink(value: HomeRoute.accounts) {
+                SummaryRow("Net position", subtitle: "What you own minus what you owe, loans included.", chevron: true) {
+                    RowFigure(app.money.format(standing.netPosition.netCents))
+                }
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens your accounts")
+            .accessibilityIdentifier("home.accounts")
             if let days = runway.ageOfMoneyDays {
                 SummaryRow("Age of money", subtitle: "How long money waits between arriving and being spent.") {
                     RowFigure(days == 1 ? "1 day" : "\(days) days")
@@ -434,5 +440,6 @@ struct HomeScreen: View {
 
 enum HomeRoute: Hashable {
     case spending
+    case accounts
     case transaction(String)
 }

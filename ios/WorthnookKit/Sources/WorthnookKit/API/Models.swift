@@ -38,7 +38,13 @@ public struct Users: Codable, Sendable {
 }
 public struct CurrencyScale: Codable, Sendable, Equatable { public let code: String; public let minorDigits: Int }
 public struct CurrentUser: Codable, Sendable { public let user: User }
-public struct Account: Codable, Sendable, Identifiable { public let id: String; public let name: String; public let kind: String; public let balanceCents: Int?; public let openingBalanceCents: Int; public let onBudget: Bool; public let archived: Bool }
+public struct Account: Codable, Sendable, Identifiable {
+    public let id: String; public let name: String; public let kind: String; public let balanceCents: Int?; public let openingBalanceCents: Int; public let onBudget: Bool; public let archived: Bool
+    /// `balanceCents` is in this currency; only `GET /accounts` sends it and `balancePlanCents`.
+    public let currencyCode: String?
+    /// In the plan currency: the only balance that may be added across accounts.
+    public let balancePlanCents: Int?
+}
 public struct Category: Codable, Sendable, Identifiable { public let id: String; public let name: String; public let groupId: String; public let hidden: Bool }
 public struct CategoryGroup: Codable, Sendable, Identifiable { public let id: String; public let name: String; public let isIncome: Bool; public let sortOrder: Int }
 public struct Payee: Codable, Sendable, Identifiable { public let name: String; public let useCount: Int; public var id: String { name } }

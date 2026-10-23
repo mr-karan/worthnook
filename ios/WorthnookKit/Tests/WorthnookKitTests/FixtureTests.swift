@@ -26,6 +26,14 @@ private struct TagsFixture: Decodable { let tags: [WorthnookKit.Tag] }
     #expect(owner.username == "person2")
 }
 
+@Test func accountsFixtureCarriesCurrencyAndPlanBalance() throws {
+    let data = try Data(contentsOf: Bundle.module.resourceURL!.appendingPathComponent("Fixtures/accounts.json"))
+    let accounts = try JSONDecoder().decode(AccountsFixture.self, from: data).accounts
+    #expect(accounts.allSatisfy { $0.currencyCode != nil && $0.balancePlanCents != nil })
+    #expect(accounts.first?.currencyCode == "INR")
+    #expect(accounts.first?.balancePlanCents == 49_392_000)
+}
+
 @Test(arguments: [
     "health", "users", "accounts", "categories", "category-groups", "payees", "tags", "search", "transaction", "transaction-card-payment", "delete-transaction",
     "patch-transaction", "put-tags", "create-transaction", "convert-to-transfer", "overview", "period-report", "history", "ingest-sms", "captures", "capture",
