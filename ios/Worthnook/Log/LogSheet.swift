@@ -409,9 +409,13 @@ struct LogSheet: View {
     private var effectText: String {
         guard let signedAmount, let account = accounts.first(where: { $0.id == accountID }),
               let date = LedgerDate(rawValue: dateText) else {
-            return "Complete the amount, account and date before saving."
+            let missing = [signedAmount == nil ? "amount" : nil,
+                           accounts.contains(where: { $0.id == accountID }) ? nil : "account",
+                           LedgerDate(rawValue: dateText) == nil ? "date" : nil].compactMap { $0 }
+            return "Add the \(ListFormatter.localizedString(byJoining: missing)) to save."
         }
-        return "Records \(app.money.formatSigned(signedAmount)) \(flow == .transfer ? "from" : "in") \(account.name) on \(date.rawValue)\(categoryID.isEmpty ? "" : " as " + (categories.first(where: { $0.id == categoryID })?.name ?? ""))\(flow == .transfer ? " to " + (accounts.first(where: { $0.id == destinationID })?.name ?? "another account") + "; neither spending nor income" : "")."
+        let day = HumanDate.range(date, date, timezone: app.household?.timezone ?? "UTC")
+        return "Records \(app.money.formatSigned(signedAmount)) \(flow == .transfer ? "from" : "in") \(account.name) on \(day)\(categoryID.isEmpty ? "" : " as " + (categories.first(where: { $0.id == categoryID })?.name ?? ""))\(flow == .transfer ? " to " + (accounts.first(where: { $0.id == destinationID })?.name ?? "another account") + "; neither spending nor income" : "")."
     }
 
     private var signedAmount: Int? {
