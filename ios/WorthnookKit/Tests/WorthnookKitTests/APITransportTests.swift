@@ -27,8 +27,24 @@ private func signedIn(_ routes: @escaping @Sendable (StubServer.Recorded) -> Stu
     let client = test.client(session)
     let cache = ResponseCache(directory: test.store.partition(for: session.generation))
     try await cache.store(Data("stale".utf8), path: "transactions/search")
-    await #expect(throws: DecodingError.self) { _ = try await client.patchTransaction("row", changes: TransactionPatch()) }
+    await #expect(throws: APIError.incompatibleResponse) { _ = try await client.patchTransaction("row", changes: TransactionPatch()) }
     #expect(try await cache.load(path: "transactions/search") == nil)
+}
+
+@Test func olderServerShapeIsIncompatibleNotUnreachable() async throws {
+    // A server from before `spending` existed answers 200 with a body this app cannot read.
+    let (_, test, session) = try await signedIn { _ in StubServer.json(#"{"currencyCode":"INR","month":"2026-10"}"#) }
+    let client = test.client(session)
+    await #expect(throws: APIError.incompatibleResponse) { _ = try await client.standing() }
+    let states = Collected<String>()
+    await CachedLoader(client: client).load(path: "standing", refresh: { try await client.standing() }) { state in
+        switch state {
+        case .failed(let error): states.append("failed \(error)")
+        case .loaded: states.append("loaded")
+        case .loading: states.append("loading")
+        }
+    }
+    #expect(states.values.last == "failed incompatibleResponse")
 }
 
 @Test func cancelledRequestRemainsCancellation() async throws {

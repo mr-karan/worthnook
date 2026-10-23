@@ -176,6 +176,7 @@ private func shareErrorMessage(_ error: Error) -> String {
     switch failure {
     case .aiUnavailable: return "Reading is unavailable."
     case .unreachable: return "The server cannot be reached. Check the connection and try again."
+    case .incompatibleResponse: return "This server is older than the app. Update the server, then try again."
     case .signedOut: return "Your session ended. Log in to Worthnook in the app, then check Activity before you share again."
     case .storageUnavailable: return "Worthnook cannot read its sign-in until the phone is unlocked."
     case .validation(let issues): return issues.first?.message ?? "The server rejected the details. Check the fields and try again."

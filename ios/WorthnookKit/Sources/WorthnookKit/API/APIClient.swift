@@ -23,6 +23,8 @@ public enum APIError: Error, Sendable, Equatable {
     /// The Keychain is unreadable, for example before first unlock; not a sign-out, so nothing ends and no cache shows.
     case storageUnavailable
     case document(DocumentRefusal)
+    /// A 2xx body this app cannot read: almost always a server older than the app, never a network fault.
+    case incompatibleResponse
 
     public static func map(status: Int, data: Data, retryAfter: String? = nil) -> APIError {
         let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)
@@ -53,7 +55,7 @@ public enum APIError: Error, Sendable, Equatable {
     }
     var shouldRetryEvidence: Bool {
         switch self {
-        case .unreachable, .rateLimited, .aiUnavailable: return true
+        case .unreachable, .rateLimited, .aiUnavailable, .incompatibleResponse: return true
         case .server(_, let status):
             guard let status else { return true }
             return status == 408 || status >= 500
@@ -150,7 +152,7 @@ public actor APIClient {
             #if canImport(WidgetKit)
             if !invalidating.isEmpty { WidgetCenter.shared.reloadAllTimelines() }
             #endif
-            return try JSONDecoder().decode(T.self, from: data)
+            return try Self.decode(T.self, from: data)
         }
         let current: Bool
         do { current = try binding.store.cookie(for: binding.session.generation) != nil }
@@ -159,9 +161,13 @@ public actor APIClient {
             onEnded(binding.session)
             throw APIError.signedOut
         }
-        let decoded = try JSONDecoder().decode(T.self, from: data)
+        let decoded = try Self.decode(T.self, from: data)
         try? await binding.cache.store(data, method: method, path: path, query: query)
         return decoded
+    }
+    private static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do { return try JSONDecoder().decode(type, from: data) }
+        catch is DecodingError { throw APIError.incompatibleResponse }
     }
     public func health() async throws -> Health { try await send("GET", "health") }
     public func users() async throws -> Users { try await send("GET", "users") }

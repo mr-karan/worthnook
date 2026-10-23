@@ -41,7 +41,8 @@ public struct CachedLoader: Sendable {
             guard !Task.isCancelled else { return }
             let failure = (error as? APIError) ?? .unreachable
             switch failure {
-            case .signedOut, .storageUnavailable: await update(.failed(failure))
+            // A cached body beside an incompatible server would read as an outage; the server needs an update instead.
+            case .signedOut, .storageUnavailable, .incompatibleResponse: await update(.failed(failure))
             default:
                 if let old { await update(.loaded(old.value, fetchedAt: old.fetchedAt, stale: true)) }
                 else { await update(.failed(failure)) }

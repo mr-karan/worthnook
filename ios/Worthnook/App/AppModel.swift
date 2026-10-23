@@ -285,6 +285,7 @@ import WorthnookKit
         case .signedOut: return "Your session ended. Log in again, then check Activity before you retry a change."
         case .storageUnavailable: return "Worthnook cannot read its sign-in on this phone. Unlock the phone and try again."
         case .unreachable: return "The server cannot be reached. Check its address and your connection."
+        case .incompatibleResponse: return "This server is older than the app. Update the server, then try again."
         case .notFound: return "The requested item was not found."
         case .validation: return "Some information was not accepted. Check it and try again."
         case .conflict: return "This item conflicts with an existing record."
