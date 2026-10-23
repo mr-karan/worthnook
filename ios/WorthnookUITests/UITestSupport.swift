@@ -107,7 +107,12 @@ func selectTab(_ title: String, in app: XCUIApplication, timeout: TimeInterval =
     let deadline = Date().addingTimeInterval(timeout)
     repeat {
         dismissPasswordOfferIfPresent(in: app, timeout: 0.5)
-        guard tab.waitForExistence(timeout: 2) else { continue }
+        // A scrolled screen shrinks the tab bar to its one current tab; tapping that tab brings the others back.
+        guard tab.waitForExistence(timeout: 2) else {
+            let shrunk = app.tabBars.buttons.firstMatch
+            if shrunk.exists && shrunk.isHittable { shrunk.tap() } else { app.swipeDown() }
+            continue
+        }
         if tab.isSelected { return true }
         if tab.isHittable { tab.tap() }
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
