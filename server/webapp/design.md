@@ -22,7 +22,8 @@ rule lines. Colour shows status only.
 
 Every iPhone role is a system text style, so Dynamic Type scales it. A
 summary figure uses `@ScaledMetric`. Big light figures belong on summary
-screens only: Home, Plan's Ready to Assign, Spending. A list never uses one.
+screens only: Home, Plan's Ready to Assign, Spending. A single
+transaction's header uses the smaller header size. A list never uses one.
 
 ## Space
 
@@ -38,7 +39,8 @@ screens only: Home, Plan's Ready to Assign, Spending. A list never uses one.
 One row has one primary figure.
 
 - Leading: title (`rowTitle`, foreground). An optional subtitle under it
-  (`rowSubtitle`, always muted, one line).
+  (`rowSubtitle`, always muted). In a list the subtitle is one line; on a
+  summary screen it may wrap, because it explains the figure.
 - Trailing: the figure. A plain figure is foreground. A figure that states
   status is a `StatusPill` (web: `AvailablePill` badge).
 - Subtitles never carry colour. The pill is the only coloured element in a row.
@@ -60,6 +62,36 @@ Colour means status, and nothing else.
   `foreground`.
 - Category hues (`cat-1` to `cat-8`) are for charts only.
 - No gradients, glows, or tinted tiles.
+
+## Meaning before figures
+
+A figure with no words around it means nothing to a person. These rules
+decide what a screen shows and in which order.
+
+- A summary screen answers questions in the order a person asks them. Home:
+  am I OK this month, what needs me, where did the money go, what did I
+  spend, then the big picture. iPhone: `HomeScreen`; web: the Overview.
+- Each block on a summary screen starts with an `Eyebrow` and one muted line
+  that says why the block matters ("Fix these before they cost you.").
+  iPhone: `SummarySection`.
+- A term of art (runway, net position, age of money) never stands alone: its
+  row carries a subtitle that says what it measures. Such figures go last,
+  under "Big picture".
+- A row that asks for no decision collapses. A category with nothing left
+  joins one quiet line ("Nothing left: Rent and Home Loan EMI.") instead of a
+  "0 left" pill. An empty attention list is one line: "Nothing needs you now."
+- A column of unlabelled pills gets one caption above it ("Left to spend").
+- A detail screen leads with what a person checks: who, how much, when, which
+  account and category, each editable where it stands. Notes and tags
+  follow. Where the row came from goes last, under "Source", in a sentence
+  ("From your HDFC Card statement", "Added Sat 18 Oct"); raw references and
+  the bank's text stay folded until asked for.
+- A transfer leg names the other account ("Transfer to HDFC Savings"), never
+  "Unknown payee".
+- Dates read as people say them ("Today", "Wed 14 Oct", "Oct 1 – 23 so
+  far"), never `2026-10-14`.
+- Every scrolling screen ends with its last row clear of the floating Log
+  bar.
 
 ## Section headers
 
