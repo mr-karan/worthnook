@@ -84,11 +84,17 @@ struct PlanScreen: View {
             }
             .redacted(reason: .placeholder)
             .scrollContentBackground(.hidden)
-        case .failed:
+        case .failed(let failure):
             ScrollView {
-                UnreachableState(host: app.serverURL?.host ?? "server",
-                                 retry: { Task { await model.load(app.client) } },
-                                 changeServer: { showingSettings = true })
+                // Only a network fault is "can't reach"; anything else says what went wrong.
+                if failure == .unreachable {
+                    UnreachableState(host: app.serverURL?.host ?? "server",
+                                     retry: { Task { await model.load(app.client) } },
+                                     changeServer: { showingSettings = true })
+                } else {
+                    EmptyStateView(symbol: "exclamationmark.triangle", title: AppModel.message(for: failure),
+                                   action: { Task { await model.load(app.client) } })
+                }
             }
         case .loaded(let plan, _, _):
             planList(plan)
@@ -292,7 +298,7 @@ private struct PlanRow: View {
                 AvailablePill(category: category)
             }
             .frame(minHeight: Theme.Spacing.rowMinHeight)
-            .padding(.bottom, category.spend.state == .none ? 0 : Theme.Spacing.grid)
+            .padding(.bottom, (category.spend?.state ?? .none) == .none ? 0 : Theme.Spacing.grid)
             .overlay(alignment: .bottom) { SpendBar(spend: category.spend) }
             .contentShape(Rectangle())
         }

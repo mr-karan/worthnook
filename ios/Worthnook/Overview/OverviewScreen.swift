@@ -16,7 +16,6 @@ struct OverviewScreen: View {
     private var report: PeriodReport? { reportState.value }
     private var previousReport: PeriodReport? { previousState.value }
     private var history: [HistoryMonth]? { historyState.value }
-    private var error: String? { overviewState.failure.map(AppModel.message) }
     private var reportError: String? { reportState.failure.map(AppModel.message) }
     private var historyError: String? { historyState.failure.map(AppModel.message) }
     @State private var displayedPeriodKey: String?
@@ -43,10 +42,16 @@ struct OverviewScreen: View {
                             EmptyStateView(symbol: "chart.xyaxis.line", title: reportError)
                         }
                         flows(overview)
-                    } else if error != nil {
-                        UnreachableState(host: app.serverURL?.host ?? "server",
-                                         retry: { Task { await load() } },
-                                         changeServer: { showingSettings = true })
+                    } else if let failure = overviewState.failure {
+                        // Only a network fault is "can't reach"; anything else says what went wrong.
+                        if failure == .unreachable {
+                            UnreachableState(host: app.serverURL?.host ?? "server",
+                                             retry: { Task { await load() } },
+                                             changeServer: { showingSettings = true })
+                        } else {
+                            EmptyStateView(symbol: "exclamationmark.triangle", title: AppModel.message(for: failure),
+                                           action: { Task { await load() } })
+                        }
                     } else {
                         periodControls
                         spendingHero

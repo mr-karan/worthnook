@@ -129,10 +129,10 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
 
 @Test func spendBarDecodesTheServersState() throws {
     let plan = try fixture("budget-plan", as: BudgetPlan.self)
-    let states = Set(plan.groups.flatMap(\.categories).map(\.spend.state))
+    let states = Set(plan.groups.flatMap(\.categories).compactMap(\.spend?.state))
     #expect(states.isSubset(of: [.none, .under, .met, .over]))
     let groceries = try row("Groceries", in: plan)
-    #expect(groceries.spend.state == .over, "An overspent envelope draws a red bar")
+    #expect(groceries.spend?.state == .over, "An overspent envelope draws a red bar")
 }
 
 @Test func spendLineWordsEachState() throws {
@@ -153,6 +153,17 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
         spend: #"{"budgetCents":0,"percent":null,"state":"over"}"#)) == "₹500.00 spent, nothing budgeted")
     #expect(inr.spendLine(try category(spending: 0, available: 0,
         spend: #"{"budgetCents":0,"percent":null,"state":"none"}"#)) == nil)
+}
+
+@Test func aPlanFromAnOlderServerStillDecodesWithoutBars() throws {
+    // Servers before the spending bar send no `spend`; the plan must still load.
+    let category = try JSONDecoder().decode(BudgetCategoryPlan.self, from: Data("""
+    {"categoryId":"c","categoryName":"Rent","assignedCents":0,"activityCents":0,"availableCents":0,
+     "spendingCents":0,"monthLeftCents":0,"upcomingCents":0,"isCreditCardPayment":false,
+     "cashOverspentCents":0,"creditOverspentCents":0,"target":null,"targetProgress":null,"status":"empty"}
+    """.utf8))
+    #expect(category.spend == nil)
+    #expect(inr.spendLine(category) == nil)
 }
 
 @Test func targetSentencesMatchTheWebWording() {

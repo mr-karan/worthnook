@@ -96,7 +96,8 @@ public struct BudgetCategoryPlan: Codable, Sendable, Identifiable, Hashable {
     public let target: CategoryTarget?
     public let targetProgress: TargetProgress?
     public let status: CategoryStatus
-    public let spend: SpendProgress
+    /// Nil from a server older than the spending bar; the app then draws no bar rather than failing the plan.
+    public let spend: SpendProgress?
 
     public var id: String { categoryId }
 }

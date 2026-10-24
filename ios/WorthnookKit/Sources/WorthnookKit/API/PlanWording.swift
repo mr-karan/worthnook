@@ -92,7 +92,7 @@ public struct PlanWording: Sendable {
 
     /// The words beside a spending bar; every amount is a server figure and the state is the server's.
     public func spendLine(_ category: BudgetCategoryPlan) -> String? {
-        let spend = category.spend
+        guard let spend = category.spend else { return nil }
         let spent = money.format(category.spendingCents)
         let budget = money.format(spend.budgetCents)
         switch spend.state {

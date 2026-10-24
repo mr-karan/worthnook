@@ -20,10 +20,15 @@ struct AccountsScreen: View {
                 }
                 if let list = accountsState.value {
                     content(list.accounts.filter { !$0.archived })
-                } else if accountsState.failure != nil {
-                    UnreachableState(host: app.serverURL?.host ?? "server",
-                                     retry: { Task { await load() } },
-                                     changeServer: { showingSettings = true })
+                } else if let failure = accountsState.failure {
+                    if failure == .unreachable {
+                        UnreachableState(host: app.serverURL?.host ?? "server",
+                                         retry: { Task { await load() } },
+                                         changeServer: { showingSettings = true })
+                    } else {
+                        EmptyStateView(symbol: "exclamationmark.triangle", title: AppModel.message(for: failure),
+                                       action: { Task { await load() } })
+                    }
                 } else {
                     placeholder
                 }
