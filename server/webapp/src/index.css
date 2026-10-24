@@ -46,6 +46,9 @@
     /* Money moved between the reader's own accounts: neither --positive nor
      * --destructive, and never --primary (teal means interactive). */
     --color-transfer: var(--transfer);
+    /* A spending bar that used exactly its budget: a status, not a transfer, so a
+     * deeper blue at its own hue. Under is --positive, over is --destructive. */
+    --color-met: var(--met);
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
     /* Chart and key-figure meaning: money-in marks inflows, assets and positive
@@ -88,6 +91,7 @@
     --positive: oklch(45% 0.13 150);
     --positive-foreground: oklch(100% 0 0);
     --transfer: oklch(48% 0.11 250);
+    --met: oklch(50% 0.16 265);
     --warning: oklch(55% 0.12 85);
     --warning-foreground: oklch(99% 0.004 88);
     --border: oklch(92.5% 0.004 95);
@@ -148,6 +152,7 @@
     --positive: oklch(86% 0.13 150);
     --positive-foreground: oklch(17% 0.03 150);
     --transfer: oklch(80% 0.1 250);
+    --met: oklch(74% 0.13 265);
     --warning: oklch(84% 0.13 78);
     --warning-foreground: oklch(20% 0.03 78);
     --border: oklch(27% 0.009 240);

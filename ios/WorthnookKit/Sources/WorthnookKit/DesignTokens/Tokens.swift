@@ -109,6 +109,15 @@ public enum Tokens {
     })
     #endif
     #if canImport(UIKit)
+    public static let met: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.54171719, green: 0.65607628, blue: 0.96689784, alpha: 1) : UIColor(displayP3Red: 0.24270752, green: 0.35427540, blue: 0.71644856, alpha: 1)
+    })
+    #elseif canImport(AppKit)
+    public static let met: Color = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(displayP3Red: 0.54171719, green: 0.65607628, blue: 0.96689784, alpha: 1) : NSColor(displayP3Red: 0.24270752, green: 0.35427540, blue: 0.71644856, alpha: 1)
+    })
+    #endif
+    #if canImport(UIKit)
     public static let border: Color = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(displayP3Red: 0.13896604, green: 0.15276624, blue: 0.16506459, alpha: 1) : UIColor(displayP3Red: 0.90473963, green: 0.90246101, blue: 0.89199168, alpha: 1)
     })
