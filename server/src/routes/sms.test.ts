@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { expect, test, vi } from "vitest";
@@ -458,5 +459,61 @@ test("a grounded model category outranks the built-in merchant dictionary", asyn
     });
     const result = await response.json() as { capture: { draft: { categoryId: string; categoryHint: string } } };
     expect(result.capture.draft).toMatchObject({ categoryId: "shopping", categoryHint: "Shopping" });
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});
+
+const paidCardText = "PAYMENT OF Rs. 900.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 1111 ON 26-09-2026.";
+const paidAgainText = "Online Payment of Rs.900 vide Ref# 111AAAAAA000A1 was credited to your card ending 1111 On 26/SEP/2026";
+const sentText = "Sent Rs.900.00 From HDFC Bank A/C *2222 To Some Wallet Payments On 26/09/26 Ref 100000000001";
+
+function withCard(db: ReturnType<typeof fixture>["db"]) {
+  // Two cash accounts, so the card payment's source is not decided by elimination.
+  db.insert(schema.accounts).values([{ id: "a2", name: "ICICI" }, { id: "card", name: "HDFC Card", kind: "credit_card" }]).run();
+}
+const cardCredit = () => parsed(null, { accountHint: "HDFC Card", payee: null, isIncome: true, amountCents: 90000, kind: "card_payment" });
+const bankDebit = () => parsed("100000000001", { accountHint: "HDFC", payee: "Some Wallet", amountCents: 90000, kind: "purchase" });
+
+for (const order of ["card message first", "bank message first"] as const) {
+  test(`an issuer's payment-received message and the one cash debit of that amount become one card payment, ${order}`, async () => {
+    const { db, app, sqlite } = fixture();
+    try {
+      withCard(db);
+      const card = { sender: "HDFCBK", body: paidCardText, result: cardCredit() };
+      const bank = { sender: "HDFCBN", body: sentText, result: bankDebit() };
+      for (const message of order === "card message first" ? [card, bank] : [bank, card]) {
+        mockedParse.mockResolvedValueOnce(message.result);
+        await ingest(app, { sender: message.sender, body: message.body });
+      }
+      const rows = db.select().from(schema.transactions).all().sort((a, b) => a.accountId.localeCompare(b.accountId));
+      expect(rows).toMatchObject([
+        { accountId: "a1", amountCents: -90000, transferAccountId: "card", categoryId: null },
+        { accountId: "card", amountCents: 90000, transferAccountId: "a1", categoryId: null },
+      ]);
+      expect(rows[0]!.transferGroupId).toBe(rows[1]!.transferGroupId);
+      expect(await flows(app)).toMatchObject({ spendingCents: 0, incomeCents: 0 });
+
+      // The issuer's second message about the same payment is that leg, not a second credit.
+      mockedParse.mockResolvedValueOnce(cardCredit());
+      const again = (await (await ingest(app, { sender: "HDFCBK", body: paidAgainText })).json() as { capture: { status: string; transactionId: string } }).capture;
+      expect(again).toMatchObject({ status: "linked", transactionId: rows[1]!.id });
+      expect(db.select().from(schema.transactions).all()).toHaveLength(2);
+    } finally { sqlite.close(); mockedParse.mockReset(); }
+  });
+}
+
+test("a card credit pairs with nothing when two cash debits could be its source, or when it is a refund", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    withCard(db);
+    db.insert(schema.transactions).values([
+      { id: "hdfc-out", accountId: "a1", date: "2026-09-26", amountCents: -90000, payeeName: "Some Shop" },
+      { id: "icici-out", accountId: "a2", date: "2026-09-25", amountCents: -90000, payeeName: "Other Shop" },
+    ]).run();
+    mockedParse.mockResolvedValueOnce(cardCredit());
+    await ingest(app, { sender: "HDFCBK", body: paidCardText });
+    db.delete(schema.transactions).where(eq(schema.transactions.id, "icici-out")).run();
+    mockedParse.mockResolvedValueOnce(parsed(null, { accountHint: "HDFC Card", payee: "Some Shop", isIncome: true, amountCents: 90000, kind: "refund" }));
+    await ingest(app, { sender: "HDFCBK", body: "Alert! Rs. 900 refunded by SOME SHOP on 26/SEP/2026 & adjusted against HDFC Bank Credit Card 1111" });
+    expect(db.select().from(schema.transactions).all().every((row) => row.transferGroupId === null)).toBe(true);
   } finally { sqlite.close(); mockedParse.mockReset(); }
 });

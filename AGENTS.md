@@ -40,7 +40,11 @@ automatically when the evidence is unambiguous
 (`server/src/transactions/own_transfers.ts`): exactly one opposite row on
 another on-budget, non-tracking account within 3 days shares the bank
 reference, or, without one, exactly one opposite row within 1 day where both
-sides name a household member. Otherwise each books as its own row.
+sides name a household member, or, for a card payment, exactly one opposite
+debit on a cash account within 3 days when the card side's own text reads as
+a payment received (the shared card-payment classifier, strong tier). An
+issuer's second message about a paired card payment links to that card leg.
+Otherwise each books as its own row.
 
 A parsed message books itself (`server/src/routes/sms.ts`). A row on the
 account that holds its `originRef`, or one with the same payee and amount

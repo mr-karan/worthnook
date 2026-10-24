@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -11,12 +11,13 @@ import type { DbOrTx } from "../repos/command.ts";
 import { payeeNames } from "../transactions/payees.ts";
 import { accounts, categories, rules, smsCaptures, transactions, type CaptureStatus, type SmsCapture } from "../db/schema.ts";
 import { newId, recordCommand } from "../repos/command.ts";
-import { dayDiff, nowMs } from "../time.ts";
+import { addDays, dayDiff, nowMs } from "../time.ts";
 import { log } from "../log.ts";
 import { runRules } from "../rules/engine.ts";
 import { ruleActionsSchema, ruleTriggerSchema } from "../rules/schema.ts";
 import { enrichMatchedTransaction } from "../sms/enrichment.ts";
 import { findDedupeMatch, resolveAccountId, stableSmsId, verifiedBankRef } from "../sms/matching.ts";
+import { detectCardPayment } from "../transactions/card_payments.ts";
 import { pairOwnTransfer } from "../transactions/own_transfers.ts";
 import { resolveCategory } from "../transactions/category_suggester.ts";
 import { createTransaction } from "../transactions/mutations.ts";
@@ -199,6 +200,12 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
       const claimed = tx.select({ id: transactions.id }).from(transactions)
         .where(and(eq(transactions.accountId, accountId), eq(transactions.originRef, originRef))).get();
       if (claimed) return settled("linked", claimed.id);
+      const paidLeg = cardPaymentLeg(tx, { ...draft, signedAmount, body: capture.body });
+      if (paidLeg) {
+        // A leg's notes and reference belong to the pair, so this evidence only clears it.
+        tx.update(transactions).set({ cleared: true, updatedAt: nowMs() }).where(eq(transactions.id, paidLeg.id)).run();
+        return settled("linked", paidLeg.id);
+      }
       const at = nowMs();
       const created = createTransaction(db, {
         id: newId(), accountId, amountCents: signedAmount, date: draft.date, payeeName: draft.payee,
@@ -215,6 +222,23 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
     if (!(error instanceof SourceIdentityConflictError)) throw error;
     return settled("linked", error.transactionId);
   }
+}
+
+/** Issuers send two messages for one card payment; the second names the leg the first already paired, not a new credit. */
+function cardPaymentLeg(db: DbOrTx, input: { accountId: string; signedAmount: number; date: string; payee: string | null; body: string }) {
+  const account = db.select({ kind: accounts.kind }).from(accounts).where(eq(accounts.id, input.accountId)).get();
+  const signal = account && detectCardPayment({
+    payeeName: input.payee, notes: input.body, amountCents: input.signedAmount, accountKind: account.kind,
+  });
+  if (signal?.side !== "card_credit" || signal.confidence !== "strong") return null;
+  const legs = db.select().from(transactions).where(and(
+    eq(transactions.accountId, input.accountId),
+    eq(transactions.amountCents, input.signedAmount),
+    isNotNull(transactions.transferGroupId),
+    gte(transactions.date, addDays(input.date, -SAME_PAYMENT_DAYS)),
+    lte(transactions.date, addDays(input.date, SAME_PAYMENT_DAYS)),
+  )).all();
+  return legs.length === 1 ? legs[0]! : null;
 }
 
 function samePayee(stored: string | null, parsed: string | null): boolean {

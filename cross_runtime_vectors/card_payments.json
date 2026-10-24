@@ -288,6 +288,74 @@
         "issuerHint": null,
         "matchedOn": "bank-rail-credit"
       }
+    },
+    {
+      "description": "issuer sms: online payment credited to your card",
+      "payeeName": null,
+      "notes": "HDFC Bank Cardmember, Online Payment of Rs.900 vide Ref# 111AAAAAA000A1 was credited to your card ending 1111 On 05/OCT/2026_value Date 05/OCT/2026",
+      "amountCents": 90000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "hdfc",
+        "matchedOn": "payment-credited-to-card"
+      }
+    },
+    {
+      "description": "issuer sms: payment received towards your credit card",
+      "payeeName": null,
+      "notes": "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 900.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 1111 ON 5-10-2026.YOUR AVAILABLE LIMIT IS RS. 1000.00",
+      "amountCents": 90000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "hdfc",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "issuer sms: bbps payment received on credit card",
+      "payeeName": null,
+      "notes": "Payment of Rs 1,000.00 has been received on your ICICI Bank Credit Card XX2222 through Bharat Bill Payment System on 05-OCT-26.",
+      "amountCents": 100000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "icici",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "issuer sms: payment received towards axis credit card",
+      "payeeName": null,
+      "notes": "Payment of INR 900.00 has been received towards your Axis Bank Credit Card XX2222 on 05-10-26 - Axis Bank",
+      "amountCents": 90000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "axis",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "issuer sms: refunded and adjusted against a credit card is a refund",
+      "payeeName": null,
+      "notes": "Alert! Rs. 400 refunded by SOMEFOOD PVT LTD on 18/OCT/2026 & adjusted against HDFC Bank Credit Card 1111",
+      "amountCents": 40000,
+      "accountKind": "credit_card",
+      "expected": null
+    },
+    {
+      "description": "issuer sms: reward points credited to a credit card are not a payment",
+      "payeeName": null,
+      "notes": "Reward Points Credited: 120 To HDFC Bank Credit Card 1111 On 10/OCT/2026",
+      "amountCents": 12000,
+      "accountKind": "credit_card",
+      "expected": null
     }
   ],
   "extractIssuerHint": [

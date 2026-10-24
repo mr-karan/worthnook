@@ -11,7 +11,7 @@ export interface CardPaymentSignal {
   matchedOn: string;
 }
 
-const REFUND_WORDS = /\b(refund|reversal|reversed|cashback|cash\s*back|reward|chargeback|dispute)\b/;
+const REFUND_WORDS = /\b(refund|refunded|reversal|reversed|cashback|cash\s*back|reward|chargeback|dispute)\b/;
 
 /** Purchase text names an issuer's card, which the weak tier matches, so purchase wording must win. */
 const PURCHASE_WORDS = /\b(spent|purchase[sd]?|used at|txn at|charged at|swiped|pos txn|ecom txn)\b/;
@@ -33,6 +33,7 @@ const BANK_DEBIT_WEAK: Array<[string, RegExp]> = [
 const CARD_CREDIT_STRONG: Array<[string, RegExp]> = [
   ["payment-received", /payment\s*(?:received|recd|rcvd|credited|credit)\b|payment\s*[-–]?\s*thank\s*you|thank\s*you\s*for\s*(?:your\s*)?payment/],
   ["bbps", /\bbbps\b/],
+  ["payment-credited-to-card", /\bpayment\b.{0,80}?\bcredited to your (?:credit )?card\b/],
   ["cred", /\bcred\b|cred\.club/],
   // Card SMS often parses to payee "Axis Bank Credit Card"; refund wording is excluded earlier.
   ["credit-card-named", /credit\s*card/],
