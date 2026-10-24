@@ -97,11 +97,10 @@ struct CategorySheet: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("plan.sheet.available")
-            if !category.isCreditCardPayment, category.assignedCents != 0 || category.spendingCents != 0 {
+            if let line = PlanWording(money: app.money).spendLine(category) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-                    SpendingBar(fraction: spentFraction(category),
-                                fill: category.status.isOverspent ? StatusTone(category).ink : Tokens.mutedForeground)
-                    Text("\(app.money.format(category.spendingCents)) spent of \(app.money.format(category.assignedCents)) assigned")
+                    SpendBar(spend: category.spend)
+                    Text(line)
                         .font(Theme.Typography.rowSubtitle)
                         .foregroundStyle(Tokens.mutedForeground)
                         .fixedSize(horizontal: false, vertical: true)
@@ -116,12 +115,6 @@ struct CategorySheet: View {
         if category.isCreditCardPayment { return over ? "short for the card bill" : "set aside for the card bill" }
         if !over { return "left to spend this month" }
         return category.status == .overspentCard ? "over on card this month" : "over this month"
-    }
-
-    // Display only: the caption under the bar carries the server's figures.
-    private func spentFraction(_ category: BudgetCategoryPlan) -> Double {
-        guard category.assignedCents > 0 else { return category.spendingCents > 0 ? 1 : 0 }
-        return Double(category.spendingCents) / Double(category.assignedCents)
     }
 
     // MARK: This month

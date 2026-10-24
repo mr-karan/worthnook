@@ -23,7 +23,6 @@ struct ActivityScreen: View {
                          reload: reload,
                          onRefresh: loadCouldNotRead)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { Button("Settings", systemImage: "gear") { showingSettings = true } }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Upload statement", systemImage: "doc.badge.arrow.up", action: openImport)
                             .accessibilityIdentifier("activity.import")

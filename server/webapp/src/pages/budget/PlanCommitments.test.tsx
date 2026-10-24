@@ -19,6 +19,7 @@ const schedule: Recurrence = {
 const category: BudgetCategoryPlan = {
   categoryId: "rent", categoryName: "Rent", assignedCents: 0, activityCents: 0, availableCents: 0,
   spendingCents: 0, monthLeftCents: 0, upcomingCents: 900_00, isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+  spend: { budgetCents: 0, percent: null, state: "none" },
 };
 let schedules = [schedule];
 let schedulesError = false;

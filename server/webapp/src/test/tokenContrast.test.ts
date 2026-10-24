@@ -141,6 +141,20 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "destructive", "sidebar-accent");
   });
 
+  // Spending bars: under, met and over are 5px marks on the muted track and the card, and must not read as each other.
+  test.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)("%s theme keeps the three spending bar states visible and apart", (_theme, block) => {
+    for (const state of ["positive", "met", "destructive"]) {
+      expectContrast(block, state, "card", 3);
+      expectContrast(block, state, "muted", 3);
+    }
+    expect(oklabDistance(oklabOf(block, "met"), oklabOf(block, "transfer")), "met vs transfer").toBeGreaterThanOrEqual(0.04);
+    expect(oklabDistance(oklabOf(block, "met"), oklabOf(block, "positive")), "met vs positive").toBeGreaterThanOrEqual(0.1);
+    expect(oklabDistance(oklabOf(block, "met"), oklabOf(block, "destructive")), "met vs destructive").toBeGreaterThanOrEqual(0.1);
+  });
+
   // The rail must be separable from the ground or the spine disappears.
   test.each([
     ["light", light],

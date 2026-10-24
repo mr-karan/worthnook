@@ -38,7 +38,8 @@ import { BudgetBurnDown } from "./budget/BudgetBurnDown";
 import { MoveMoneyForm, MoveMoneyPopover } from "./budget/MoveMoneyPopover";
 import { PlanCommitments } from "./budget/PlanCommitments";
 import { orderPlanGroups } from "./budget/planUtils";
-import { AvailablePill, STATUS_LABEL, categoryNote, fundedPercent, isOverspent } from "./budget/planStatus";
+import { AvailablePill, STATUS_LABEL, categoryNote, isOverspent } from "./budget/planStatus";
+import { SpendBar } from "./budget/SpendBar";
 import { TargetCard } from "./budget/TargetCard";
 
 const PLAN_STACKED_QUERY = "(width < 82rem)";
@@ -372,7 +373,6 @@ function GroupRows({ group, categories, month, selectedId, onSelect }: { group: 
 function CategoryRow({ category, categories, month, selected, onSelect }: { category: BudgetCategoryPlan; categories: BudgetCategoryPlan[]; month: string; selected: boolean; onSelect: (id: string) => void }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const note = categoryNote(category);
-  const percent = fundedPercent(category);
   return (
     <TableRow
       data-slot="plan-category"
@@ -410,14 +410,7 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
             </small>
           ) : null}
         </Button>
-        {percent !== null ? (
-          <div className="mt-1 ml-6 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-            <div
-              className={cn("h-full rounded-full", isOverspent(category.status) ? "bg-money-out" : percent >= 100 ? "bg-money-in" : "bg-warning")}
-              style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
-            />
-          </div>
-        ) : null}
+        <SpendBar category={category} className="mt-1 ml-6" />
         <div className={cn("flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground min-[54rem]:hidden", PLAN_TREE_INDENT)}>
           <span className="flex items-center gap-1 min-[42rem]:hidden">Assigned <AssignedCell category={category} month={month} /></span>
           <span className="tabular-nums">Activity {fmtCentsSigned(category.activityCents)}</span>

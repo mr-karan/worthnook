@@ -20,7 +20,7 @@ import { CategoryPicker } from "./CategoryPicker";
 function envelope(categoryId: string, availableCents: number, status: BudgetCategoryPlan["status"]): BudgetCategoryPlan {
   return { categoryId, categoryName: categoryId, assignedCents: 0, activityCents: 0, availableCents, spendingCents: 0,
     monthLeftCents: 0, upcomingCents: 0, isCreditCardPayment: false, target: null, targetProgress: null, status,
-    cashOverspentCents: 0, creditOverspentCents: 0 };
+    cashOverspentCents: 0, creditOverspentCents: 0, spend: { budgetCents: 0, percent: null, state: "none" } };
 }
 
 beforeEach(() => {

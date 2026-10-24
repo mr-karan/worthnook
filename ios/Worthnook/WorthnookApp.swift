@@ -19,14 +19,14 @@ struct WorthnookApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var app = AppModel()
     @Environment(\.scenePhase) private var scenePhase
-    @State private var unlocked = false
+    @State private var lock = AppLockGate()
     @State private var unlockError: String?
-    @State private var unlocking = false
     @State private var logRequest: LogRequest?
     @State private var selectedTab: AppTab = .home
     @State private var bankMessages: BankMessageRequest?
     @State private var importRequest: ImportRequest?
     @State private var planCategory: String?
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
     var body: some Scene {
         WindowGroup {
@@ -37,11 +37,11 @@ struct WorthnookApp: App {
                     } else {
                     Group {
                         if app.session == nil { SignInScreen() }
-                        else if app.appLockEnabled && !unlocked {
+                        else if app.appLockEnabled && !lock.unlocked {
                             VStack(spacing: Theme.Spacing.cardInner) {
                                 EmptyStateView(symbol: "lock", title: "Worthnook is locked")
-                                Button("Unlock") { Task { await unlock() } }
-                                    .buttonStyle(PrimaryButtonStyle()).disabled(unlocking)
+                                Button("Unlock") { Task { await unlock(byPerson: true) } }
+                                    .buttonStyle(PrimaryButtonStyle()).disabled(lock.prompting)
                                 if let unlockError {
                                     Text(unlockError).foregroundStyle(Tokens.destructive)
                                         .multilineTextAlignment(.center)
@@ -106,14 +106,16 @@ struct WorthnookApp: App {
                         planCategory = nil
                         selectedTab = .home
                     }
+                    // Turning the lock on from Settings never locks the person out of the session they are in.
+                    .onChange(of: app.appLockEnabled) { _, on in if on { lock.lockTurnedOn() } }
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
                             Task { await app.activate() }
                             presentPendingIntent()
                             presentSharedStatement(app, token: nil)
-                            if app.appLockEnabled { Task { await unlock() } }
+                            Task { await unlock(byPerson: false) }
                         } else if phase == .background {
-                            unlocked = false
+                            lock.appLeft()
                             AppDelegate.scheduleEvidenceRefresh()
                         }
                     }
@@ -125,6 +127,7 @@ struct WorthnookApp: App {
                 }
             }
             .tint(Tokens.primary)
+            .preferredColorScheme(appearance.colorScheme)
             .onOpenURL { url in
                 guard url.scheme == "worthnook" else { return }
                 if url.host == "import", let app {
@@ -200,13 +203,15 @@ struct WorthnookApp: App {
         defaults?.removeObject(forKey: "intentLogVoice")
     }
 
-    private func unlock() async {
-        guard !unlocking else { return }
-        unlocking = true; unlockError = nil
-        defer { unlocking = false }
-        let context = LAContext()
+    private func unlock(byPerson: Bool) async {
+        guard lock.beginPrompt(enabled: app?.appLockEnabled == true, byPerson: byPerson) else { return }
+        unlockError = nil
         do {
-            unlocked = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Worthnook")
-        } catch { unlocked = false; unlockError = error.localizedDescription }
+            let success = try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Worthnook")
+            lock.promptEnded(success: success)
+        } catch {
+            lock.promptEnded(success: false)
+            unlockError = error.localizedDescription
+        }
     }
 }

@@ -90,6 +90,22 @@ public struct PlanWording: Sendable {
         }
     }
 
+    /// The words beside a spending bar; every amount is a server figure and the state is the server's.
+    public func spendLine(_ category: BudgetCategoryPlan) -> String? {
+        guard let spend = category.spend else { return nil }
+        let spent = money.format(category.spendingCents)
+        let budget = money.format(spend.budgetCents)
+        switch spend.state {
+        case .none: return nil
+        case .met: return "\(spent) of \(budget) · Met"
+        case .under: return "\(spent) of \(budget) · \(spend.percent ?? 0)%"
+        case .over:
+            // The row's pill already shows how far over; the line keeps to one row.
+            guard let percent = spend.percent else { return "\(spent) spent, nothing budgeted" }
+            return "\(spent) of \(budget) · \(percent)%"
+        }
+    }
+
     public static func availableLabel(_ category: BudgetCategoryPlan) -> String {
         statusLabel(category.status)
     }

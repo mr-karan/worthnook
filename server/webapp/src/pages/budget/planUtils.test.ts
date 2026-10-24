@@ -12,7 +12,7 @@ const category = (overrides: Partial<BudgetCategoryPlan>): BudgetCategoryPlan =>
   spendingCents: 0,
   monthLeftCents: 0,
   upcomingCents: 0,
-  isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+  isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
   ...overrides,
 });
 
@@ -27,7 +27,7 @@ test("credit-card payment groups appear before ordinary category groups", () => 
     groupId: "cards",
     groupName: "Credit card payments",
     totals: { assignedCents: 0, activityCents: 0, spendingCents: 0, monthLeftCents: 0, availableCents: 0 },
-    categories: [category({ categoryId: "card", isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty" })],
+    categories: [category({ categoryId: "card", isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" } })],
   };
 
   expect(orderPlanGroups([ordinary, cards]).map((group) => group.groupId)).toEqual(["cards", "ordinary"]);

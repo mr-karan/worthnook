@@ -6,6 +6,7 @@ import WorthnookKit
 
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var app
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
@@ -60,6 +61,17 @@ struct SettingsScreen: View {
                             Link("Open notification settings", destination: url)
                         }
                     }
+                }
+                .listRowBackground(Tokens.card)
+                Section("Appearance") {
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("settings.appearance")
+                    Text(appearance == .system ? "Follows the phone's light or dark setting." : "Stays \(appearance.title.lowercased()) whatever the phone uses.")
+                        .font(Theme.Typography.rowSubtitle)
+                        .foregroundStyle(Tokens.mutedForeground)
                 }
                 .listRowBackground(Tokens.card)
                 Section("Privacy") {

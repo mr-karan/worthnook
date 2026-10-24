@@ -30,7 +30,7 @@ afterEach(() => {
 const rent: BudgetCategoryPlan = {
   categoryId: "rent", categoryName: "Rent", assignedCents: 10_000_00, activityCents: 0, availableCents: 10_000_00,
   spendingCents: 0, monthLeftCents: 10_000_00, upcomingCents: 0, isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0,
-  target: null, targetProgress: null, status: "funded",
+  target: null, targetProgress: null, status: "funded", spend: { budgetCents: 0, percent: null, state: "none" },
 };
 
 test("creating a monthly target sends the typed shape the server parses", () => {
@@ -64,7 +64,7 @@ test("a by-date target needs a date before it saves", () => {
 test("meeting the target asks the server's Auto-Assign for this one category", () => {
   const underfunded: BudgetCategoryPlan = {
     ...rent,
-    status: "underfunded",
+    status: "underfunded", spend: { budgetCents: 0, percent: null, state: "none" },
     target: { kind: "monthly", behavior: "set_aside", amountCents: 25_000_00, dueDay: null },
     targetProgress: { neededCents: 25_000_00, toGoCents: 15_000_00, dueDate: null, expired: false },
   };
@@ -80,7 +80,7 @@ test("meeting the target asks the server's Auto-Assign for this one category", (
 test("with nothing ready to assign the card points at moving money instead", () => {
   const underfunded: BudgetCategoryPlan = {
     ...rent,
-    status: "underfunded",
+    status: "underfunded", spend: { budgetCents: 0, percent: null, state: "none" },
     target: { kind: "monthly", behavior: "set_aside", amountCents: 25_000_00, dueDay: null },
     targetProgress: { neededCents: 25_000_00, toGoCents: 15_000_00, dueDate: null, expired: false },
   };

@@ -31,7 +31,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 6770000,
+            "percent": 50,
+            "state": "under"
+          }
         },
         {
           "categoryId": "b21f83fe-6ffc-5743-8df3-7e562a0ec70e",
@@ -47,7 +52,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "overspent"
+          "status": "overspent",
+          "spend": {
+            "budgetCents": 2166300,
+            "percent": 105,
+            "state": "over"
+          }
         },
         {
           "categoryId": "d2a462b6-e441-5c8b-abd9-89619bcfe4cf",
@@ -63,7 +73,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 1860100,
+            "percent": 19,
+            "state": "under"
+          }
         },
         {
           "categoryId": "9b1e4446-d3f3-53a4-9f31-73809257caee",
@@ -79,7 +94,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 381800,
+            "percent": 47,
+            "state": "under"
+          }
         },
         {
           "categoryId": "a70fd676-d737-5f89-9d42-b5217664f901",
@@ -95,7 +115,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 1823200,
+            "percent": 49,
+            "state": "under"
+          }
         },
         {
           "categoryId": "8b397b40-327f-514f-8a4b-662c86ebcbf1",
@@ -121,7 +146,12 @@
             "dueDate": null,
             "expired": false
           },
-          "status": "underfunded"
+          "status": "underfunded",
+          "spend": {
+            "budgetCents": 737800,
+            "percent": 0,
+            "state": "under"
+          }
         },
         {
           "categoryId": "f47d88a2-2f43-5cfb-b0ec-197e02355246",
@@ -137,7 +167,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 1135000,
+            "percent": 29,
+            "state": "under"
+          }
         },
         {
           "categoryId": "dc0aef59-fb56-5b2d-8cac-49043f9ab488",
@@ -153,7 +188,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 2000000,
+            "percent": 50,
+            "state": "under"
+          }
         }
       ],
       "totals": {
@@ -182,7 +222,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 3237300,
+            "percent": 30,
+            "state": "under"
+          }
         },
         {
           "categoryId": "95bff411-e3ab-5cb2-ad34-02099cb4158c",
@@ -198,7 +243,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 685700,
+            "percent": 30,
+            "state": "under"
+          }
         },
         {
           "categoryId": "bf3c2a5d-bc26-5d2c-8c13-5b9bc0c4263e",
@@ -214,7 +264,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 3969000,
+            "percent": 33,
+            "state": "under"
+          }
         },
         {
           "categoryId": "ed7c7048-b04d-55f6-a34d-ed1c3a238344",
@@ -240,7 +295,12 @@
             "dueDate": null,
             "expired": false
           },
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 275700,
+            "percent": 19,
+            "state": "under"
+          }
         },
         {
           "categoryId": "aa60c627-9d90-5ec5-9d3f-506eacb169fc",
@@ -256,7 +316,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 770600,
+            "percent": 18,
+            "state": "under"
+          }
         },
         {
           "categoryId": "854c2694-b834-5099-8931-a09416b2e4e6",
@@ -272,7 +337,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 650900,
+            "percent": 23,
+            "state": "under"
+          }
         },
         {
           "categoryId": "a11a52e2-2a21-57fd-8832-c8971faabca4",
@@ -298,7 +368,12 @@
             "dueDate": null,
             "expired": false
           },
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 1000000,
+            "percent": 0,
+            "state": "under"
+          }
         },
         {
           "categoryId": "62c62052-39ec-5d85-aa4f-3f02c37dc0e3",
@@ -324,7 +399,12 @@
             "dueDate": "2026-12-31",
             "expired": false
           },
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 1274000,
+            "percent": 0,
+            "state": "under"
+          }
         }
       ],
       "totals": {
@@ -353,7 +433,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "empty"
+          "status": "empty",
+          "spend": {
+            "budgetCents": 0,
+            "percent": null,
+            "state": "none"
+          }
         },
         {
           "categoryId": "f4361055-0864-51e1-b3f7-64d6c437cd4c",
@@ -379,7 +464,12 @@
             "dueDate": "2026-01-15",
             "expired": true
           },
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 950800,
+            "percent": 2,
+            "state": "under"
+          }
         }
       ],
       "totals": {
@@ -408,7 +498,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 1509279,
+            "percent": null,
+            "state": "none"
+          }
         },
         {
           "categoryId": "015c6d82-020f-57b5-9d2c-f93ec02e9551",
@@ -424,7 +519,12 @@
           "creditOverspentCents": 0,
           "target": null,
           "targetProgress": null,
-          "status": "funded"
+          "status": "funded",
+          "spend": {
+            "budgetCents": 873600,
+            "percent": null,
+            "state": "none"
+          }
         }
       ],
       "totals": {

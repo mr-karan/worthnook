@@ -20,6 +20,7 @@ import { type DbOrTx, recordCommand } from "./command.ts";
 import { householdMonth, monthContaining, monthKeySql, monthWindow } from "../month.ts";
 import { addMonths } from "../time.ts";
 import { type CardSpend, type EnvelopeMonth, type MonthMap, rollEnvelopes } from "../budget/rollover.ts";
+import { spendProgress, type SpendProgress } from "../budget/spend.ts";
 import { salaryDay } from "./salary_day.ts";
 import { budgetReadWindow } from "./budget_window.ts";
 import { DomainError } from "../errors.ts";
@@ -59,6 +60,7 @@ export interface BudgetCategoryPlan {
   target: CategoryTarget | null;
   targetProgress: TargetProgress | null;
   status: CategoryStatus;
+  spend: SpendProgress;
 }
 
 export interface BudgetPlanTotals {
@@ -416,6 +418,7 @@ export function computeBudgetPlan(
         cashOverspentCents: envelope?.cashOverspentCents ?? 0,
         creditOverspentCents: envelope?.creditOverspentCents ?? 0,
       }, progress),
+      spend: spendProgress(spendingCents, availableCents, isPayment),
     });
   }
 
