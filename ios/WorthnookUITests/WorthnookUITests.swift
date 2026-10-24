@@ -76,7 +76,9 @@ final class WorthnookUITests: XCTestCase {
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Version")).firstMatch
         for _ in 0..<4 where !version.exists { app.swipeUp() }
         XCTAssertTrue(version.exists)
-        for _ in 0..<4 where !app.buttons["settings.captureSetup"].isHittable { app.swipeDown() }
+        // Under the translucent bar a row still reads as hittable, so go back to the top, then let the list settle.
+        app.swipeDown(); app.swipeDown(); app.swipeDown()
+        try await Task.sleep(for: .seconds(1))
         attach(app, name: "Settings")
         app.buttons["settings.captureSetup"].tap()
         XCTAssertTrue(app.staticTexts["Bank message notifications"].waitForExistence(timeout: 5))
