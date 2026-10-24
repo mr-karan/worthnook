@@ -96,6 +96,12 @@ export const budgetPlanResponse = z.object({
       target: categoryTarget.nullable(), targetProgress: targetProgress.nullable(),
       status: z.enum(["overspent", "overspent_card", "underfunded", "funded", "empty"])
         .describe("The envelope's state, decided by the server. overspent_card is overspending that is only card debt, so it does not come out of Ready to Assign."),
+      spend: z.object({
+        budgetCents: cents("What the category had to spend this month: spendingCents plus availableCents."),
+        percent: z.number().int().nullable().describe("spendingCents as a whole percent of budgetCents; above 100 when overspent. Null with no budget."),
+        state: z.enum(["none", "under", "met", "over"])
+          .describe("over: availableCents below zero. met: spending used exactly what there was. under: money is left. none: a card payment envelope, or nothing budgeted or spent."),
+      }).describe("The spending bar, decided by the server; clients draw it and add nothing."),
     })),
   })),
 }).meta({ id: "BudgetPlan" });
