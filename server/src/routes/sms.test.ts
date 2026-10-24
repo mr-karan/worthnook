@@ -62,6 +62,26 @@ test("a parsed message with one account books a cleared sms row", async () => {
   } finally { sqlite.close(); mockedParse.mockReset(); }
 });
 
+test("one message sent twice at once, as two matching automations do, books one row", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    let release = () => {};
+    const modelAnswer = new Promise<void>((resolve) => { release = resolve; });
+    mockedParse.mockImplementation(async () => { await modelAnswer; return parsed("REF123456"); });
+    const first = ingest(app, { sender: "VM-HDFCBK-S", body, receivedAt: 1_790_000_000_000 });
+    const second = ingest(app, { sender: "VM-HDFCBK-S", body, receivedAt: 1_790_000_000_400 });
+    await vi.waitFor(() => expect(mockedParse).toHaveBeenCalledTimes(2));
+    release();
+    const captures = await Promise.all([first, second].map(async (response) =>
+      (await (await response).json() as { capture: { id: string; status: string; transactionId: string } }).capture));
+    const rows = db.select().from(schema.transactions).all();
+    expect(rows).toHaveLength(1);
+    expect(db.select().from(schema.smsCaptures).all()).toHaveLength(1);
+    expect(captures).toEqual([captures[0], captures[0]]);
+    expect(captures[0]).toMatchObject({ status: "confirmed", transactionId: rows[0]!.id });
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});
+
 test("an exact bank reference links, fills in and clears the stored row instead of booking a second", async () => {
   const { db, app, sqlite } = fixture();
   try {
