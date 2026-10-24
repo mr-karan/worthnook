@@ -119,7 +119,8 @@ private let morning = Date(timeIntervalSince1970: 1_792_125_000)
     let json = """
     {"categoryId":"c","categoryName":"Fuel","assignedCents":0,"activityCents":-4000,"availableCents":-4000,
      "spendingCents":4000,"monthLeftCents":0,"upcomingCents":0,"isCreditCardPayment":false,
-     "cashOverspentCents":0,"creditOverspentCents":4000,"target":null,"targetProgress":null,"status":"overspent_card"}
+     "cashOverspentCents":0,"creditOverspentCents":4000,"target":null,"targetProgress":null,"status":"overspent_card",
+     "spend":{"budgetCents":0,"percent":null,"state":"over"}}
     """
     let fuel = try JSONDecoder().decode(BudgetCategoryPlan.self, from: Data(json.utf8))
     #expect(GlanceWording(money: inr).leftSentence(fuel) == "Fuel is \(inr.format(4_000)) over this month, on a card.")

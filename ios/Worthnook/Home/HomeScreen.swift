@@ -230,7 +230,8 @@ struct HomeScreen: View {
             SummarySection("Left in your categories", explanation: "Where you spent most this month, and what is left.") {
                 ForEach(Array(rows)) { category in
                     Button(action: openPlan) {
-                        SummaryRow(category.categoryName, subtitle: "\(app.money.format(category.spendingCents)) spent") {
+                        SummaryRow(category.categoryName, subtitle: PlanWording(money: app.money).spendLine(category)
+                                   ?? "\(app.money.format(category.spendingCents)) spent", spend: category.spend) {
                             StatusPill(text: GlanceWording(money: app.money).left(category), tone: StatusTone(category))
                         }
                     }

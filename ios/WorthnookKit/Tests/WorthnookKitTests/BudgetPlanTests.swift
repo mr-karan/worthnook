@@ -105,7 +105,8 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
     let json = Data("""
     {"categoryId":"c","categoryName":"Dining","assignedCents":0,"activityCents":-5000,"availableCents":-5000,
      "spendingCents":-5000,"monthLeftCents":-5000,"upcomingCents":0,"isCreditCardPayment":false,
-     "cashOverspentCents":0,"creditOverspentCents":5000,"target":null,"targetProgress":null,"status":"overspent_card"}
+     "cashOverspentCents":0,"creditOverspentCents":5000,"target":null,"targetProgress":null,"status":"overspent_card",
+     "spend":{"budgetCents":0,"percent":null,"state":"over"}}
     """.utf8)
     let category = try JSONDecoder().decode(BudgetCategoryPlan.self, from: json)
     #expect(category.status == .overspentCard)
@@ -120,10 +121,38 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
      "cashOverspentCents":0,"creditOverspentCents":0,
      "target":{"kind":"by_date","amountCents":1200000,"dueDate":"2026-12-31","repeatMonths":12},
      "targetProgress":{"neededCents":120000,"toGoCents":120000,"dueDate":"2026-12-31","expired":false},
-     "status":"underfunded"}
+     "status":"underfunded","spend":{"budgetCents":0,"percent":null,"state":"none"}}
     """.utf8)
     let category = try JSONDecoder().decode(BudgetCategoryPlan.self, from: json)
     #expect(inr.categoryNote(category) == "₹1,200.00 more needed by 31 Dec")
+}
+
+@Test func spendBarDecodesTheServersState() throws {
+    let plan = try fixture("budget-plan", as: BudgetPlan.self)
+    let states = Set(plan.groups.flatMap(\.categories).map(\.spend.state))
+    #expect(states.isSubset(of: [.none, .under, .met, .over]))
+    let groceries = try row("Groceries", in: plan)
+    #expect(groceries.spend.state == .over, "An overspent envelope draws a red bar")
+}
+
+@Test func spendLineWordsEachState() throws {
+    func category(spending: Int, available: Int, spend: String) throws -> BudgetCategoryPlan {
+        try JSONDecoder().decode(BudgetCategoryPlan.self, from: Data("""
+        {"categoryId":"c","categoryName":"C","assignedCents":0,"activityCents":\(-spending),"availableCents":\(available),
+         "spendingCents":\(spending),"monthLeftCents":0,"upcomingCents":0,"isCreditCardPayment":false,
+         "cashOverspentCents":0,"creditOverspentCents":0,"target":null,"targetProgress":null,"status":"funded","spend":\(spend)}
+        """.utf8))
+    }
+    #expect(inr.spendLine(try category(spending: 600_000, available: 400_000,
+        spend: #"{"budgetCents":1000000,"percent":60,"state":"under"}"#)) == "₹6,000.00 of ₹10,000.00 · 60%")
+    #expect(inr.spendLine(try category(spending: 3_528_000, available: 0,
+        spend: #"{"budgetCents":3528000,"percent":100,"state":"met"}"#)) == "₹35,280.00 of ₹35,280.00 · Met")
+    #expect(inr.spendLine(try category(spending: 624_000, available: -124_000,
+        spend: #"{"budgetCents":500000,"percent":125,"state":"over"}"#)) == "₹6,240.00 of ₹5,000.00 · 125%, ₹1,240.00 over")
+    #expect(inr.spendLine(try category(spending: 50_000, available: -50_000,
+        spend: #"{"budgetCents":0,"percent":null,"state":"over"}"#)) == "₹500.00 spent, nothing budgeted")
+    #expect(inr.spendLine(try category(spending: 0, available: 0,
+        spend: #"{"budgetCents":0,"percent":null,"state":"none"}"#)) == nil)
 }
 
 @Test func targetSentencesMatchTheWebWording() {

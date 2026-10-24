@@ -59,20 +59,3 @@ struct AmountPad: View {
     }
 }
 
-/// A thin neutral bar for spent against assigned; the figures live in the words beside it.
-struct SpendingBar: View {
-    let fraction: Double
-    var fill: Color = Tokens.mutedForeground
-
-    var body: some View {
-        Capsule()
-            .fill(Tokens.muted)
-            .frame(height: 4)
-            .overlay(alignment: .leading) {
-                GeometryReader { proxy in
-                    Capsule().fill(fill).frame(width: proxy.size.width * min(max(fraction, 0), 1))
-                }
-            }
-            .accessibilityHidden(true)
-    }
-}

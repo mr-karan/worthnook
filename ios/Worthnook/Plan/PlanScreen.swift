@@ -266,12 +266,10 @@ private struct PlanRow: View {
     let category: BudgetCategoryPlan
     let open: () -> Void
 
-    /// What went out this month, then the target's state: the two things a person checks on a row.
+    /// How spending stands against the month's budget, or the target's state when nothing is budgeted or spent.
     private var subtitle: String? {
-        let spent = category.spendingCents > 0 ? "\(app.money.format(category.spendingCents)) spent" : nil
-        let note = PlanWording(money: app.money).categoryNote(category)
-        let parts = [spent, note].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        let wording = PlanWording(money: app.money)
+        return wording.spendLine(category) ?? wording.categoryNote(category)
     }
 
     var body: some View {
@@ -297,6 +295,8 @@ private struct PlanRow: View {
                 AvailablePill(category: category)
             }
             .frame(minHeight: Theme.Spacing.rowMinHeight)
+            .padding(.bottom, category.spend.state == .none ? 0 : Theme.Spacing.grid)
+            .overlay(alignment: .bottom) { SpendBar(spend: category.spend) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

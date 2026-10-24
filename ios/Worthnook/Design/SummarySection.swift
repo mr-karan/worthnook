@@ -37,12 +37,16 @@ struct SummaryRow<Trailing: View>: View {
     let title: String
     var subtitle: String?
     var chevron = false
+    /// A spending bar under the words, for a category row.
+    var spend: SpendProgress?
     @ViewBuilder let trailing: Trailing
 
-    init(_ title: String, subtitle: String? = nil, chevron: Bool = false, @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, subtitle: String? = nil, chevron: Bool = false, spend: SpendProgress? = nil,
+         @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
         self.chevron = chevron
+        self.spend = spend
         self.trailing = trailing()
     }
 
@@ -69,6 +73,9 @@ struct SummaryRow<Trailing: View>: View {
             }
             .padding(.vertical, Theme.Spacing.grid * 2)
             .frame(maxWidth: .infinity, minHeight: Theme.Spacing.rowMinHeight, alignment: .leading)
+            if let spend, spend.state != .none {
+                SpendBar(spend: spend).padding(.bottom, Theme.Spacing.cardInner)
+            }
             Rule()
         }
         // A Menu label centres wrapped text; a row always reads from the leading edge.

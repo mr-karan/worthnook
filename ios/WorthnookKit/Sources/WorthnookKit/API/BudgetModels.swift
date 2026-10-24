@@ -96,8 +96,19 @@ public struct BudgetCategoryPlan: Codable, Sendable, Identifiable, Hashable {
     public let target: CategoryTarget?
     public let targetProgress: TargetProgress?
     public let status: CategoryStatus
+    public let spend: SpendProgress
 
     public var id: String { categoryId }
+}
+
+/// The spending bar, decided by the server; the app draws it and decides nothing.
+public struct SpendProgress: Codable, Sendable, Hashable {
+    public enum State: String, Codable, Sendable, Hashable { case none, under, met, over }
+    /// What the category had this month: spending plus Available.
+    public let budgetCents: Int
+    /// Spending as a whole percent of `budgetCents`; above 100 when overspent, nil with no budget.
+    public let percent: Int?
+    public let state: State
 }
 
 public struct BudgetTotals: Codable, Sendable, Hashable {
