@@ -189,6 +189,29 @@ test("GET /standing counts the bank messages the server could not book", async (
   expect(standing.actions.bankMessages).toEqual({ count: 2 });
 });
 
+test("GET /standing says capture was never set up when no bank message ever arrived", async () => {
+  const { app } = makeApp();
+  const standing = await get<Standing>(app, "/api/v1/standing");
+  expect(standing.capture).toEqual({ lastReceivedAt: null, daysSince: null, state: "never" });
+});
+
+test("GET /standing counts days since the last bank message in the household's timezone", async () => {
+  // Today is 2026-10-16 in Asia/Kolkata. 2026-10-13T19:00Z is 00:30 on the 14th there; 18:00Z is 23:30 on the 13th.
+  const at = (iso: string) => new Date(iso).getTime();
+  const capture = (id: string, receivedAt: number) =>
+    ({ id, sender: "AX-HDFCBK", body: `message ${id}`, receivedAt, sourceRef: `ref-${id}`, status: "confirmed" as const });
+
+  const recent = makeApp();
+  recent.db.insert(schema.smsCaptures).values([capture("old", at("2026-10-01T05:00:00Z")), capture("new", at("2026-10-13T19:00:00Z"))]).run();
+  expect((await get<Standing>(recent.app, "/api/v1/standing")).capture)
+    .toEqual({ lastReceivedAt: at("2026-10-13T19:00:00Z"), daysSince: 2, state: "active" });
+
+  const quiet = makeApp();
+  quiet.db.insert(schema.smsCaptures).values(capture("late", at("2026-10-13T18:00:00Z"))).run();
+  expect((await get<Standing>(quiet.app, "/api/v1/standing")).capture)
+    .toEqual({ lastReceivedAt: at("2026-10-13T18:00:00Z"), daysSince: 3, state: "quiet" });
+});
+
 test("GET /standing reports the first-run steps from stored state", async () => {
   const { app, db } = makeApp();
   const empty = await get<Standing>(app, "/api/v1/standing");

@@ -15,7 +15,7 @@ standingRouter.get("/", (c) => {
   const db = c.get("db");
   const config = c.get("config");
   const today = todayInTimezone(config.timezone);
-  const standing = computeStanding(db, today);
+  const standing = computeStanding(db, today, config.timezone);
   return c.json({ currencyCode: config.defaultCurrency, ...standing });
 });
 
@@ -62,6 +62,11 @@ const standingResponse = z.object({
     debtsCents: cents.describe("What the household owes on cards, loans and tracking liabilities, as a positive amount."),
     netCents: cents.describe("assetsCents minus debtsCents."),
   }).describe("The /net-position totals for open accounts."),
+  capture: z.object({
+    lastReceivedAt: z.number().int().nullable().describe("Epoch ms of the newest stored bank message, any status. Null when none ever arrived."),
+    daysSince: z.number().int().nullable().describe("Whole household days since that message; null with none."),
+    state: z.enum(["never", "quiet", "active"]).describe("never: no bank message ever stored. quiet: none for 3 or more days, so the phone's capture shortcut may be off. active otherwise."),
+  }).describe("Whether bank message capture looks alive, decided by the server."),
   setup: z.object({
     hasAccount: z.boolean().describe("True when any account is not archived."),
     hasAssigned: z.boolean().describe("True when any category has money assigned in any month."),

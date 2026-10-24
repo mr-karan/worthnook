@@ -8,7 +8,7 @@ import { accounts, budgets, smsCaptures, transactions } from "../db/schema.ts";
 import { monthContaining, monthWindow } from "../month.ts";
 import { cardStatements, dueDateAfter } from "../reports/card_cycles.ts";
 import { netPosition } from "../reports/net_position.ts";
-import { addDays, addMonths } from "../time.ts";
+import { addDays, addMonths, dayDiff, todayInTimezone } from "../time.ts";
 import { computeAgeOfMoney } from "./age_of_money.ts";
 import { computeBudgetPlan } from "./budget.ts";
 import { periodFlows } from "./overview.ts";
@@ -35,7 +35,12 @@ export interface CardBill {
 }
 
 /** One server answer for "Where you stand", so no client adds up a rule. */
-export function computeStanding(db: Db, today: string) {
+/** Days without a stored bank message before capture counts as quiet: the household's banks text most days. */
+export const CAPTURE_QUIET_DAYS = 3;
+
+export type CaptureState = "never" | "quiet" | "active";
+
+export function computeStanding(db: Db, today: string, timezone: string) {
   const startDay = salaryDay(db);
   const month = monthContaining(today, startDay);
   const plan = computeBudgetPlan(db, month, today);
@@ -123,6 +128,7 @@ export function computeStanding(db: Db, today: string) {
       cardBills,
       bankMessages: { count: waitingBankMessages(db) },
     },
+    capture: captureHealth(db, today, timezone),
     runway: {
       months: runwayMonths,
       averageMonthlySpendingCents,
@@ -147,6 +153,14 @@ function setupState(db: Db): SetupState {
     hasAssigned: exists(db.select({ month: budgets.month }).from(budgets).where(ne(budgets.assignedCents, 0)).limit(1)),
     hasTransaction: exists(db.select({ id: transactions.id }).from(transactions).limit(1)),
   };
+}
+
+/** When a bank message last reached the server, so a phone can say capture looks off without counting anything itself. */
+function captureHealth(db: Db, today: string, timezone: string) {
+  const latest = db.select({ receivedAt: sql<number | null>`MAX(${smsCaptures.receivedAt})` }).from(smsCaptures).get()?.receivedAt ?? null;
+  if (latest === null) return { lastReceivedAt: null, daysSince: null, state: "never" as CaptureState };
+  const daysSince = Math.max(0, dayDiff(today, todayInTimezone(timezone, new Date(latest))));
+  return { lastReceivedAt: latest, daysSince, state: (daysSince >= CAPTURE_QUIET_DAYS ? "quiet" : "active") as CaptureState };
 }
 
 /** Captures the server could not book: the same set `GET /captures` lists by default. */
