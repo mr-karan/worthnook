@@ -110,6 +110,13 @@ const DEBIT_WORDS =
 const CREDIT_WORDS =
   /\b(credited|received|deposited|refunded|refund|reversed|reversal|cashback|salary)\b/i;
 
+const REFUND_WORDS = /\b(refund|refunded|reversal|reversed|cashback|cash\s*back|chargeback)\b/i;
+
+/** Money back on an earlier spend; any other credit is income. */
+export function textSaysRefund(body: string): boolean {
+  return REFUND_WORDS.test(body);
+}
+
 /** Null when the text says both or neither; never assume a debit. */
 export function textDirection(body: string): "debit" | "credit" | null {
   const debit = DEBIT_WORDS.test(body);

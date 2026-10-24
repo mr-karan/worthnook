@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { textSaysRefund } from "../ai/sms_grounding.ts";
 import { parseSms, type SmsCandidate } from "../ai/sms_parser.ts";
 import type { AppEnv } from "../app.ts";
 import { isUser, listUsers } from "../auth/users.ts";
@@ -11,12 +12,13 @@ import type { DbOrTx } from "../repos/command.ts";
 import { payeeNames } from "../transactions/payees.ts";
 import { accounts, categories, rules, smsCaptures, transactions, type CaptureStatus, type SmsCapture } from "../db/schema.ts";
 import { newId, recordCommand } from "../repos/command.ts";
-import { dayDiff, nowMs } from "../time.ts";
+import { addDays, dayDiff, nowMs } from "../time.ts";
 import { log } from "../log.ts";
 import { runRules } from "../rules/engine.ts";
 import { ruleActionsSchema, ruleTriggerSchema } from "../rules/schema.ts";
 import { enrichMatchedTransaction } from "../sms/enrichment.ts";
 import { findDedupeMatch, resolveAccountId, stableSmsId, verifiedBankRef } from "../sms/matching.ts";
+import { detectCardPayment } from "../transactions/card_payments.ts";
 import { pairOwnTransfer } from "../transactions/own_transfers.ts";
 import { resolveCategory } from "../transactions/category_suggester.ts";
 import { createTransaction } from "../transactions/mutations.ts";
@@ -130,7 +132,7 @@ export async function parseCapture(db: Db, config: AppConfig, capture: SmsCaptur
   const modelCategoryId = cand.categoryId;
   cand.categoryId = resolveCategory(db, {
     ruledCategoryId: ruled.categoryId, hintId: modelCategoryId,
-    payeeName: cand.payee, categories: refs.categories,
+    payeeName: cand.payee, categories: refs.categories, income: isIncomeCredit(cand, capture.body),
   }).categoryId;
   if (cand.categoryId) {
     cand.categoryHint = refs.categories.find((category) => category.id === cand.categoryId)?.name ?? cand.categoryHint;
@@ -140,7 +142,7 @@ export async function parseCapture(db: Db, config: AppConfig, capture: SmsCaptur
     .filter((account) => !isTrackingKind(account.kind));
   const ruledAccount = ruled.accountId ? knownAccounts.find((account) => account.id === ruled.accountId) : undefined;
   if (ruledAccount) cand.accountHint = ruledAccount.name;
-  const accountId = ruledAccount?.id ?? resolveAccountId(knownAccounts, cand.accountHint);
+  const accountId = ruledAccount?.id ?? resolveAccountId(knownAccounts, cand.accountHint, capture.body);
   // The parser accepts only plan-currency amounts, so a foreign account would store them at the wrong scale.
   const accountCurrency = knownAccounts.find((account) => account.id === accountId)?.currencyCode ?? null;
   // The draft stays on an unreadable capture so the person's form opens prefilled.
@@ -168,6 +170,11 @@ function settleCapture(db: DbOrTx, id: string, outcome: CaptureOutcome): SmsCapt
     return tx.update(smsCaptures).set({ ...outcome, updatedAt: nowMs() })
       .where(eq(smsCaptures.id, id)).returning().get();
   });
+}
+
+/** A credit is income unless the message says money came back on a spend. */
+function isIncomeCredit(candidate: Pick<SmsCandidate, "isIncome">, body: string): boolean {
+  return candidate.isIncome && !textSaysRefund(body);
 }
 
 /** A same-payee, same-amount row within this many days on the account is the same payment. */
@@ -199,12 +206,23 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
       const claimed = tx.select({ id: transactions.id }).from(transactions)
         .where(and(eq(transactions.accountId, accountId), eq(transactions.originRef, originRef))).get();
       if (claimed) return settled("linked", claimed.id);
+      const confirmed = executionPartner(tx, { ...draft, signedAmount, body: capture.body });
+      if (confirmed) {
+        enrichMatchedTransaction(db, confirmed, { payee: draft.payee, originRef, body: capture.body });
+        return settled("linked", confirmed.id);
+      }
+      const paidLeg = cardPaymentLeg(tx, { ...draft, signedAmount, body: capture.body });
+      if (paidLeg) {
+        // A leg's notes and reference belong to the pair, so this evidence only clears it.
+        tx.update(transactions).set({ cleared: true, updatedAt: nowMs() }).where(eq(transactions.id, paidLeg.id)).run();
+        return settled("linked", paidLeg.id);
+      }
       const at = nowMs();
       const created = createTransaction(db, {
         id: newId(), accountId, amountCents: signedAmount, date: draft.date, payeeName: draft.payee,
         categoryId: null, notes: null, occurredAt: capture.receivedAt, cleared: true, origin: "sms", originRef,
         createdAt: at, updatedAt: at,
-      }, new Set(["accountId"]), { categoryHintId: draft.categoryId ?? undefined });
+      }, new Set(["accountId"]), { categoryHintId: draft.categoryId ?? undefined, income: isIncomeCredit(draft, capture.body) });
       pairOwnTransfer(db, created.id, {
         bankRef: verifiedBankRef(capture.body, draft.bankRef), text: capture.body, selfTransfer: draft.selfTransfer,
       });
@@ -215,6 +233,49 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
     if (!(error instanceof SourceIdentityConflictError)) throw error;
     return settled("linked", error.transactionId);
   }
+}
+
+/** A bank follows an AutoPay or standing-instruction debit alert with an "executed" message about the same debit. */
+const EXECUTION_CONFIRMATION = /\bauto\s*pay\s*(?:\([^)]*\))?\s*success|\bstanding\s+instruction\b[^.]{0,30}\bexecuted\b/i;
+const EXECUTION_DAYS = 1;
+
+/** The one booked message of the other kind (alert or confirmation) for this debit; two alerts, or two confirmations, are two payments. */
+function executionPartner(db: DbOrTx, input: { accountId: string; signedAmount: number; date: string; body: string }) {
+  if (input.signedAmount >= 0) return null;
+  const confirmation = EXECUTION_CONFIRMATION.test(input.body);
+  const partners = db.select({ row: transactions, body: smsCaptures.body }).from(transactions)
+    .innerJoin(smsCaptures, eq(smsCaptures.transactionId, transactions.id))
+    .where(and(
+      eq(transactions.accountId, input.accountId),
+      eq(transactions.amountCents, input.signedAmount),
+      eq(transactions.origin, "sms"),
+      eq(transactions.reconciled, false),
+      isNull(transactions.transferGroupId),
+      gte(transactions.date, addDays(input.date, -EXECUTION_DAYS)),
+      lte(transactions.date, addDays(input.date, EXECUTION_DAYS)),
+    )).all();
+  // A row already linked to a message of this kind has its pair.
+  const paired = new Set(partners.filter((partner) => EXECUTION_CONFIRMATION.test(partner.body) === confirmation)
+    .map((partner) => partner.row.id));
+  const open = new Map(partners.filter((partner) => !paired.has(partner.row.id)).map((partner) => [partner.row.id, partner.row]));
+  return open.size === 1 ? [...open.values()][0]! : null;
+}
+
+/** Issuers send two messages for one card payment; the second names the leg the first already paired, not a new credit. */
+function cardPaymentLeg(db: DbOrTx, input: { accountId: string; signedAmount: number; date: string; payee: string | null; body: string }) {
+  const account = db.select({ kind: accounts.kind }).from(accounts).where(eq(accounts.id, input.accountId)).get();
+  const signal = account && detectCardPayment({
+    payeeName: input.payee, notes: input.body, amountCents: input.signedAmount, accountKind: account.kind,
+  });
+  if (signal?.side !== "card_credit" || signal.confidence !== "strong") return null;
+  const legs = db.select().from(transactions).where(and(
+    eq(transactions.accountId, input.accountId),
+    eq(transactions.amountCents, input.signedAmount),
+    isNotNull(transactions.transferGroupId),
+    gte(transactions.date, addDays(input.date, -SAME_PAYMENT_DAYS)),
+    lte(transactions.date, addDays(input.date, SAME_PAYMENT_DAYS)),
+  )).all();
+  return legs.length === 1 ? legs[0]! : null;
 }
 
 function samePayee(stored: string | null, parsed: string | null): boolean {

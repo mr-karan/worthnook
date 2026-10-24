@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { expect, test, vi } from "vitest";
@@ -458,5 +459,127 @@ test("a grounded model category outranks the built-in merchant dictionary", asyn
     });
     const result = await response.json() as { capture: { draft: { categoryId: string; categoryHint: string } } };
     expect(result.capture.draft).toMatchObject({ categoryId: "shopping", categoryHint: "Shopping" });
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});
+
+const paidCardText = "PAYMENT OF Rs. 900.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 1111 ON 26-09-2026.";
+const paidAgainText = "Online Payment of Rs.900 vide Ref# 111AAAAAA000A1 was credited to your card ending 1111 On 26/SEP/2026";
+const sentText = "Sent Rs.900.00 From HDFC Bank A/C *2222 To Some Wallet Payments On 26/09/26 Ref 100000000001";
+
+function withCard(db: ReturnType<typeof fixture>["db"]) {
+  // Two cash accounts, so the card payment's source is not decided by elimination.
+  db.insert(schema.accounts).values([{ id: "a2", name: "ICICI" }, { id: "card", name: "HDFC Card", kind: "credit_card" }]).run();
+}
+const cardCredit = () => parsed(null, { accountHint: "HDFC Card", payee: null, isIncome: true, amountCents: 90000, kind: "card_payment" });
+const bankDebit = () => parsed("100000000001", { accountHint: "HDFC", payee: "Some Wallet", amountCents: 90000, kind: "purchase" });
+
+for (const order of ["card message first", "bank message first"] as const) {
+  test(`an issuer's payment-received message and the one cash debit of that amount become one card payment, ${order}`, async () => {
+    const { db, app, sqlite } = fixture();
+    try {
+      withCard(db);
+      const card = { sender: "HDFCBK", body: paidCardText, result: cardCredit() };
+      const bank = { sender: "HDFCBN", body: sentText, result: bankDebit() };
+      for (const message of order === "card message first" ? [card, bank] : [bank, card]) {
+        mockedParse.mockResolvedValueOnce(message.result);
+        await ingest(app, { sender: message.sender, body: message.body });
+      }
+      const rows = db.select().from(schema.transactions).all().sort((a, b) => a.accountId.localeCompare(b.accountId));
+      expect(rows).toMatchObject([
+        { accountId: "a1", amountCents: -90000, transferAccountId: "card", categoryId: null },
+        { accountId: "card", amountCents: 90000, transferAccountId: "a1", categoryId: null },
+      ]);
+      expect(rows[0]!.transferGroupId).toBe(rows[1]!.transferGroupId);
+      expect(await flows(app)).toMatchObject({ spendingCents: 0, incomeCents: 0 });
+
+      // The issuer's second message about the same payment is that leg, not a second credit.
+      mockedParse.mockResolvedValueOnce(cardCredit());
+      const again = (await (await ingest(app, { sender: "HDFCBK", body: paidAgainText })).json() as { capture: { status: string; transactionId: string } }).capture;
+      expect(again).toMatchObject({ status: "linked", transactionId: rows[1]!.id });
+      expect(db.select().from(schema.transactions).all()).toHaveLength(2);
+    } finally { sqlite.close(); mockedParse.mockReset(); }
+  });
+}
+
+test("a card credit pairs with nothing when two cash debits could be its source, or when it is a refund", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    withCard(db);
+    db.insert(schema.transactions).values([
+      { id: "hdfc-out", accountId: "a1", date: "2026-09-26", amountCents: -90000, payeeName: "Some Shop" },
+      { id: "icici-out", accountId: "a2", date: "2026-09-25", amountCents: -90000, payeeName: "Other Shop" },
+    ]).run();
+    mockedParse.mockResolvedValueOnce(cardCredit());
+    await ingest(app, { sender: "HDFCBK", body: paidCardText });
+    db.delete(schema.transactions).where(eq(schema.transactions.id, "icici-out")).run();
+    mockedParse.mockResolvedValueOnce(parsed(null, { accountHint: "HDFC Card", payee: "Some Shop", isIncome: true, amountCents: 90000, kind: "refund" }));
+    await ingest(app, { sender: "HDFCBK", body: "Alert! Rs. 900 refunded by SOME SHOP on 26/SEP/2026 & adjusted against HDFC Bank Credit Card 1111" });
+    expect(db.select().from(schema.transactions).all().every((row) => row.transferGroupId === null)).toBe(true);
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});
+
+test("a credit that does not say refund books as income, never under a spending category", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    db.insert(schema.categoryGroups).values([
+      { id: "g", name: "Everyday", sortOrder: 0 }, { id: "in", name: "Income", isIncome: true, sortOrder: 1 },
+    ]).run();
+    db.insert(schema.categories).values([
+      { id: "investments", name: "Investments", groupId: "g" },
+      { id: "eating-out", name: "Eating Out", groupId: "g" },
+      { id: "salary", name: "Salary", groupId: "in" },
+    ]).run();
+    // Payee history files the broker under a spending category; a credit from it must not inherit that.
+    db.insert(schema.transactions).values({ id: "earlier", accountId: "a1", date: "2026-09-01", amountCents: -100000,
+      payeeName: "Some Broker", categoryId: "investments" }).run();
+    const credit = (body: string, overrides: Partial<SmsCandidate>) => {
+      mockedParse.mockResolvedValueOnce(parsed(null, { isIncome: true, ...overrides }));
+      return ingest(app, { sender: "HDFCBK", body });
+    };
+    await credit("Your A/c XX1111 has been credited with Rs. 2,000.00. Info: NEFT/SOME BROKER", {
+      amountCents: 200000, payee: "Some Broker", categoryId: "investments", categoryHint: "Investments" });
+    await credit("Rs 50,000.00 credited to A/c XX1111. Salary for Sep", {
+      amountCents: 5000000, payee: "Some Employer", categoryId: "salary", categoryHint: "Salary" });
+    await credit("Alert! Rs. 400 refunded by SOME CAFE & adjusted against your account", {
+      amountCents: 40000, payee: "Some Cafe", categoryId: "eating-out", categoryHint: "Eating Out" });
+    const byPayee = Object.fromEntries(db.select().from(schema.transactions).all().map((row) => [row.payeeName, row.categoryId]));
+    expect(byPayee).toMatchObject({ "Some Employer": "salary", "Some Cafe": "eating-out" });
+    expect(db.select().from(schema.transactions).all().filter((row) => row.amountCents === 200000)).toMatchObject([{ categoryId: null }]);
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});
+
+const autopayAlert = "Spent Rs.499 On HDFC Bank Card 1111 At SOMEAPP *SUBSCR On 2026-09-26:12:05:43";
+const autopayDone = "AutoPay (E-mandate) Success! For SOMEAPP Txn Amt:INR499.00 Dt:26/09/2026 Via:HDFC Bank CC 1111 Mandate ID: Abc123";
+const siAlert = "Your A/C XXXXX711111 Debited INR 15,000.00 on 26/09/26 -Transferred to Mr. SOMEONE. Avl Balance INR 2,000.00-SBI";
+const siDone = "Dear Customer, Standing Instruction has been successfully executed for Rs. 15,000.00 from A/c No.XXXXX711111 to Loan A/c No.XXXXX702222 on 26/09/26.";
+
+for (const order of ["alert first", "confirmation first"] as const) {
+  test(`a bank's "executed" message and its own debit alert are one payment, ${order}`, async () => {
+    const { db, app, sqlite } = fixture();
+    try {
+      const pairs = [
+        [{ body: autopayAlert, payee: "SomeApp" }, { body: autopayDone, payee: "SomeApp" }, 49900],
+        [{ body: siAlert, payee: "Someone" }, { body: siDone, payee: null }, 1_500_000],
+      ] as const;
+      for (const [alert, done, amountCents] of pairs) {
+        for (const message of order === "alert first" ? [alert, done] : [done, alert]) {
+          mockedParse.mockResolvedValueOnce(parsed(null, { payee: message.payee, amountCents }));
+          await ingest(app, { sender: "BANK", body: message.body });
+        }
+      }
+      expect(db.select().from(schema.transactions).all().map((row) => row.amountCents).sort()).toEqual([-1_500_000, -49900]);
+    } finally { sqlite.close(); mockedParse.mockReset(); }
+  });
+}
+
+test("two debit alerts, or a third message, stay separate payments", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    for (const message of [autopayAlert, `${autopayAlert} `, autopayDone, `${autopayDone} `]) {
+      mockedParse.mockResolvedValueOnce(parsed(null, { payee: "SomeApp", amountCents: 49900 }));
+      await ingest(app, { sender: "BANK", body: message });
+    }
+    // Two alerts are two charges; each confirmation then has two rows it could name, so it books rather than guess.
+    expect(db.select().from(schema.transactions).all()).toHaveLength(4);
   } finally { sqlite.close(); mockedParse.mockReset(); }
 });

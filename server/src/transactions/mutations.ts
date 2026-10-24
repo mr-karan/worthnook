@@ -246,13 +246,13 @@ export function createTransaction(
   db: Db,
   row: NewTransaction,
   explicit: ReadonlySet<string>,
-  options: { categoryHintId?: string } = {},
+  options: { categoryHintId?: string; income?: boolean } = {},
 ): Transaction {
-  const { categoryHintId } = options;
+  const { categoryHintId, income } = options;
   return recordCommand(db, (tx) => {
     const ruled = runRulesForWrite(tx, toTxnLike(row), explicit);
     const resolved = !explicit.has("categoryId") && !ruled.categoryId && !row.transferAccountId
-      ? resolveCategory(tx, { payeeName: ruled.payeeName, hintId: categoryHintId, charge: chargeOf(tx, row, ruled.notes) }).categoryId
+      ? resolveCategory(tx, { payeeName: ruled.payeeName, hintId: categoryHintId, charge: chargeOf(tx, row, ruled.notes), income }).categoryId
       : ruled.categoryId ?? null;
     const final = insertTransactionRow(tx, {
       ...row,

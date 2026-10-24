@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import type { SmsGrounding } from "../ai/sms_grounding.ts";
 import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
-import { findDedupeMatch, stableSmsId, verifiedBankRef } from "./matching.ts";
+import { findDedupeMatch, resolveAccountId, stableSmsId, verifiedBankRef } from "./matching.ts";
 import { memoryDatabase } from "../db/test_database.ts";
 
 function makeDb(): Db {
@@ -193,4 +193,43 @@ test.each(["5123 4567 8901", "5123-4567-8901", "512345678901"])("canonicalises b
 });
 test("canonicalises alphabetic bank references", () => {
   expect(stableSmsId("BANK", "UPI Ref ABC123XYZ99", { bankRef: "abc123xyz99" })).toBe("sms:ref:ABC123XYZ99");
+});
+
+const ledger = [
+  { id: "hdfc-savings", name: "HDFC Savings ••1111" },
+  { id: "hdfc-card", name: "HDFC Card ••2222" },
+  { id: "icici-savings", name: "ICICI Savings ••0333" },
+  { id: "amex", name: "Amex Card ••4444" },
+  { id: "amex-platinum", name: "Amex Platinum ••5555" },
+  { id: "sbi", name: "SBI Savings ••6666" },
+  { id: "cash", name: "Cash" },
+];
+
+test("an account resolves from the masked digits the bank prints, whatever the model calls it", () => {
+  // Synthetic templates in each issuer's real shape; digits, amounts and merchants are invented.
+  const cases: Array<[string, string | null, string]> = [
+    ["Spent Rs.250 On HDFC Bank Card 2222 At SOME SHOP On 2026-10-01:10:00:00.Not You? SMS BLOCK CC 2222 to 7300000000", "HDFC Card x2222", "hdfc-card"],
+    ["HDFC Bank:Rs. 500.00 debited from a/c *1111 on 02/10/26 to a/c **9876 (UPI Ref No. 100000000001).", "HDFC Bank a/c x1111", "hdfc-savings"],
+    ["Bill Paid: SOMEPOSTPAID of Rs. 300.00 paid from HDFC Bank Account xxXXXXXXXXXX1111 via SmartPay.", null, "hdfc-savings"],
+    ["ICICI Bank Acc XX333 debited Rs. 1,000.00 on 22-Oct-26 SOME RENT.Avl Bal Rs. 5,000.00.", "ICICI Bank x333", "icici-savings"],
+    ["Alert: You've spent INR 1,200.00 on your AMEX card ** 14444 at SOME SHOP on 15 October 2026.", "AMEX Card x14444", "amex"],
+    ["Alert: You've spent INR 700.00 on your AMEX card ** 75555 at SOME SHOP on 16 October 2026.", "AMEX Card x75555", "amex-platinum"],
+    ["Your A/C XXXXX716666 Debited INR 10,000.00 on 05/10/26 -Transferred to Mr. SOMEONE. Avl Balance INR 2,000.00-SBI", "SBI A/C x6666", "sbi"],
+    ["PAYMENT OF Rs. 900.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 2222 ON 5-10-2026.YOUR AVAILABLE LIMIT IS RS. 1000.00", null, "hdfc-card"],
+  ];
+  for (const [body, hint, expected] of cases) {
+    expect(resolveAccountId(ledger, hint, body), body).toBe(expected);
+  }
+});
+
+test("an exact name still wins, and digits the message never ties to one account resolve nothing", () => {
+  expect(resolveAccountId(ledger, "Cash", "Rs 50 paid")).toBe("cash");
+  // An amount, a phone number or a card the ledger lacks is not an account number.
+  expect(resolveAccountId(ledger, null, "Rs 2222.00 paid. Call 1800111122 for help")).toBeNull();
+  expect(resolveAccountId(ledger, "ICICI Card x9001", "INR 300.00 spent using ICICI Bank Card XX9001 on 03-Oct-26")).toBeNull();
+  expect(resolveAccountId(ledger, null, "Tax 2222 due")).toBeNull();
+  // A move between two own accounts prints both; only the hint's digits pick the side this message is about.
+  const both = "Rs. 100.00 debited from a/c *1111 on 02/10/26 to a/c **6666 (UPI Ref No. 100000000002).";
+  expect(resolveAccountId(ledger, "HDFC a/c x1111", both)).toBe("hdfc-savings");
+  expect(resolveAccountId(ledger, "HDFC", both)).toBeNull();
 });

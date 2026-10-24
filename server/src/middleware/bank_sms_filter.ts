@@ -30,6 +30,28 @@ const BANK_LANGUAGE = new RegExp(
   "i",
 );
 
+/** Wording that says no money has moved yet. Each phrase counts only when no posted-money verb remains once it is removed. */
+const NOT_POSTED: ReadonlyArray<[string, RegExp]> = [
+  ["scheduled", /\bwill\s+(?:be\s+)?(?:auto[\s-]?)?debit(?:ed)?\b/gi],
+  ["payment_request", /\bhas\s+requested\s+(?:a\s+)?payment\b/gi],
+  ["declined", /\b(?:is|was|has\s+been)\s+declined\b/gi],
+  ["mandate_setup", /\bauto\s*pay\s+activation\s+successful\b/gi],
+  ["reward_points", /\breward\s+points?\s+credited\b/gi],
+  ["refund_pending", /\brefund\b[^.\n]{0,60}?\bhas\s+been\s+initiated\b|\brefund\s+reference\s+number\b/gi],
+];
+
+const POSTED_MONEY =
+  /\b(?:debited|credited|spent|paid|sent|withdrawn|received|refunded|reversed|deducted|charged|transferred|deposited)\b/i;
+
+/** Names the fixed wording that proves a message moved no money: a scheduled debit, a request, a decline, a mandate, points or a refund still on its way. */
+export function notPostedReason(body: string): string | null {
+  for (const [reason, phrase] of NOT_POSTED) {
+    const rest = body.replace(phrase, " ");
+    if (rest !== body && !POSTED_MONEY.test(rest)) return reason;
+  }
+  return null;
+}
+
 /** Text a stranger can send reaches a paid model, so only text with a digit and a money or banking marker passes. */
 export function looksLikeBankSms(body: string, currencyCode: string): boolean {
   if (!/\d/.test(body)) return false;
@@ -38,7 +60,7 @@ export function looksLikeBankSms(body: string, currencyCode: string): boolean {
   return new RegExp(`\\b${currencyCode}\\b`, "i").test(body);
 }
 
-/** Answers obvious non-bank text like a model-rejected message so a phone does not retry; never decides what is a transaction. */
+/** Answers non-bank text, codes and money that has not moved like a model-rejected message so a phone does not retry; decides only from fixed wording. */
 export function bankSmsFilter(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     let payload: unknown;
@@ -56,12 +78,16 @@ export function bankSmsFilter(): MiddlewareHandler<AppEnv> {
     }
     const sender = (payload as { sender?: unknown } | null)?.sender;
     if (typeof body !== "string") return next();
-    if (!AUTH_CODE.test(body) && looksLikeBankSms(body, c.get("config").defaultCurrency)) return next();
+    const reason = AUTH_CODE.test(body) ? "auth_code"
+      : !looksLikeBankSms(body, c.get("config").defaultCurrency) ? "not_bank"
+        : notPostedReason(body);
+    if (reason === null) return next();
 
     // Never the message itself: an SMS carries account numbers and other PII.
     log.info("sms_prefilter_rejected", {
       sender: typeof sender === "string" ? sender : null,
       length: body.length,
+      reason,
     });
     return c.json({ status: "not_a_txn", ignored: true });
   };

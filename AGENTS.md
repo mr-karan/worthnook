@@ -24,8 +24,11 @@ before calling the model, so an outage leaves it `pending` and a re-ingest
 retries it. Both phones share one set of captures, a deliberate privacy trade
 for a self-hosted household server. Messages that are not transactions are
 discarded, never stored: the bank filter rejects OTP and verification-code
-wording deterministically before the insert, whether or not AI is enabled, and
-the model's `not_a_txn` deletes the capture.
+wording deterministically before the insert, whether or not AI is enabled. It
+also rejects wording that proves no money moved yet (a scheduled debit, a
+payment request, a decline, an AutoPay activation, reward points, a refund
+only initiated) unless a posted-money verb remains outside that phrase. The
+model's `not_a_txn` deletes the capture.
 
 Two identities, on purpose. A capture's unique `source_ref` is the CONTENT
 hash of sender and body, so the same message from two phones or a retry is one
@@ -37,12 +40,19 @@ automatically when the evidence is unambiguous
 (`server/src/transactions/own_transfers.ts`): exactly one opposite row on
 another on-budget, non-tracking account within 3 days shares the bank
 reference, or, without one, exactly one opposite row within 1 day where both
-sides name a household member. Otherwise each books as its own row.
+sides name a household member, or, for a card payment, exactly one opposite
+debit on a cash account within 3 days when the card side's own text reads as
+a payment received (the shared card-payment classifier, strong tier). An
+issuer's second message about a paired card payment links to that card leg.
+Otherwise each books as its own row.
 
 A parsed message books itself (`server/src/routes/sms.ts`). A row on the
 account that holds its `originRef`, or one with the same payee and amount
 within two days, is the same payment: the capture links to it (`linked`) and
-the row is filled in and cleared. Otherwise the server books a cleared row with
+the row is filled in and cleared. So is the one same-amount SMS row a day
+apart of the other kind when a bank sends a debit alert and an "AutoPay
+success" or "standing instruction executed" message for one debit; two
+alerts, or two confirmations, stay two payments. Otherwise the server books a cleared row with
 `origin: "sms"` through `createTransaction`, so rules, category resolution and
 the card-payment auto-convert all run (`confirmed`). A message with no unique
 account, or whose amount or direction the text contradicts, is `unreadable`
@@ -297,7 +307,10 @@ then learned payee memory, then the card-charge dictionary (EMI and issuer
 fee narration on a card row, `server/src/transactions/card_charges.ts`, to
 the one category whose name holds "Card EMI" or "Fees"), then the model's or
 agent's hint (resolved only to a unique category name), then the built-in merchant dictionary, then payee
-history, then none. Deterministic answers always outrank the model. An optional parse
+history, then none. Deterministic answers always outrank the model. A bank
+message that credits money without saying refund, reversal or cashback is
+income: after server rules and the card-charge dictionary, every step may name
+only an income category, because a spending one would make it a refund. An optional parse
 hint travels as delimited untrusted parser context, and a changed hint must
 produce a fresh parse. The server holds no parse cache, so every ingest already
 re-reads the message and the second rule costs nothing today; it is written
