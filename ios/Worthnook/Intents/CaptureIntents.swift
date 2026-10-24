@@ -8,7 +8,7 @@ private enum CaptureIntentError: Error, CustomLocalizedStringResourceConvertible
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .noMessage: "The shortcut sent no message. Set Message text and Sender to the Message variable."
+        case .noMessage: "No message to capture. Play sends none; test with a real text."
         case .signedOut: "Log in to Worthnook in the app first. The message was not saved."
         case .storageUnavailable: "Worthnook cannot read its sign-in until the phone is unlocked. The message was not saved."
         }
