@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -206,6 +206,11 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
       const claimed = tx.select({ id: transactions.id }).from(transactions)
         .where(and(eq(transactions.accountId, accountId), eq(transactions.originRef, originRef))).get();
       if (claimed) return settled("linked", claimed.id);
+      const confirmed = executionPartner(tx, { ...draft, signedAmount, body: capture.body });
+      if (confirmed) {
+        enrichMatchedTransaction(db, confirmed, { payee: draft.payee, originRef, body: capture.body });
+        return settled("linked", confirmed.id);
+      }
       const paidLeg = cardPaymentLeg(tx, { ...draft, signedAmount, body: capture.body });
       if (paidLeg) {
         // A leg's notes and reference belong to the pair, so this evidence only clears it.
@@ -228,6 +233,32 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
     if (!(error instanceof SourceIdentityConflictError)) throw error;
     return settled("linked", error.transactionId);
   }
+}
+
+/** A bank follows an AutoPay or standing-instruction debit alert with an "executed" message about the same debit. */
+const EXECUTION_CONFIRMATION = /\bauto\s*pay\s*(?:\([^)]*\))?\s*success|\bstanding\s+instruction\b[^.]{0,30}\bexecuted\b/i;
+const EXECUTION_DAYS = 1;
+
+/** The one booked message of the other kind (alert or confirmation) for this debit; two alerts, or two confirmations, are two payments. */
+function executionPartner(db: DbOrTx, input: { accountId: string; signedAmount: number; date: string; body: string }) {
+  if (input.signedAmount >= 0) return null;
+  const confirmation = EXECUTION_CONFIRMATION.test(input.body);
+  const partners = db.select({ row: transactions, body: smsCaptures.body }).from(transactions)
+    .innerJoin(smsCaptures, eq(smsCaptures.transactionId, transactions.id))
+    .where(and(
+      eq(transactions.accountId, input.accountId),
+      eq(transactions.amountCents, input.signedAmount),
+      eq(transactions.origin, "sms"),
+      eq(transactions.reconciled, false),
+      isNull(transactions.transferGroupId),
+      gte(transactions.date, addDays(input.date, -EXECUTION_DAYS)),
+      lte(transactions.date, addDays(input.date, EXECUTION_DAYS)),
+    )).all();
+  // A row already linked to a message of this kind has its pair.
+  const paired = new Set(partners.filter((partner) => EXECUTION_CONFIRMATION.test(partner.body) === confirmation)
+    .map((partner) => partner.row.id));
+  const open = new Map(partners.filter((partner) => !paired.has(partner.row.id)).map((partner) => [partner.row.id, partner.row]));
+  return open.size === 1 ? [...open.values()][0]! : null;
 }
 
 /** Issuers send two messages for one card payment; the second names the leg the first already paired, not a new credit. */

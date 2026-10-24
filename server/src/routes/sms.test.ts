@@ -547,3 +547,39 @@ test("a credit that does not say refund books as income, never under a spending 
     expect(db.select().from(schema.transactions).all().filter((row) => row.amountCents === 200000)).toMatchObject([{ categoryId: null }]);
   } finally { sqlite.close(); mockedParse.mockReset(); }
 });
+
+const autopayAlert = "Spent Rs.499 On HDFC Bank Card 1111 At SOMEAPP *SUBSCR On 2026-09-26:12:05:43";
+const autopayDone = "AutoPay (E-mandate) Success! For SOMEAPP Txn Amt:INR499.00 Dt:26/09/2026 Via:HDFC Bank CC 1111 Mandate ID: Abc123";
+const siAlert = "Your A/C XXXXX711111 Debited INR 15,000.00 on 26/09/26 -Transferred to Mr. SOMEONE. Avl Balance INR 2,000.00-SBI";
+const siDone = "Dear Customer, Standing Instruction has been successfully executed for Rs. 15,000.00 from A/c No.XXXXX711111 to Loan A/c No.XXXXX702222 on 26/09/26.";
+
+for (const order of ["alert first", "confirmation first"] as const) {
+  test(`a bank's "executed" message and its own debit alert are one payment, ${order}`, async () => {
+    const { db, app, sqlite } = fixture();
+    try {
+      const pairs = [
+        [{ body: autopayAlert, payee: "SomeApp" }, { body: autopayDone, payee: "SomeApp" }, 49900],
+        [{ body: siAlert, payee: "Someone" }, { body: siDone, payee: null }, 1_500_000],
+      ] as const;
+      for (const [alert, done, amountCents] of pairs) {
+        for (const message of order === "alert first" ? [alert, done] : [done, alert]) {
+          mockedParse.mockResolvedValueOnce(parsed(null, { payee: message.payee, amountCents }));
+          await ingest(app, { sender: "BANK", body: message.body });
+        }
+      }
+      expect(db.select().from(schema.transactions).all().map((row) => row.amountCents).sort()).toEqual([-1_500_000, -49900]);
+    } finally { sqlite.close(); mockedParse.mockReset(); }
+  });
+}
+
+test("two debit alerts, or a third message, stay separate payments", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    for (const message of [autopayAlert, `${autopayAlert} `, autopayDone, `${autopayDone} `]) {
+      mockedParse.mockResolvedValueOnce(parsed(null, { payee: "SomeApp", amountCents: 49900 }));
+      await ingest(app, { sender: "BANK", body: message });
+    }
+    // Two alerts are two charges; each confirmation then has two rows it could name, so it books rather than guess.
+    expect(db.select().from(schema.transactions).all()).toHaveLength(4);
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});

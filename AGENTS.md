@@ -49,7 +49,10 @@ Otherwise each books as its own row.
 A parsed message books itself (`server/src/routes/sms.ts`). A row on the
 account that holds its `originRef`, or one with the same payee and amount
 within two days, is the same payment: the capture links to it (`linked`) and
-the row is filled in and cleared. Otherwise the server books a cleared row with
+the row is filled in and cleared. So is the one same-amount SMS row a day
+apart of the other kind when a bank sends a debit alert and an "AutoPay
+success" or "standing instruction executed" message for one debit; two
+alerts, or two confirmations, stay two payments. Otherwise the server books a cleared row with
 `origin: "sms"` through `createTransaction`, so rules, category resolution and
 the card-payment auto-convert all run (`confirmed`). A message with no unique
 account, or whose amount or direction the text contradicts, is `unreadable`
