@@ -15,10 +15,21 @@ struct SettingsScreen: View {
     @State private var captureHistoryError: String?
     @State private var signOutError: String?
     @State private var reminderError: String?
+    @State private var path: [Page]
+    @State private var capture: Standing.CaptureHealth?
+    /// How many trigger words the copier has handed out, so each tap copies the next one.
+    @State private var copiedWords = 0
+
+    enum Page: Hashable { case capture }
+
+    /// Home opens Settings straight on the capture guide when capture looks off.
+    init(startsOnCapture: Bool = false) {
+        _path = State(initialValue: startsOnCapture ? [.capture] : [])
+    }
 
     var body: some View {
         @Bindable var app = app
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section("You") {
                     SettingRow(signedInAs, subtitle: app.session.map { "Server \($0.server.serialized)" } ?? "No server")
@@ -39,9 +50,7 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(Tokens.card)
                 Section("Bank messages") {
-                    NavigationLink {
-                        captureGuide
-                    } label: {
+                    NavigationLink(value: Page.capture) {
                         SettingRow("Capture setup", subtitle: captureState)
                     }
                     .accessibilityIdentifier("settings.captureSetup")
@@ -100,11 +109,19 @@ struct SettingsScreen: View {
             .scrollContentBackground(.hidden)
             .background { DesignBackdrop() }
             .listSectionSpacing(Theme.Spacing.group)
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .capture: captureGuide
+                }
+            }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
             .task { await app.refreshHealth() }
-            .task { await loadCaptureSenders(); await refreshNotificationStatus() }
+            .task {
+            capture = try? await app.client.standing().capture
+            await loadCaptureSenders(); await refreshNotificationStatus()
+        }
         }
     }
 
@@ -145,6 +162,18 @@ struct SettingsScreen: View {
     private var captureGuide: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
+                if let capture {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingRow("Last bank message", subtitle: capture.lastReceivedAt.map {
+                            Date(timeIntervalSince1970: Double($0) / 1_000).formatted(.relative(presentation: .named))
+                        } ?? "None has arrived yet") {
+                            StatusPill(text: GlanceWording.captureStatus(capture), tone: capture.state == .active ? .onTrack : .behind)
+                        }
+                        Rule()
+                    }
+                    .accessibilityIdentifier("capture.status")
+                }
+                setUpOnce
                 VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
                     SectionHeader(title: "Bank message notifications")
                     Text("Get a notification when the server cannot read a bank message.")
@@ -177,22 +206,9 @@ struct SettingsScreen: View {
                     captureStep(5, "Set Sender to Shortcut Input the same way, then choose Sender.")
                     captureStep(6, "Ask someone to text you \"Worthnook test debited\". Worthnook says it was not a bank transaction. Then turn Show When Run off.")
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    SectionHeader(title: "Words").padding(.bottom, Theme.Spacing.grid * 2)
-                    Rule()
-                    ForEach(Self.captureWords, id: \.self) { word in
-                        SummaryRow(word) {
-                            Button { UIPasteboard.general.string = word } label: {
-                                Image(systemName: "doc.on.doc").foregroundStyle(Tokens.mutedForeground)
-                            }
-                            .accessibilityLabel("Copy \(word)")
-                        }
-                    }
-                    Text("A message with two of these words books once, even if it is sent twice. On iOS 26, make one personal automation for each word.")
-                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, Theme.Spacing.cardInner)
-                }
+                Text("A message with two of these words books once, even if it is sent twice. On iOS 26, make one personal automation for each word.")
+                    .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(title: "Recent senders").padding(.bottom, Theme.Spacing.grid * 2)
                     Rule()
@@ -223,6 +239,41 @@ struct SettingsScreen: View {
         }
         .navigationTitle("Capture setup")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// iOS will not let an app create the Message automation, so this makes the one manual step short.
+    private var setUpOnce: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+            SectionHeader(title: "Set it up once")
+            Text("Open Shortcuts, then follow the steps below. Copy each word when the step asks for it.")
+                .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+            // Apple documents no link to the Automation tab, so this opens Shortcuts itself.
+            if let shortcuts = URL(string: "shortcuts://") {
+                Link(destination: shortcuts) { Text("Open Shortcuts").frame(maxWidth: .infinity) }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("capture.openShortcuts")
+            }
+            Button(action: copyNextWord) {
+                Text(copyLabel).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SecondaryButtonStyle())
+            .accessibilityIdentifier("capture.copyNextWord")
+            FlowChips(words: Self.captureWords, copied: copiedWords)
+        }
+    }
+
+    private var copyLabel: String {
+        let words = Self.captureWords
+        guard copiedWords < words.count else { return "All \(words.count) words copied. Start again" }
+        return "Copy next word: \"\(words[copiedWords])\" (\(copiedWords + 1) of \(words.count))"
+    }
+
+    private func copyNextWord() {
+        let words = Self.captureWords
+        if copiedWords >= words.count { copiedWords = 0; return }
+        UIPasteboard.general.string = words[copiedWords]
+        copiedWords += 1
     }
 
     private func captureStep(_ number: Int, _ text: String) -> some View {
@@ -327,5 +378,27 @@ private struct ErrorLine: View {
             .font(Theme.Typography.rowSubtitle)
             .foregroundStyle(Tokens.destructive)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The trigger words as chips; the ones already copied carry a check.
+private struct FlowChips: View {
+    let words: [String]
+    let copied: Int
+
+    var body: some View {
+        // One row when it fits; a column at large text sizes, so no chip is cut off.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Spacing.grid * 2) { chips }
+            VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) { chips }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(copied) of \(words.count) words copied")
+    }
+
+    private var chips: some View {
+        ForEach(Array(words.enumerated()), id: \.offset) { index, word in
+            ChipLabel(title: index < copied ? "\(word) ✓" : word, selected: index < copied)
+        }
     }
 }

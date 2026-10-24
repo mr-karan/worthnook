@@ -12,6 +12,16 @@ public struct Standing: Codable, Sendable, Hashable {
     public let runway: Runway
     public let netPosition: NetPosition
     public let setup: Setup
+    /// Nil from a server older than the capture check; the app then says nothing about capture.
+    public let capture: CaptureHealth?
+
+    /// Whether bank message capture looks alive, decided by the server: the phone cannot see its own automation.
+    public struct CaptureHealth: Codable, Sendable, Hashable {
+        public enum State: String, Codable, Sendable, Hashable { case never, quiet, active }
+        public let lastReceivedAt: Int?
+        public let daysSince: Int?
+        public let state: State
+    }
 
     public struct Setup: Codable, Sendable, Hashable {
         public enum Step: Int, CaseIterable, Sendable, Hashable {

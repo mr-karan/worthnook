@@ -65,3 +65,22 @@ private func fixture<T: Decodable>(_ name: String, as type: T.Type) throws -> T 
     let state = try JSONDecoder().decode(Standing.ReadyToAssign.State.self, from: Data(#""over_assigned""#.utf8))
     #expect(state == .overAssigned)
 }
+
+@Test func captureAttentionWordsTheServersState() throws {
+    func capture(_ json: String) throws -> Standing.CaptureHealth {
+        try JSONDecoder().decode(Standing.CaptureHealth.self, from: Data(json.utf8))
+    }
+    let quiet = try capture(#"{"lastReceivedAt":1,"daysSince":9,"state":"quiet"}"#)
+    #expect(GlanceWording.captureAttention(quiet)?.title == "No bank messages in 9 days")
+    #expect(GlanceWording.captureStatus(quiet) == "Quiet for 9 days")
+    let never = try capture(#"{"lastReceivedAt":null,"daysSince":null,"state":"never"}"#)
+    #expect(GlanceWording.captureAttention(never)?.title == "Bank messages are not set up")
+    let active = try capture(#"{"lastReceivedAt":1,"daysSince":0,"state":"active"}"#)
+    #expect(GlanceWording.captureAttention(active) == nil)
+    #expect(GlanceWording.captureAttention(nil) == nil, "An older server says nothing about capture")
+}
+
+@Test func standingFromAnOlderServerHasNoCaptureCheck() throws {
+    let standing = try fixture("standing", as: Standing.self)
+    #expect(standing.capture == nil)
+}

@@ -19,6 +19,7 @@ struct HomeScreen: View {
     @State private var groups: [CategoryGroup] = []
     @State private var accounts: [Account] = []
     @State private var showingSettings = false
+    @State private var showingCaptureSetup = false
     // Buttons push routes: a NavigationLink around a combined row exposes no button to VoiceOver or UI tests.
     @State private var path: [HomeRoute] = []
 
@@ -74,6 +75,7 @@ struct HomeScreen: View {
                 }
             }
             .sheet(isPresented: $showingSettings) { SettingsScreen() }
+            .sheet(isPresented: $showingCaptureSetup) { SettingsScreen(startsOnCapture: true) }
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .spending: OverviewScreen()
@@ -148,8 +150,9 @@ struct HomeScreen: View {
 
     private func attention(_ standing: Standing) -> some View {
         let actions = standing.actions
+        let captureOff = GlanceWording.captureAttention(standing.capture)
         let empty = actions.overspent.categories.isEmpty && actions.underfunded.count == 0
-            && actions.cardBills.isEmpty && actions.bankMessages.count == 0
+            && actions.cardBills.isEmpty && actions.bankMessages.count == 0 && captureOff == nil
         return SummarySection("Needs your attention", explanation: "Fix these before they cost you.") {
             if empty {
                 Text("Nothing needs you now.")
@@ -157,6 +160,13 @@ struct HomeScreen: View {
                     .foregroundStyle(Tokens.mutedForeground)
                     .frame(maxWidth: .infinity, minHeight: Theme.Spacing.rowMinHeight, alignment: .leading)
                 Rule()
+            }
+            if let captureOff {
+                Button { showingCaptureSetup = true } label: {
+                    SummaryRow(captureOff.title, subtitle: captureOff.detail, chevron: true) { EmptyView() }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.captureOff")
             }
             if actions.bankMessages.count > 0 { bankMessagesRow(actions.bankMessages.count) }
             overspentRows(actions.overspent)

@@ -26,6 +26,26 @@ public struct GlanceWording: Sendable {
         ].compactMap { $0 }
     }
 
+    /// Home's row when capture looks off; nil while messages arrive.
+    public static func captureAttention(_ capture: Standing.CaptureHealth?) -> (title: String, detail: String)? {
+        switch capture?.state {
+        case .quiet:
+            let days = capture?.daysSince ?? 0
+            return ("No bank messages in \(days) \(days == 1 ? "day" : "days")", "Capture may be off. Check the shortcut.")
+        case .never: return ("Bank messages are not set up", "One shortcut adds your bank SMS for you.")
+        case .active, nil: return nil
+        }
+    }
+
+    /// The capture guide's status word.
+    public static func captureStatus(_ capture: Standing.CaptureHealth) -> String {
+        switch capture.state {
+        case .active: "Working"
+        case .quiet: "Quiet for \(capture.daysSince ?? 0) days"
+        case .never: "Not set up"
+        }
+    }
+
     public static func needsYou(_ actions: Standing.Actions) -> String? {
         let lines = needsYouLines(actions)
         return lines.isEmpty ? nil : lines.joined(separator: ", ")
