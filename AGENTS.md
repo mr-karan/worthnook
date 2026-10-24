@@ -24,8 +24,11 @@ before calling the model, so an outage leaves it `pending` and a re-ingest
 retries it. Both phones share one set of captures, a deliberate privacy trade
 for a self-hosted household server. Messages that are not transactions are
 discarded, never stored: the bank filter rejects OTP and verification-code
-wording deterministically before the insert, whether or not AI is enabled, and
-the model's `not_a_txn` deletes the capture.
+wording deterministically before the insert, whether or not AI is enabled. It
+also rejects wording that proves no money moved yet (a scheduled debit, a
+payment request, a decline, an AutoPay activation, reward points, a refund
+only initiated) unless a posted-money verb remains outside that phrase. The
+model's `not_a_txn` deletes the capture.
 
 Two identities, on purpose. A capture's unique `source_ref` is the CONTENT
 hash of sender and body, so the same message from two phones or a retry is one
