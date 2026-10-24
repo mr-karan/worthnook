@@ -4,10 +4,11 @@ import UserNotifications
 import WorthnookKit
 
 private enum CaptureIntentError: Error, CustomLocalizedStringResourceConvertible {
-    case signedOut, storageUnavailable
+    case noMessage, signedOut, storageUnavailable
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
+        case .noMessage: "The shortcut sent no message. Set Message text to Shortcut Input's Content and Sender to its Sender."
         case .signedOut: "Log in to Worthnook in the app first. The message was not saved."
         case .storageUnavailable: "Worthnook cannot read its sign-in until the phone is unlocked. The message was not saved."
         }
@@ -23,6 +24,9 @@ struct CaptureBankMessageIntent: AppIntent {
     @Parameter(title: "Sender") var sender: String
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        // A miswired automation sends empty fields; the server would call that "not a transaction" and hide the mistake.
+        guard !messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !sender.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw CaptureIntentError.noMessage }
         let group = try AppGroup()
         let stored: Session?
         do { stored = try group.sessions.current() } catch { throw CaptureIntentError.storageUnavailable }

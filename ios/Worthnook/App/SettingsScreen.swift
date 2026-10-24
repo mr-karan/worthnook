@@ -108,6 +108,9 @@ struct SettingsScreen: View {
         }
     }
 
+    /// Indian bank alerts carry at least one; SBI's UPI debit names no currency, so the verbs stay in.
+    static let captureWords = ["debited", "credited", "spent", "INR", "Rs."]
+
     static let reminderExplanation = "A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."
 
     /// The device's own word, so the subtitle never promises Face ID on a Touch ID phone.
@@ -162,11 +165,33 @@ struct SettingsScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(title: "Shortcuts automation").padding(.bottom, Theme.Spacing.grid * 2)
+                    Text("iOS does not let an app read messages. One shortcut sends Worthnook each message that contains a word below.")
+                        .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, Theme.Spacing.cardInner)
                     Rule()
-                    captureStep(1, "Create a personal automation for each bank sender.")
-                    captureStep(2, "Choose Message. Filter by sender or message content.")
-                    captureStep(3, "Turn Run Immediately on. Turn Notify When Run off.")
-                    captureStep(4, "Add Capture Bank Message with Shortcut Input's Sender and Content.")
+                    captureStep(1, "In Shortcuts, tap +, then Edit.")
+                    captureStep(2, "Tap Automation, then Message. Change Sender to Message and type the first word.")
+                    captureStep(3, "Repeat step 2 for each word. Keep Confirm Before Run off.")
+                    captureStep(4, "Add Capture Bank Message. Set Message text to Shortcut Input. Tap it, set Type to Message, then choose Content.")
+                    captureStep(5, "Set Sender to Shortcut Input the same way, then choose Sender.")
+                    captureStep(6, "Ask someone to text you \"Worthnook test debited\". Worthnook says it was not a bank transaction. Then turn Show When Run off.")
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    SectionHeader(title: "Words").padding(.bottom, Theme.Spacing.grid * 2)
+                    Rule()
+                    ForEach(Self.captureWords, id: \.self) { word in
+                        SummaryRow(word) {
+                            Button { UIPasteboard.general.string = word } label: {
+                                Image(systemName: "doc.on.doc").foregroundStyle(Tokens.mutedForeground)
+                            }
+                            .accessibilityLabel("Copy \(word)")
+                        }
+                    }
+                    Text("A message with two of these words books once, even if it is sent twice. On iOS 26, make one personal automation for each word.")
+                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, Theme.Spacing.cardInner)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(title: "Recent senders").padding(.bottom, Theme.Spacing.grid * 2)

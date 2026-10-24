@@ -9,17 +9,25 @@ This is one way to add transactions. See [Log](./log.mdx) for the others.
 
 ## Set up the automation
 
-Set this up once for each bank sender.
+iOS does not let an app read your messages. A Shortcuts automation hands Worthnook each message that contains one of these words: `debited`, `credited`, `spent`, `INR`, `Rs.`. The words cover the alerts of most Indian banks. In the Worthnook app, **Settings**, then **Bank messages**, then **Capture setup** lists them with a copy button.
 
-1. In the Worthnook iPhone app, open **Settings**, then **Capture**, then **Capture setup**.
-2. Open the **Shortcuts** app on your iPhone. Go to **Automation**, and add a personal automation.
-3. Choose **Message**. Filter by the bank's sender, or by a word in the message.
-4. Turn **Run Immediately** on. Turn **Notify When Run** off.
-5. Add the **Capture Bank Message** action from Worthnook. Set **Message text** to the shortcut input's **Content**, and **Sender** to the input's **Sender**.
+On iOS 27, one shortcut holds every word:
+
+1. Open the **Shortcuts** app. Tap **+**, then **Edit**.
+2. Tap **Automation**, then **Message**. Change **Sender** to **Message**, and type the first word.
+3. Repeat step 2 for each word. Shortcuts joins them with **or**. Keep **Confirm Before Run** off.
+4. Add the **Capture Bank Message** action from Worthnook. Set **Message text** to **Shortcut Input**. Tap it, set **Type** to **Message**, then choose **Content**.
+5. Set **Sender** to **Shortcut Input** the same way, then choose **Sender**.
+
+On iOS 26, make one personal automation for each word in the **Automation** tab. Choose **Run Immediately**, and add the same action.
+
+A message that contains two of the words is booked once.
 
 ## Check that it works
 
-Wait for the next alert from your bank. Then open **Settings**, then **Capture**, then **Capture setup**. The bank's sender appears under **Recent senders**.
+Ask someone to text you `Worthnook test debited`. Worthnook says it was not a bank transaction, and saves nothing. If it says the shortcut sent no message, check steps 4 and 5. Then turn **Show When Run** off on the action.
+
+After the next alert from your bank, its sender appears under **Recent senders** in **Capture setup**.
 
 Open **Activity**. The transaction from the alert appears there.
 
@@ -44,4 +52,4 @@ If a booked transaction is wrong, open it in **Activity** and edit it. To remove
 
 ## Who sees the messages
 
-Everyone in your household sees the same transactions in **Activity**. Set up senders only for banks whose alerts the household should see.
+Everyone in your household sees the same transactions in **Activity**. Any message that contains one of the words goes to your server, a friend's text included. The server drops text with no amount or bank wording before it stores anything. Text that reads like a payment, such as "I paid 500 debited", is stored until the AI model discards it. When AI is off, it stays as a message to add. To capture only some banks, add a **Sender** filter to each trigger instead.
