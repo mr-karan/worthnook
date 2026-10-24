@@ -186,9 +186,6 @@ struct PlanScreen: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Settings", systemImage: "gear") { showingSettings = true }
-        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Previous month", systemImage: "chevron.left") { model.step(by: -1); monthHaptic += 1 }
                 .disabled(model.plan == nil)

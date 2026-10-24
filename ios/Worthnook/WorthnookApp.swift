@@ -27,6 +27,7 @@ struct WorthnookApp: App {
     @State private var bankMessages: BankMessageRequest?
     @State private var importRequest: ImportRequest?
     @State private var planCategory: String?
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
     var body: some Scene {
         WindowGroup {
@@ -125,6 +126,7 @@ struct WorthnookApp: App {
                 }
             }
             .tint(Tokens.primary)
+            .preferredColorScheme(appearance.colorScheme)
             .onOpenURL { url in
                 guard url.scheme == "worthnook" else { return }
                 if url.host == "import", let app {

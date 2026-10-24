@@ -66,6 +66,8 @@ final class WorthnookUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 10))
         attach(app, name: "Log")
         app.buttons["Close Log"].tap()
+        // Settings lives on Home only.
+        XCTAssertTrue(selectTab("Home", in: app))
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Logged in as \(owner.name) (@\(seededUsername))"].exists)
