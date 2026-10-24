@@ -9,35 +9,35 @@ This is one way to add transactions. See [Log](./log.mdx) for the others.
 
 ## Set up the automation
 
-iOS does not let an app read your messages. The **Worthnook Capture** shortcut sends Worthnook each message that contains `debited` or `credited`.
+iOS does not let an app read your messages. The **Worthnook Capture** shortcut sends Worthnook each message that contains `Rs`, `INR` or `spent`. Card alerts say "Spent", so `debited` and `credited` alone miss most of them.
 
 On iOS 27:
 
 - In the app, tap **Settings** > **Capture setup** > **Add capture shortcut**, then **Shortcuts**. Or open [Worthnook Capture](/docs/assets/ios/Worthnook%20Capture.shortcut) on your iPhone.
 - Tap **Add Shortcut**, then **Edit**.
 - On each trigger, tap **where**, turn **Automation** on.
-- Ask someone to text you `Worthnook test debited`.
+- Ask someone to text you `Worthnook test spent`.
 
 iOS adds a shared shortcut with its automations turned off, so each trigger needs that one tap.
 
 ### Set it up by hand
 
-Start with `debited` and `credited`. Add `spent`, `INR` and `Rs.` only if alerts slip through. In the app, **Set it up by hand** in **Capture setup** has the same steps, and a tap on a word copies it. In the **Shortcuts** app:
+Use `Rs`, `INR` and `spent`. If you spend abroad, also add `USD`, `$`, `€` and `₹`. In the app, **Set it up by hand** in **Capture setup** has the same steps, and a tap on a word copies it. In the **Shortcuts** app:
 
 **First word**
 
 - Tap **+**, then **Edit**.
 - Tap **Automation**, then **Message**.
 - Tap **Sender**, choose **Message**.
-- Tap **Text**, paste `debited`.
+- Tap **Text**, paste `Rs`.
 
 **Next word**
 
 - Tap **Search**, type **Message**.
 - Tap **Automation**, then **Message**.
 - In the new block, tap **Sender**, choose **Message**.
-- Tap **Text**, paste `credited`.
-- Do the same for each optional word.
+- Tap **Text**, paste `INR`.
+- Do the same for `spent` and any word you add.
 
 **Action**
 
@@ -47,7 +47,7 @@ Start with `debited` and `credited`. Add `spent`, `INR` and `Rs.` only if alerts
 
 **Test**
 
-- Ask someone to text you `Worthnook test debited`.
+- Ask someone to text you `Worthnook test spent`.
 - Turn **Show When Run** off.
 
 One trigger holds one word, so the shortcut has one trigger for each word. A message that contains two of the words is booked once.
@@ -81,4 +81,4 @@ If a booked transaction is wrong, open it in **Activity** and edit it. To remove
 
 ## Who sees the messages
 
-Everyone in your household sees the same transactions in **Activity**. Any message that contains one of the words goes to your server, a friend's text included. The server drops text with no amount or bank wording before it stores anything. Text that reads like a payment, such as "I paid 500 debited", is stored until the AI model discards it. When AI is off, it stays as a message to add. To capture only some banks, add a **Sender** filter to each trigger instead.
+Everyone in your household sees the same transactions in **Activity**. Any message that contains one of the words goes to your server, a friend's text included. Shortcuts can match `Rs` inside other words, such as "yours". The server drops text with no amount or bank wording before it stores anything. Text that reads like a payment, such as "I paid Rs 500", is stored until the AI model discards it. When AI is off, it stays as a message to add. To capture only some banks, add a **Sender** filter to each trigger instead.

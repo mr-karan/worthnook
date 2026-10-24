@@ -98,11 +98,11 @@ final class WorthnookUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.buttons["capture.addShortcut"].waitForExistence(timeout: 10))
         app.buttons["Set it up by hand"].tap()
-        let debited = app.buttons["capture.word.debited"]
+        let debited = app.buttons["capture.word.Rs"]
         for _ in 0..<3 where !debited.isHittable { app.swipeUp() }
         try await Task.sleep(for: .seconds(1))
         debited.tap()
-        let copied = expectation(for: NSPredicate(format: "label == %@", "debited, copied"), evaluatedWith: debited)
+        let copied = expectation(for: NSPredicate(format: "label == %@", "Rs, copied"), evaluatedWith: debited)
         await fulfillment(of: [copied], timeout: 5)
         attach(app, name: "Capture guide words")
         app.swipeUp()

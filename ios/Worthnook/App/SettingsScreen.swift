@@ -133,7 +133,7 @@ struct SettingsScreen: View {
         }
     }
 
-    /// Built and signed by ios/scripts/build-capture-shortcut.py; it carries the debited and credited triggers.
+    /// Built and signed by ios/scripts/build-capture-shortcut.py; it carries the Rs, INR and spent triggers.
     static let captureShortcut = Bundle.main.url(forResource: "Worthnook Capture", withExtension: "shortcut")
 
     /// iOS imports a shortcut's automations turned off, so the person turns each trigger on.
@@ -141,12 +141,12 @@ struct SettingsScreen: View {
         "Tap **Add capture shortcut**, then **Shortcuts**.",
         "Tap **Add Shortcut**, then **Edit**.",
         "On each trigger, tap **where**, turn **Automation** on.",
-        "Ask someone to text you **Worthnook test debited**.",
+        "Ask someone to text you **Worthnook test spent**.",
     ]
 
-    /// Most Indian bank alerts carry one of these two; the optional words catch the rest, such as SBI's UPI debit.
-    static let startWords = ["debited", "credited"]
-    static let optionalWords = ["spent", "INR", "Rs."]
+    /// Every Indian bank alert in a 126-message sample carried one of these; card alerts say "Spent", not "debited".
+    static let startWords = ["Rs", "INR", "spent"]
+    static let abroadWords = ["USD", "$", "€", "₹"]
 
     /// The iOS 27 Shortcuts flow, labels as Shortcuts shows them. One Message trigger holds one word, so each word gets its own.
     static let captureSteps: [(heading: String, steps: [String])] = [
@@ -154,14 +154,14 @@ struct SettingsScreen: View {
             "Tap **+**, then **Edit**.",
             "Tap **Automation**, then **Message**.",
             "Tap **Sender**, choose **Message**.",
-            "Tap **Text**, paste **debited**.",
+            "Tap **Text**, paste **Rs**.",
         ]),
         ("Next word", [
             "Tap **Search**, type **Message**.",
             "Tap **Automation**, then **Message**.",
             "In the new block, tap **Sender**, choose **Message**.",
-            "Tap **Text**, paste **credited**.",
-            "Do the same for each optional word.",
+            "Tap **Text**, paste **INR**.",
+            "Do the same for **spent** and any word you add.",
         ]),
         ("Action", [
             "Search **Capture Bank Message**, tap it.",
@@ -169,7 +169,7 @@ struct SettingsScreen: View {
             "**Sender**: **Select Variable**, then **Message**. Tap it, choose **Sender**.",
         ]),
         ("Test", [
-            "Ask someone to text you **Worthnook test debited**.",
+            "Ask someone to text you **Worthnook test spent**.",
             "Turn **Show When Run** off.",
         ]),
     ]
@@ -272,6 +272,8 @@ struct SettingsScreen: View {
                 .accessibilityIdentifier("capture.addShortcut")
             }
             CaptureSteps(steps: Self.quickSteps)
+            Text("A message with two of these words books once.")
+                .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
             DisclosureGroup("Set it up by hand") { byHand.padding(.top, Theme.Spacing.cardInner) }
                 .font(Theme.Typography.rowTitle)
                 .tint(Tokens.foreground)
@@ -289,9 +291,9 @@ struct SettingsScreen: View {
             Text("Start with these. Tap to copy.")
                 .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
             WordChips(words: Self.startWords, copied: $copiedWords)
-            Text("Add only if alerts slip through")
+            Text("Add if you spend abroad")
                 .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-            WordChips(words: Self.optionalWords, copied: $copiedWords)
+            WordChips(words: Self.abroadWords, copied: $copiedWords)
             ForEach(Self.captureSteps, id: \.heading) { group in
                 Text(group.heading)
                     .font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)

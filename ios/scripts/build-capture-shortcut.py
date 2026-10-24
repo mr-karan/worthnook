@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and sign the "Worthnook Capture" shortcut that the app and the docs hand out.
 
-The shortcut holds two Message triggers (debited, credited) and one Capture Bank Message
+The shortcut holds three Message triggers (Rs, INR, spent) and one Capture Bank Message
 action fed by the trigger's message. Run it again after the team ID or the intent changes:
 
     python3 ios/scripts/build-capture-shortcut.py
@@ -27,7 +27,7 @@ OUTPUTS = [
 ]
 BUNDLE_ID = "dev.mrkaran.worthnook"
 INTENT_ID = "CaptureBankMessageIntent"
-WORDS = ["debited", "credited"]
+WORDS = ["Rs", "INR", "spent"]
 SIGN_ATTEMPTS = 3
 
 
