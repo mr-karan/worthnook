@@ -27,7 +27,7 @@ final class VoiceUITests: XCTestCase {
         let amount = app.textFields["log.amount"]
         let read = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "450.00"), object: amount)
         XCTAssertEqual(XCTWaiter().wait(for: [read], timeout: 30), .completed, "The spoken sentence becomes a draft")
-        XCTAssertTrue(app.staticTexts["log.heard"].firstMatch.label.contains("450 swiggy dinner yesterday from hdfc"))
+        XCTAssertEqual(app.textFields["Transaction sentence"].value as? String, "450 swiggy dinner yesterday from hdfc", "The words stay above the draft")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "Voice note read into a draft"
         attachment.lifetime = .keepAlways

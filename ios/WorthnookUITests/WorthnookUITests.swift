@@ -65,7 +65,7 @@ final class WorthnookUITests: XCTestCase {
         app.buttons["log.accessory"].tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 10))
         attach(app, name: "Log")
-        app.buttons["Close Log"].tap()
+        app.buttons["log.cancel"].tap()
         // Settings lives on Home only.
         XCTAssertTrue(selectTab("Home", in: app))
         app.buttons["Settings"].tap()

@@ -55,9 +55,6 @@ final class DocsScreenshotUITests: XCTestCase {
         app.buttons["log.accessory"].tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 10))
         let sentence = app.textFields["Transaction sentence"]
-        if !sentence.waitForExistence(timeout: 3) {
-            app.segmentedControls.buttons.element(boundBy: 0).tap()
-        }
         XCTAssertTrue(sentence.waitForExistence(timeout: 5))
         sentence.tap()
         sentence.typeText("450 swiggy dinner yesterday from hdfc")
@@ -66,12 +63,10 @@ final class DocsScreenshotUITests: XCTestCase {
         let amount = app.textFields["log.amount"]
         let read = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "450.00"), object: amount)
         XCTAssertEqual(XCTWaiter().wait(for: [read], timeout: 15), .completed, "The typed line should become a draft")
-        app.segmentedControls.buttons["Sentence"].tap()
-        XCTAssertEqual(sentence.value as? String, "450 swiggy dinner yesterday from hdfc")
-        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+        XCTAssertEqual(sentence.value as? String, "450 swiggy dinner yesterday from hdfc", "The sentence stays above its draft")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         attach(app, "log" + suffix)
-        app.buttons["Close Log"].tap()
+        app.buttons["log.cancel"].tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForNonExistence(timeout: 10))
     }
 

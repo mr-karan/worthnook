@@ -21,9 +21,51 @@ final class QuickCaptureUITests: XCTestCase {
         XCTAssertEqual(app.textFields["log.payee"].value as? String, "Swiggy")
         screenshot(app, name: "log-paste-text-draft")
         replaceText(of: app.textFields["log.payee"], with: marker, in: app)
-        app.buttons["log.saveToolbar"].tap()
+        app.buttons["log.save"].tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForNonExistence(timeout: 15))
         try await assertSaved(payee: marker, amountCents: -45_000)
+    }
+
+    /// One field with its own send, one icon row, one Cancel: no mode switch, no floating Read it, no Done.
+    @MainActor
+    func testComposeSheetSendsTheSentenceAndOffersTheFormAsALink() async throws {
+        try await requireReadingServer()
+        let app = try openLog()
+        let sentence = app.textFields["Transaction sentence"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Log opens with the keyboard up")
+        XCTAssertEqual(app.segmentedControls.count, 0)
+        XCTAssertFalse(app.buttons["Done"].exists)
+        XCTAssertFalse(app.buttons["Close"].exists)
+        XCTAssertTrue(app.buttons["log.cancel"].exists)
+        for id in ["log.camera", "log.photos", "log.paste"] { XCTAssertTrue(app.buttons[id].exists, id) }
+        screenshot(app, name: "log-compose-empty")
+
+        sentence.typeText("450 swiggy dinner yesterday from hdfc")
+        let send = app.buttons["log.readSentence"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5) && send.isEnabled, "Text turns on the send button")
+        let paste = app.buttons["log.paste"]
+        XCTAssertLessThan(sentence.frame.maxY, paste.frame.minY, "The icon row sits below the field")
+        XCTAssertLessThanOrEqual(paste.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "The icon row sits above the keyboard")
+        screenshot(app, name: "log-compose-typed")
+        send.tap()
+        if app.descendants(matching: .any)["log.reading"].waitForExistence(timeout: 2) { screenshot(app, name: "log-compose-reading") }
+        let amount = app.textFields["log.amount"]
+        XCTAssertTrue(waitForValue("450.00", of: amount), "Send reads the sentence into a draft")
+        XCTAssertEqual(sentence.value as? String, "450 swiggy dinner yesterday from hdfc", "The sentence stays above its draft")
+        XCTAssertFalse(app.buttons["log.camera"].exists, "The draft's save bar replaces the icon row")
+        screenshot(app, name: "log-compose-draft")
+
+        app.buttons["log.cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Log"].waitForNonExistence(timeout: 10))
+        app.open(URL(string: "worthnook://log")!)
+        XCTAssertTrue(app.buttons["log.useForm"].waitForExistence(timeout: 10))
+        let again = app
+        again.buttons["log.useForm"].tap()
+        XCTAssertTrue(again.textFields["log.amount"].waitForExistence(timeout: 5), "The link opens the form")
+        XCTAssertFalse(again.textFields["Transaction sentence"].exists)
+        again.buttons["log.useSentence"].tap()
+        XCTAssertTrue(again.textFields["Transaction sentence"].waitForExistence(timeout: 5), "And goes back to the sentence")
     }
 
     @MainActor
@@ -39,7 +81,7 @@ final class QuickCaptureUITests: XCTestCase {
         screenshot(app, name: "log-paste-image-draft")
         replaceText(of: amount, with: "840", in: app)
         replaceText(of: app.textFields["log.payee"], with: marker, in: app)
-        app.buttons["log.saveToolbar"].tap()
+        app.buttons["log.save"].tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForNonExistence(timeout: 15))
         try await assertSaved(payee: marker, amountCents: -84_000)
     }
@@ -68,7 +110,7 @@ final class QuickCaptureUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.43)).tap()
         XCTAssertTrue(waitForValue("842.50", of: app.textFields["log.amount"]), "A chosen photo should be read as a receipt")
         screenshot(app, name: "log-photo-draft")
-        app.buttons["Close Log"].tap()
+        app.buttons["log.cancel"].tap()
     }
 
     @MainActor
