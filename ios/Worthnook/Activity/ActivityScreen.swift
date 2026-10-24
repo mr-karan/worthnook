@@ -18,7 +18,7 @@ struct ActivityScreen: View {
         NavigationStack {
             RegisterView(showsLargeTitle: true,
                          couldNotRead: couldNotRead.map { count in
-                             CouldNotReadLine(count: count) { bankMessages = BankMessageRequest() }
+                             CouldNotReadLine(count: count, money: app.money) { bankMessages = BankMessageRequest() }
                          },
                          reload: reload,
                          onRefresh: loadCouldNotRead)
@@ -41,18 +41,19 @@ struct ActivityScreen: View {
 
     private func loadCouldNotRead() async {
         guard let page = try? await app.client.captures() else { return }
-        couldNotRead = page.captures.isEmpty ? nil : CouldNotReadCount(count: page.captures.count, more: page.nextCursor != nil)
+        couldNotRead = page.captures.isEmpty ? nil : CouldNotReadCount(captures: page.captures, more: page.nextCursor != nil)
     }
 }
 
-struct CouldNotReadCount: Equatable {
-    let count: Int
-    /// The server's page ended before the list did, so `count` is a lower bound.
+struct CouldNotReadCount {
+    let captures: [Capture]
+    /// The server's page ended before the list did, so the count is a lower bound.
     let more: Bool
 }
 
 struct CouldNotReadLine: View {
     let count: CouldNotReadCount
+    let money: MoneyFormatter
     let open: () -> Void
 
     var body: some View {
@@ -60,7 +61,7 @@ struct CouldNotReadLine: View {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
                 Text(text).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.foreground)
                 Spacer(minLength: Theme.Spacing.grid)
-                Text(count.count == 1 && !count.more ? "Add it" : "Add them").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.primary)
+                Text(count.captures.count == 1 && !count.more ? "Add it" : "Add them").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.primary)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -70,8 +71,5 @@ struct CouldNotReadLine: View {
         .accessibilityIdentifier("activity.couldNotRead")
     }
 
-    private var text: String {
-        let number = "\(count.count)\(count.more ? "+" : "")"
-        return count.count == 1 && !count.more ? "1 bank message could not be read" : "\(number) bank messages could not be read"
-    }
+    private var text: String { CaptureNoticeWording(money: money).summary(count.captures, more: count.more) }
 }

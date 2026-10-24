@@ -39,11 +39,11 @@ function statementAnswer(user: string) {
 
 function smsAnswer(user: string) {
   const body = /^<body>: (.*)$/m.exec(user)?.[1] ?? "";
-  const amount = /Rs\.? ?([\d,]+(?:\.\d{1,2})?)/.exec(body)?.[1];
+  const amount = /(?:Rs\.?|INR) ?([\d,]+(?:\.\d{1,2})?)/.exec(body)?.[1];
   const payee = /\bat ([^.]+)\./.exec(body)?.[1] ?? null;
   return {
     is_transaction: amount !== undefined, amount_cents: amount ? Math.round(Number(amount.replaceAll(",", "")) * 100) : null,
-    is_income: false, currency: "INR", payee, account_hint: null, category_hint: null,
+    is_income: false, currency: "INR", payee, account_hint: null, category_hint: /grocer/i.test(body) ? "Groceries" : null,
     date: null, bank_ref: null, kind: "purchase", confidence: 0.9,
   };
 }

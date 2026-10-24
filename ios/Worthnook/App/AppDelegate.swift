@@ -3,11 +3,11 @@ import UIKit
 import UserNotifications
 import WorthnookKit
 
-extension Notification.Name {
-    static let couldNotReadRequested = Notification.Name("WorthnookCouldNotReadRequested")
-}
-
+@Observable
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    /// A tapped capture notification, held until the app's view opens it: on a cold launch the tap arrives before any view exists.
+    var pendingBankMessages: BankMessageRequest?
+
     static let refreshIdentifier = "dev.mrkaran.worthnook.evidence-refresh"
 
     static func scheduleEvidenceRefresh() {
@@ -35,12 +35,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // UIKit asserts unless the completion runs on the main thread, which the async form does not promise.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
-        guard info["destination"] as? String == "couldNotRead" else { return }
-        let captureID = info["captureID"] as? String
-        await MainActor.run {
-            NotificationCenter.default.post(name: .couldNotReadRequested, object: captureID)
+        let request = info["destination"] as? String == CaptureNotification.destination
+            ? BankMessageRequest(captureID: info["captureID"] as? String) : nil
+        nonisolated(unsafe) let complete = completionHandler
+        Task { @MainActor in
+            if let request { self.pendingBankMessages = request }
+            complete()
         }
     }
 }

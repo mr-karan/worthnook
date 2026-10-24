@@ -19,7 +19,7 @@ final class CouldNotReadUITests: XCTestCase {
         XCTAssertTrue(selectTab("Activity", in: app))
         let line = app.buttons["activity.couldNotRead"]
         XCTAssertTrue(line.waitForExistence(timeout: 15), "Activity should show the could-not-read line")
-        XCTAssertTrue(line.label.contains("could not be read"), line.label)
+        XCTAssertTrue(line.label.contains("bank message") || line.label.contains("account paid"), line.label)
         screenshot(app, "Could-not-read line")
         line.tap()
 
@@ -63,6 +63,81 @@ final class CouldNotReadUITests: XCTestCase {
         screenshot(app, "Activity after adding")
     }
 
+    /// The app is closed when the notification arrives, so the tap cold-launches it, as on a phone that ran the shortcut in the background.
+    @MainActor
+    func testNotificationTapOpensThatMessage() async throws {
+        guard let owner = await seededUser(base: base) else { throw XCTSkip("Seeded server unavailable") }
+        let text = "Rs 640.00 debited from your account at Tapped \(UUID().uuidString.prefix(8)). Ref 43\(Int.random(in: 1_000_000...9_999_999))"
+        let captureID = try await ingest(text, receivedAt: Int(Date().timeIntervalSince1970 * 1000), capturedBy: owner.id)
+
+        let app = XCUIApplication()
+        signInSeededServer(app, base: base)
+        app.terminate()
+        app.launchEnvironment["WORTHNOOK_TEST_NOTIFY_CAPTURE"] = captureID
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
+        // The app schedules the notification fifteen seconds out once it has the capture, and must be closed by then.
+        try await Task.sleep(for: .seconds(3))
+        app.terminate()
+
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "bank message", "account paid")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "The capture notification should arrive")
+        screenshot(springboard, "Capture notification")
+        banner.tap()
+
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 15), "The tap should open the message's form")
+        let body = app.staticTexts["bankMessage.body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 10))
+        XCTAssertEqual(body.label, text)
+        screenshot(app, "Form after notification tap")
+    }
+
+    /// Needs the stub model (WORTHNOOK_TEST_STATEMENT_MODEL=1): it reads the amount and category but names no account.
+    @MainActor
+    func testAccountlessMessageSaysWhichAccountPaid() async throws {
+        guard let owner = await seededUser(base: base) else { throw XCTSkip("Seeded server unavailable") }
+        let captureID = try await ingest("Spent INR 3500 on groceries", receivedAt: Int(Date().timeIntervalSince1970 * 1000), capturedBy: owner.id)
+        let stored = try await json("captures/\(captureID)")["capture"] as? [String: Any]
+        guard stored?["draft"] is [String: Any] else { throw XCTSkip("Needs the stub model to draft the message") }
+        // The row names one message only when it is the only one waiting.
+        for other in try await openCaptureIDs() where other != captureID { try await dismissCapture(other) }
+        let wording = "₹3,500.00 · Groceries: which account paid?"
+
+        let app = XCUIApplication()
+        signInSeededServer(app, base: base)
+        XCTAssertTrue(selectTab("Activity", in: app))
+        let line = app.buttons["activity.couldNotRead"]
+        XCTAssertTrue(line.waitForExistence(timeout: 15))
+        XCTAssertTrue(line.label.contains(wording), line.label)
+        screenshot(app, "Activity asks which account paid")
+
+        app.terminate()
+        app.launchEnvironment["WORTHNOOK_TEST_NOTIFY_CAPTURE"] = captureID
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
+        try await Task.sleep(for: .seconds(3))
+        app.terminate()
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "which account paid")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "The notification should say what is missing")
+        screenshot(springboard, "Notification asks which account paid")
+        banner.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        let body = app.staticTexts["bankMessage.body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 15), "The tap should open the message's form")
+        XCTAssertEqual(body.label, "Spent INR 3500 on groceries")
+        XCTAssertEqual(app.textFields["bankMessage.amount"].value as? String, "3500.00")
+        screenshot(app, "Form prefilled after the tap")
+    }
+
     @MainActor private func ingest(_ body: String, receivedAt: Int, capturedBy: String) async throws -> String {
         var request = URLRequest(url: URL(string: "\(base)/api/v1/sms/ingest")!)
         request.httpMethod = "POST"
@@ -78,6 +153,20 @@ final class CouldNotReadUITests: XCTestCase {
         // AI is off on the default run, so the message waits pending; with the stub model it names no account.
         XCTAssertTrue(["pending", "unreadable"].contains(capture["status"] as? String ?? ""), "The server must not book this message")
         return try XCTUnwrap(capture["id"] as? String)
+    }
+
+    @MainActor private func openCaptureIDs() async throws -> [String] {
+        let page = try await json("captures")
+        return (page["captures"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+    }
+
+    @MainActor private func dismissCapture(_ id: String) async throws {
+        var request = URLRequest(url: URL(string: "\(base)/api/v1/captures/\(id)/dismiss")!)
+        request.httpMethod = "POST"
+        try await authorize(&request, base: base)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("{}".utf8)
+        _ = try await URLSession.shared.data(for: request)
     }
 
     @MainActor private func accountID(named name: String) async throws -> String {

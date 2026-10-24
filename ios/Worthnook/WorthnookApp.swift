@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import LocalAuthentication
 import WorthnookKit
 
@@ -82,8 +83,10 @@ struct WorthnookApp: App {
                         }
                     }
                     .environment(app)
-                    .onReceive(NotificationCenter.default.publisher(for: .couldNotReadRequested)) { notification in
-                        openBankMessages(captureID: notification.object as? String)
+                    .task(id: appDelegate.pendingBankMessages?.id) {
+                        guard let request = appDelegate.pendingBankMessages else { return }
+                        appDelegate.pendingBankMessages = nil
+                        openBankMessages(captureID: request.captureID)
                     }
                     .onReceive(NotificationCenter.default.publisher(for: Notification.Name("worthnook.intent.log"))) { _ in
                         presentPendingIntent()
@@ -94,6 +97,7 @@ struct WorthnookApp: App {
                     .task {
                         #if DEBUG
                         depositTestStatement(app)
+                        await scheduleTestCaptureNotification(app)
                         #endif
                         await app.activate()
                         presentSharedStatement(app, token: nil)
@@ -166,6 +170,16 @@ struct WorthnookApp: App {
     }
 
     #if DEBUG
+    /// UI tests tap a real capture notification; iOS delivers it after the test has closed the app.
+    private func scheduleTestCaptureNotification(_ app: AppModel) async {
+        guard let id = ProcessInfo.processInfo.environment["WORTHNOOK_TEST_NOTIFY_CAPTURE"], app.session != nil,
+              (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true,
+              let capture = try? await app.client.capture(id).capture else { return }
+        let household = try? await app.client.users()
+        let group = app.group
+        await CaptureNotification.post(capture, household: household, after: 15, while: { (try? group.sessions.current()) != nil })
+    }
+
     private func depositTestStatement(_ app: AppModel) {
         guard let path = ProcessInfo.processInfo.environment["WORTHNOOK_TEST_STATEMENT"],
               let data = FileManager.default.contents(atPath: path) else { return }
