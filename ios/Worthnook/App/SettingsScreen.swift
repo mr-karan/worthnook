@@ -18,6 +18,7 @@ struct SettingsScreen: View {
     @State private var path: [Page]
     /// How many trigger words the copier has handed out, so each tap copies the next one.
     @State private var copiedWords = 0
+    @State private var promptCopied = false
 
     enum Page: Hashable { case capture }
 
@@ -123,6 +124,9 @@ struct SettingsScreen: View {
 
     /// Indian bank alerts carry at least one; SBI's UPI debit names no currency, so the verbs stay in.
     static let captureWords = ["debited", "credited", "spent", "INR", "Rs."]
+
+    /// For Shortcuts' Describe a shortcut box. It repeats `captureWords` and names the App Intent and its parameters exactly as `CaptureBankMessageIntent` does.
+    static let setupPrompt = "When I receive a message that contains \"debited\", \"credited\", \"spent\", \"INR\" or \"Rs.\", run Worthnook's Capture Bank Message action. Set Message text to the message's Content and Sender to the message's Sender. Run it without asking and without a notification."
 
     static let reminderExplanation = "A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."
 
@@ -246,6 +250,17 @@ struct SettingsScreen: View {
             .buttonStyle(SecondaryButtonStyle())
             .accessibilityIdentifier("capture.copyNextWord")
             FlowChips(words: Self.captureWords, copied: copiedWords)
+            Button {
+                UIPasteboard.general.string = Self.setupPrompt
+                promptCopied = true
+            } label: {
+                Text(promptCopied ? "Setup prompt copied" : "Copy setup prompt").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SecondaryButtonStyle())
+            .accessibilityIdentifier("capture.copyPrompt")
+            Text("With Apple Intelligence, paste it into Describe a shortcut. Check the result against the steps below before you save it.")
+                .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

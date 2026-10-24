@@ -79,6 +79,14 @@ final class WorthnookUITests: XCTestCase {
         app.buttons["settings.captureSetup"].tap()
         XCTAssertTrue(app.staticTexts["Bank message notifications"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Copy capture URL"].exists, "Capture runs through the signed-in app, not a raw endpoint")
+        let copyPrompt = app.buttons["capture.copyPrompt"]
+        for _ in 0..<3 where !copyPrompt.isHittable { app.swipeUp() }
+        try await Task.sleep(for: .seconds(1))
+        copyPrompt.tap()
+        let copied = expectation(for: NSPredicate(format: "label == %@", "Setup prompt copied"), evaluatedWith: copyPrompt)
+        await fulfillment(of: [copied], timeout: 5)
+        attach(app, name: "Capture guide prompt")
+        app.swipeDown(); app.swipeDown()
         if app.buttons["Enable notifications"].exists {
             app.buttons["Enable notifications"].tap()
             let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
