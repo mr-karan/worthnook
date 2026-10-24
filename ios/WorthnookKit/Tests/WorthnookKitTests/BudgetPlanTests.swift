@@ -148,7 +148,7 @@ private let inr = PlanWording(money: MoneyFormatter(currencyCode: "INR", minorDi
     #expect(inr.spendLine(try category(spending: 3_528_000, available: 0,
         spend: #"{"budgetCents":3528000,"percent":100,"state":"met"}"#)) == "₹35,280.00 of ₹35,280.00 · Met")
     #expect(inr.spendLine(try category(spending: 624_000, available: -124_000,
-        spend: #"{"budgetCents":500000,"percent":125,"state":"over"}"#)) == "₹6,240.00 of ₹5,000.00 · 125%, ₹1,240.00 over")
+        spend: #"{"budgetCents":500000,"percent":125,"state":"over"}"#)) == "₹6,240.00 of ₹5,000.00 · 125%")
     #expect(inr.spendLine(try category(spending: 50_000, available: -50_000,
         spend: #"{"budgetCents":0,"percent":null,"state":"over"}"#)) == "₹500.00 spent, nothing budgeted")
     #expect(inr.spendLine(try category(spending: 0, available: 0,

@@ -100,9 +100,9 @@ public struct PlanWording: Sendable {
         case .met: return "\(spent) of \(budget) · Met"
         case .under: return "\(spent) of \(budget) · \(spend.percent ?? 0)%"
         case .over:
-            let over = money.format(-category.availableCents)
+            // The row's pill already shows how far over; the line keeps to one row.
             guard let percent = spend.percent else { return "\(spent) spent, nothing budgeted" }
-            return "\(spent) of \(budget) · \(percent)%, \(over) over"
+            return "\(spent) of \(budget) · \(percent)%"
         }
     }
 
