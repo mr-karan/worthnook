@@ -21,7 +21,7 @@ public struct Capture: Codable, Sendable, Identifiable {
 }
 public struct CaptureDraft: Codable, Sendable {
     public let amountCents: Int?; public let isIncome: Bool?; public let payee: String?; public let payeeName: String?
-    public let accountId: String?; public let categoryId: String?; public let date: LedgerDate?
+    public let accountId: String?; public let categoryId: String?; public let categoryHint: String?; public let date: LedgerDate?
     public let confidence: Double?; public let confidenceLevel: ConfidenceLevel?
 }
 public struct CaptureEnvelope: Codable, Sendable { public let capture: Capture }

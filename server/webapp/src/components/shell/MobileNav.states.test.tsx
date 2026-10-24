@@ -8,6 +8,8 @@ import { SessionProvider } from "@/hooks/useSession";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
 import { ThemeProvider } from "./ThemeProvider";
 
+vi.mock("@/api/standing", () => ({ useStanding: () => ({ data: undefined }) }));
+
 const transport = vi.hoisted(() => {
   const fetcher = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetcher);

@@ -1,6 +1,5 @@
 import AppIntents
 import Foundation
-import UserNotifications
 import WorthnookKit
 
 private enum CaptureIntentError: Error, CustomLocalizedStringResourceConvertible {
@@ -39,10 +38,11 @@ struct CaptureBankMessageIntent: AppIntent {
         catch APIError.storageUnavailable { throw CaptureIntentError.storageUnavailable }
         switch outcome {
         case .accepted(let result):
-            let stillSignedIn = { (try? group.sessions.current()) == session }
+            let stillSignedIn: @Sendable () -> Bool = { (try? group.sessions.current()) == session }
             // A booked message needs no notification; only one the server could not book does.
+            let household = try? await client.users()
             if let capture = result.capture, capture.status.couldNotBook {
-                await notifyCouldNotRead(capture, while: stillSignedIn)
+                await CaptureNotification.post(capture, household: household, while: stillSignedIn)
             }
             guard stillSignedIn() else { return .result(dialog: "Worthnook received the bank message.") }
             guard let capture = result.capture else { return .result(dialog: "This was not a bank transaction.") }
@@ -52,7 +52,11 @@ struct CaptureBankMessageIntent: AppIntent {
             case .confirmed:
                 return .result(dialog: "\(await added(capture, using: client)) It is in Activity.")
             case .pending, .unreadable:
-                return .result(dialog: "Worthnook could not read this bank message. Add it in Activity.")
+                guard CaptureNoticeWording.needsAccount(capture) else {
+                    return .result(dialog: "Worthnook could not read this bank message. Add it in Activity.")
+                }
+                let money = household.map { MoneyFormatter(currencyCode: $0.currencyCode, minorDigits: $0.minorDigits) }
+                return .result(dialog: "\(CaptureNoticeWording(money: money).line(for: capture)) Add it in Activity.")
             }
         case .spooled:
             return .result(dialog: "Saved on this phone; will send when the server is reachable.")
@@ -66,22 +70,6 @@ struct CaptureBankMessageIntent: AppIntent {
         let minor = capture.draft?.isIncome == true ? abs(amount) : -abs(amount)
         let formatted = MoneyFormatter(currencyCode: household.currencyCode, minorDigits: household.minorDigits).formatSigned(minor)
         return "Added \(formatted)\(place)."
-    }
-
-    private func notifyCouldNotRead(_ capture: Capture, while stillSignedIn: () -> Bool) async {
-        let center = UNUserNotificationCenter.current()
-        guard await center.notificationSettings().authorizationStatus == .authorized, stillSignedIn() else { return }
-        let notification = UNMutableNotificationContent()
-        notification.title = "1 bank message could not be read"
-        notification.body = capture.sender
-        notification.userInfo = ["destination": "couldNotRead", "captureID": capture.id]
-        notification.sound = .default
-        let identifier = "capture-\(capture.id)"
-        try? await center.add(UNNotificationRequest(identifier: identifier, content: notification, trigger: nil))
-        // Sign-out deletes the session before clearing capture notifications, so a sign-out racing this add is seen here.
-        guard !stillSignedIn() else { return }
-        center.removeDeliveredNotifications(withIdentifiers: [identifier])
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 }
 

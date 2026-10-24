@@ -321,7 +321,7 @@ struct SettingsScreen: View {
 
     private func requestNotifications() async {
         do {
-            _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
             await refreshNotificationStatus()
         } catch { notificationError = error.localizedDescription }
     }

@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { SideRail } from "./SideRail";
 import { ThemeProvider } from "./ThemeProvider";
 
+vi.mock("@/api/standing", () => ({ useStanding: () => ({ data: undefined }) }));
 vi.mock("@/api/accounts", () => ({ useAccounts: () => ({ data: [], isLoading: false }) }));
 vi.mock("@/hooks/useSession", () => ({
   useSignedIn: () => true,

@@ -23,6 +23,8 @@ export interface Standing {
       shortCents: number;
       state: CardBillState;
     }>;
+    /** Bank messages waiting for a person: pending or unreadable captures. */
+    bankMessages: { count: number };
   };
   runway: {
     months: number | null;

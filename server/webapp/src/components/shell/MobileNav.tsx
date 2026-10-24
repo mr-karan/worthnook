@@ -27,6 +27,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { WaitingMessagesBadge } from "./WaitingMessagesBadge";
 
 export function MobileTopBar({
   onOpenQuickAdd,
@@ -190,7 +191,10 @@ export function MobileBottomBar() {
             )}
             aria-current={active ? "page" : undefined}
           >
-            <Icon className="size-5" strokeWidth={active ? 2.2 : 1.7} aria-hidden="true" />
+            <span className="relative">
+              <Icon className="size-5" strokeWidth={active ? 2.2 : 1.7} aria-hidden="true" />
+              {item.to === "/transactions" && <WaitingMessagesBadge className="absolute -top-1.5 left-3.5" />}
+            </span>
             <span className="whitespace-nowrap">{item.label}</span>
           </Link>
         );

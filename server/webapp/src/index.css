@@ -23,6 +23,7 @@
     /* Editable control boundary: --border is decorative; this holds 3:1 so an empty field stays visible. */
     --color-control-border: var(--control-border);
     --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);

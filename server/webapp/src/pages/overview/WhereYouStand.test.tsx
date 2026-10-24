@@ -27,6 +27,7 @@ function fixture(): Standing {
         { accountId: "card2", name: "Amex", dueDate: "2026-10-28", owedCents: 2_000_00, envelopeAvailableCents: 500_00, shortCents: 1_500_00, state: "short" },
         { accountId: "travel", name: "Forex card", dueDate: "2026-10-30", owedCents: 1_000_00, envelopeAvailableCents: null, shortCents: 1_000_00, state: "not_in_plan" },
       ],
+      bankMessages: { count: 0 },
     },
     runway: { months: 1.7, averageMonthlySpendingCents: 25_000_00, basisMonths: 2, ageOfMoneyDays: 23 },
     netPosition: { assetsCents: 48_900_00, debtsCents: 6_400_00, netCents: 42_500_00 },
@@ -75,7 +76,7 @@ test("a settled month says nothing needs action and over-assignment says what to
   state.data = {
     ...data,
     readyToAssign: { cents: -1_000_00, state: "over_assigned" },
-    actions: { overspent: { cents: 0, categories: [] }, underfunded: { count: 0, cents: 0 }, cardBills: [] },
+    actions: { overspent: { cents: 0, categories: [] }, underfunded: { count: 0, cents: 0 }, cardBills: [], bankMessages: { count: 0 } },
     runway: { months: null, averageMonthlySpendingCents: null, basisMonths: 0, ageOfMoneyDays: null },
   };
   view();
