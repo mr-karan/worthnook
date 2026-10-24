@@ -16,7 +16,6 @@ struct SettingsScreen: View {
     @State private var signOutError: String?
     @State private var reminderError: String?
     @State private var path: [Page]
-    @State private var capture: Standing.CaptureHealth?
     /// How many trigger words the copier has handed out, so each tap copies the next one.
     @State private var copiedWords = 0
 
@@ -118,10 +117,7 @@ struct SettingsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
             .task { await app.refreshHealth() }
-            .task {
-            capture = try? await app.client.standing().capture
-            await loadCaptureSenders(); await refreshNotificationStatus()
-        }
+            .task { await loadCaptureSenders(); await refreshNotificationStatus() }
         }
     }
 
@@ -162,17 +158,7 @@ struct SettingsScreen: View {
     private var captureGuide: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                if let capture {
-                    VStack(alignment: .leading, spacing: 0) {
-                        SettingRow("Last bank message", subtitle: capture.lastReceivedAt.map {
-                            Date(timeIntervalSince1970: Double($0) / 1_000).formatted(.relative(presentation: .named))
-                        } ?? "None has arrived yet") {
-                            StatusPill(text: GlanceWording.captureStatus(capture), tone: capture.state == .active ? .onTrack : .behind)
-                        }
-                        Rule()
-                    }
-                    .accessibilityIdentifier("capture.status")
-                }
+                CaptureStatusRow()
                 setUpOnce
                 VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
                     SectionHeader(title: "Bank message notifications")
@@ -400,5 +386,26 @@ private struct FlowChips: View {
         ForEach(Array(words.enumerated()), id: \.offset) { index, word in
             ChipLabel(title: index < copied ? "\(word) ✓" : word, selected: index < copied)
         }
+    }
+}
+
+/// When the last bank message reached the server. It loads its own figures: a pushed page does not follow its parent's state.
+private struct CaptureStatusRow: View {
+    @Environment(AppModel.self) private var app
+    @State private var capture: Standing.CaptureHealth?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let capture {
+                SettingRow("Last bank message", subtitle: capture.lastReceivedAt.map {
+                    Date(timeIntervalSince1970: Double($0) / 1_000).formatted(.relative(presentation: .named))
+                } ?? "None has arrived yet") {
+                    StatusPill(text: GlanceWording.captureStatus(capture), tone: capture.state == .active ? .onTrack : .behind)
+                }
+                Rule()
+            }
+        }
+        .accessibilityIdentifier("capture.status")
+        .task { capture = try? await app.client.standing().capture }
     }
 }
