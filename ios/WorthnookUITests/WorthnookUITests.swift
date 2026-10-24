@@ -83,6 +83,21 @@ final class WorthnookUITests: XCTestCase {
         app.buttons["settings.captureSetup"].tap()
         XCTAssertTrue(app.staticTexts["Bank message notifications"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Copy capture URL"].exists, "Capture runs through the signed-in app, not a raw endpoint")
+        XCTAssertTrue(app.staticTexts["On each trigger, tap where, turn Automation on."].exists)
+        attach(app, name: "Capture guide")
+        app.buttons["capture.addShortcut"].tap()
+        // The share sheet lists Shortcuts for a .shortcut file; Shortcuts then shows its import sheet.
+        let shortcutsTarget = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Shortcuts")).firstMatch
+        XCTAssertTrue(shortcutsTarget.waitForExistence(timeout: 10), "The share sheet offers Shortcuts")
+        attach(app, name: "Capture share sheet")
+        shortcutsTarget.tap()
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        XCTAssertTrue(shortcuts.buttons["Add Shortcut"].waitForExistence(timeout: 20), "Shortcuts accepts the signed file")
+        attach(shortcuts, name: "Capture shortcut import")
+        shortcuts.buttons["Cancel"].tap()
+        app.activate()
+        XCTAssertTrue(app.buttons["capture.addShortcut"].waitForExistence(timeout: 10))
+        app.buttons["Set it up by hand"].tap()
         let debited = app.buttons["capture.word.debited"]
         for _ in 0..<3 where !debited.isHittable { app.swipeUp() }
         try await Task.sleep(for: .seconds(1))

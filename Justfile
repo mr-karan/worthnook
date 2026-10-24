@@ -178,6 +178,10 @@ ios-tokens:
 ios-fixtures:
     bun ios/scripts/generate-fixtures.mjs
 
+# Rebuild and sign the bundled capture shortcut (app resource and docs download). Needs macOS and a network.
+ios-shortcut:
+    python3 ios/scripts/build-capture-shortcut.py
+
 # Build the iPhone app and its extensions for any installed iOS simulator.
 ios-build:
     xcodebuild -project ios/Worthnook.xcodeproj -scheme Worthnook -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/worthnook-dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build

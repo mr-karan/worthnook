@@ -133,6 +133,17 @@ struct SettingsScreen: View {
         }
     }
 
+    /// Built and signed by ios/scripts/build-capture-shortcut.py; it carries the debited and credited triggers.
+    static let captureShortcut = Bundle.main.url(forResource: "Worthnook Capture", withExtension: "shortcut")
+
+    /// iOS imports a shortcut's automations turned off, so the person turns each trigger on.
+    static let quickSteps = [
+        "Tap **Add capture shortcut**, then **Shortcuts**.",
+        "Tap **Add Shortcut**, then **Edit**.",
+        "On each trigger, tap **where**, turn **Automation** on.",
+        "Ask someone to text you **Worthnook test debited**.",
+    ]
+
     /// Most Indian bank alerts carry one of these two; the optional words catch the rest, such as SBI's UPI debit.
     static let startWords = ["debited", "credited"]
     static let optionalWords = ["spent", "INR", "Rs."]
@@ -253,10 +264,26 @@ struct SettingsScreen: View {
     private var setUpOnce: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
             SectionHeader(title: "Set up in Shortcuts")
+            if let shortcut = Self.captureShortcut {
+                ShareLink(item: shortcut, preview: SharePreview("Worthnook Capture")) {
+                    Text("Add capture shortcut").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("capture.addShortcut")
+            }
+            CaptureSteps(steps: Self.quickSteps)
+            DisclosureGroup("Set it up by hand") { byHand.padding(.top, Theme.Spacing.cardInner) }
+                .font(Theme.Typography.rowTitle)
+                .tint(Tokens.foreground)
+        }
+    }
+
+    private var byHand: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
             // Apple documents no link into the shortcut editor, so this opens Shortcuts itself.
             if let shortcuts = URL(string: "shortcuts://") {
                 Link(destination: shortcuts) { Text("Open Shortcuts").frame(maxWidth: .infinity) }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle())
                     .accessibilityIdentifier("capture.openShortcuts")
             }
             Text("Start with these. Tap to copy.")
@@ -265,24 +292,13 @@ struct SettingsScreen: View {
             Text("Add only if alerts slip through")
                 .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
             WordChips(words: Self.optionalWords, copied: $copiedWords)
-            VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-                ForEach(Self.captureSteps, id: \.heading) { group in
-                    Text(group.heading)
-                        .font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
-                        .padding(.top, Theme.Spacing.grid * 2)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(group.steps, id: \.self) { step in
-                        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.grid * 2) {
-                            Text("•").foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
-                            Text(LocalizedStringKey(step))
-                                .foregroundStyle(Tokens.foreground)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .font(Theme.Typography.bodyCopy)
-                    }
-                }
+            ForEach(Self.captureSteps, id: \.heading) { group in
+                Text(group.heading)
+                    .font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
+                    .padding(.top, Theme.Spacing.grid * 2)
+                    .accessibilityAddTraits(.isHeader)
+                CaptureSteps(steps: group.steps)
             }
-            .accessibilityIdentifier("capture.steps")
         }
     }
 
@@ -365,6 +381,25 @@ private struct ErrorLine: View {
             .font(Theme.Typography.rowSubtitle)
             .foregroundStyle(Tokens.destructive)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Bullets with bold Shortcuts labels, written as Markdown.
+private struct CaptureSteps: View {
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+            ForEach(steps, id: \.self) { step in
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.grid * 2) {
+                    Text("•").foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
+                    Text(LocalizedStringKey(step))
+                        .foregroundStyle(Tokens.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(Theme.Typography.bodyCopy)
+            }
+        }
     }
 }
 
