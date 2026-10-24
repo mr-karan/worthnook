@@ -34,7 +34,7 @@ final class CaptureUITests: XCTestCase {
         let payee = app.textFields["log.payee"]
         payee.tap(); payee.typeText(marker)
         screenshot(app, name: "Form before save")
-        let save = app.buttons["log.saveToolbar"]
+        let save = app.buttons["log.save"]
         XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForNonExistence(timeout: 15))
@@ -72,7 +72,7 @@ final class CaptureUITests: XCTestCase {
         let save = app.buttons["log.save"]
         XCTAssertTrue(save.isEnabled)
         XCTAssertTrue(save.isHittable)
-        XCTAssertTrue(app.buttons["log.saveToolbar"].isEnabled)
+        XCTAssertTrue(app.buttons["log.save"].isEnabled)
         save.tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForNonExistence(timeout: 15))
         screenshot(app, name: "Deep link saved")
@@ -97,7 +97,8 @@ final class CaptureUITests: XCTestCase {
         app.open(URL(string: "worthnook://log")!)
         XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.textFields["log.amount"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.segmentedControls.buttons["Sentence"].exists)
+        XCTAssertFalse(app.textFields["Transaction sentence"].exists)
+        XCTAssertFalse(app.buttons["log.useSentence"].exists, "No way back to a sentence when nothing can read it")
         XCTAssertTrue(app.textFields["log.amount"].exists)
         screenshot(app, name: "Form when AI unavailable")
     }

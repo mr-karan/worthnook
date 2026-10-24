@@ -49,6 +49,8 @@ struct LogSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var effectViewportHeight = 44
+    /// Matches the system Paste button, which grows with the text size.
+    @ScaledMetric(relativeTo: .body) private var captureIconSide = 25
     @State private var mode: Mode = .sentence
     @State private var sentence = ""
     @State private var amount = ""
@@ -76,9 +78,8 @@ struct LogSheet: View {
     @State private var voiceAvailable = false
     /// The last recording, kept in memory until the server reads it so Retry can resend it.
     @State private var unsentNote: Data?
-    /// What the person said or typed, kept above the draft it became.
+    /// What the person said or typed into the draft; the field stays above the draft while it holds one.
     @State private var heard: String?
-    @State private var heardBySpeech = false
     @State private var voiceError: String?
     /// False once the sheet is gone, so a start still waiting on loading or the permission prompt never records.
     @State private var onScreen = false
@@ -96,26 +97,14 @@ struct LogSheet: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                        if !aiUnavailable {
-                            if typeSize.isAccessibilitySize {
-                                modePicker.pickerStyle(.menu)
-                            } else {
-                                modePicker.pickerStyle(.segmented)
+                        if showsSentence {
+                            VStack(spacing: Theme.Spacing.grid) {
+                                composeField
+                                sentenceStatus.frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
                             }
                         }
-
-                        if mode == .sentence {
-                            sentenceEntry
-                            if reading { DraftPlaceholder().transition(.opacity) }
-                            if !aiUnavailable { captureActions }
-                        }
-                        if let heard, mode == .form {
-                            heardCard(heard)
-                        }
-                        if reading && mode == .form {
-                            WorkingLine(text: "Reading it").accessibilityIdentifier("log.reading")
-                        }
-                        if mode == .form || !amount.isEmpty {
+                        if reading { DraftPlaceholder().transition(.opacity) }
+                        if mode == .form {
                             CardSurface {
                                 TransactionForm(mode: .create, amount: $amount, flow: $flow, payee: $payee,
                                                 accountID: $accountID, destinationID: $destinationID,
@@ -123,35 +112,27 @@ struct LogSheet: View {
                                                 accounts: accounts, categories: categories, payees: payees,
                                                 confidence: parsedConfidence)
                             }
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                         }
-                        if let error { Text(error).foregroundStyle(Tokens.destructive).accessibilityIdentifier("log.error") }
+                        if let error { Text(error).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.destructive).accessibilityIdentifier("log.error") }
+                        switchModeLink
                     }
                     .padding(Theme.Spacing.gutter)
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .clipped()
-                if (mode == .form || !amount.isEmpty) && existingID == nil {
+                if mode == .form && existingID == nil {
                     saveBar
+                } else if mode == .sentence && !aiUnavailable {
+                    captureActions
                 }
             }
             .background { DesignBackdrop() }
             .navigationTitle("Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Close") { dismiss() }.accessibilityLabel("Close Log")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if mode == .form || !amount.isEmpty {
-                        Button("Save") { Task { await save() } }
-                            .disabled(!canSave)
-                            .accessibilityIdentifier("log.saveToolbar")
-                    }
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    if sentenceFocused {
-                        Spacer()
-                        Button("Done") { sentenceFocused = false }
-                    }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("log.cancel")
                 }
             }
             .navigationDestination(item: $existingID) { TransactionDetailView(transactionID: $0) }
@@ -195,44 +176,69 @@ struct LogSheet: View {
         .tint(Tokens.primary)
     }
 
-    /// The default way in: one line, typed or spoken, read into a draft.
-    private var sentenceEntry: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                Text("What did you spend?").font(.title3.weight(.semibold)).foregroundStyle(Tokens.foreground)
-                Text(voiceAvailable ? "Type or say it in one line. Worthnook fills in the rest." : "Type it in one line. Worthnook fills in the rest.")
-                    .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(alignment: .center, spacing: Theme.Spacing.grid * 2) {
-                TextField("450 swiggy dinner yesterday from hdfc", text: $sentence, axis: .vertical)
-                    .lineLimit(1...4)
-                    .font(Theme.Typography.bodyCopy)
-                    .focused($sentenceFocused)
-                    .disabled(voice != .idle)
-                    .accessibilityLabel("Transaction sentence")
-                if voiceAvailable && !aiUnavailable {
-                    InlineMicButton(listening: voice == .recording, level: recorder.level, action: toggleVoice)
-                        .disabled(voice == .sending || (busy && voice == .idle))
+    /// The manual form hides the sentence; a read draft keeps it above, so the person can fix the words and send again.
+    private var showsSentence: Bool { !aiUnavailable && !(mode == .form && heard == nil) }
+    private var sentenceIsEmpty: Bool { sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// The default way in, like a message: one line typed or spoken, sent to be read into a draft.
+    private var composeField: some View {
+        HStack(alignment: .bottom, spacing: Theme.Spacing.grid) {
+            TextField("450 swiggy dinner yesterday from hdfc", text: $sentence, axis: .vertical)
+                .lineLimit(1...5)
+                .font(.body)
+                .focused($sentenceFocused)
+                .submitLabel(.send)
+                .onSubmit(send)
+                .disabled(voice != .idle)
+                .padding(.vertical, 10)
+                .accessibilityLabel("Transaction sentence")
+            // Like Messages: the mic while the field is empty, the send arrow once there is text.
+            if voiceAvailable && sentenceIsEmpty || voice != .idle {
+                InlineMicButton(listening: voice == .recording, level: recorder.level, action: toggleVoice)
+                    .disabled(voice == .sending || (busy && voice == .idle))
+            } else {
+                Button(action: send) {
+                    Image(systemName: reading ? "ellipsis.circle.fill" : "arrow.up.circle.fill")
+                        .font(.title)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(Tokens.primaryForeground, sentenceIsEmpty || busy ? Tokens.mutedForeground.opacity(0.4) : Tokens.primary)
+                        .symbolEffect(.pulse, isActive: reading && !reduceMotion)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-            }
-            .padding(.leading, Theme.Spacing.cardInner)
-            .padding(.trailing, Theme.Spacing.grid)
-            .padding(.vertical, Theme.Spacing.grid)
-            .frame(minHeight: 52)
-            .overlay(RoundedRectangle(cornerRadius: Theme.Spacing.cardInner).strokeBorder(voice == .recording ? Tokens.primary : Tokens.border))
-            // One fixed-height line for every state, so the field and button never move as the state changes.
-            sentenceStatus
-                .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-            Button("Read it") {
-                // The keyboard would cover the rows the draft is about to fill.
-                sentenceFocused = false
-                Task { await parse(SharedContent(text: sentence)) }
-            }
-                .frame(maxWidth: .infinity)
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy || voice != .idle)
+                .buttonStyle(.plain)
+                .disabled(sentenceIsEmpty || busy)
+                .accessibilityLabel("Read it")
                 .accessibilityIdentifier("log.readSentence")
+            }
+        }
+        .padding(.leading, Theme.Spacing.cardInner)
+        .padding(.trailing, 2)
+        .background(Tokens.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .strokeBorder(voice == .recording || sentenceFocused ? Tokens.primary : Tokens.border))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: sentenceIsEmpty)
+    }
+
+    private func send() {
+        guard !sentenceIsEmpty, !busy, voice == .idle else { return }
+        // The keyboard would cover the rows the draft is about to fill.
+        sentenceFocused = false
+        Task { await parse(SharedContent(text: sentence)) }
+    }
+
+    /// One quiet link between the sentence and the form, never a mode switch at the top.
+    @ViewBuilder private var switchModeLink: some View {
+        if !aiUnavailable && heard == nil && !reading {
+            Button(mode == .sentence ? "Fill in a form instead" : "Type it in one line instead") {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    mode = mode == .sentence ? .form : .sentence
+                }
+                sentenceFocused = mode == .sentence
+            }
+            .font(Theme.Typography.rowSubtitle)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier(mode == .sentence ? "log.useForm" : "log.useSentence")
         }
     }
 
@@ -270,28 +276,6 @@ struct LogSheet: View {
                 }
             } else {
                 Text(" ").font(Theme.Typography.rowSubtitle).accessibilityHidden(true)
-            }
-        }
-    }
-
-    private func heardCard(_ text: String) -> some View {
-        CardSurface {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                    Text(heardBySpeech ? "You said" : "You wrote").font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                    Text("“\(text)”").font(Theme.Typography.bodyCopy).accessibilityIdentifier("log.heard")
-                    Text("Check the fields below, then save.")
-                        .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                }
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: Theme.Spacing.grid)
-                Button("Edit") {
-                    sentence = text
-                    mode = .sentence
-                    sentenceFocused = true
-                }
-                .accessibilityLabel("Edit the sentence")
-                .accessibilityIdentifier("log.editHeard")
             }
         }
     }
@@ -355,55 +339,43 @@ struct LogSheet: View {
         voice = .idle; busy = false; unsentNote = nil
         guard !transcript.isEmpty else { voiceError = "No speech was heard. Tap the mic and speak."; return }
         sentence = transcript
-        await parse(SharedContent(text: transcript), spoken: true)
+        await parse(SharedContent(text: transcript))
     }
 
-    /// The clipboard is read only when the person taps Paste.
+    /// Camera, Photos and Paste in one row pinned above the keyboard, all icons in one style. The clipboard is read only on Paste.
     private var captureActions: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-            Text("Make a draft from").font(Theme.Typography.sectionHeader)
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.grid))
-                : AnyLayout(HStackLayout(spacing: Theme.Spacing.grid))
-            layout {
-                Button { showingScanner = true } label: { Label("Camera", systemImage: "camera") }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(busy || !VNDocumentCameraViewController.isSupported)
-                    .accessibilityLabel("Scan receipt with camera")
-                    .accessibilityIdentifier("log.camera")
-                PhotosPicker(selection: $selectedPhoto, matching: .images) { Label("Photos", systemImage: "photo") }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(busy)
-                    .accessibilityLabel("Choose receipt photo")
-                    .accessibilityIdentifier("log.photos")
-                PasteButton(supportedContentTypes: [.image, .plainText, .url]) { providers in
-                    Task { @MainActor in
-                        let content = await SharedContent.read(providers)
-                        guard !content.isEmpty else { error = "The clipboard has no text or image to read."; return }
-                        await parse(content)
-                    }
-                }
-                .labelStyle(.titleAndIcon)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .tint(Tokens.primary)
+        HStack(spacing: Theme.Spacing.group) {
+            Button { showingScanner = true } label: { Label { Text("Camera") } icon: { captureIcon("camera") } }
+                .disabled(busy || !VNDocumentCameraViewController.isSupported)
+                .accessibilityLabel("Scan receipt with camera")
+                .accessibilityIdentifier("log.camera")
+            PhotosPicker(selection: $selectedPhoto, matching: .images) { Label { Text("Photos") } icon: { captureIcon("photo") } }
                 .disabled(busy)
-                .accessibilityIdentifier("log.paste")
+                .accessibilityLabel("Choose receipt photo")
+                .accessibilityIdentifier("log.photos")
+            PasteButton(supportedContentTypes: [.image, .plainText, .url]) { providers in
+                Task { @MainActor in
+                    let content = await SharedContent.read(providers)
+                    guard !content.isEmpty else { error = "The clipboard has no text or image to read."; return }
+                    await parse(content)
+                }
             }
+            .disabled(busy)
+            .accessibilityIdentifier("log.paste")
         }
+        .labelStyle(.iconOnly)
+        // The system Paste button is always filled and a fixed size; the other two match it.
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.regular)
+        .tint(Tokens.primary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Theme.Spacing.grid)
+        .background(.bar)
     }
 
-    private var modePicker: some View {
-        Picker("Entry mode", selection: Binding(
-            get: { mode },
-            set: { selected in
-                mode = selected
-                if selected == .sentence { sentenceFocused = true }
-            }
-        )) {
-            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
-        }
-        .accessibilityLabel("Entry mode")
-        .sensoryFeedback(.selection, trigger: mode)
+    private func captureIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol).frame(width: captureIconSide, height: captureIconSide)
     }
 
     private var saveBar: some View {
@@ -493,7 +465,7 @@ struct LogSheet: View {
         } catch { self.error = "Could not load accounts, categories or payees. \(AppModel.message(for: error))" }
     }
 
-    private func parse(_ content: SharedContent, spoken: Bool = false) async {
+    private func parse(_ content: SharedContent) async {
         guard let household = app.household, let today = LedgerDate(rawValue: dateText) else { error = "Household date is not available."; return }
         busy = true; reading = true; error = nil
         defer { busy = false; reading = false }
@@ -518,7 +490,6 @@ struct LogSheet: View {
             dateText = draft.date?.rawValue ?? today.rawValue
             notes = draft.notes ?? content.text
             heard = content.text.isEmpty ? nil : content.text
-            heardBySpeech = spoken
             // The draft replaces the placeholder in place; a short fade, never a slide.
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { mode = .form }
             aiUnavailable = false
