@@ -51,15 +51,45 @@ export function stableSmsId(
   return `sms:${hash}`;
 }
 
-/** Resolves only when the hint normalizes to exactly one account name; a fuzzy guess would enrich the wrong account. */
+/** A number the bank masks or labels as an account or card ("XX1234", "*5678", "Card 1234", "** 81234"), never an amount. */
+const MASKED_NUMBER = /(?:(?<![a-z])[x*•]+\s?|\b(?:card|cc|a\/c|ac|acc|acct|account|ending(?:\s+with)?)\s*(?:no\.?\s*)?)(\d{3,8})\b/gi;
+
+/** An account's identifying tail: the last four digits its name ends with ("HDFC Card ••1234"). */
+function accountTail(name: string): string | null {
+  const digits = /(\d{3,})\D*$/.exec(name)?.[1];
+  return digits ? digits.slice(-4) : null;
+}
+
+/** Banks print three to six trailing digits, so "XX056" names "••0056" and "** 81234" names "••1234". */
+function namesTail(printed: string, tail: string): boolean {
+  return printed.endsWith(tail) || (printed.length >= 3 && tail.endsWith(printed));
+}
+
+function printedNumbers(text: string): string[] {
+  return [...text.matchAll(MASKED_NUMBER)].map((match) => match[1]!);
+}
+
+/**
+ * Exactly one account or null, never a guess: the hint matching one name, else the one account whose
+ * trailing digits the message prints, with the hint's digits deciding between accounts a transfer names.
+ */
 export function resolveAccountId(
   accts: { id: string; name: string }[],
   hint: string | null,
+  body = "",
 ): string | null {
   const h = normalizeName(hint);
-  if (h === "") return null;
-  const hits = accts.filter((a) => normalizeName(a.name) === h);
-  return hits.length === 1 ? hits[0]!.id : null;
+  const named = h === "" ? [] : accts.filter((a) => normalizeName(a.name) === h);
+  if (named.length === 1) return named[0]!.id;
+  const printed = printedNumbers(body);
+  const byDigits = accts.filter((a) => {
+    const tail = accountTail(a.name);
+    return tail !== null && printed.some((number) => namesTail(number, tail));
+  });
+  if (byDigits.length === 1) return byDigits[0]!.id;
+  const hintDigits = (hint ?? "").match(/\d{3,}/g) ?? [];
+  const hinted = byDigits.filter((a) => hintDigits.some((number) => namesTail(number, accountTail(a.name)!)));
+  return hinted.length === 1 ? hinted[0]!.id : null;
 }
 
 function normalizeName(v: string | null | undefined): string {

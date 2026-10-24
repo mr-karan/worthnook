@@ -140,7 +140,7 @@ export async function parseCapture(db: Db, config: AppConfig, capture: SmsCaptur
     .filter((account) => !isTrackingKind(account.kind));
   const ruledAccount = ruled.accountId ? knownAccounts.find((account) => account.id === ruled.accountId) : undefined;
   if (ruledAccount) cand.accountHint = ruledAccount.name;
-  const accountId = ruledAccount?.id ?? resolveAccountId(knownAccounts, cand.accountHint);
+  const accountId = ruledAccount?.id ?? resolveAccountId(knownAccounts, cand.accountHint, capture.body);
   // The parser accepts only plan-currency amounts, so a foreign account would store them at the wrong scale.
   const accountCurrency = knownAccounts.find((account) => account.id === accountId)?.currencyCode ?? null;
   // The draft stays on an unreadable capture so the person's form opens prefilled.

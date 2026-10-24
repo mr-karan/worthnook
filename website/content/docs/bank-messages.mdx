@@ -63,6 +63,7 @@ After the next alert from your bank, its sender appears under **Recent senders**
 ## What happens to a message
 
 - **Bank alerts** are booked into **Activity**. Worthnook reads the amount, payee, date and account from the message.
+- **The account** is the one whose name ends with the last digits the bank prints, such as `HDFC Card 1234` for `Card XX1234`. Put those digits at the end of each account name. A message that names no account of yours, or a card you have not added, becomes a message to add.
 - **A message Worthnook cannot read** appears in **Activity** as one line, such as **1 bank message could not be read · Add it**. Tap **Add it** to open a form with the details filled in as far as they are known. Check it and save. This happens when no amount is found, or when AI is off on your server.
 - **One-time codes and verification codes** are discarded. Worthnook does not keep them.
 - **Messages that are not transactions** are discarded. The shortcut tells you that it was not a bank transaction.
