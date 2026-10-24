@@ -31,7 +31,7 @@ const category = (categoryId: string, assignedCents: number): BudgetCategoryPlan
   spendingCents: 0,
   monthLeftCents: assignedCents,
   upcomingCents: 0,
-  isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+  isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
 });
 
 const rent = category("Rent", 9_000_00);

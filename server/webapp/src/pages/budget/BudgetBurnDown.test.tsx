@@ -13,7 +13,7 @@ afterEach(cleanup);
 const PERIOD = { startDate: "2026-08-01", endDate: "2026-08-31", elapsedDays: 15, totalDays: 31 };
 const category = (categoryId: string, assignedCents: number, spendingCents: number, isCreditCardPayment = false): BudgetCategoryPlan => ({
   categoryId, categoryName: categoryId, assignedCents, activityCents: -spendingCents, availableCents: assignedCents - spendingCents,
-  spendingCents, monthLeftCents: assignedCents - spendingCents, upcomingCents: 0, isCreditCardPayment, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+  spendingCents, monthLeftCents: assignedCents - spendingCents, upcomingCents: 0, isCreditCardPayment, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
 });
 
 function view(categories: BudgetCategoryPlan[]) {

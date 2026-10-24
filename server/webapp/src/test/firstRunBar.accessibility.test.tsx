@@ -136,7 +136,7 @@ function cardOnlyPlan(readyToAssign: number): BudgetPlan {
         spendingCents: 0,
         monthLeftCents: 0,
         upcomingCents: 0,
-        isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+        isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
       }],
     }],
   };
@@ -164,7 +164,7 @@ function fundedPlan(readyToAssign: number, assignedCents: number): BudgetPlan {
         spendingCents: 0,
         monthLeftCents: assignedCents,
         upcomingCents: 0,
-        isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+        isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
       }],
     }],
   };

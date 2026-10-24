@@ -41,6 +41,8 @@ export interface BudgetCategoryPlan {
   target: CategoryTarget | null;
   targetProgress: TargetProgress | null;
   status: CategoryStatus;
+  /** The spending bar, decided by the server: what the category had this month and how much of it went. */
+  spend: { budgetCents: number; percent: number | null; state: "none" | "under" | "met" | "over" };
 }
 export interface BudgetTotals {
   assignedCents: number;

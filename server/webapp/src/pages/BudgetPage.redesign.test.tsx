@@ -31,7 +31,7 @@ const plan: BudgetPlan = {
     groupId: "needs", groupName: "Needs",
     totals: { assignedCents: 100_00, activityCents: 0, spendingCents: 50_00, monthLeftCents: 50_00, availableCents: 60_00 },
     categories: [{ categoryId: "rent", categoryName: "Rent", assignedCents: 100_00, activityCents: -50_00,
-      spendingCents: 50_00, monthLeftCents: 50_00, availableCents: 60_00, upcomingCents: 0, isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty" }],
+      spendingCents: 50_00, monthLeftCents: 50_00, availableCents: 60_00, upcomingCents: 0, isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" } }],
   }],
 };
 
@@ -114,7 +114,7 @@ test("card payment rows show the server's activity and open their inspector", as
     totals: { assignedCents: 0, activityCents: 200_00, spendingCents: 0, monthLeftCents: 0, availableCents: 200_00 },
     categories: [{ categoryId: "card", categoryName: "Household card", assignedCents: 0,
       activityCents: 200_00, spendingCents: 0, monthLeftCents: 0, availableCents: 200_00,
-      upcomingCents: 0, isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "funded" }],
+      upcomingCents: 0, isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "funded", spend: { budgetCents: 0, percent: null, state: "none" } }],
   }, ...plan.groups] };
   mount();
   const trigger = await screen.findByRole("button", { name: "Household card" });

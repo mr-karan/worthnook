@@ -27,7 +27,7 @@ const basePlan: BudgetPlan = {
         spendingCents: 0,
         monthLeftCents: 0,
         upcomingCents: 800_00,
-        isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+        isCreditCardPayment: true, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
       }],
     },
     {
@@ -44,7 +44,7 @@ const basePlan: BudgetPlan = {
         monthLeftCents: -120_00,
         // ₹880 scheduled against a ₹120 overdraft: one ₹1,000 need, not ₹1,120.
         upcomingCents: 880_00,
-        isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "overspent",
+        isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "overspent", spend: { budgetCents: 0, percent: null, state: "none" },
       }, {
         categoryId: "rent",
         categoryName: "Rent",
@@ -54,7 +54,7 @@ const basePlan: BudgetPlan = {
         spendingCents: 9_000_00,
         monthLeftCents: 0,
         upcomingCents: 0,
-        isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty",
+        isCreditCardPayment: false, cashOverspentCents: 0, creditOverspentCents: 0, target: null, targetProgress: null, status: "empty", spend: { budgetCents: 0, percent: null, state: "none" },
       }],
     },
   ],
@@ -142,8 +142,8 @@ describe("Budget rendered accessibility", () => {
       groups: [cards, {
         ...needs,
         categories: [
-          { ...groceries, availableCents: -41_159_00, status: "funded" },
-          { ...rent, availableCents: 500_00, status: "overspent" },
+          { ...groceries, availableCents: -41_159_00, status: "funded", spend: { budgetCents: 0, percent: null, state: "none" } },
+          { ...rent, availableCents: 500_00, status: "overspent", spend: { budgetCents: 0, percent: null, state: "none" } },
         ],
       }],
     };
@@ -276,7 +276,7 @@ describe("manual category planning", () => {
     if (!cards || !needs) throw new Error("Plan fixture is incomplete");
     const groceries = needs.categories[0];
     if (!groceries) throw new Error("Groceries fixture is missing");
-    const adjusted = { ...groceries, assignedCents: 8_000_00, activityCents: -8_120_00, availableCents: 40_600_00, upcomingCents: 0, status: "funded" as const };
+    const adjusted = { ...groceries, assignedCents: 8_000_00, activityCents: -8_120_00, availableCents: 40_600_00, upcomingCents: 0, status: "funded" as const, spend: { budgetCents: 0, percent: null, state: "none" as const } };
     plan = { ...basePlan, groups: [cards, { ...needs, categories: [adjusted] }] };
     render(<MemoryRouter><BudgetPage /></MemoryRouter>);
     fireEvent.click(screen.getByText("Groceries"));
@@ -312,7 +312,7 @@ test("the grid shows Assigned, Spent and Available, with the balance as a status
   const source = required(needs.categories[0], "Groceries");
   const groceries = { ...source,
     assignedCents: 17_000_00, activityCents: -16_224_00, spendingCents: 16_224_00,
-    monthLeftCents: 776_00, availableCents: -41_159_00, upcomingCents: 0, status: "overspent" as const };
+    monthLeftCents: 776_00, availableCents: -41_159_00, upcomingCents: 0, status: "overspent" as const, spend: { budgetCents: 0, percent: null, state: "none" as const } };
   plan = { ...basePlan, groups: [cards, { ...needs, categories: [groceries] }] };
   render(<MemoryRouter><BudgetPage /></MemoryRouter>);
   const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
@@ -451,8 +451,8 @@ test("card overspending reads as a card warning, cash overspending as a deficit"
   const groceries = required(needs.categories[0], "Groceries");
   const rent = required(needs.categories[1], "Rent");
   plan = { ...basePlan, groups: [cards, { ...needs, categories: [
-    { ...groceries, availableCents: -850_00, status: "overspent_card", creditOverspentCents: 850_00, cashOverspentCents: 0 },
-    { ...rent, availableCents: -300_00, status: "overspent", creditOverspentCents: 0, cashOverspentCents: 300_00 },
+    { ...groceries, availableCents: -850_00, status: "overspent_card", spend: { budgetCents: 0, percent: null, state: "none" }, creditOverspentCents: 850_00, cashOverspentCents: 0 },
+    { ...rent, availableCents: -300_00, status: "overspent", spend: { budgetCents: 0, percent: null, state: "none" }, creditOverspentCents: 0, cashOverspentCents: 300_00 },
   ] }] };
   render(<MemoryRouter><BudgetPage /></MemoryRouter>);
   const groceriesRow = required(screen.getByText("Groceries").closest("tr"), "Groceries row");
