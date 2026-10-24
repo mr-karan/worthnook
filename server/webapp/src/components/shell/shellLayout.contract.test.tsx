@@ -9,6 +9,8 @@ import { SideRail } from "./SideRail";
 import { TopBar } from "./TopBar";
 import { ThemeProvider } from "./ThemeProvider";
 
+vi.mock("@/api/standing", () => ({ useStanding: () => ({ data: undefined }) }));
+
 vi.mock("@/hooks/useSession", () => ({
   useSignedIn: () => true,
 }));

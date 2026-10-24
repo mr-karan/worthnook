@@ -40,6 +40,7 @@ struct ActivityScreen: View {
     }
 
     private func loadCouldNotRead() async {
+        await app.refreshWaitingBankMessages()
         guard let page = try? await app.client.captures() else { return }
         couldNotRead = page.captures.isEmpty ? nil : CouldNotReadCount(captures: page.captures, more: page.nextCursor != nil)
     }

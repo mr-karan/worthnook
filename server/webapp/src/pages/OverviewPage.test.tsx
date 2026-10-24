@@ -56,7 +56,7 @@ function standingFixture(setup: Setup = SET_UP): Standing {
   return {
     currencyCode: "INR", month: "2026-08", today: "2026-09-05", nextSalaryDate: "2026-09-26",
     readyToAssign: { cents: 0, state: "assigned" },
-    actions: { overspent: { cents: 0, categories: [] }, underfunded: { count: 0, cents: 0 }, cardBills: [] },
+    actions: { overspent: { cents: 0, categories: [] }, underfunded: { count: 0, cents: 0 }, cardBills: [], bankMessages: { count: 0 } },
     runway: { months: null, averageMonthlySpendingCents: null, basisMonths: 0, ageOfMoneyDays: null },
     netPosition: { assetsCents: 0, debtsCents: 0, netCents: 0 },
     setup,

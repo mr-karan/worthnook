@@ -18,6 +18,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // The Activity badge takes the over-budget token instead of the system red.
+        let tabBar = UITabBarAppearance()
+        for layout in [tabBar.stackedLayoutAppearance, tabBar.inlineLayoutAppearance, tabBar.compactInlineLayoutAppearance] {
+            layout.normal.badgeBackgroundColor = UIColor(named: "destructive")
+            layout.selected.badgeBackgroundColor = UIColor(named: "destructive")
+            layout.normal.badgeTextAttributes = [.foregroundColor: UIColor(named: "destructiveForeground") ?? .white]
+            layout.selected.badgeTextAttributes = [.foregroundColor: UIColor(named: "destructiveForeground") ?? .white]
+        }
+        UITabBar.appearance().standardAppearance = tabBar
+        UITabBar.appearance().scrollEdgeAppearance = tabBar
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshIdentifier, using: nil) { task in
             let operation = Task { @MainActor in
                 do {

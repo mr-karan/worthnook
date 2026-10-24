@@ -20,6 +20,7 @@ import {
   type AccountNavGroup,
   type NavItem,
 } from "./nav";
+import { WaitingMessagesBadge } from "./WaitingMessagesBadge";
 
 const DISCLOSURE_TRIGGER = <Button variant="ghost" size="sm" className="w-full justify-start px-2 text-xs text-muted-foreground aria-expanded:bg-transparent" />;
 
@@ -129,6 +130,7 @@ function SpineLink({ item, active }: { item: NavItem; active: SpineState }) {
     >
       <Icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       <span className="truncate">{item.label}</span>
+      {item.to === "/transactions" && <WaitingMessagesBadge className="ml-auto" />}
     </Link>
   );
 }

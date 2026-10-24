@@ -67,6 +67,10 @@ export function useDismissCapture() {
     networkMode: "always",
     retry: false,
     mutationFn: (id: string) => api.post(`/api/v1/captures/${encodeURIComponent(id)}/dismiss`, {}),
-    onSettled: () => void client.invalidateQueries({ queryKey: ["captures"] }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["captures"] });
+      // The nav badge reads the waiting count from /standing.
+      void client.invalidateQueries({ queryKey: ["summary", "standing"] });
+    },
   });
 }

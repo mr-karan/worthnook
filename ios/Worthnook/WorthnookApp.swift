@@ -66,6 +66,7 @@ struct WorthnookApp: App {
                                 Tab("Activity", systemImage: "list.bullet", value: AppTab.activity) {
                                     ActivityScreen(bankMessages: $bankMessages, openImport: { importRequest = ImportRequest() })
                                 }
+                                .badge(app.waitingBankMessages)
                             }
                             .tabBarMinimizeBehavior(.onScrollDown)
                             .tabViewBottomAccessory {
@@ -173,7 +174,7 @@ struct WorthnookApp: App {
     /// UI tests tap a real capture notification; iOS delivers it after the test has closed the app.
     private func scheduleTestCaptureNotification(_ app: AppModel) async {
         guard let id = ProcessInfo.processInfo.environment["WORTHNOOK_TEST_NOTIFY_CAPTURE"], app.session != nil,
-              (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true,
+              (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) == true,
               let capture = try? await app.client.capture(id).capture else { return }
         let household = try? await app.client.users()
         let group = app.group

@@ -18,6 +18,8 @@ import WorthnookKit
     private(set) var phase: Phase = .signedOut(nil)
     private(set) var client: APIClient
     private(set) var household: Users?
+    /// The server's count of bank messages waiting for a person; drives the Activity tab and the app icon badges.
+    private(set) var waitingBankMessages = 0
     private(set) var me: User?
     private(set) var health: Health?
     private(set) var money = MoneyFormatter(currencyCode: "INR", minorDigits: 2)
@@ -100,6 +102,7 @@ import WorthnookKit
         client = APIClient(session: nil, group: group)
         me = nil
         household = nil
+        waitingBankMessages = 0
         health = nil
         error = nil
         money = MoneyFormatter(currencyCode: "INR", minorDigits: 2)
@@ -112,6 +115,7 @@ import WorthnookKit
             center.removeDeliveredNotifications(withIdentifiers: delivered)
             let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("capture-") }
             center.removePendingNotificationRequests(withIdentifiers: pending)
+            try? await center.setBadgeCount(0)
             await CardBillReminderScheduler.removeAll()
             await CategoryIndex.removeAll()
         }
@@ -127,6 +131,19 @@ import WorthnookKit
         WidgetCenter.shared.reloadAllTimelines()
         await drainSpool()
         await refreshHousehold()
+        await refreshWaitingBankMessages()
+    }
+
+    func refreshWaitingBankMessages() async {
+        let client = client
+        if let standing = try? await client.standing() { await standingArrived(standing, from: client) }
+    }
+
+    private func showWaitingBankMessages(_ count: Int) async {
+        waitingBankMessages = count
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        try? await center.setBadgeCount(count)
     }
 
     func signOut() async throws {
@@ -227,6 +244,8 @@ import WorthnookKit
     }
 
     func standingArrived(_ standing: Standing, from client: APIClient) async {
+        guard client === self.client else { return }
+        await showWaitingBankMessages(standing.actions.bankMessages.count)
         guard cardBillRemindersEnabled, let timezone = household?.timezone,
               await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized,
               client === self.client else { return }
@@ -249,7 +268,7 @@ import WorthnookKit
             return true
         }
         let center = UNUserNotificationCenter.current()
-        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         guard granted else { return false }
         cardBillRemindersEnabled = true
         defaults.set(true, forKey: Self.cardBillRemindersKey)

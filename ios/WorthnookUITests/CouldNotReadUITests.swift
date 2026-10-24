@@ -114,6 +114,8 @@ final class CouldNotReadUITests: XCTestCase {
         let line = app.buttons["activity.couldNotRead"]
         XCTAssertTrue(line.waitForExistence(timeout: 15))
         XCTAssertTrue(line.label.contains(wording), line.label)
+        let activityTab = app.tabBars.buttons["Activity"]
+        XCTAssertTrue(waitForValue(containing: "1", of: activityTab), "The Activity tab should badge the waiting message: \(String(describing: activityTab.value))")
         screenshot(app, "Activity asks which account paid")
 
         app.terminate()
@@ -129,6 +131,8 @@ final class CouldNotReadUITests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", "which account paid")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 30), "The notification should say what is missing")
         screenshot(springboard, "Notification asks which account paid")
+        let icon = springboard.icons["Worthnook"]
+        XCTAssertTrue(waitForValue(containing: "1", of: icon), "The app icon should badge the waiting message: \(String(describing: icon.value))")
         banner.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
         let body = app.staticTexts["bankMessage.body"]
@@ -136,6 +140,16 @@ final class CouldNotReadUITests: XCTestCase {
         XCTAssertEqual(body.label, "Spent INR 3500 on groceries")
         XCTAssertEqual(app.textFields["bankMessage.amount"].value as? String, "3500.00")
         screenshot(app, "Form prefilled after the tap")
+
+        let picker = app.buttons["bankMessage.account"]
+        for _ in 0..<4 where !picker.isHittable { app.swipeUp() }
+        picker.tap()
+        app.buttons["HDFC Savings"].firstMatch.tap()
+        app.buttons["bankMessage.save"].tap()
+        if app.buttons["Close Log"].waitForExistence(timeout: 5) { app.buttons["Close Log"].tap() }
+        XCTAssertTrue(waitForValue(containing: "", of: app.tabBars.buttons["Activity"], exactly: true),
+                      "Adding the last message should clear the badge: \(String(describing: app.tabBars.buttons["Activity"].value))")
+        screenshot(app, "Badge cleared after adding")
     }
 
     @MainActor private func ingest(_ body: String, receivedAt: Int, capturedBy: String) async throws -> String {
@@ -187,6 +201,11 @@ final class CouldNotReadUITests: XCTestCase {
         try await authorize(&request, base: base)
         let (_, response) = try await URLSession.shared.data(for: request)
         return (response as? HTTPURLResponse)?.statusCode ?? 0
+    }
+
+    @MainActor private func waitForValue(containing text: String, of element: XCUIElement, exactly: Bool = false, timeout: TimeInterval = 15) -> Bool {
+        let predicate = exactly ? NSPredicate(format: "value == nil OR value == %@", text) : NSPredicate(format: "value CONTAINS %@", text)
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed
     }
 
     @MainActor private func waitForLabel(_ label: String, of element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
