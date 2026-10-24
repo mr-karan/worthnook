@@ -2,6 +2,7 @@ import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { textSaysRefund } from "../ai/sms_grounding.ts";
 import { parseSms, type SmsCandidate } from "../ai/sms_parser.ts";
 import type { AppEnv } from "../app.ts";
 import { isUser, listUsers } from "../auth/users.ts";
@@ -131,7 +132,7 @@ export async function parseCapture(db: Db, config: AppConfig, capture: SmsCaptur
   const modelCategoryId = cand.categoryId;
   cand.categoryId = resolveCategory(db, {
     ruledCategoryId: ruled.categoryId, hintId: modelCategoryId,
-    payeeName: cand.payee, categories: refs.categories,
+    payeeName: cand.payee, categories: refs.categories, income: isIncomeCredit(cand, capture.body),
   }).categoryId;
   if (cand.categoryId) {
     cand.categoryHint = refs.categories.find((category) => category.id === cand.categoryId)?.name ?? cand.categoryHint;
@@ -169,6 +170,11 @@ function settleCapture(db: DbOrTx, id: string, outcome: CaptureOutcome): SmsCapt
     return tx.update(smsCaptures).set({ ...outcome, updatedAt: nowMs() })
       .where(eq(smsCaptures.id, id)).returning().get();
   });
+}
+
+/** A credit is income unless the message says money came back on a spend. */
+function isIncomeCredit(candidate: Pick<SmsCandidate, "isIncome">, body: string): boolean {
+  return candidate.isIncome && !textSaysRefund(body);
 }
 
 /** A same-payee, same-amount row within this many days on the account is the same payment. */
@@ -211,7 +217,7 @@ function bookCapture(db: Db, capture: SmsCapture, hint: string | null, draft: Ca
         id: newId(), accountId, amountCents: signedAmount, date: draft.date, payeeName: draft.payee,
         categoryId: null, notes: null, occurredAt: capture.receivedAt, cleared: true, origin: "sms", originRef,
         createdAt: at, updatedAt: at,
-      }, new Set(["accountId"]), { categoryHintId: draft.categoryId ?? undefined });
+      }, new Set(["accountId"]), { categoryHintId: draft.categoryId ?? undefined, income: isIncomeCredit(draft, capture.body) });
       pairOwnTransfer(db, created.id, {
         bankRef: verifiedBankRef(capture.body, draft.bankRef), text: capture.body, selfTransfer: draft.selfTransfer,
       });

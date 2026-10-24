@@ -517,3 +517,33 @@ test("a card credit pairs with nothing when two cash debits could be its source,
     expect(db.select().from(schema.transactions).all().every((row) => row.transferGroupId === null)).toBe(true);
   } finally { sqlite.close(); mockedParse.mockReset(); }
 });
+
+test("a credit that does not say refund books as income, never under a spending category", async () => {
+  const { db, app, sqlite } = fixture();
+  try {
+    db.insert(schema.categoryGroups).values([
+      { id: "g", name: "Everyday", sortOrder: 0 }, { id: "in", name: "Income", isIncome: true, sortOrder: 1 },
+    ]).run();
+    db.insert(schema.categories).values([
+      { id: "investments", name: "Investments", groupId: "g" },
+      { id: "eating-out", name: "Eating Out", groupId: "g" },
+      { id: "salary", name: "Salary", groupId: "in" },
+    ]).run();
+    // Payee history files the broker under a spending category; a credit from it must not inherit that.
+    db.insert(schema.transactions).values({ id: "earlier", accountId: "a1", date: "2026-09-01", amountCents: -100000,
+      payeeName: "Some Broker", categoryId: "investments" }).run();
+    const credit = (body: string, overrides: Partial<SmsCandidate>) => {
+      mockedParse.mockResolvedValueOnce(parsed(null, { isIncome: true, ...overrides }));
+      return ingest(app, { sender: "HDFCBK", body });
+    };
+    await credit("Your A/c XX1111 has been credited with Rs. 2,000.00. Info: NEFT/SOME BROKER", {
+      amountCents: 200000, payee: "Some Broker", categoryId: "investments", categoryHint: "Investments" });
+    await credit("Rs 50,000.00 credited to A/c XX1111. Salary for Sep", {
+      amountCents: 5000000, payee: "Some Employer", categoryId: "salary", categoryHint: "Salary" });
+    await credit("Alert! Rs. 400 refunded by SOME CAFE & adjusted against your account", {
+      amountCents: 40000, payee: "Some Cafe", categoryId: "eating-out", categoryHint: "Eating Out" });
+    const byPayee = Object.fromEntries(db.select().from(schema.transactions).all().map((row) => [row.payeeName, row.categoryId]));
+    expect(byPayee).toMatchObject({ "Some Employer": "salary", "Some Cafe": "eating-out" });
+    expect(db.select().from(schema.transactions).all().filter((row) => row.amountCents === 200000)).toMatchObject([{ categoryId: null }]);
+  } finally { sqlite.close(); mockedParse.mockReset(); }
+});

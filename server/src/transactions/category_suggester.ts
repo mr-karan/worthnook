@@ -1,7 +1,7 @@
-import { and, desc, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 
 import type { DbOrTx } from "../repos/command.ts";
-import { categories, transactions } from "../db/schema.ts";
+import { categories, categoryGroups, transactions } from "../db/schema.ts";
 import { matchUnique } from "../ai/name_matching.ts";
 import { staticCategoryForPayee } from "../ai/payee_rules.ts";
 import { runRules } from "../rules/engine.ts";
@@ -92,20 +92,30 @@ export function resolveCategory(
     /** The row's card narration; an EMI or card fee outranks the model's hint. */
     charge?: { notes: string | null; amountCents: number; accountKind: string };
     categories?: { id: string; name: string }[];
+    /** An inflow whose evidence does not say refund: a guess may only name an income category, since a spending one makes it a refund. */
+    income?: boolean;
   },
 ): { categoryId: string | null; source: "rule" | "hint" | "dictionary" | "history" | "none" } {
-  const list = input.categories ?? db.select({ id: categories.id, name: categories.name }).from(categories).all();
-  const known = new Set(list.map(category => category.id));
-  if (input.ruledCategoryId && known.has(input.ruledCategoryId)) return { categoryId: input.ruledCategoryId, source: "rule" };
+  const all = input.categories ?? db.select({ id: categories.id, name: categories.name }).from(categories).all();
+  const allKnown = new Set(all.map(category => category.id));
+  if (input.ruledCategoryId && allKnown.has(input.ruledCategoryId)) return { categoryId: input.ruledCategoryId, source: "rule" };
   if (input.charge) {
     const kind = classifyCardCharge({ payeeName: input.payeeName ?? null, ...input.charge });
-    const charge = matchUnique(cardChargeCategoryName(kind), list);
+    const charge = matchUnique(cardChargeCategoryName(kind), all);
     if (charge) return { categoryId: charge, source: "dictionary" };
   }
+  const list = input.income ? all.filter((category) => incomeCategoryIds(db).has(category.id)) : all;
+  const known = new Set(list.map(category => category.id));
   const hint = input.hintId && known.has(input.hintId) ? input.hintId : matchUnique(input.hint, list);
   if (hint) return { categoryId: hint, source: "hint" };
   const dictionary = matchUnique(staticCategoryForPayee(input.payeeName), list);
   if (dictionary) return { categoryId: dictionary, source: "dictionary" };
   const history = historicalCategoryForPayee(db, input.payeeName, known);
   return { categoryId: history, source: history ? "history" : "none" };
+}
+
+function incomeCategoryIds(db: DbOrTx): Set<string> {
+  return new Set(db.select({ id: categories.id }).from(categories)
+    .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(eq(categoryGroups.isIncome, true)).all().map((row) => row.id));
 }

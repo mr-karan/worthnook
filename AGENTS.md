@@ -304,7 +304,10 @@ then learned payee memory, then the card-charge dictionary (EMI and issuer
 fee narration on a card row, `server/src/transactions/card_charges.ts`, to
 the one category whose name holds "Card EMI" or "Fees"), then the model's or
 agent's hint (resolved only to a unique category name), then the built-in merchant dictionary, then payee
-history, then none. Deterministic answers always outrank the model. An optional parse
+history, then none. Deterministic answers always outrank the model. A bank
+message that credits money without saying refund, reversal or cashback is
+income: after server rules and the card-charge dictionary, every step may name
+only an income category, because a spending one would make it a refund. An optional parse
 hint travels as delimited untrusted parser context, and a changed hint must
 produce a fresh parse. The server holds no parse cache, so every ingest already
 re-reads the message and the second rule costs nothing today; it is written
