@@ -9,18 +9,33 @@ This is one way to add transactions. See [Log](./log.mdx) for the others.
 
 ## Set up the automation
 
-iOS does not let an app read your messages. A shortcut sends Worthnook each message that contains one of these words: `debited`, `credited`, `spent`, `INR`, `Rs.`. In the app, **Settings** > **Capture setup** has the same steps, and a tap on a word copies it.
+iOS does not let an app read your messages. A shortcut sends Worthnook each message that contains a trigger word. Start with `debited` and `credited`. Add `spent`, `INR` and `Rs.` only if alerts slip through. In the app, **Settings** > **Capture setup** has the same steps, and a tap on a word copies it.
 
 On iOS 27, in the **Shortcuts** app:
 
-- Tap **+**.
+**First word**
+
+- Tap **+**, then **Edit**.
 - Tap **Automation**, then **Message**.
 - Tap **Sender**, choose **Message**.
-- Tap **Text**, paste a word.
-- Repeat the last 3 bullets for each word.
+- Tap **Text**, paste `debited`.
+
+**Next word**
+
+- Tap **Search**, type **Message**.
+- Tap **Automation**, then **Message**.
+- In the new block, tap **Sender**, choose **Message**.
+- Tap **Text**, paste `credited`.
+- Do the same for each optional word.
+
+**Action**
+
 - Search **Capture Bank Message**, tap it.
 - **Message text**: **Select Variable**, then **Message**.
 - **Sender**: **Select Variable**, then **Message**. Tap it, choose **Sender**.
+
+**Test**
+
 - Ask someone to text you `Worthnook test debited`.
 - Turn **Show When Run** off.
 

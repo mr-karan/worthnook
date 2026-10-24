@@ -133,21 +133,34 @@ struct SettingsScreen: View {
         }
     }
 
-    /// Indian bank alerts carry at least one; SBI's UPI debit names no currency, so the verbs stay in.
-    static let captureWords = ["debited", "credited", "spent", "INR", "Rs."]
+    /// Most Indian bank alerts carry one of these two; the optional words catch the rest, such as SBI's UPI debit.
+    static let startWords = ["debited", "credited"]
+    static let optionalWords = ["spent", "INR", "Rs."]
 
-    /// The iOS 27 Shortcuts flow, one tap per bullet, labels as Shortcuts shows them. One Message trigger holds one word.
-    static let captureSteps = [
-        "Tap **+**.",
-        "Tap **Automation**, then **Message**.",
-        "Tap **Sender**, choose **Message**.",
-        "Tap **Text**, paste a word.",
-        "Repeat the last 3 bullets for each word.",
-        "Search **Capture Bank Message**, tap it.",
-        "**Message text**: **Select Variable**, then **Message**.",
-        "**Sender**: **Select Variable**, then **Message**. Tap it, choose **Sender**.",
-        "Ask someone to text you **Worthnook test debited**.",
-        "Turn **Show When Run** off.",
+    /// The iOS 27 Shortcuts flow, labels as Shortcuts shows them. One Message trigger holds one word, so each word gets its own.
+    static let captureSteps: [(heading: String, steps: [String])] = [
+        ("First word", [
+            "Tap **+**, then **Edit**.",
+            "Tap **Automation**, then **Message**.",
+            "Tap **Sender**, choose **Message**.",
+            "Tap **Text**, paste **debited**.",
+        ]),
+        ("Next word", [
+            "Tap **Search**, type **Message**.",
+            "Tap **Automation**, then **Message**.",
+            "In the new block, tap **Sender**, choose **Message**.",
+            "Tap **Text**, paste **credited**.",
+            "Do the same for each optional word.",
+        ]),
+        ("Action", [
+            "Search **Capture Bank Message**, tap it.",
+            "**Message text**: **Select Variable**, then **Message**.",
+            "**Sender**: **Select Variable**, then **Message**. Tap it, choose **Sender**.",
+        ]),
+        ("Test", [
+            "Ask someone to text you **Worthnook test debited**.",
+            "Turn **Show When Run** off.",
+        ]),
     ]
 
     static let reminderExplanation = "A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."
@@ -246,18 +259,27 @@ struct SettingsScreen: View {
                     .buttonStyle(PrimaryButtonStyle())
                     .accessibilityIdentifier("capture.openShortcuts")
             }
-            Text("Tap a word to copy it")
+            Text("Start with these. Tap to copy.")
                 .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-            WordChips(words: Self.captureWords, copied: $copiedWords)
+            WordChips(words: Self.startWords, copied: $copiedWords)
+            Text("Add only if alerts slip through")
+                .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
+            WordChips(words: Self.optionalWords, copied: $copiedWords)
             VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
-                ForEach(Self.captureSteps, id: \.self) { step in
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.grid * 2) {
-                        Text("•").foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
-                        Text(LocalizedStringKey(step))
-                            .foregroundStyle(Tokens.foreground)
-                            .fixedSize(horizontal: false, vertical: true)
+                ForEach(Self.captureSteps, id: \.heading) { group in
+                    Text(group.heading)
+                        .font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
+                        .padding(.top, Theme.Spacing.grid * 2)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(group.steps, id: \.self) { step in
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.grid * 2) {
+                            Text("•").foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
+                            Text(LocalizedStringKey(step))
+                                .foregroundStyle(Tokens.foreground)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(Theme.Typography.bodyCopy)
                     }
-                    .font(Theme.Typography.bodyCopy)
                 }
             }
             .accessibilityIdentifier("capture.steps")

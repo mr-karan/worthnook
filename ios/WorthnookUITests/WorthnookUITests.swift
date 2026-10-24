@@ -91,6 +91,7 @@ final class WorthnookUITests: XCTestCase {
         await fulfillment(of: [copied], timeout: 5)
         attach(app, name: "Capture guide words")
         app.swipeUp()
+        XCTAssertTrue(app.staticTexts["Next word"].exists, "The second word has its own steps")
         XCTAssertTrue(app.staticTexts["Turn Show When Run off."].exists, "Bullets render their bold labels as plain words")
         XCTAssertFalse(app.buttons["capture.copyPrompt"].exists)
         attach(app, name: "Capture guide steps")
