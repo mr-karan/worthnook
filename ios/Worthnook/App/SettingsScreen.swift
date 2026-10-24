@@ -18,8 +18,7 @@ struct SettingsScreen: View {
     @State private var reminderError: String?
     @State private var path: [Page]
     /// How many trigger words the copier has handed out, so each tap copies the next one.
-    @State private var copiedWords = 0
-    @State private var promptCopied = false
+    @State private var copiedWords: Set<String> = []
 
     enum Page: Hashable { case capture }
 
@@ -137,8 +136,19 @@ struct SettingsScreen: View {
     /// Indian bank alerts carry at least one; SBI's UPI debit names no currency, so the verbs stay in.
     static let captureWords = ["debited", "credited", "spent", "INR", "Rs."]
 
-    /// For Shortcuts' Describe a shortcut box. It repeats `captureWords` and names the App Intent and its parameters exactly as `CaptureBankMessageIntent` does.
-    static let setupPrompt = "When I receive a message that contains \"debited\", \"credited\", \"spent\", \"INR\" or \"Rs.\", run Worthnook's Capture Bank Message action. Set Message text to the message's Content and Sender to the message's Sender. Run it without asking and without a notification."
+    /// The iOS 27 Shortcuts flow, one tap per bullet, labels as Shortcuts shows them. One Message trigger holds one word.
+    static let captureSteps = [
+        "Tap **+**.",
+        "Tap **Automation**, then **Message**.",
+        "Tap **Sender**, choose **Message**.",
+        "Tap **Text**, paste a word.",
+        "Repeat the last 3 bullets for each word.",
+        "Search **Capture Bank Message**, tap it.",
+        "**Message text**: **Select Variable**, then **Message**.",
+        "**Sender**: **Select Variable**, then **Message**. Tap it, choose **Sender**.",
+        "Ask someone to text you **Worthnook test debited**.",
+        "Turn **Show When Run** off.",
+    ]
 
     static let reminderExplanation = "A notification at 9:00, three days before a card bill is due. It says if the payment is covered or short. Made on this phone."
 
@@ -195,23 +205,6 @@ struct SettingsScreen: View {
                     if let notificationError { ErrorLine(text: notificationError) }
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    SectionHeader(title: "Shortcuts automation").padding(.bottom, Theme.Spacing.grid * 2)
-                    Text("iOS does not let an app read messages. One shortcut sends Worthnook each message that contains a word below.")
-                        .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.bottom, Theme.Spacing.cardInner)
-                    Rule()
-                    captureStep(1, "In Shortcuts, tap +, then Edit.")
-                    captureStep(2, "Tap Automation, then Message. Change Sender to Message and type the first word.")
-                    captureStep(3, "Repeat step 2 for each word. Keep Confirm Before Run off.")
-                    captureStep(4, "Add Capture Bank Message. Set Message text to Shortcut Input. Tap it, set Type to Message, then choose Content.")
-                    captureStep(5, "Set Sender to Shortcut Input the same way, then choose Sender.")
-                    captureStep(6, "Ask someone to text you \"Worthnook test debited\". Worthnook says it was not a bank transaction. Then turn Show When Run off.")
-                }
-                Text("A message with two of these words books once, even if it is sent twice. On iOS 26, make one personal automation for each word.")
-                    .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(title: "Recent senders").padding(.bottom, Theme.Spacing.grid * 2)
                     Rule()
                     if captureSenders.isEmpty {
@@ -243,73 +236,32 @@ struct SettingsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// iOS will not let an app create the Message automation, so this makes the one manual step short.
+    /// iOS will not let an app create the Message automation, so this is the one manual step, kept short.
     private var setUpOnce: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-            SectionHeader(title: "Set it up once")
-            Text("Open Shortcuts, then follow the steps below. Copy each word when the step asks for it.")
-                .font(Theme.Typography.bodyCopy).foregroundStyle(Tokens.foreground)
-                .fixedSize(horizontal: false, vertical: true)
-            // Apple documents no link to the Automation tab, so this opens Shortcuts itself.
+            SectionHeader(title: "Set up in Shortcuts")
+            // Apple documents no link into the shortcut editor, so this opens Shortcuts itself.
             if let shortcuts = URL(string: "shortcuts://") {
                 Link(destination: shortcuts) { Text("Open Shortcuts").frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButtonStyle())
                     .accessibilityIdentifier("capture.openShortcuts")
             }
-            Button(action: copyNextWord) {
-                Text(copyLabel).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityIdentifier("capture.copyNextWord")
-            FlowChips(words: Self.captureWords, copied: copiedWords)
-            Button {
-                UIPasteboard.general.string = Self.setupPrompt
-                promptCopied = true
-            } label: {
-                Text(promptCopied ? "Setup prompt copied" : "Copy setup prompt").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityIdentifier("capture.copyPrompt")
-            Text("With Apple Intelligence, paste it into Describe a shortcut. Check the result against the steps below before you save it.")
+            Text("Tap a word to copy it")
                 .font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var copyLabel: String {
-        let words = Self.captureWords
-        guard copiedWords < words.count else { return "All \(words.count) words copied. Start again" }
-        return "Copy next word: \"\(words[copiedWords])\" (\(copiedWords + 1) of \(words.count))"
-    }
-
-    private func copyNextWord() {
-        let words = Self.captureWords
-        if copiedWords >= words.count { copiedWords = 0; return }
-        UIPasteboard.general.string = words[copiedWords]
-        copiedWords += 1
-    }
-
-    private func captureStep(_ number: Int, _ text: String) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.cardInner) {
-                Text(number.formatted())
-                    .font(Theme.Typography.rowAmount)
-                    .monospacedDigit()
-                    .foregroundStyle(Tokens.mutedForeground)
-                    .frame(minWidth: 20, alignment: .leading)
-                    .accessibilityHidden(true)
-                Text(text)
+            WordChips(words: Self.captureWords, copied: $copiedWords)
+            VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) {
+                ForEach(Self.captureSteps, id: \.self) { step in
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.grid * 2) {
+                        Text("•").foregroundStyle(Tokens.mutedForeground).accessibilityHidden(true)
+                        Text(LocalizedStringKey(step))
+                            .foregroundStyle(Tokens.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     .font(Theme.Typography.bodyCopy)
-                    .foregroundStyle(Tokens.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .padding(.vertical, Theme.Spacing.cardInner)
-            .frame(minHeight: Theme.Spacing.rowMinHeight)
-            Rule()
+            .accessibilityIdentifier("capture.steps")
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Step \(number). \(text)")
     }
 
     private func setCardBillReminders(_ enabled: Bool) async {
@@ -394,10 +346,10 @@ private struct ErrorLine: View {
     }
 }
 
-/// The trigger words as chips; the ones already copied carry a check.
-private struct FlowChips: View {
+/// The trigger words; a tap copies one and marks it.
+private struct WordChips: View {
     let words: [String]
-    let copied: Int
+    @Binding var copied: Set<String>
 
     var body: some View {
         // One row when it fits; a column at large text sizes, so no chip is cut off.
@@ -405,13 +357,17 @@ private struct FlowChips: View {
             HStack(spacing: Theme.Spacing.grid * 2) { chips }
             VStack(alignment: .leading, spacing: Theme.Spacing.grid * 2) { chips }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(copied) of \(words.count) words copied")
     }
 
     private var chips: some View {
-        ForEach(Array(words.enumerated()), id: \.offset) { index, word in
-            ChipLabel(title: index < copied ? "\(word) ✓" : word, selected: index < copied)
+        ForEach(words, id: \.self) { word in
+            let isCopied = copied.contains(word)
+            Chip(title: isCopied ? "\(word) ✓" : word, selected: isCopied) {
+                UIPasteboard.general.string = word
+                copied.insert(word)
+            }
+            .accessibilityLabel(isCopied ? "\(word), copied" : "Copy \(word)")
+            .accessibilityIdentifier("capture.word.\(word)")
         }
     }
 }

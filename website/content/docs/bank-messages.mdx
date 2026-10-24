@@ -9,27 +9,30 @@ This is one way to add transactions. See [Log](./log.mdx) for the others.
 
 ## Set up the automation
 
-iOS does not let an app read your messages. A Shortcuts automation hands Worthnook each message that contains one of these words: `debited`, `credited`, `spent`, `INR`, `Rs.`. The words cover the alerts of most Indian banks. In the Worthnook app, **Settings**, then **Bank messages**, then **Capture setup** lists them with a copy button.
+iOS does not let an app read your messages. A shortcut sends Worthnook each message that contains one of these words: `debited`, `credited`, `spent`, `INR`, `Rs.`. In the app, **Settings** > **Capture setup** has the same steps, and a tap on a word copies it.
 
-On iOS 27, one shortcut holds every word:
+On iOS 27, in the **Shortcuts** app:
 
-1. Open the **Shortcuts** app. Tap **+**, then **Edit**.
-2. Tap **Automation**, then **Message**. Change **Sender** to **Message**, and type the first word.
-3. Repeat step 2 for each word. Shortcuts joins them with **or**. Keep **Confirm Before Run** off.
-4. Add the **Capture Bank Message** action from Worthnook. Set **Message text** to **Shortcut Input**. Tap it, set **Type** to **Message**, then choose **Content**.
-5. Set **Sender** to **Shortcut Input** the same way, then choose **Sender**.
+- Tap **+**.
+- Tap **Automation**, then **Message**.
+- Tap **Sender**, choose **Message**.
+- Tap **Text**, paste a word.
+- Repeat the last 3 bullets for each word.
+- Search **Capture Bank Message**, tap it.
+- **Message text**: **Select Variable**, then **Message**.
+- **Sender**: **Select Variable**, then **Message**. Tap it, choose **Sender**.
+- Ask someone to text you `Worthnook test debited`.
+- Turn **Show When Run** off.
+
+One trigger holds one word, so the shortcut has one trigger for each word. A message that contains two of the words is booked once.
 
 On iOS 26, make one personal automation for each word in the **Automation** tab. Choose **Run Immediately**, and add the same action.
 
-A message that contains two of the words is booked once.
-
 ## Check that it works
 
-Ask someone to text you `Worthnook test debited`. Worthnook says it was not a bank transaction, and saves nothing. If it says the shortcut sent no message, check steps 4 and 5. Then turn **Show When Run** off on the action.
+The test message gets the answer that it was not a bank transaction, and Worthnook saves nothing. If it says the shortcut sent no message, check the **Message text** and **Sender** bullets.
 
-After the next alert from your bank, its sender appears under **Recent senders** in **Capture setup**.
-
-Open **Activity**. The transaction from the alert appears there.
+After the next alert from your bank, its sender appears under **Recent senders** in **Capture setup**, and the transaction appears in **Activity**.
 
 ## What happens to a message
 

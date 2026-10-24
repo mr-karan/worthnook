@@ -83,13 +83,17 @@ final class WorthnookUITests: XCTestCase {
         app.buttons["settings.captureSetup"].tap()
         XCTAssertTrue(app.staticTexts["Bank message notifications"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Copy capture URL"].exists, "Capture runs through the signed-in app, not a raw endpoint")
-        let copyPrompt = app.buttons["capture.copyPrompt"]
-        for _ in 0..<3 where !copyPrompt.isHittable { app.swipeUp() }
+        let debited = app.buttons["capture.word.debited"]
+        for _ in 0..<3 where !debited.isHittable { app.swipeUp() }
         try await Task.sleep(for: .seconds(1))
-        copyPrompt.tap()
-        let copied = expectation(for: NSPredicate(format: "label == %@", "Setup prompt copied"), evaluatedWith: copyPrompt)
+        debited.tap()
+        let copied = expectation(for: NSPredicate(format: "label == %@", "debited, copied"), evaluatedWith: debited)
         await fulfillment(of: [copied], timeout: 5)
-        attach(app, name: "Capture guide prompt")
+        attach(app, name: "Capture guide words")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["Turn Show When Run off."].exists, "Bullets render their bold labels as plain words")
+        XCTAssertFalse(app.buttons["capture.copyPrompt"].exists)
+        attach(app, name: "Capture guide steps")
         app.swipeDown(); app.swipeDown()
         if app.buttons["Enable notifications"].exists {
             app.buttons["Enable notifications"].tap()
