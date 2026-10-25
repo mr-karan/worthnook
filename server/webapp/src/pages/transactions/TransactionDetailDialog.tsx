@@ -574,7 +574,7 @@ export function TransactionDetailDialog({
                 />
               </div>
             </div>
-            <DialogFooter className="flex-row items-center justify-between border-t px-6 py-3 sm:justify-between">
+            <DialogFooter className="flex-row flex-wrap items-center justify-between gap-y-1 border-t px-6 py-3 sm:justify-between">
               <div className="flex items-center gap-1">
                 <Button
                   type="button"
@@ -594,7 +594,7 @@ export function TransactionDetailDialog({
                   </Button>
                 ) : null}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-2">
                 <Button type="button" variant="ghost" disabled={mutating} onClick={() => onOpenChange(false)}>
                   Cancel
                 </Button>
