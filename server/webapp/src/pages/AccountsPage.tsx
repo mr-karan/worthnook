@@ -109,7 +109,6 @@ export function AccountsPage() {
         message={todayQ.isError ? "Could not load the household date. Monthly spending is unavailable." : "Could not load monthly spending."}
         onRetry={() => { if (todayQ.isError) void todayQ.refetch(); else void txnQ.refetch(); }}
       /> : null}
-      {active.length > 0 ? <NetPositionSummary query={netPositionQ} /> : null}
       {accountsQ.isError ? (
         <ErrorState message={accountsQ.error?.message} onRetry={() => void accountsQ.refetch()} />
       ) : accountsQ.isLoading ? (
@@ -122,6 +121,8 @@ export function AccountsPage() {
       ) : (
         <AccountsTable groups={groups} range={range} activity={activity} {...actions} />
       )}
+      {/* Net position is a term of art, so it follows the balances it is made of. */}
+      {active.length > 0 ? <NetPositionSummary query={netPositionQ} /> : null}
 
       <AddAccountDialog open={addOpen} onOpenChange={setAddOpen} />
       <ReconcileDialog
