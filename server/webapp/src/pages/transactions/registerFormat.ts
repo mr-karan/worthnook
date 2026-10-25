@@ -42,6 +42,11 @@ export function splitMinorDigits(formatted: string, minorDigits: number): { whol
   return { whole: formatted.slice(0, point), fraction: formatted.slice(point) };
 }
 
+/** The household's calendar date for an instant, as YYYY-MM-DD. */
+export function householdDate(epochMs: number, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(epochMs);
+}
+
 export function timestampLabel(epochMs: number, timeZone: string | null): string {
   if (!timeZone) return "Loading household time…";
   return new Intl.DateTimeFormat("en-GB", {

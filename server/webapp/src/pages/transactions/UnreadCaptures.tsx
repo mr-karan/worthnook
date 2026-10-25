@@ -16,6 +16,7 @@ import { isIsoDate } from "@/lib/dates";
 import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import type { TransactionTag } from "@/lib/types";
 import { buildCategoryGroups } from "./filters";
+import { householdDate, useHouseholdTimeZone } from "./registerFormat";
 
 const DIRECTIONS: readonly Direction[] = ["out", "in"];
 
@@ -89,6 +90,13 @@ function CaptureForm({ capture, position, total, onDone, onCancel }: {
   const [createdTags, setCreatedTags] = useState<TransactionTag[]>([]);
   const [error, setError] = useState<string | null>(null);
   const busy = confirm.isPending || dismiss.isPending;
+
+  // A message the server could not read still says when the bank sent it.
+  const timeZone = useHouseholdTimeZone();
+  useEffect(() => {
+    if (date || !timeZone) return;
+    setDate(householdDate(capture.receivedAt, timeZone));
+  }, [date, timeZone, capture.receivedAt]);
 
   useEffect(() => {
     if (accountId || !draft?.accountId) return;

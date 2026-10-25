@@ -14,6 +14,10 @@ const boundary = vi.hoisted(() => ({
   post: vi.fn<(path: string, body: unknown) => Promise<unknown>>(),
   captures: [] as Capture[],
 }));
+vi.mock("./registerFormat", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./registerFormat")>()),
+  useHouseholdTimeZone: () => "Asia/Kolkata",
+}));
 vi.mock("@/lib/api", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/api")>();
   return { ...original, api: { ...original.api, get: boundary.get, post: boundary.post } };
@@ -97,4 +101,11 @@ test("several messages open one after another: Not spending removes one, the nex
   await waitFor(() => expect(boundary.post).toHaveBeenCalledWith("/api/v1/captures/second/confirm",
     { accountId: "hdfc", amountCents: -9_900, date: "2026-10-03" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add bank message" })).toBeNull());
+});
+
+test("a message with no draft date starts on the household date the bank sent it", async () => {
+  boundary.captures = [capture("first", { draft: null, receivedAt: Date.UTC(2026, 9, 24, 20, 0) })];
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Add it" }));
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Date").value).toBe("2026-10-25"));
 });
