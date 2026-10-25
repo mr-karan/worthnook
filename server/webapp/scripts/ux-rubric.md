@@ -26,7 +26,7 @@ incomparable.
 | Accessibility | 10 | axe-core violations per screen and variant, weighted by node count × impact (critical 4, serious 3, moderate 2, minor 1) | `1 / (1 + weighted / 10)`, mean |
 | Token contrast | 5 | 26 token pairs in light and dark: text on surfaces 4.5:1, borders and rings 3:1 | share passing |
 | No horizontal scroll | 5 | Phone: page and `#main-content` scroll width, and no element past the right edge outside its own scroller | share of screens clean |
-| Tap targets | 10 | Phone: each visible control must hit-test to itself over a 44 px square around its centre (inline text links and controls nested in a larger control are exempt) | share passing, mean over screens |
+| Tap targets | 10 | Phone: each visible control must hit-test to itself at its centre and 21.5 px out along each axis, a 44 px cross that rounded corners do not fail (inline text links, controls nested in a larger control and controls parked off screen are exempt) | share passing, mean over screens |
 | Core tasks | 10 | Five scripted tasks on desktop light: actions (clicks plus typed entries) and wall time to the visible done state | `0.5 × min(1, 2 / actions) + 0.5 × min(1, 1000 / ms)`, 0 if not done, mean |
 
 Tasks:

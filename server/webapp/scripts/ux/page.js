@@ -104,7 +104,7 @@
     return Boolean(parent && clean(parent.textContent).length > clean(el.textContent).length + 10);
   }
 
-  /** A target passes when a 44 px square around its centre hit-tests to it, so padding pseudo-elements count. */
+  /** A target passes when its centre and the four points 21.5 px out along each axis hit-test to it, so padding pseudo-elements count and rounded corners do not. */
   function hitsOwn(el, x, y) {
     const hit = document.elementFromPoint(x, y);
     return Boolean(hit && (hit === el || el.contains(hit)));
@@ -121,10 +121,12 @@
       if (el.parentElement?.closest('button, a[href], [role="button"], label')) continue;
       el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
       const rect = el.getBoundingClientRect();
+      // A control parked off screen, such as a skip link before focus, is not a tap target.
+      if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) continue;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const offsets = [-21.5, 0, 21.5];
-      const ok = offsets.every((dx) => offsets.every((dy) => hitsOwn(el, cx + dx, cy + dy)));
+      const points = [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]];
+      const ok = points.every(([dx, dy]) => hitsOwn(el, cx + dx, cy + dy));
       out.total++;
       if (!ok) out.failing.push({ name: accessibleName(el).slice(0, 50) || el.tagName.toLowerCase(), w: Math.round(rect.width), h: Math.round(rect.height) });
     }
