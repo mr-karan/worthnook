@@ -250,7 +250,7 @@ struct BankMessageSheet: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(!canSave)
             .accessibilityIdentifier("bankMessage.save")
-            Button { Task { await notSpending() } } label: { Text("Not spending, remove it").frame(maxWidth: .infinity) }
+            Button { Task { await notSpending() } } label: { Text("Delete message").frame(maxWidth: .infinity) }
                 .buttonStyle(SecondaryButtonStyle())
                 .disabled(busy)
                 .accessibilityIdentifier("bankMessage.notSpending")

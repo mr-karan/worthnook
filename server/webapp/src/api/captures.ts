@@ -60,7 +60,7 @@ export function useConfirmCapture() {
   });
 }
 
-/** "Not spending": the server deletes the message. */
+/** "Delete message": the server deletes the capture and books nothing. */
 export function useDismissCapture() {
   const client = useQueryClient();
   return useMutation({

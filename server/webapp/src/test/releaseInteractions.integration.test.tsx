@@ -382,13 +382,13 @@ test("Add it opens the form filled from the message and books it on confirm", as
   expect(screen.queryByRole("dialog", { name: "Add bank message" })).toBeNull();
 }, timeout);
 
-test("Not spending removes the message and books nothing", async () => {
+test("Delete message removes the message and books nothing", async () => {
   mount(<UnreadCapturesLine enabled />);
   await settled();
   fireEvent.click(screen.getByRole("button", { name: "Add it" }));
   await screen.findByRole("dialog", { name: "Add bank message" });
-  fireEvent.click(screen.getByRole("button", { name: "Not spending" }));
-  await screen.findByText("Message removed.");
+  fireEvent.click(screen.getByRole("button", { name: "Delete message" }));
+  await screen.findByText("Message deleted.");
   expect(await openCaptures()).toHaveLength(0);
   expect((await api.get<{ transactions: unknown[] }>("/api/v1/transactions/search")).transactions).toHaveLength(0);
   await settled();

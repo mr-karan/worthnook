@@ -31,9 +31,9 @@ final class CouldNotReadUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["bankMessage.reason"].exists)
         screenshot(app, "Bank message in Log")
         app.buttons["bankMessage.notSpending"].tap()
-        XCTAssertTrue(waitForLabel(older, of: body), "Not spending should step to the next message")
+        XCTAssertTrue(waitForLabel(older, of: body), "Delete message should step to the next message")
         let droppedStatus = try await status(of: dropped)
-        XCTAssertEqual(droppedStatus, 404, "Not spending removes the message")
+        XCTAssertEqual(droppedStatus, 404, "Delete message removes the message")
 
         replaceText(of: app.textFields["bankMessage.amount"], with: "321.00", in: app)
         let picker = app.buttons["bankMessage.account"]

@@ -74,7 +74,7 @@ test("shows nothing while every bank message was booked", async () => {
   expect(view.container.textContent).toBe("");
 });
 
-test("several messages open one after another: Not spending removes one, the next is added from its draft", async () => {
+test("several messages open one after another: Delete message removes one, the next is added from its draft", async () => {
   boundary.captures = [capture("first"), capture("second", { parseError: null, status: "pending",
     draft: { amountCents: 0, isIncome: false, date: "2026-10-03", accountId: "hdfc", payee: null, categoryId: null } })];
   boundary.post.mockImplementation(async (path) => path.endsWith("/confirm")
@@ -88,7 +88,7 @@ test("several messages open one after another: Not spending removes one, the nex
   expect(screen.getByText("Rs.first debited")).toBeTruthy();
   expect(screen.getByText("The message names no account.")).toBeTruthy();
   expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("250.00");
-  fireEvent.click(screen.getByRole("button", { name: "Not spending" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete message" }));
   await waitFor(() => expect(boundary.post).toHaveBeenCalledWith("/api/v1/captures/first/dismiss", {}));
 
   expect(await screen.findByText(/Message 2 of 2/)).toBeTruthy();

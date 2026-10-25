@@ -15,6 +15,7 @@ import { ApiError } from "@/lib/api";
 import { isIsoDate } from "@/lib/dates";
 import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import type { TransactionTag } from "@/lib/types";
+import { captureSummary } from "./captureNotice";
 import { buildCategoryGroups } from "./filters";
 import { householdDate, useHouseholdTimeZone } from "./registerFormat";
 
@@ -22,16 +23,17 @@ const DIRECTIONS: readonly Direction[] = ["out", "in"];
 
 export function UnreadCapturesLine({ enabled }: { enabled: boolean }) {
   const captures = useUnreadCaptures(enabled);
+  const categoriesQ = useCategories();
   const [queue, setQueue] = useState<Capture[] | null>(null);
   const list = captures.data?.captures ?? [];
   if (list.length === 0 && queue === null) return null;
   const count = list.length;
-  const more = captures.data?.nextCursor ? "At least " : "";
+  const categoryName = (id: string) => categoriesQ.data?.find((category) => category.id === id)?.name;
   return (
     <>
       {count > 0 ? (
         <p data-slot="unread-captures" className="w-fit rounded-lg bg-warning-soft px-3 py-1.5 text-sm">
-          {more}{count} bank {count === 1 ? "message" : "messages"} could not be read
+          {captureSummary(list, Boolean(captures.data?.nextCursor), categoryName)}
           <span aria-hidden="true"> · </span>
           <Button variant="link" size="sm" className="h-auto p-0 align-baseline font-semibold text-foreground underline" onClick={() => setQueue(list)}>
             {count === 1 ? "Add it" : "Add them"}
@@ -163,15 +165,15 @@ function CaptureForm({ capture, position, total, onDone, onCancel }: {
     });
   };
 
-  const notSpending = () => {
+  const deleteMessage = () => {
     if (busy) return;
     setError(null);
     dismiss.mutate(capture.id, {
       onSuccess: () => {
-        toast.add({ title: "Message removed.", type: "success" });
+        toast.add({ title: "Message deleted.", type: "success" });
         onDone();
       },
-      onError: (failure) => setError(failure instanceof Error ? failure.message : "Could not remove the message. Try again."),
+      onError: (failure) => setError(failure instanceof Error ? failure.message : "Could not delete the message. Try again."),
     });
   };
 
@@ -219,8 +221,8 @@ function CaptureForm({ capture, position, total, onDone, onCancel }: {
       />
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <DialogFooter>
-        <Button type="button" variant="ghost" className="sm:mr-auto" disabled={busy} onClick={notSpending}>
-          {dismiss.isPending ? "Removing…" : "Not spending"}
+        <Button type="button" variant="ghost" className="sm:mr-auto" disabled={busy} onClick={deleteMessage}>
+          {dismiss.isPending ? "Deleting…" : "Delete message"}
         </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={busy || accountsQ.isLoading}>
