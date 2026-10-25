@@ -672,7 +672,7 @@ export function TransactionsPage() {
           <RegisterSkeleton />
         ) : txnQ.isError && !txnQ.isFetchNextPageError ? (
           <ErrorState message={txnQ.error?.message} onRetry={() => void txnQ.refetch()} />
-        ) : txnQ.isLoading ? (
+        ) : txnQ.isLoading || (showUpcoming && upcomingQ.isLoading) ? (
           <RegisterSkeleton />
         ) : rows.length === 0 && upcoming.length === 0 && onlyTracking ? (
           <EmptyState
