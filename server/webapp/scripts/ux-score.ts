@@ -79,17 +79,18 @@ async function runChecks(browser: Browser, baseUrl: string, shotsDir: string, re
         await page.settle();
         result.shifts.push({ scenario: `open:${screen.id}`, variant: name, ...(await cls(page, t, "all")) });
       }
+      // The screenshot comes before the checks, because the tap check scrolls elements, dialogs' own scrollers included.
+      const shot = join(shotsDir, `${screen.id}-${name}.png`);
+      await page.eval("(() => { window.scrollTo(0, 0); const m = document.getElementById('main-content'); if (m) m.scrollTop = 0; })()");
+      await page.settle(100);
+      await page.screenshot(shot);
+      result.shots[`${screen.id}-${name}`] = createHash("sha256").update(readFileSync(shot)).digest("hex").slice(0, 16);
       const check: ScreenCheck = { screen: screen.id, variant: name, axe: await axe(page) };
       if (variant.viewport === PHONE) {
         check.overflow = await page.eval("window.__ux.horizontalOverflow()");
         check.taps = await page.eval("window.__ux.tapTargets()");
       }
       result.checks.push(check);
-      const shot = join(shotsDir, `${screen.id}-${name}.png`);
-      await page.eval("(() => { window.scrollTo(0, 0); const m = document.getElementById('main-content'); if (m) m.scrollTop = 0; })()");
-      await page.settle(100);
-      await page.screenshot(shot);
-      result.shots[`${screen.id}-${name}`] = createHash("sha256").update(readFileSync(shot)).digest("hex").slice(0, 16);
     }
 
     for (const step of ROUTE_STEPS) {
