@@ -244,7 +244,8 @@ test("revoking asks first, then shows the key as revoked", async () => {
 
 test("password changes accept the eleven-character dev password and show the eight-character minimum", async () => {
   mount();
-  const newPassword = await screen.findByLabelText("New password");
+  fireEvent.click(await screen.findByRole("button", { name: "Change password" }));
+  const newPassword = screen.getByLabelText("New password");
   expect(newPassword.getAttribute("minlength")).toBe("8");
   expect(screen.getByText("Use 8 to 128 characters. Other browser sessions will end.")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "old fixture password" } });
@@ -260,7 +261,8 @@ test("password changes accept the eleven-character dev password and show the eig
 
 test("password confirmation must match before sending a change", async () => {
   mount();
-  fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "old fixture password" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Change password" }));
+  fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "old fixture password" } });
   fireEvent.change(screen.getByLabelText("New password"), { target: { value: "new fixture password" } });
   fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "different fixture password" } });
   fireEvent.click(screen.getByRole("button", { name: "Save password" }));
@@ -329,7 +331,7 @@ test("a month start day outside 1 to 28 is refused before any request", async ()
 test("Settings groups household, login and keys, with a plain-text username", async () => {
   mount();
   await screen.findByRole("heading", { name: "People" });
-  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["People", "Your account", "Connected assistants", "API keys"]);
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Your account", "People", "Connected assistants", "API keys"]);
   const username = screen.getByLabelText("Username");
   expect(username.tagName).toBe("P");
   expect(username.textContent).toBe("alex");
@@ -395,7 +397,8 @@ test("phone keys show their details and a working revoke action without a table"
 
 test("empty password fields show linked inline errors without sending a request", async () => {
   mount();
-  fireEvent.click(await screen.findByRole("button", { name: "Save password" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Change password" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save password" }));
   for (const [label, message] of [
     ["Current password", "Enter your current password."],
     ["New password", "Enter a new password."],
@@ -413,7 +416,8 @@ test("empty password fields show linked inline errors without sending a request"
 
 test.each([5, 7, 129])("a %i-character new password shows an inline range error", async (length) => {
   mount();
-  fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "devpassword" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Change password" }));
+  fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "devpassword" } });
   const input = screen.getByLabelText("New password");
   fireEvent.change(input, { target: { value: "x".repeat(length) } });
   fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "x".repeat(length) } });
@@ -425,7 +429,8 @@ test.each([5, 7, 129])("a %i-character new password shows an inline range error"
 
 test.each([8, 128])("a %i-character new password can be saved", async (length) => {
   mount();
-  fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "devpassword" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Change password" }));
+  fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "devpassword" } });
   const password = "x".repeat(length);
   fireEvent.change(screen.getByLabelText("New password"), { target: { value: password } });
   fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: password } });

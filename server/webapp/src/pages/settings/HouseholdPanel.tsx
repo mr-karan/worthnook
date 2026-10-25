@@ -57,7 +57,7 @@ export function HouseholdPanel() {
         <CardDescription>Everyone shares the ledger. Admins also manage accounts.</CardDescription>
         {users.isSuccess ? (
           <CardAction>
-            <Button onClick={() => setAdding(true)}>
+            <Button variant="outline" onClick={() => setAdding(true)}>
               <UserPlus data-icon="inline-start" aria-hidden="true" />
               Add person
             </Button>

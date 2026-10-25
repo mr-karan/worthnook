@@ -63,8 +63,8 @@ export function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <div className="flex max-w-180 flex-col gap-6">
-        <HouseholdPanel />
         <LoginPanel />
+        <HouseholdPanel />
         <ConnectionsPanel />
         <ApiKeysPanel />
         <Collapsible className="flex flex-col gap-4">
@@ -508,6 +508,7 @@ function ChangePasswordForm({ username, onLogOut }: { username: string; onLogOut
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState("");
   const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(false);
   const currentError = !currentPassword ? "Enter your current password." : currentPassword.length > 128 ? "Use at most 128 characters." : "";
   const newError = !newPassword ? "Enter a new password." : newPassword.length < 8 || newPassword.length > 128 ? "Use 8 to 128 characters." : "";
   const confirmationError = !confirmation ? "Confirm your new password." : confirmation !== newPassword ? "Passwords do not match." : "";
@@ -526,6 +527,7 @@ function ChangePasswordForm({ username, onLogOut }: { username: string; onLogOut
       setConfirmation("");
       setSubmitted(false);
       setSaved(true);
+      setOpen(false);
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "Could not change the password. Try again.");
     } finally {
@@ -540,6 +542,7 @@ function ChangePasswordForm({ username, onLogOut }: { username: string; onLogOut
           <SettingsField id="login-username" label="Username" staticLabel>
             <p id="login-username" aria-labelledby="login-username-label" className="break-words md:py-2">{username}</p>
           </SettingsField>
+          {open ? <>
           <SettingsField id="current-password" label="Current password" error={submitted ? currentError : undefined}>
             <Input id="current-password" type="password" autoComplete="current-password" required aria-invalid={submitted && !!currentError || undefined} aria-describedby={submitted && currentError ? "current-password-error" : undefined} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} disabled={pending} />
           </SettingsField>
@@ -550,12 +553,20 @@ function ChangePasswordForm({ username, onLogOut }: { username: string; onLogOut
             <Input id="confirm-password" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} aria-invalid={submitted && !!confirmationError || undefined} aria-describedby={submitted && confirmationError ? "confirm-password-error" : undefined} disabled={pending} />
           </SettingsField>
           {failure ? <FieldError role="alert">{failure}</FieldError> : null}
+          </> : (
+            <SettingsField id="login-password" label="Password" staticLabel>
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => { setSaved(false); setOpen(true); }}>Change password</Button>
+            </SettingsField>
+          )}
           {saved ? <p role="status">Password changed. Other browser sessions have ended.</p> : null}
         </FieldGroup>
       </CardContent>
       <CardFooter className="flex-wrap justify-end gap-2 border-t [.border-t]:pt-3">
-        <Button type="button" variant="ghost" onClick={onLogOut}>Log out everywhere</Button>
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save password"}</Button>
+        <Button type="button" variant="ghost" className={open ? "mr-auto" : undefined} onClick={onLogOut}>Log out everywhere</Button>
+        {open ? <>
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => { setOpen(false); setSubmitted(false); setFailure(""); }}>Cancel</Button>
+          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save password"}</Button>
+        </> : null}
       </CardFooter>
     </form>
   );
