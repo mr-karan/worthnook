@@ -837,7 +837,7 @@ function RegisterStats({
     );
   }
   return (
-    <section className="flex flex-wrap items-baseline gap-x-8 gap-y-3 sm:gap-x-10" aria-label="Register totals" aria-busy={!totals || economicPending || undefined}>
+    <section className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-10" aria-label="Register totals" aria-busy={!totals || economicPending || undefined}>
       {economic ? <>
         <RegisterStat label="Income" value={fmtCents(economic.income)} tone={amountTone(economic.income)} />
         <RegisterStat label="Spending" value={fmtCents(economic.spending)} />
@@ -907,7 +907,7 @@ function RegisterStat({
     <div className="flex flex-col gap-1.5">
       <span className="eyebrow">{label}</span>
       <span className="flex items-baseline gap-1.5">
-        <span className={cn("figure text-2xl sm:text-3xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
+        <span className={cn("text-lg font-medium tabular-nums sm:text-xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </span>
     </div>
