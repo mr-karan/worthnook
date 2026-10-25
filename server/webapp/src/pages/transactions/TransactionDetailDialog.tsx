@@ -472,9 +472,10 @@ export function TransactionDetailDialog({
           className="flex max-h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[32rem]"
         >
           <DialogHeader className="gap-3 border-b py-5 pr-14 pl-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex min-w-0 flex-col gap-1.5">
                 <DialogTitle id="txn-dialog-title" className="line-clamp-2 leading-snug break-words">{title}</DialogTitle>
+                <RowAmount cents={committed.amountCents} flow={flow} className="self-start text-2xl leading-tight"
+                  currency={accounts.find((account) => account.id === committed.accountId)?.currencyCode} />
                 <DialogDescription
                   id="txn-dialog-summary"
                   className="overflow-hidden text-xs tabular-nums"
@@ -494,9 +495,6 @@ export function TransactionDetailDialog({
                     {state === "cleared" ? "Mark uncleared" : "Mark cleared"}
                   </Button>
                 )}
-              </div>
-              <RowAmount cents={committed.amountCents} flow={flow} className="shrink-0 text-xl leading-snug"
-                currency={accounts.find((account) => account.id === committed.accountId)?.currencyCode} />
             </div>
             {cardPayment && !isTransfer && !isReconciled ? (
               <CardPaymentAction key={committed.id} transaction={committed} hint={cardPayment} accounts={accounts} onConverted={(next) => {

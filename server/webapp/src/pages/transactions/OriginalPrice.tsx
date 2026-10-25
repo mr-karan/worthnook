@@ -58,6 +58,15 @@ export function OriginalPrice({ transaction, onSaved }: { transaction: Transacti
     setEditing(true);
   };
 
+  // A row with no price abroad asks one quiet question instead of showing an empty field.
+  if (!hasOriginal && !editing) {
+    return (
+      <p data-slot="original-price" className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
+        Paid in another currency?
+        <Button type="button" size="xs" variant="link" className="px-1" onClick={startEditing}>Add price</Button>
+      </p>
+    );
+  }
   return (
     <Field data-slot="original-price">
       <FieldLabel>Price abroad</FieldLabel>
