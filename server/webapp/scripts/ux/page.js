@@ -34,7 +34,8 @@
     checkbox: 'input[type="checkbox"], [role="checkbox"], [role="switch"]',
     combobox: '[role="combobox"], select',
     row: 'tr, [role="row"]',
-    dialog: '[role="dialog"], [role="alertdialog"]',
+    // Toasts are role=dialog too; they are notices, not dialogs a person works in.
+    dialog: '[role="dialog"]:not([data-slot="toast"]), [role="alertdialog"]:not([data-slot="toast"])',
   };
   ROLE_SELECTORS.any = Object.values(ROLE_SELECTORS).join(", ") + ', [tabindex="0"]';
 

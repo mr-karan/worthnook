@@ -4,9 +4,9 @@ import type { Page } from "./cdp.ts";
 
 export interface Task { id: string; title: string; start: string; run: (page: Page, ctx: { today: string; statementCsv: string }) => Promise<void> }
 
-const DIALOG = "[role=dialog]";
+const DIALOG = "[role=dialog]:not([data-slot=toast])";
 
-const dialogClosed = "!document.querySelector('[role=dialog]')";
+const dialogClosed = `!document.querySelector('${DIALOG}')`;
 
 export const TASKS: Task[] = [
   {

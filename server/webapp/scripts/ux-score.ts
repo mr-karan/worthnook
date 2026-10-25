@@ -145,6 +145,9 @@ async function run(out: string) {
   await ensureSeed(SEED);
   const stack = await startStack(SEED, PORT);
   const browser = await Browser.launch();
+  const stop = () => void Promise.allSettled([browser.close(), stack.stop()]).then(() => process.exit(130));
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
   const result: RunResult = { at: new Date().toISOString(), shifts: [], checks: [], tokens: [], tasks: [], shots: {} };
   try {
     await runChecks(browser, stack.baseUrl, shotsDir, result);
