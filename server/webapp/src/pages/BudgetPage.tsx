@@ -258,11 +258,10 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
       <div
         data-slot="ready-to-assign"
         data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        className={cn("flex flex-col gap-2 rounded-2xl px-5 py-5 sm:px-6",
-          readyToAssign > 0 ? "bg-money-in-soft" : readyToAssign < 0 ? "bg-money-out-soft" : "bg-muted")}
+        className="flex flex-col gap-2 border-y py-5"
       >
         <span className="eyebrow">{words.label}</span>
-        <strong className="text-5xl font-light sm:text-6xl">
+        <strong className={cn("text-5xl font-light sm:text-6xl", readyToAssign < 0 && "text-money-out")}>
           <Figure cents={readyToAssign} />
         </strong>
         <span className="text-sm font-medium">{words.hint}</span>

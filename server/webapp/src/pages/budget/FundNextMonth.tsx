@@ -38,7 +38,7 @@ export function FundNextMonth({ month }: { month: string }) {
         {next.toGoCents === 0
           ? <span className="text-sm text-money-in">{name} is funded.</span>
           : (
-            <Button size="sm" onClick={fund} disabled={autoAssign.isPending || next.assignableCents === 0}>
+            <Button size="sm" variant="outline" onClick={fund} disabled={autoAssign.isPending || next.assignableCents === 0}>
               <CalendarCheck data-icon="inline-start" aria-hidden="true" /> Fund {name} {fmtCents(next.assignableCents)}
             </Button>
           )}
