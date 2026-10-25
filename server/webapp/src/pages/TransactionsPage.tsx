@@ -347,6 +347,7 @@ export function TransactionsPage() {
   const [income, spending, refunds] = economic.map((query) => query.data?.totals.metricCents);
   const economicFigures = !metric && !scoped && income != null && spending != null && refunds != null && economic.every((query) => !query.isError)
     ? { income, spending, refunds, net: income - spending } : null;
+  const economicFailed = economic.some((query) => query.isError);
 
   const tagChoices = useMemo(
     () => [...(tagsQ.data ?? [])]
@@ -582,22 +583,20 @@ export function TransactionsPage() {
       ) : null}
 
       {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
-      {txnQ.totals && !txnQ.isError ? <RegisterStats
+      {txnQ.isError ? null : <RegisterStats
         economic={economicFigures}
+        economicPending={showEconomicFigures && !economicFigures && !economicFailed}
         showMovement={scoped}
-        inflowCents={txnQ.totals.inflowCents}
-        outflowCents={txnQ.totals.outflowCents}
-        netCents={txnQ.totals.netCents}
-        entryCount={txnQ.totals.entryCount}
+        totals={txnQ.totals}
         uncategorizedCount={uncategorizedCount}
-      /> : null}
-      {showEconomicFigures && !economicFigures ? economic.some((query) => query.isError) ? (
+      />}
+      {showEconomicFigures && !economicFigures && economicFailed ? (
         <Alert variant="destructive">
           <AlertTitle>Financial figures are unavailable.</AlertTitle>
           <AlertDescription><Button variant="outline" size="sm" disabled={economic.some((query) => query.isFetching)}
             onClick={() => { for (const query of economic) void query.refetch(); }}>Retry</Button></AlertDescription>
         </Alert>
-      ) : <p role="status">Loading financial figures…</p> : null}
+      ) : null}
       {requestedTransaction && !selectedTransaction ? (
         <Alert role={detailQ.isError ? "alert" : "status"} variant={detailQ.isError ? "destructive" : "default"}>
           <AlertTitle>{detailQ.isError
@@ -805,49 +804,47 @@ function AccountBalance({ account }: { account: Account }) {
   );
 }
 
+/** Each figure keeps its cell while it loads, so the register below never moves. */
 function RegisterStats({
   economic,
+  economicPending,
   showMovement,
-  inflowCents,
-  outflowCents,
-  netCents,
-  entryCount,
+  totals,
   uncategorizedCount,
 }: {
   economic: { income: number; spending: number; refunds: number; net: number } | null;
+  economicPending: boolean;
   showMovement: boolean;
-  inflowCents: number;
-  outflowCents: number;
-  netCents: number;
-  entryCount: number;
+  totals: RegisterTotals | undefined;
   uncategorizedCount: number;
 }) {
   if (showMovement && !economic) {
-    const entries = `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}, ${uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}`;
+    if (!totals) return <p role="status" className="h-5 text-sm text-muted-foreground">Loading totals…</p>;
+    const entries = `${totals.entryCount} ${totals.entryCount === 1 ? "transaction" : "transactions"}, ${uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}`;
     return (
       <section aria-label="Register totals" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted-foreground">
-        <span>Money in <span className={cn("tabular-nums text-foreground", amountTone(inflowCents))}>{fmtCents(inflowCents)}</span></span>
+        <span>Money in <span className={cn("tabular-nums text-foreground", amountTone(totals.inflowCents))}>{fmtCents(totals.inflowCents)}</span></span>
         <span aria-hidden="true">·</span>
-        <span>Money out <span className="tabular-nums text-foreground">{fmtCents(Math.abs(outflowCents))}</span></span>
+        <span>Money out <span className="tabular-nums text-foreground">{fmtCents(Math.abs(totals.outflowCents))}</span></span>
         <span aria-hidden="true">·</span>
-        <span>Net <span className={cn("tabular-nums text-foreground", amountTone(netCents))}>{fmtCentsSigned(netCents)}</span></span>
+        <span>Net <span className={cn("tabular-nums text-foreground", amountTone(totals.netCents))}>{fmtCentsSigned(totals.netCents)}</span></span>
         <span aria-hidden="true">·</span>
         <span>{entries}</span>
       </section>
     );
   }
   return (
-    <section className="flex flex-wrap items-baseline gap-x-8 gap-y-3 sm:gap-x-10" aria-label="Register totals">
+    <section className="flex flex-wrap items-baseline gap-x-8 gap-y-3 sm:gap-x-10" aria-label="Register totals" aria-busy={!totals || economicPending || undefined}>
       {economic ? <>
         <RegisterStat label="Income" value={fmtCents(economic.income)} tone={amountTone(economic.income)} />
         <RegisterStat label="Spending" value={fmtCents(economic.spending)} />
         <RegisterStat label="Refunds" value={fmtCents(economic.refunds)} />
         <RegisterStat label="Net" value={fmtCentsSigned(economic.net)} tone={amountTone(economic.net)} />
-      </> : null}
+      </> : economicPending ? ["Income", "Spending", "Refunds", "Net"].map((label) => <RegisterStat key={label} label={label} value={null} />) : null}
       <RegisterStat
         label="Transactions"
-        value={String(entryCount)}
-        note={uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}
+        value={totals ? String(totals.entryCount) : null}
+        note={totals ? uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised" : undefined}
       />
     </section>
   );
@@ -899,7 +896,7 @@ function RegisterStat({
   tone,
 }: {
   label: string;
-  value: string;
+  value: string | null;
   note?: string;
   tone?: string;
 }) {
@@ -907,7 +904,7 @@ function RegisterStat({
     <div className="flex flex-col gap-1.5">
       <span className="eyebrow">{label}</span>
       <span className="flex items-baseline gap-1.5">
-        <span className={cn("figure text-2xl sm:text-3xl", tone)}>{value}</span>
+        <span className={cn("figure text-2xl sm:text-3xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </span>
     </div>
