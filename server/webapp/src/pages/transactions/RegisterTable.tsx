@@ -105,6 +105,8 @@ export function RegisterTable({
   }, []);
 
   return (
+    <>
+    <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
     <div ref={tableRef} role="table" aria-label="Register"
       className={cn("grid w-full min-w-0 text-sm", gridTemplate(showAccount))}>
       <div role="row" className={cn(ROW, "h-8 items-center rounded-md bg-muted")}>
@@ -120,7 +122,6 @@ export function RegisterTable({
         {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
         <span role="columnheader" className={cn(CELL, HEAD, "justify-end")}>Amount</span>
       </div>
-      <p className="sr-only col-span-full" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
 
       {hasUpcoming ? (
         <div role="rowgroup" aria-label="Upcoming" className={ROW}>
@@ -158,6 +159,7 @@ export function RegisterTable({
         </div>
       ))}
     </div>
+    </>
   );
 }
 

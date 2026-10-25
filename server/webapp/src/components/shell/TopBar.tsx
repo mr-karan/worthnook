@@ -20,11 +20,11 @@ export function TopBar({
         variant="secondary"
         className="h-9 max-w-80 flex-1 justify-start gap-2 font-normal text-muted-foreground"
         onClick={onOpenPalette}
-        aria-label="Search Worthnook or jump to a page"
+        aria-keyshortcuts="Meta+K"
       >
         <Search data-icon="inline-start" />
-        <span className="truncate">Search Worthnook</span>
-        <Kbd className="ml-auto">⌘K</Kbd>
+        <span className="truncate">Search Worthnook<span className="sr-only"> or jump to a page</span></span>
+        <Kbd className="ml-auto" aria-hidden="true">⌘K</Kbd>
       </Button>
 
       <div className="ml-auto flex items-center gap-2">

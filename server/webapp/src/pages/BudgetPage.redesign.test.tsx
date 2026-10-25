@@ -149,7 +149,7 @@ async function openAssignedEditor() {
   // The users response sets the plan scale; without it every amount parse refuses.
   setActiveCurrencyMetadata("INR", 2);
   mount();
-  const [cell] = await screen.findAllByRole("button", { name: "Edit assigned amount for Rent" });
+  const [cell] = await screen.findAllByRole("button", { name: /^Edit assigned amount for Rent:/ });
   if (!cell) throw new Error("Assigned cell is missing");
   fireEvent.click(cell);
   const input = screen.getByRole("textbox", { name: "Assigned to Rent" });
@@ -179,14 +179,14 @@ test("an Assigned edit shows the typed amount while it saves", async () => {
   fireEvent.change(input, { target: { value: "5000" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
-  const [saving] = await screen.findAllByRole("button", { name: "Saving ₹5,000.00 for Rent" });
+  const [saving] = await screen.findAllByRole("button", { name: "Saving for Rent: ₹5,000.00" });
   expect(saving?.getAttribute("aria-busy")).toBe("true");
   expect(saving?.textContent).toBe("₹5,000.00");
   expect(boundary.post).toHaveBeenCalledWith("/api/v1/budget/assign", { categoryId: "rent", month: "2026-08", assignedCents: 5_000_00 });
 
   const saved = { ...plan, groups: plan.groups.map((group) => ({ ...group, categories: group.categories.map((category) => ({ ...category, assignedCents: 5_000_00 })) })) };
   await act(async () => { pending().resolve(saved); });
-  const [cell] = screen.getAllByRole("button", { name: "Edit assigned amount for Rent" });
+  const [cell] = screen.getAllByRole("button", { name: /^Edit assigned amount for Rent:/ });
   expect(cell?.textContent).toBe("₹5,000.00");
 });
 
@@ -195,10 +195,10 @@ test("a refused Assigned edit goes back to the stored amount", async () => {
   const input = await openAssignedEditor();
   fireEvent.change(input, { target: { value: "5000" } });
   fireEvent.keyDown(input, { key: "Enter" });
-  expect(await screen.findAllByRole("button", { name: "Saving ₹5,000.00 for Rent" })).toHaveLength(1);
+  expect(await screen.findAllByRole("button", { name: "Saving for Rent: ₹5,000.00" })).toHaveLength(1);
 
   await act(async () => { pending().reject(new Error("Plan refused.")); });
-  const [cell] = screen.getAllByRole("button", { name: "Edit assigned amount for Rent" });
+  const [cell] = screen.getAllByRole("button", { name: /^Edit assigned amount for Rent:/ });
   expect(cell?.textContent).toBe("₹100.00");
 });
 

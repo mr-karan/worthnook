@@ -31,12 +31,11 @@ export function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={<Button variant="ghost" className="w-full justify-start gap-2" />}
-        aria-label={`Logged in as ${user.name}. Open account menu`}
       >
         <Avatar size="sm" aria-hidden="true">
           <AvatarFallback>{mark}</AvatarFallback>
         </Avatar>
-        <span className="truncate">{user.name}</span>
+        <span className="truncate"><span className="sr-only">Logged in as </span>{user.name}<span className="sr-only">. Open account menu</span></span>
         <ChevronsUpDown data-icon="inline-end" className="ml-auto text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="min-w-48">

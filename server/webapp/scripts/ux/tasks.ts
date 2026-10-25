@@ -49,7 +49,7 @@ export const TASKS: Task[] = [
       const rta = "(document.querySelector('#main-content').innerText.match(/ready to assign\\s*₹\\s?([\\d,]+\\.\\d\\d)/i)?.[1] ?? null)";
       await page.waitFor(rta, "Ready to Assign figure");
       const figure = (await page.eval<string>(rta)).replace(/,/g, "");
-      await page.click({ role: "button", name: "Edit assigned amount for Investments" });
+      await page.click({ role: "button", name: /^Edit assigned amount for Investments:/ });
       await page.waitForLocator({ role: "textbox", name: "Assigned to Investments" });
       await page.type(figure);
       await page.press("Enter");

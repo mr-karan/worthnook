@@ -188,6 +188,7 @@ export function RegisterList({
       flush
       title={title}
     >
+      {title ? null : <h2 className="sr-only">Transactions</h2>}
       <div data-selecting={selecting || undefined} className={cn("group/register flex flex-col [--register-media-width:2rem]",
         selection && "[@media(hover:none)]:[--register-media-width:3.75rem]")}>
         <div className={cn("eyebrow flex items-center gap-3 border-b border-foreground/70 px-4 py-2",

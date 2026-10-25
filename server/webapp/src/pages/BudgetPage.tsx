@@ -389,7 +389,6 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
           size="sm"
           id={categoryTriggerId(category.categoryId)}
           className={cn("relative h-auto min-h-7 w-full flex-col items-start gap-0.5 rounded-none border-0 px-0 py-0.5 text-left font-normal whitespace-normal min-[54rem]:flex-row min-[54rem]:items-center min-[54rem]:justify-between min-[54rem]:gap-3", PLAN_TREE_INDENT)}
-          aria-label={note ? `${category.categoryName}, ${note}` : category.categoryName}
           aria-pressed={selected}
           onClick={(event) => { event.stopPropagation(); onSelect(category.categoryId); }}
         >
@@ -594,7 +593,7 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       variant="ghost"
       size="sm"
       className={cn("rounded-sm border-0 px-0 font-normal tabular-nums", shownCents === 0 && "text-muted-foreground")}
-      aria-label={savingCents === null ? `Edit assigned amount for ${category.categoryName}` : `Saving ${fmtCents(savingCents)} for ${category.categoryName}`}
+      aria-label={`${savingCents === null ? "Edit assigned amount" : "Saving"} for ${category.categoryName}: ${fmtCents(shownCents)}`}
       aria-busy={savingCents !== null || undefined}
       disabled={savingCents !== null}
       onClick={(event) => { event.stopPropagation(); committedRef.current = false; setDraft(formatMajorUnits(category.assignedCents)); setEditing(true); }}

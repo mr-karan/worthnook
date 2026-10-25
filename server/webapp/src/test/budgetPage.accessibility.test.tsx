@@ -260,7 +260,7 @@ describe("manual category planning", () => {
     fireEvent.click(screen.getByText("Groceries"));
     const inspector = screen.getByRole("complementary", { name: "Groceries details" });
     expect(within(inspector).queryByRole("button", { name: /^Plan ₹/ })).toBeNull();
-    const plannedButtons = screen.getAllByRole("button", { name: "Edit assigned amount for Groceries" });
+    const plannedButtons = screen.getAllByRole("button", { name: /^Edit assigned amount for Groceries:/ });
     const plannedButton = plannedButtons[0];
     if (!plannedButton) throw new Error("Manual planned amount control is missing");
     fireEvent.click(plannedButton);
