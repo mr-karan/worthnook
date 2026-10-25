@@ -89,7 +89,8 @@ delta.
 ## Acceptance
 
 Noise comes from three baseline runs: for each objective part, the spread
-(max minus min) across the runs; for design, each screen's standard deviation
-across the three absolute judgements. A change is kept only when the total
+(max minus min) across the runs; for design, each screen's noise is the larger
+of twice its standard deviation across the three absolute judgements and 0.2
+on the 1 to 5 scale (one rubric item), so a single flipped item never counts. A change is kept only when the total
 rises by more than the combined noise for the parts it touches, no part falls
 by more than its own noise, and typecheck, tests and build pass.
