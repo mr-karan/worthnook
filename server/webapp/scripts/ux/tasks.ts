@@ -33,6 +33,7 @@ export const TASKS: Task[] = [
       await page.click({ role: "textbox", name: "Search transactions" });
       await page.type("Fabindia");
       await page.waitFor("[...document.querySelectorAll('button')].filter((b) => /^(Edit|Transaction details for) /.test(b.getAttribute('aria-label') ?? '')).every((b) => b.getAttribute('aria-label').endsWith('Fabindia'))", "search results");
+      await page.settle();
       await page.click({ role: "button", name: "Shopping" });
       await page.waitForLocator({ role: "textbox", name: "Find category" });
       await page.type("Gifts");
