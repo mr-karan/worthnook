@@ -27,6 +27,7 @@ import { usePayees } from "@/api/payees";
 import { useTags } from "@/api/tags";
 import { useSignedIn } from "@/hooks/useSession";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useUnreadCaptures } from "@/api/captures";
 import { PageHeader } from "@/components/PageHeader";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { balanceIsOwed, isTrackingKind } from "@/components/shell/nav";
@@ -401,6 +402,7 @@ export function TransactionsPage() {
 
   // Upcoming shows only in the unfiltered month view and never counts toward totals.
   const showUpcoming = activeCount === 0;
+  const capturesQ = useUnreadCaptures(connected);
   const upcomingQ = useRecurringReport(todayQ.today ?? "", connected && showUpcoming && Boolean(todayQ.today));
   const upcoming = showUpcoming ? (upcomingQ.data?.upcoming ?? []) : [];
   const recurrencesQ = useRecurrences(connected && upcoming.length > 0);
@@ -481,7 +483,8 @@ export function TransactionsPage() {
           </>
         }
       />
-      <div className="grid min-w-0 gap-4">
+      {/* The bank-message line sits above the toolbar, so the body waits for it rather than pushing everything down. */}
+      {capturesQ.isLoading ? <RegisterSkeleton /> : <div className="grid min-w-0 gap-4">
       <UnreadCapturesLine enabled={connected} />
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -747,7 +750,7 @@ export function TransactionsPage() {
           </div>
         ) : null}
       </div>
-      </div>
+      </div>}
 
       {scopedAccount ? <ReconcileDialog open={reconcileOpen} onOpenChange={setReconcileOpen}
         account={{ id: scopedAccount.id, name: scopedAccount.name }} /> : null}

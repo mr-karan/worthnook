@@ -93,6 +93,10 @@ vi.mock("@/api/transactions", async (importOriginal) => ({
   useSetTransactionTags: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useUpdateTransaction: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
+vi.mock("@/api/captures", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/captures")>()),
+  useUnreadCaptures: () => ({ data: { captures: [], nextCursor: null }, isLoading: false }),
+}));
 vi.mock("@/undo/UndoProvider", () => ({ useUndo: () => ({ trackTxnEdit: vi.fn() }) }));
 
 afterEach(cleanup);
