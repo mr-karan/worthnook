@@ -12,7 +12,7 @@ vi.mock("@/api/standing", () => ({
   useStanding: () => ({ data: state.data, isLoading: false, isError: false, error: null, refetch: vi.fn() }),
 }));
 
-import { WhereYouStand } from "./WhereYouStand";
+import { BigPicture, WhereYouStand } from "./WhereYouStand";
 
 function fixture(): Standing {
   return {
@@ -42,12 +42,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function view() {
-  return render(<MemoryRouter><WhereYouStand enabled /></MemoryRouter>);
+  return render(<MemoryRouter><WhereYouStand enabled /><BigPicture enabled /></MemoryRouter>);
 }
 
 test("each action row links to its fix and shows the server's figures", async () => {
   const { container } = view();
-  const actions = within(screen.getByRole("list"));
+  const actions = within(screen.getAllByRole("list")[0]!);
   expect(actions.getByRole("link", { name: /Food is overspent by ₹4,500.00/ }).getAttribute("href")).toBe("/budget?filter=overspent");
   expect(actions.getByRole("link", { name: /2 targets need ₹6,000.00/ }).getAttribute("href")).toBe("/budget?filter=underfunded");
   const bill = (name: RegExp) => actions.getByRole("link", { name });
@@ -64,7 +64,7 @@ test("each action row links to its fix and shows the server's figures", async ()
   expect(screen.getByRole("link", { name: /Ready to Assign/ }).textContent).toContain("₹39,500.00");
   expect(screen.getByText("1.7 months")).toBeTruthy();
   expect(screen.getByText(/average over the last 2 months/)).toBeTruthy();
-  expect(screen.getByText("Age of Money: 23 days, the average time money stays before you spend it")).toBeTruthy();
+  expect(screen.getByText("Age of Money").closest("li")?.textContent).toBe("Age of MoneyThe average time money stays before you spend it.23 days");
   const net = screen.getByRole("link", { name: /Net position/ });
   expect(net.textContent).toContain("₹42,500.00");
   expect(net.textContent).toContain("Assets ₹48,900.00 · Debts ₹6,400.00");

@@ -28,7 +28,7 @@ import { PeriodNavigation } from "./overview/PeriodNavigation";
 import { formatPeriodDate } from "./overview/periodDates";
 import { SpendingComparison } from "./overview/SpendingComparison";
 import { SpendingPace } from "./overview/SpendingPace";
-import { WhereYouStand } from "./overview/WhereYouStand";
+import { BigPicture, WhereYouStand } from "./overview/WhereYouStand";
 
 export function OverviewPage() {
   const connected = useSignedIn();
@@ -67,6 +67,7 @@ export function OverviewPage() {
         {query.data ? <RecentActivity data={query.data} /> : null}
       </div>
     </>}
+    {today || period?.isCurrent ? <BigPicture enabled={connected} /> : null}
   </>;
 }
 
