@@ -350,6 +350,7 @@
 }
 
 .wa .wa-sheet .wa-main {
+  width: auto;
   padding: 18px 16px;
 }
 
