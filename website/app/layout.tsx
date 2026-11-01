@@ -8,6 +8,7 @@ const plex = localFont({
   src: '../public/docs/assets/fonts/ibm-plex-sans-latin-wght-normal.woff2',
   weight: '100 900',
   display: 'swap',
+  variable: '--font-plex',
   fallback: ['Avenir Next', 'Segoe UI', 'sans-serif'],
 });
 
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={plex.className} suppressHydrationWarning>
+    <html lang="en" className={`${plex.className} ${plex.variable}`} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <Provider>{children}</Provider>
       </body>

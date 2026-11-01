@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import { demoUrl, repoUrl } from '@/lib/shared';
 import { Screenshot } from '@/components/screenshot';
+import { LandingHero } from '@/components/landing-hero/landing-hero';
 
 const rows = [
   ['2 Oct', 'BigBasket', 'Groceries', 'HDFC card', '₹2,400', '', 'Spending', false],
@@ -76,6 +77,25 @@ export default function Page() {
             Try the live demo
           </a>
         </div>
+        <figure className="mt-12">
+          <LandingHero />
+          <figcaption className="sr-only">
+            A bank message arrives on an iPhone. The payment books itself into Activity, and the Eating Out category in Plan
+            updates. Ready to Assign stays at zero. The data is fictional.
+          </figcaption>
+        </figure>
+      </section>
+
+      <Section title="What it does">
+        <div className="grid gap-10 md:grid-cols-3">
+          {claims.map(([title, text, href, label]) => (
+            <div key={title} className="space-y-2">
+              <h3 className="text-lg font-semibold">{title}</h3>
+              <p className="text-fd-muted-foreground">{text}</p>
+              <TextLink href={href}>{label}</TextLink>
+            </div>
+          ))}
+        </div>
         <figure className="wn-table-frame mt-12">
           <div tabIndex={0} role="region" aria-label="Example ledger register" className="wn-scroll rounded-lg border border-fd-border bg-fd-card">
             <table className="w-full min-w-[44rem] border-collapse text-sm tabular-nums">
@@ -118,18 +138,6 @@ export default function Page() {
             The server adds this up, so every screen shows the same number. The data is fictional.
           </figcaption>
         </figure>
-      </section>
-
-      <Section title="What it does">
-        <div className="grid gap-10 md:grid-cols-3">
-          {claims.map(([title, text, href, label]) => (
-            <div key={title} className="space-y-2">
-              <h3 className="text-lg font-semibold">{title}</h3>
-              <p className="text-fd-muted-foreground">{text}</p>
-              <TextLink href={href}>{label}</TextLink>
-            </div>
-          ))}
-        </div>
       </Section>
 
       <Section title="See it">

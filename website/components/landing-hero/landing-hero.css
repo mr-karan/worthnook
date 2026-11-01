@@ -1,0 +1,449 @@
+/* Worthnook's tokens (server/webapp/src/index.css) mapped onto the kit's.
+   Colour is status only: the spend bar and the Available pill. */
+.wh .ss-stage {
+  --gutter: 32px;
+  --wn-fg: oklch(22% 0.012 240);
+  --wn-muted: oklch(45% 0.014 240);
+  --wn-bg: oklch(99.2% 0.002 95);
+  --wn-sidebar: oklch(97.6% 0.003 95);
+  --wn-sidebar-accent: oklch(94.4% 0.02 197);
+  --wn-sidebar-accent-fg: oklch(28% 0.06 197);
+  --wn-border: oklch(92.5% 0.004 95);
+  --wn-track: oklch(96.4% 0.005 95);
+  --wn-positive: oklch(45% 0.13 150);
+  --wn-in-soft: oklch(92% 0.04 192);
+  --wn-row-selected: oklch(94.8% 0.006 95 / 0.6);
+  --wn-primary: oklch(43% 0.08 197);
+  --wn-raised: oklch(100% 0 0);
+  --ss-font: var(--font-plex), 'Avenir Next', 'Segoe UI', sans-serif;
+  --ss-surface: var(--wn-bg);
+  --ss-text-strong: var(--wn-fg);
+  --ss-text: var(--wn-fg);
+  --ss-text-faint: var(--wn-muted);
+  --ss-line: var(--wn-border);
+  overflow: hidden;
+  font-family: var(--ss-font);
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Dark, from the same file's [data-theme="dark"] block. */
+.wh .ss-stage[data-theme='dark'] {
+  --wn-fg: oklch(94% 0.006 240);
+  --wn-muted: oklch(74% 0.011 240);
+  --wn-bg: oklch(15.5% 0.006 240);
+  --wn-sidebar: oklch(13.5% 0.006 240);
+  --wn-sidebar-accent: oklch(24% 0.03 197);
+  --wn-sidebar-accent-fg: oklch(94% 0.006 240);
+  --wn-border: oklch(27% 0.009 240);
+  --wn-track: oklch(22.5% 0.009 240);
+  --wn-positive: oklch(86% 0.13 150);
+  --wn-in-soft: oklch(34% 0.06 192);
+  --wn-row-selected: oklch(26.5% 0.011 240 / 0.6);
+  --wn-primary: oklch(80% 0.09 197);
+  --wn-raised: oklch(22% 0.009 240);
+}
+
+/* The page sets the width; the stage's design size never spills past it before it fits. */
+.wh-host {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+/* Before hydration: the height the stage will take, wide or compact (Stage's compact.below). */
+.wh-placeholder {
+  max-width: 984px;
+  aspect-ratio: 984 / 540;
+}
+
+@container (width < 640px) {
+  .wh-placeholder {
+    aspect-ratio: auto;
+    height: 540px;
+  }
+}
+
+.wh-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fd-muted-foreground);
+}
+
+.wh-replay:hover {
+  color: var(--color-fd-foreground);
+}
+
+.wh-replay:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* The web app: inset top and left, off the bottom. The phone straddles its
+   right edge over the Plan inspector's filler, never over the table. */
+.wh .wh-window {
+  position: absolute;
+  top: var(--gutter);
+  left: var(--gutter);
+  width: 814px;
+  height: 620px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.wh .wh-window .ss-window__body {
+  background: var(--wn-bg);
+}
+
+.wh .wh-app {
+  display: flex;
+  height: 100%;
+}
+
+.wh .wh-sidebar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 150px;
+  padding: 18px 10px;
+  background: var(--wn-sidebar);
+  border-right: 1px solid var(--wn-border);
+  color: var(--wn-muted);
+}
+
+.wh .wh-wordmark {
+  margin: 0 0 12px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--wn-fg);
+}
+
+.wh .wh-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+}
+
+.wh .wh-nav[data-active] {
+  background: var(--wn-sidebar-accent);
+  color: var(--wn-sidebar-accent-fg);
+}
+
+.wh .wh-main {
+  flex: none;
+  width: 448px;
+  padding: 22px 28px;
+  color: var(--wn-fg);
+}
+
+.wh .wh-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.wh .wh-month {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wn-muted);
+}
+
+.wh .wh-eyebrow {
+  margin-top: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--wn-muted);
+}
+
+.wh .wh-figure {
+  margin-top: 4px;
+  font-size: 44px;
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.wh .wh-minor {
+  font-size: 22px;
+  color: var(--wn-muted);
+  letter-spacing: 0;
+}
+
+.wh .wh-hint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--wn-muted);
+}
+
+.wh .wh-table {
+  margin-top: 26px;
+}
+
+.wh .wh-head,
+.wh .wh-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 108px;
+  column-gap: 16px;
+  align-items: center;
+}
+
+.wh .wh-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--wn-fg) 70%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--wn-muted);
+}
+
+.wh .wh-head span:not(:first-child) {
+  text-align: right;
+}
+
+.wh .wh-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--wn-border);
+  font-size: 13px;
+}
+
+/* The selected category, as Plan marks it: a quiet fill and a rule in the
+   brand teal at its left edge. Its details are the inspector beside it. */
+.wh .wh-row[data-selected] {
+  position: relative;
+  background: var(--wn-row-selected);
+  box-shadow: inset 2px 0 0 var(--wn-primary);
+  margin: 0 -12px;
+  padding-inline: 12px;
+}
+
+.wh .wh-card .wh-row[data-selected] {
+  margin: 0;
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.wh .wh-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.wh .wh-name {
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.wh .wh-track {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--wn-track);
+}
+
+.wh .wh-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--wn-positive);
+  transition: width 900ms cubic-bezier(0.45, 0, 0.1, 1);
+}
+
+.wh .wh-fill--quiet {
+  background: color-mix(in oklab, var(--wn-positive) 35%, var(--wn-track));
+}
+
+.wh .wh-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh .wh-pill {
+  justify-self: end;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--wn-in-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* The month summary beside the table: filler the phone covers. */
+.wh .wh-inspector {
+  flex: 1;
+  padding: 26px 20px;
+}
+
+.wh .wh-inspector-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+
+/* The phone: Worthnook's iPhone app on Activity, a third outside the window. */
+.wh .wh-phone {
+  position: absolute;
+  top: 84px;
+  right: var(--gutter);
+  box-shadow: var(--ss-shadow-satellite), 0 30px 50px -20px rgba(30, 40, 60, 0.3);
+}
+
+.wh .wh-phone .ss-phone__screen {
+  background: var(--wn-bg);
+}
+
+.wh .wh-ios {
+  color: var(--wn-fg);
+}
+
+/* Lower than iOS sets it, so the bank message's banner clears the title */
+.wh .wh-ios-title {
+  margin: 90px 20px 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.wh .wh-ios-search {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 12px 16px 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--wn-track);
+}
+
+.wh .wh-ios-section {
+  margin: 22px 20px 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wh .wh-ios-row {
+  margin: 0 8px;
+}
+
+.wh .wh-ios-new {
+  opacity: 0;
+  transition: opacity 360ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.wh .wh-ios-new[data-in] {
+  opacity: 1;
+}
+
+.wh .wh-ios-amount {
+  color: var(--wn-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.wh .wh-messages {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #67e67d, #2fc84d);
+}
+
+/* iOS draws banners dark in dark mode. */
+.wh .ss-stage[data-theme='dark'] .ss-notification {
+  background: rgba(44, 44, 48, 0.94);
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.4);
+  color: #fff;
+}
+
+.wh .ss-stage[data-theme='dark'] .ss-notification__time {
+  color: rgba(235, 235, 245, 0.6);
+}
+
+/* A short drop with a fade: the kit's full slide from above the screen would cross the stage's top edge in compact. */
+.wh .wh-banner {
+  animation: wh-banner-in 520ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes wh-banner-in {
+  from { transform: translateY(-40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Narrow: the phone leads, pinned from the top; the Plan is a card in
+   front of its lower rows, which are filler. */
+.wh .ss-stage[data-layout='compact'] {
+  --gutter: 16px;
+}
+
+.wh .ss-stage[data-layout='compact'] .wh-phone {
+  top: var(--gutter);
+  right: auto;
+  left: var(--gutter);
+}
+
+/* Inside the phone's outline, a clear 14px from its screen edges, never level with them. */
+.wh .wh-card {
+  position: absolute;
+  right: 40px;
+  bottom: var(--gutter);
+  left: 40px;
+  padding: 16px 18px 6px;
+  border-radius: 14px;
+  background: var(--wn-raised);
+  box-shadow: var(--ss-shadow-satellite), 0 24px 40px -18px rgba(30, 40, 60, 0.3);
+  color: var(--wn-fg);
+}
+
+.wh .wh-card .wh-eyebrow {
+  margin-top: 0;
+}
+
+.wh .wh-card .wh-figure {
+  font-size: 34px;
+}
+
+.wh .wh-card .wh-minor {
+  font-size: 17px;
+}
+
+.wh .wh-card .wh-table {
+  margin-top: 10px;
+  border-top: 1px solid var(--wn-border);
+}
+
+.wh .wh-card .wh-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 0;
+}
+
+.wh .wh-card .wh-num {
+  display: none;
+}
+
+/* Reduced motion shows the poster still; there is nothing to replay. */
+@media (prefers-reduced-motion: reduce) {
+  .wh-replay {
+    display: none;
+  }
+}
+
+/* The banner's timestamp at the phone's compact scale would fall under 10px. */
+.wh .ss-stage[data-layout='compact'] .ss-notification__time {
+  font-size: 13.5px;
+}
