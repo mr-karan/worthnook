@@ -91,15 +91,7 @@ body {
   font-size: 0.8125rem;
   color: var(--color-fd-muted-foreground);
 }
-.wn-table-frame {
-  container: wn-table / inline-size;
-}
 @container wn-shot (width < 34rem) {
-  .wn-scroll-hint {
-    display: block;
-  }
-}
-@container wn-table (width < 44.25rem) {
   .wn-scroll-hint {
     display: block;
   }

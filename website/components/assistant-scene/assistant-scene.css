@@ -1,0 +1,365 @@
+@container (width < 560px) {
+  .wa-host .wn-placeholder {
+    aspect-ratio: auto;
+    height: 600px;
+  }
+}
+
+/* The web app on Plan: inset top and left, off the bottom. The Assistant
+   panel straddles its right edge over the inspector's filler, whole from top
+   to bottom so its composer shows. */
+.wa .wa-window {
+  position: absolute;
+  top: var(--gutter);
+  left: var(--gutter);
+  width: 540px;
+  height: 520px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.wa .wa-main {
+  flex: none;
+  width: 340px;
+  padding: 22px 28px;
+  color: var(--wn-fg);
+}
+
+.wa .wa-month {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.wa .wa-table {
+  margin-top: 24px;
+}
+
+.wa .wa-head,
+.wa .wa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  column-gap: 14px;
+  align-items: center;
+}
+
+.wa .wa-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--wn-fg) 70%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--wn-muted);
+}
+
+.wa .wa-head span:last-child {
+  text-align: right;
+}
+
+.wa .wa-row {
+  height: 42px;
+  border-bottom: 1px solid var(--wn-border);
+  font-size: 13px;
+}
+
+.wa .wa-name {
+  font-weight: 500;
+}
+
+.wa .wa-inspector {
+  flex: 1;
+  padding: 26px 20px;
+  border-left: 1px solid var(--wn-border);
+}
+
+.wa .wa-inspector-row {
+  margin-top: 18px;
+}
+
+.wa .wa-panel-card {
+  position: absolute;
+  top: 56px;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  width: 300px;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--wn-border);
+  border-radius: 14px;
+  background: var(--wn-bg);
+  box-shadow: var(--ss-shadow-satellite), 0 30px 50px -20px rgba(30, 40, 60, 0.3);
+}
+
+.wa .wa-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--wn-fg);
+  font-size: 13px;
+}
+
+.wa .wa-panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--wn-border);
+}
+
+.wa .wa-panel-title {
+  font-weight: 600;
+}
+
+.wa .wa-panel-icons {
+  display: flex;
+  gap: 14px;
+  color: var(--wn-muted);
+}
+
+/* Messages stack against the composer, as a chat does; the empty state sits at the top. */
+.wa .wa-thread {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 16px 12px;
+  overflow: hidden;
+}
+
+.wa .wa-empty-slot {
+  margin-bottom: auto;
+}
+
+.wa .wa-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 16px 0;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.wa .wa-empty-title {
+  font-weight: 600;
+}
+
+.wa .wa-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.wa .wa-suggestion {
+  padding: 4px 12px;
+  border: 1px solid var(--wn-border);
+  border-radius: 999px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.wa .wa-ask {
+  width: fit-content;
+  margin: 0 0 12px auto;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--wn-secondary);
+  line-height: 20px;
+  max-width: 220px;
+}
+
+/* One line, as the panel draws a tool call: the glyph, the title cut to fit, the state. */
+.wa .wa-tool {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--wn-border);
+  border-radius: 10px;
+  line-height: 20px;
+}
+
+.wa .wa-tool svg {
+  color: var(--wn-muted);
+}
+
+.wa .wa-tool-title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wa .wa-badge {
+  justify-self: end;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.wa .wa-badge[data-state='waiting'] {
+  background: var(--wn-warning-soft);
+}
+
+.wa .wa-badge[data-state='done'] {
+  background: var(--wn-in-soft);
+}
+
+.wa .wa-confirm {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--wn-warning-soft);
+  line-height: 20px;
+  transition: background-color 240ms ease;
+}
+
+.wa .wa-confirm[data-state='approved'] {
+  background: var(--wn-secondary);
+}
+
+.wa .wa-confirm-text {
+  display: grid;
+  font-weight: 500;
+}
+
+.wa .wa-confirm-text > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.wa .wa-confirm-text > span[data-show] {
+  opacity: 1;
+}
+
+.wa .wa-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+/* The composer, at the panel's foot. */
+.wa .wa-composer {
+  flex: none;
+  margin: 0 12px 12px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--wn-input);
+  border-radius: 12px;
+  background: var(--wn-raised);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.wa .wa-composer[data-pressed],
+.wa .wa-composer[data-typing] {
+  border-color: var(--wn-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--wn-primary) 18%, transparent);
+}
+
+.wa .wa-composer-text {
+  display: grid;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.wa .wa-composer-text > span {
+  grid-area: 1 / 1;
+}
+
+/* The placeholder leaves on the first character and returns as the field clears. */
+.wa .wa-placeholder {
+  color: var(--wn-muted);
+  transition: opacity 160ms ease;
+}
+
+.wa .wa-composer[data-typing] .wa-placeholder {
+  opacity: 0;
+  transition-duration: 60ms;
+}
+
+.wa .wa-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 16px;
+  margin-left: 1px;
+  vertical-align: -3px;
+  background: var(--wn-primary);
+}
+
+.wa .wa-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.wa .wa-hint {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--wn-muted);
+}
+
+.wa .wa-send {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--wn-secondary);
+  color: var(--wn-muted);
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+.wa .wa-send[data-ready] {
+  background: var(--wn-primary);
+  color: var(--wn-primary-fg);
+}
+
+.wa .wa-send[data-pressed] {
+  transform: scale(0.92);
+}
+
+/* Narrow: Plan above, the panel as a sheet over its lower part, as the phone shows it. */
+.wa .ss-stage[data-layout='compact'] {
+  --gutter: 16px;
+}
+
+.wa .wa-sheet {
+  position: absolute;
+  top: var(--gutter);
+  left: var(--gutter);
+  right: var(--gutter);
+  height: 400px;
+  border: 1px solid var(--wn-border);
+  border-radius: 14px;
+  background: var(--wn-bg);
+  box-shadow: var(--ss-shadow-ground);
+}
+
+.wa .wa-sheet .wa-main {
+  padding: 18px 16px;
+}
+
+.wa .wa-sheet--panel {
+  top: 214px;
+  bottom: var(--gutter);
+  height: auto;
+  display: flex;
+  overflow: hidden;
+  box-shadow: var(--ss-shadow-satellite), 0 -12px 30px -14px rgba(30, 40, 60, 0.22);
+}
+
+

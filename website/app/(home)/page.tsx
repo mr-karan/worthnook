@@ -3,13 +3,7 @@ import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import { demoUrl, repoUrl } from '@/lib/shared';
 import { Screenshot } from '@/components/screenshot';
 import { LandingHero } from '@/components/landing-hero/landing-hero';
-
-const rows = [
-  ['2 Oct', 'BigBasket', 'Groceries', 'HDFC card', '₹2,400', '', 'Spending', false],
-  ['3 Oct', 'BigBasket, returned', 'Groceries', 'HDFC card', '', '₹600', 'Refund', false],
-  ['4 Oct', 'Corner Cafe', 'Dining out', 'HDFC card', '₹450', '', 'Spending', false],
-  ['5 Oct', 'Paid the card', 'Transfer', 'HDFC savings', '₹5,000', '', 'Transfer, not spending', true],
-] as const;
+import { TotalsScene } from '@/components/totals-scene/totals-scene';
 
 const claims = [
   ['Plan the month', 'Assign all of Ready to Assign to categories. Set targets and let Auto-Assign fund them. Cash overspending comes out of next month. Card overspending stays card debt.', '/docs/plan/', 'How Plan works'],
@@ -96,45 +90,13 @@ export default function Page() {
             </div>
           ))}
         </div>
-        <figure className="wn-table-frame mt-12">
-          <div tabIndex={0} role="region" aria-label="Example ledger register" className="wn-scroll rounded-lg border border-fd-border bg-fd-card">
-            <table className="w-full min-w-[44rem] border-collapse text-sm tabular-nums">
-              <caption className="sr-only">An example ledger with fictional data</caption>
-              <thead>
-                <tr className="bg-fd-muted text-left text-xs uppercase tracking-wider text-fd-muted-foreground">
-                  <th className="px-3.5 py-2.5 font-medium">Date</th>
-                  <th className="px-3.5 py-2.5 font-medium">Payee</th>
-                  <th className="px-3.5 py-2.5 font-medium">Category</th>
-                  <th className="px-3.5 py-2.5 font-medium">Account</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Outflow</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Inflow</th>
-                  <th className="px-3.5 py-2.5 font-medium">Counts as</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(([date, payee, category, account, out, inflow, kind, off]) => (
-                  <tr key={`${date}${payee}${kind}`} className={`border-t border-fd-border ${off ? 'text-fd-muted-foreground' : ''}`}>
-                    <td className="whitespace-nowrap px-3.5 py-2.5">{date}</td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5">{payee}</td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5">{category}</td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5">{account}</td>
-                    <td className={`whitespace-nowrap px-3.5 py-2.5 text-right ${off ? 'line-through' : ''}`}>{out}</td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right text-[var(--wn-positive)]">{inflow}</td>
-                    <td className={`whitespace-nowrap px-3.5 py-2.5 ${off ? 'text-[var(--wn-transfer)]' : ''}`}>{kind}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-fd-border bg-fd-muted">
-                  <td colSpan={7} className="px-3.5 py-2.5">
-                    Gross spending ₹2,850 − refunds ₹600 = <b>net spending ₹2,250</b>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p className="wn-scroll-hint" aria-hidden="true">Scroll sideways to see every column.</p>
+        <figure className="mt-12">
+          <TotalsScene />
           <figcaption className="mt-3 text-sm text-fd-muted-foreground">
+            <span className="sr-only">
+              Three transactions book into Activity. A grocery purchase raises Spending. A refund lowers Spending and
+              raises Refunds, and Income does not change. A card payment books as a transfer, and no total changes.{' '}
+            </span>
             The server adds this up, so every screen shows the same number. The data is fictional.
           </figcaption>
         </figure>

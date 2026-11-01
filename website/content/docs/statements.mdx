@@ -29,6 +29,11 @@ Worthnook checks each transaction against the file. Then it does one of these th
 
 When it finishes, the summary shows the counts. For example, **Added 12 · already there 40**. Worthnook also checks the transactions against the closing balance and says whether they add up.
 
+<figure className="not-prose my-8">
+  <StatementScene />
+  <figcaption className="sr-only">A statement is read. Each line of the file is checked, and one line is refused because its amount is not on the line. The summary says Added 9, already there 4, and that the transactions add up to the closing balance. The data is fictional.</figcaption>
+</figure>
+
 ## Scanned PDFs
 
 A PDF with no text layer is read from page images, and Worthnook reads up to 10 pages. Worthnook cannot check these transactions against the file. They are listed in the summary with an **Add these** button. Compare them with the statement, then tap **Add these** to add them.

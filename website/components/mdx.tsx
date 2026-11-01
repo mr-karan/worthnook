@@ -5,6 +5,9 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import type { MDXComponents } from 'mdx/types';
 import { AgentPrompt } from '@/components/agent-prompt';
 import { Screenshot } from '@/components/screenshot';
+import { AssistantScene } from '@/components/assistant-scene/assistant-scene';
+import { RolloverScene } from '@/components/rollover-scene/rollover-scene';
+import { StatementScene } from '@/components/statement-scene/statement-scene';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -17,6 +20,9 @@ export function getMDXComponents(components?: MDXComponents) {
     Tabs,
     Screenshot,
     AgentPrompt,
+    AssistantScene,
+    RolloverScene,
+    StatementScene,
     ...components,
   } satisfies MDXComponents;
 }
