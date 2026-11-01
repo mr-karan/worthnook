@@ -1,0 +1,229 @@
+/* Worthnook's tokens (server/webapp/src/index.css) mapped onto the kit's, for
+   every scene on worthnook.app. Colour is status only. */
+.wn .ss-stage {
+  --gutter: 32px;
+  --wn-fg: oklch(22% 0.012 240);
+  --wn-muted: oklch(45% 0.014 240);
+  --wn-bg: oklch(99.2% 0.002 95);
+  --wn-sidebar: oklch(97.6% 0.003 95);
+  --wn-sidebar-accent: oklch(94.4% 0.02 197);
+  --wn-sidebar-accent-fg: oklch(28% 0.06 197);
+  --wn-border: oklch(92.5% 0.004 95);
+  --wn-input: oklch(86% 0.006 95);
+  --wn-track: oklch(96.4% 0.005 95);
+  --wn-secondary: oklch(95.6% 0.004 95);
+  --wn-positive: oklch(45% 0.13 150);
+  --wn-negative: oklch(50% 0.17 27);
+  --wn-transfer: oklch(48% 0.11 250);
+  --wn-warning: oklch(55% 0.12 85);
+  --wn-in-soft: oklch(92% 0.04 192);
+  --wn-out-soft: oklch(91% 0.045 35);
+  --wn-warning-soft: oklch(92% 0.085 92);
+  --wn-row-selected: oklch(94.8% 0.006 95 / 0.6);
+  --wn-primary: oklch(43% 0.08 197);
+  --wn-primary-fg: oklch(100% 0 0);
+  --wn-raised: oklch(100% 0 0);
+  --ss-font: var(--font-plex), 'IBM Plex Sans', 'Avenir Next', 'Segoe UI', sans-serif;
+  --ss-surface: var(--wn-bg);
+  --ss-text-strong: var(--wn-fg);
+  --ss-text: var(--wn-fg);
+  --ss-text-faint: var(--wn-muted);
+  --ss-line: var(--wn-border);
+  overflow: hidden;
+  font-family: var(--ss-font);
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Dark, from the same file's [data-theme="dark"] block. */
+.wn .ss-stage[data-theme='dark'] {
+  --wn-fg: oklch(94% 0.006 240);
+  --wn-muted: oklch(74% 0.011 240);
+  --wn-bg: oklch(15.5% 0.006 240);
+  --wn-sidebar: oklch(13.5% 0.006 240);
+  --wn-sidebar-accent: oklch(24% 0.03 197);
+  --wn-sidebar-accent-fg: oklch(94% 0.006 240);
+  --wn-border: oklch(27% 0.009 240);
+  --wn-input: oklch(34% 0.01 240);
+  --wn-track: oklch(22.5% 0.009 240);
+  --wn-secondary: oklch(24% 0.009 240);
+  --wn-positive: oklch(86% 0.13 150);
+  --wn-negative: oklch(78% 0.16 25);
+  --wn-transfer: oklch(80% 0.1 250);
+  --wn-warning: oklch(84% 0.13 78);
+  --wn-in-soft: oklch(34% 0.06 192);
+  --wn-out-soft: oklch(32% 0.065 30);
+  --wn-warning-soft: oklch(35% 0.055 95);
+  --wn-row-selected: oklch(26.5% 0.011 240 / 0.6);
+  --wn-primary: oklch(80% 0.09 197);
+  --wn-primary-fg: oklch(17% 0.02 197);
+  --wn-raised: oklch(22% 0.009 240);
+}
+
+.wn .ss-window .ss-window__body {
+  background: var(--wn-bg);
+}
+
+/* The web app's shell: a sidebar of icons over filler labels, the page beside it. */
+.wn .wn-app {
+  display: flex;
+  height: 100%;
+  color: var(--wn-fg);
+}
+
+.wn .wn-sidebar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 150px;
+  padding: 18px 10px;
+  background: var(--wn-sidebar);
+  border-right: 1px solid var(--wn-border);
+  color: var(--wn-muted);
+}
+
+.wn .wn-wordmark {
+  margin: 0 0 12px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--wn-fg);
+}
+
+.wn .wn-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+}
+
+.wn .wn-nav[data-active] {
+  background: var(--wn-sidebar-accent);
+  color: var(--wn-sidebar-accent-fg);
+}
+
+.wn .wn-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.wn .wn-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--wn-muted);
+}
+
+.wn .wn-muted {
+  color: var(--wn-muted);
+}
+
+/* Plan's Available pill: status colour only. */
+.wn .wn-pill {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--wn-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+.wn .wn-pill[data-tone='in'] {
+  background: var(--wn-in-soft);
+}
+
+.wn .wn-pill[data-tone='out'] {
+  background: var(--wn-out-soft);
+}
+
+.wn .wn-pill[data-tone='empty'] {
+  color: var(--wn-muted);
+}
+
+.wn .wn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.wn .wn-button[data-variant='primary'] {
+  background: var(--wn-primary);
+  color: var(--wn-primary-fg);
+}
+
+.wn .wn-button[data-variant='outline'] {
+  border-color: var(--wn-input);
+  background: var(--wn-bg);
+  color: var(--wn-fg);
+}
+
+.wn .wn-button[data-hover] {
+  filter: brightness(0.94);
+}
+
+.wn .wn-button[data-pressed] {
+  filter: brightness(0.88);
+  transform: scale(0.97);
+}
+
+/* The page sets the width; the stage's design size never spills past it before it fits. */
+.wn-host {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+/* Before hydration: the box the stage will take, from the host's --wn-w and --wn-h. */
+.wn-placeholder {
+  max-width: calc(var(--wn-w) * 1px);
+  aspect-ratio: var(--wn-w) / var(--wn-h);
+}
+
+.wn-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fd-muted-foreground);
+}
+
+.wn-replay:hover {
+  color: var(--color-fd-foreground);
+}
+
+.wn-replay:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Reduced motion shows the poster still; there is nothing to replay. */
+@media (prefers-reduced-motion: reduce) {
+  .wn-replay {
+    display: none;
+  }
+}

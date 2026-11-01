@@ -1,87 +1,9 @@
-/* Worthnook's tokens (server/webapp/src/index.css) mapped onto the kit's.
-   Colour is status only: the spend bar and the Available pill. */
-.wh .ss-stage {
-  --gutter: 32px;
-  --wn-fg: oklch(22% 0.012 240);
-  --wn-muted: oklch(45% 0.014 240);
-  --wn-bg: oklch(99.2% 0.002 95);
-  --wn-sidebar: oklch(97.6% 0.003 95);
-  --wn-sidebar-accent: oklch(94.4% 0.02 197);
-  --wn-sidebar-accent-fg: oklch(28% 0.06 197);
-  --wn-border: oklch(92.5% 0.004 95);
-  --wn-track: oklch(96.4% 0.005 95);
-  --wn-positive: oklch(45% 0.13 150);
-  --wn-in-soft: oklch(92% 0.04 192);
-  --wn-row-selected: oklch(94.8% 0.006 95 / 0.6);
-  --wn-primary: oklch(43% 0.08 197);
-  --wn-raised: oklch(100% 0 0);
-  --ss-font: var(--font-plex), 'Avenir Next', 'Segoe UI', sans-serif;
-  --ss-surface: var(--wn-bg);
-  --ss-text-strong: var(--wn-fg);
-  --ss-text: var(--wn-fg);
-  --ss-text-faint: var(--wn-muted);
-  --ss-line: var(--wn-border);
-  overflow: hidden;
-  font-family: var(--ss-font);
-  font-feature-settings: 'tnum' 1;
-}
-
-/* Dark, from the same file's [data-theme="dark"] block. */
-.wh .ss-stage[data-theme='dark'] {
-  --wn-fg: oklch(94% 0.006 240);
-  --wn-muted: oklch(74% 0.011 240);
-  --wn-bg: oklch(15.5% 0.006 240);
-  --wn-sidebar: oklch(13.5% 0.006 240);
-  --wn-sidebar-accent: oklch(24% 0.03 197);
-  --wn-sidebar-accent-fg: oklch(94% 0.006 240);
-  --wn-border: oklch(27% 0.009 240);
-  --wn-track: oklch(22.5% 0.009 240);
-  --wn-positive: oklch(86% 0.13 150);
-  --wn-in-soft: oklch(34% 0.06 192);
-  --wn-row-selected: oklch(26.5% 0.011 240 / 0.6);
-  --wn-primary: oklch(80% 0.09 197);
-  --wn-raised: oklch(22% 0.009 240);
-}
-
-/* The page sets the width; the stage's design size never spills past it before it fits. */
-.wh-host {
-  position: relative;
-  overflow: hidden;
-  container-type: inline-size;
-}
-
-/* Before hydration: the height the stage will take, wide or compact (Stage's compact.below). */
-.wh-placeholder {
-  max-width: 984px;
-  aspect-ratio: 984 / 540;
-}
-
+/* Before hydration, narrow: the compact design's height (Stage's compact.below). */
 @container (width < 640px) {
-  .wh-placeholder {
+  .wh-host .wn-placeholder {
     aspect-ratio: auto;
     height: 540px;
   }
-}
-
-.wh-replay {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 4px 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-fd-muted-foreground);
-}
-
-.wh-replay:hover {
-  color: var(--color-fd-foreground);
-}
-
-.wh-replay:focus-visible {
-  outline: 2px solid var(--color-fd-ring);
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* The web app: inset top and left, off the bottom. The phone straddles its
@@ -93,49 +15,6 @@
   width: 814px;
   height: 620px;
   box-shadow: var(--ss-shadow-hero);
-}
-
-.wh .wh-window .ss-window__body {
-  background: var(--wn-bg);
-}
-
-.wh .wh-app {
-  display: flex;
-  height: 100%;
-}
-
-.wh .wh-sidebar {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 150px;
-  padding: 18px 10px;
-  background: var(--wn-sidebar);
-  border-right: 1px solid var(--wn-border);
-  color: var(--wn-muted);
-}
-
-.wh .wh-wordmark {
-  margin: 0 0 12px 10px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  color: var(--wn-fg);
-}
-
-.wh .wh-nav {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 6px;
-}
-
-.wh .wh-nav[data-active] {
-  background: var(--wn-sidebar-accent);
-  color: var(--wn-sidebar-accent-fg);
 }
 
 .wh .wh-main {
@@ -434,13 +313,6 @@
 
 .wh .wh-card .wh-num {
   display: none;
-}
-
-/* Reduced motion shows the poster still; there is nothing to replay. */
-@media (prefers-reduced-motion: reduce) {
-  .wh-replay {
-    display: none;
-  }
 }
 
 /* The banner's timestamp at the phone's compact scale would fall under 10px. */

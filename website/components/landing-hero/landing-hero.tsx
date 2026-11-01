@@ -1,8 +1,8 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
-import { CreditCard, Landmark, LayoutGrid, MessageCircle, RotateCcw, SlidersHorizontal, Wallet } from 'lucide-react';
+import { CreditCard, Landmark, LayoutGrid, MessageCircle, SlidersHorizontal, Wallet } from 'lucide-react';
 import { Bar, Collapse, Count, Notification, Phone, Row, Stage, Window, type Act } from '../stageshow';
+import { SceneHost, type Theme } from '../worthnook-stage/scene-host';
 import './landing-hero.css';
 
 // A system story, no cursor. A bank message lands on the phone, the payment
@@ -18,8 +18,6 @@ type Scene = {
   booked: 'off' | 'room' | 'in';
   spent: number;
 };
-
-type Theme = 'light' | 'dark';
 
 const ASSIGNED = 6000;
 const BEFORE = 1520;
@@ -47,20 +45,6 @@ async function script(a: Act<Scene>) {
   await a.wait(2400);
   // The scene rests here: the message, the booked row and the Plan it moved, as the poster shows them.
   a.mark('settled');
-}
-
-/** The site's theme: next-themes sets `dark` on <html> before paint, so read it before this paints too. */
-function useSiteTheme(): Theme {
-  const [theme, setTheme] = useState<Theme>('light');
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    const read = () => setTheme(root.classList.contains('dark') ? 'dark' : 'light');
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
 }
 
 function Ready() {
@@ -97,11 +81,11 @@ function EatingOut({ scene }: { scene: Scene }) {
 function PlanWindow({ scene }: { scene: Scene }) {
   return (
     <Window url="budget.home.arpa/app/budget" urlShape="pill" className="wh-window">
-      <div className="wh-app">
-        <aside className="wh-sidebar">
-          <span className="wh-wordmark">Worthnook</span>
+      <div className="wn-app">
+        <aside className="wn-sidebar">
+          <span className="wn-wordmark">Worthnook</span>
           {NAV.map((Glyph, i) => (
-            <div key={i} className="wh-nav" data-active={i === 2 || undefined}>
+            <div key={i} className="wn-nav" data-active={i === 2 || undefined}>
               <Glyph size={15} strokeWidth={1.75} absoluteStrokeWidth aria-hidden />
               <Bar w={[44, 40, 30, 50, 34][i]} h={5} tone={i === 2 ? 3 : 2} />
             </div>
@@ -226,7 +210,7 @@ function HeroStage({ theme }: { theme: Theme }) {
       play="once"
       theme={theme}
       compact={{ below: 640, width: 350, height: 540 }}
-      className="wh"
+      className="wn wh"
     >
       {(scene, _rect, layout) =>
         layout === 'wide' ? (
@@ -247,18 +231,9 @@ function HeroStage({ theme }: { theme: Theme }) {
 
 /** The landing page's hero: a bank message books itself, the Plan moves, Ready to Assign stays at zero. */
 export function LandingHero() {
-  const theme = useSiteTheme();
-  const [run, setRun] = useState(0);
-  // The stage picks wide or compact from its measured width, so the static HTML holds only a box of the right height.
-  const [mounted, setMounted] = useState(false);
-  useLayoutEffect(() => setMounted(true), []);
   return (
-    <div className="wh-host">
-      {mounted ? <HeroStage key={run} theme={theme} /> : <div className="wh-placeholder" />}
-      <button type="button" className="wh-replay" onClick={() => setRun((n) => n + 1)}>
-        <RotateCcw size={14} strokeWidth={1.75} aria-hidden />
-        Replay
-      </button>
-    </div>
+    <SceneHost width={984} height={540} className="wh-host">
+      {(theme) => <HeroStage theme={theme} />}
+    </SceneHost>
   );
 }
