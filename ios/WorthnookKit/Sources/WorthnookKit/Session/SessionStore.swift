@@ -1,0 +1,179 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+public enum SessionStoreError: Error, Sendable, Equatable {
+    /// The Keychain or shared container is unreadable, for example before first unlock; this is not signed out.
+    case storageUnavailable
+    case storageInconsistent
+}
+
+public enum SignInError: Error, Sendable, Equatable {
+    case wrongCredentials
+    case rateLimited(retryAfter: Int?)
+    /// Login on a server nobody has claimed yet.
+    case setupRequired
+    /// Setup on a server someone already claimed.
+    case alreadySetUp
+    /// The server refused a field, in its own words (a short password, a username with spaces).
+    case invalid(String)
+    case unreachable
+    case incompatibleServer
+    case server(status: Int)
+}
+
+public enum SignOutResult: Sendable, Equatable {
+    case revoked
+    case endedOnThisPhoneOnly
+}
+
+public struct SessionStore: Sendable {
+    static let service = "WorthnookSession"
+    let keychain: SessionKeychain
+    let cacheRoot: URL
+    let transport: URLSession
+
+    public func current() throws -> Session? {
+        let accounts = try storage { try keychain.accounts() }
+        guard let account = accounts.first else { return nil }
+        guard accounts.count == 1, let generation = UUID(uuidString: account) else { throw SessionStoreError.storageInconsistent }
+        guard let stored = try record(generation) else { return nil }
+        return Session(generation: generation, server: stored.server, owner: stored.owner)
+    }
+
+    func record(_ generation: UUID) throws -> StoredSession? {
+        guard let data = try storage({ try keychain.read(generation.uuidString) }) else { return nil }
+        guard let stored = try? JSONDecoder().decode(StoredSession.self, from: data), stored.version == 2 else {
+            throw SessionStoreError.storageInconsistent
+        }
+        return stored
+    }
+
+    func token(for generation: UUID) throws -> String? { try record(generation)?.token }
+
+    /// Keeps the cache partition when the Keychain item could not be deleted.
+    func end(_ generation: UUID) throws {
+        try storage { try keychain.delete(generation.uuidString) }
+        try? removePartition(generation)
+    }
+
+    func partition(for generation: UUID) -> URL {
+        cacheRoot.appending(path: generation.uuidString, directoryHint: .isDirectory)
+    }
+
+    /// Readable without a session: tells the sign-in screen whether to offer login or first-time setup.
+    public func status(server: ServerOrigin) async throws -> AuthStatus {
+        let (data, response) = try await send(URLRequest(url: server.baseURL.appending(path: "api/v1/auth/status")))
+        guard response.statusCode == 200, let status = try? JSONDecoder().decode(AuthStatus.self, from: data) else {
+            throw SignInError.incompatibleServer
+        }
+        return status
+    }
+
+    public func signIn(server: ServerOrigin, username: String, password: String) async throws -> Session {
+        try await claim(server: server, path: "api/v1/auth/login", body: LoginBody(username: username, password: password))
+    }
+
+    /// Claims an empty server; the first registration wins and every later one is `alreadySetUp`.
+    public func setUp(server: ServerOrigin, username: String, name: String?, password: String) async throws -> Session {
+        try await claim(server: server, path: "api/v1/auth/setup", body: SetupBody(username: username, name: name, password: password))
+    }
+
+    private func claim(server: ServerOrigin, path: String, body: some Encodable & Sendable) async throws -> Session {
+        var request = URLRequest(url: server.baseURL.appending(path: path))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        let (data, response) = try await send(request)
+        let failure = try? JSONDecoder().decode(ErrorBody.self, from: data)
+        switch response.statusCode {
+        case 200, 201: break
+        case 401: throw SignInError.wrongCredentials
+        case 404 where failure?.code == "setup_required": throw SignInError.setupRequired
+        case 409: throw SignInError.alreadySetUp
+        case 400, 422: throw SignInError.invalid(failure?.error ?? "The server did not accept these details.")
+        case 429: throw SignInError.rateLimited(retryAfter: response.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init))
+        case 300..<400: throw SignInError.incompatibleServer
+        default: throw SignInError.server(status: response.statusCode)
+        }
+        guard let issued = try? JSONDecoder().decode(IssuedToken.self, from: data), !issued.token.isEmpty else {
+            throw SignInError.incompatibleServer
+        }
+        let session = Session(generation: UUID(), server: server, owner: issued.user)
+        try replaceAll(with: StoredSession(server: server, owner: issued.user, token: issued.token), as: session.generation)
+        return session
+    }
+
+    /// Forgets `session` on this phone before the server call; throws only when forgetting fails, and then sends nothing.
+    public func signOut(_ session: Session) async throws -> SignOutResult {
+        guard let stored = try record(session.generation) else { return .revoked }
+        try storage { try keychain.delete(session.generation.uuidString) }
+        try? removePartition(session.generation)
+        var request = URLRequest(url: session.server.baseURL.appending(path: "api/v1/auth/logout"), timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(stored.token)", forHTTPHeaderField: "Authorization")
+        guard let (_, response) = try? await transport.exchange(request) else { return .endedOnThisPhoneOnly }
+        return (200..<300).contains(response.statusCode) ? .revoked : .endedOnThisPhoneOnly
+    }
+
+    public func removeAll() throws {
+        try storage {
+            for account in try keychain.accounts() {
+                try keychain.delete(account)
+                if let generation = UUID(uuidString: account) { try removePartition(generation) }
+            }
+        }
+    }
+
+    /// Keeps only `generation`'s partition; call only while no sign-in runs.
+    public func removeCache(except generation: UUID?) {
+        let entries = (try? FileManager.default.contentsOfDirectory(at: cacheRoot, includingPropertiesForKeys: nil)) ?? []
+        for entry in entries where entry.lastPathComponent != generation?.uuidString {
+            try? FileManager.default.removeItem(at: entry)
+        }
+    }
+
+    /// For example after a reinstall kept the Keychain item; an ended session gets none.
+    public func restorePartition(of session: Session) throws {
+        guard try record(session.generation) != nil else { return }
+        let partition = partition(for: session.generation)
+        try storage { try FileManager.default.createDirectory(at: partition, withIntermediateDirectories: true) }
+        ResponseCache.protect(partition)
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        do { return try await transport.exchange(request) }
+        catch APIError.unreachable { throw SignInError.unreachable }
+    }
+
+    private func replaceAll(with stored: StoredSession, as generation: UUID) throws {
+        try removeAll()
+        try storage {
+            let partition = partition(for: generation)
+            try FileManager.default.createDirectory(at: partition, withIntermediateDirectories: true)
+            ResponseCache.protect(partition)
+            do { try keychain.add(generation.uuidString, JSONEncoder().encode(stored)) }
+            catch {
+                try? FileManager.default.removeItem(at: partition)
+                throw error
+            }
+        }
+    }
+
+    private func removePartition(_ generation: UUID) throws {
+        let partition = partition(for: generation)
+        guard FileManager.default.fileExists(atPath: partition.path) else { return }
+        try FileManager.default.removeItem(at: partition)
+    }
+
+    private func storage<T>(_ operation: () throws -> T) throws -> T {
+        do { return try operation() }
+        catch let error as SessionStoreError { throw error }
+        catch { throw SessionStoreError.storageUnavailable }
+    }
+}
+
+private struct LoginBody: Encodable { let username: String; let password: String }
+private struct SetupBody: Encodable { let username: String; let name: String?; let password: String }
+private struct ErrorBody: Decodable { let error: String; let code: String? }

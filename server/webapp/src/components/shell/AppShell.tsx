@@ -1,0 +1,216 @@
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Navigate, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
+
+import { useBootstrap } from "@/api/ledger";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { TopBar } from "./TopBar";
+import { MobileBottomBar, MobileTopBar } from "./MobileNav";
+import { SideRail } from "./SideRail";
+import type { ShellActions } from "./shellActions";
+import { ShortcutsDialog } from "./ShortcutsDialog";
+import { setSingleKeyShortcutsEnabled, singleKeyShortcutsEnabled } from "./shortcuts";
+import { PageHeader } from "@/components/PageHeader";
+import { SkipLink } from "@/components/SkipLink";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/hooks/useSession";
+import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { SessionPending } from "@/pages/LoginPage";
+
+const QuickAddDialog = lazy(() => import("./QuickAddDialog").then((m) => ({ default: m.QuickAddDialog })));
+const AccountDialog = lazy(() => import("@/components/accounts/AccountDialog").then((m) => ({ default: m.AccountDialog })));
+const Assistant = lazy(() => import("@/components/assistant/Assistant").then((m) => ({ default: m.Assistant })));
+
+export function AppShell() {
+  const { session } = useSession();
+  const location = useLocation();
+  // A 401 while mounted means the session ended, which login should say; a direct visit without one should not.
+  const expired = useRef(false);
+  useEffect(() => {
+    const mark = () => { expired.current = true; };
+    window.addEventListener(UNAUTHORIZED_EVENT, mark);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, mark);
+  }, []);
+  if (session.kind === "checking") return <SessionPending />;
+  if (session.kind === "signedOut") {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}`, expired: expired.current }}
+      />
+    );
+  }
+  return <SignedInShell />;
+}
+
+/** A toast has role dialog but takes no typing, so it is not a blocking overlay. */
+const BLOCKING_OVERLAY = '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="alert-dialog-content"]';
+
+function SignedInShell() {
+  const isDesktop = useIsDesktop();
+  useBootstrap();
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistantLoaded = useOnceTrue(assistantOpen);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [singleKeys, setSingleKeys] = useState(singleKeyShortcutsEnabled);
+  const quickAddLoaded = useOnceTrue(quickAddOpen);
+  const addAccountLoaded = useOnceTrue(addAccountOpen);
+  const shellActions = useMemo<ShellActions>(() => ({
+    openAddAccount: () => setAddAccountOpen(true),
+    openLogExpense: () => setQuickAddOpen(true),
+  }), []);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const canvasRef = useRef<HTMLElement>(null);
+  const scrollPositions = useRef(new Map<string, number>());
+  const previousPath = useRef(location.pathname);
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || previousPath.current === location.pathname) return;
+    canvas.scrollTop = navigationType === "POP" ? scrollPositions.current.get(location.pathname) ?? 0 : 0;
+    previousPath.current = location.pathname;
+  }, [location.pathname, navigationType]);
+
+  // The installed app's "Log expense" shortcut lands on ?log=1; consume it so a reload does not reopen Log.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("log") !== "1") return;
+    setQuickAddOpen(true);
+    params.delete("log");
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    let pendingG = 0;
+    const GO: Record<string, string> = {
+      o: "/overview",
+      p: "/budget",
+      a: "/transactions",
+      b: "/bills",
+    };
+    const typing = (t: EventTarget | null): boolean => {
+      const el = t instanceof HTMLElement ? t : null;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "j") {
+        e.preventDefault();
+        setAssistantOpen((v) => !v);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      if (!singleKeys) return;
+      if (document.querySelector(BLOCKING_OVERLAY)) return;
+
+      if (pendingG && Date.now() - pendingG < 1200) {
+        const dest = GO[e.key.toLowerCase()];
+        pendingG = 0;
+        if (dest) {
+          e.preventDefault();
+          navigate(dest);
+        }
+        return;
+      }
+      if (e.key === "g") {
+        pendingG = Date.now();
+        return;
+      }
+      if (e.key === "n") {
+        e.preventDefault();
+        setQuickAddOpen(true);
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, singleKeys]);
+
+  const content = (
+    <main id="main-content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none" ref={canvasRef}
+      onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
+      <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-8 px-4 pt-4 pb-10 sm:px-10 sm:pt-4 sm:pb-14">
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet context={shellActions} />
+        </Suspense>
+      </div>
+    </main>
+  );
+
+  const assistant = assistantLoaded ? (
+    <Suspense fallback={null}>
+      <Assistant open={assistantOpen} onOpenChange={setAssistantOpen} />
+    </Suspense>
+  ) : null;
+
+  return (
+    <div className="relative flex h-svh overflow-hidden bg-background">
+      <SkipLink />
+      {isDesktop ? (
+        <>
+          <SideRail onOpenAddAccount={() => setAddAccountOpen(true)} />
+          <div data-slot="shell-column" className="flex min-w-0 flex-1 flex-col">
+            <TopBar
+              onOpenQuickAdd={() => setQuickAddOpen(true)}
+              assistantOpen={assistantOpen}
+              onToggleAssistant={() => setAssistantOpen((v) => !v)}
+            />
+            {content}
+          </div>
+          {assistant}
+        </>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col">
+          <MobileTopBar
+            onOpenQuickAdd={() => setQuickAddOpen(true)}
+            onOpenAddAccount={() => setAddAccountOpen(true)}
+            onOpenAssistant={() => setAssistantOpen(true)}
+          />
+          {content}
+          <MobileBottomBar />
+          {assistant}
+        </div>
+      )}
+
+      <Suspense fallback={null}>
+        {quickAddLoaded ? (
+          <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
+        ) : null}
+        {addAccountLoaded ? <AccountDialog account={null} open={addAccountOpen} onOpenChange={setAddAccountOpen} /> : null}
+      </Suspense>
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        singleKeys={singleKeys}
+        onSingleKeysChange={(enabled) => {
+          setSingleKeys(enabled);
+          setSingleKeyShortcutsEnabled(enabled);
+        }}
+      />
+    </div>
+  );
+}
+
+function useOnceTrue(value: boolean): boolean {
+  const [seen, setSeen] = useState(value);
+  if (value && !seen) setSeen(true);
+  return seen || value;
+}
+
+function RouteFallback() {
+  const { pathname } = useLocation();
+  const title = { "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings" }[pathname] ?? "Overview";
+  return <><PageHeader title={title} />
+    <div aria-label="Loading page" aria-busy="true" className="flex flex-col gap-4">
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-48 w-full" />
+    </div>
+  </>;
+}

@@ -1,0 +1,153 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+
+import { api } from "@/lib/api";
+import type { DateRange } from "@/lib/dates";
+import type { Transaction } from "@/lib/types";
+
+import { invalidateLedger, LEDGER } from "./ledger";
+
+const SEARCH_PAGE_SIZE = 200;
+
+export function useTransaction(id: string | null) {
+  return useQuery({
+    queryKey: [LEDGER, "transaction", id],
+    enabled: id !== null,
+    retry: false,
+    queryFn: () => api.get<{ transaction: Transaction }>(`/api/v1/transactions/${encodeURIComponent(id ?? "")}`),
+    select: (d) => d.transaction,
+  });
+}
+
+/** The server's figures for the whole filtered window, never a sum of a loaded page. */
+export interface RegisterTotals {
+  inflowCents: number;
+  outflowCents: number;
+  netCents: number;
+  metricCents: number | null;
+  entryCount: number;
+  uncategorizedCount: number;
+  groupNets: Array<{ key: string; netCents: number; startDate: string; endDate: string }>;
+  monthNets: Array<{ key: string; netCents: number; startDate: string; endDate: string }>;
+}
+
+interface TransactionSearchResponse {
+  transactions: Transaction[];
+  nextCursor: string | null;
+  totals?: RegisterTotals;
+}
+
+export interface TransactionUpdate {
+  accountId?: string;
+  categoryId?: string | null;
+  payeeName?: string | null;
+  amountCents?: number;
+  date?: string;
+  notes?: string | null;
+  cleared?: boolean;
+}
+
+/** `filters` holds the server's own search keys (accountId, categoryId, filterFlow, …) as a query string. */
+export function transactionSearchPath(range: DateRange, filters: string, query?: string, metric?: string, cursor?: string | null): string {
+  const p = new URLSearchParams({ startDate: range.startDate, endDate: range.endDate, limit: String(SEARCH_PAGE_SIZE) });
+  if (query?.trim()) p.set("query", query.trim());
+  if (metric) p.set("metric", metric);
+  if (cursor) p.set("cursor", cursor);
+  else p.set("totals", "register");
+  new URLSearchParams(filters).forEach((value, key) => p.append(key, value));
+  return `/api/v1/transactions/search?${p}`;
+}
+
+/** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
+export function useTransactionPages(range: DateRange, filters: string, query?: string, metric?: string, enabled = true) {
+  const search = query?.trim() || undefined;
+  const result = useInfiniteQuery({
+    queryKey: [LEDGER, "transaction-search", range, filters, search, metric],
+    enabled,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => api.get<TransactionSearchResponse>(transactionSearchPath(range, filters, search, metric, pageParam)),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const transactions = useMemo(() => result.data?.pages.flatMap((page) => page.transactions) ?? [], [result.data]);
+  return { ...result, transactions, totals: result.data?.pages[0]?.totals };
+}
+
+/** One server figure (income, spending, refunds…) over the same filters: the first page's metric total. */
+export function useActivityMetric(range: DateRange, filters: string, query: string | undefined, metric: string, enabled = true) {
+  return useQuery({
+    queryKey: [LEDGER, "activity-metric", range, filters, query, metric],
+    enabled,
+    queryFn: () => {
+      const path = new URL(transactionSearchPath(range, filters, query, metric), "https://worthnook.invalid");
+      path.searchParams.set("limit", "1");
+      return api.get<{ totals: RegisterTotals }>(`${path.pathname}${path.search}`);
+    },
+    select: (d) => d.totals.metricCents,
+  });
+}
+
+export interface NewTransaction {
+  accountId: string;
+  amountCents: number;
+  date: string;
+  categoryId?: string | null;
+  payeeName?: string | null;
+  notes?: string | null;
+  /** Set for a transfer: the server writes the mirrored leg on this account. */
+  transferAccountId?: string | null;
+}
+
+export function useCreateTransaction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NewTransaction) => api.post<{ transaction: Transaction }>("/api/v1/transactions", body),
+    onSuccess: () => invalidateLedger(client),
+  });
+}
+
+export function useBulkSetCategory() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { ids: string[]; categoryId: string | null }) => {
+      const results = await Promise.allSettled(
+        vars.ids.map((id) => api.patch(`/api/v1/transactions/${id}`, { categoryId: vars.categoryId })),
+      );
+      const succeeded = results.filter((result) => result.status === "fulfilled").length;
+      if (succeeded !== results.length) {
+        throw new Error(`Categorised ${succeeded} of ${results.length} transactions. Refresh and try the rest again.`);
+      }
+      return succeeded;
+    },
+    onSettled: () => invalidateLedger(client),
+  });
+}
+
+export function useUpdateTransaction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; patch: TransactionUpdate }) =>
+      api.patch<{ transaction: Transaction }>(`/api/v1/transactions/${vars.id}`, vars.patch),
+    onSuccess: () => invalidateLedger(client),
+  });
+}
+
+export function useDeleteTransaction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.del<{ deleted: boolean; id: string; removedIds: string[] }>(`/api/v1/transactions/${id}`),
+    onSuccess: () => invalidateLedger(client),
+  });
+}
+
+export interface AccountActivity { accountId: string; entries: number; spentCents: number }
+
+/** Each account's spending in the window, from the server's own flow buckets. */
+export function useAccountActivity(range: DateRange | undefined) {
+  const params = range ? new URLSearchParams({ startDate: range.startDate, endDate: range.endDate, limit: "1", totals: "accounts" }) : null;
+  return useQuery({
+    queryKey: [LEDGER, "account-activity", range],
+    enabled: params !== null,
+    queryFn: () => api.get<{ totals: AccountActivity[] }>(`/api/v1/transactions/search?${params}`),
+    select: (d) => d.totals,
+  });
+}

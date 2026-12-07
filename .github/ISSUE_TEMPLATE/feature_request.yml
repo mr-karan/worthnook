@@ -1,0 +1,32 @@
+name: Feature request
+description: Propose an idea
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem you are trying to solve
+      description: What is the pain point or gap today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like instead
+      description: Describe the solution or feature you want.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which component
+      options:
+        - ios
+        - server
+        - server/webapp
+        - cli
+        - mcp
+        - website
+    validations:
+      required: true

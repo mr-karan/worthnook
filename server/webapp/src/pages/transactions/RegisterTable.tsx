@@ -1,0 +1,377 @@
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { CircleAlert, PanelRightOpen } from "lucide-react";
+
+import { useToday } from "@/api/ledger";
+import { usePayees } from "@/api/payees";
+import { useUpdateTransaction } from "@/api/transactions";
+import { CategoryPicker } from "@/components/CategoryPicker";
+import { DateField } from "@/components/DateField";
+import { PayeeCombobox } from "@/components/TransactionFields";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import type { Transaction } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { useUndo } from "@/undo/UndoProvider";
+
+import { CategoryCell } from "./CategoryCell";
+import { formatRegisterDate, type CatGroup, type DisplayRow, type RegisterBlock } from "./filters";
+import {
+  ABOVE_ROW,
+  PeriodHeading,
+  RowAmount,
+  RowState,
+  rowFlow,
+  rowTitle,
+  type SelectionApi,
+} from "./RegisterList";
+import { editableFields, inversePatch, rowPatch } from "./rowPatch";
+import type { UnsavedRowEdits } from "./TransactionDetailDialog";
+
+type Column = "date" | "payee" | "category" | "notes" | "account" | "amount";
+const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "account", "amount"];
+
+const HEAD = "text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground";
+const CELL = "flex min-w-0 items-center px-2";
+const MONEY_CELL = "justify-end gap-1.5 text-right tabular-nums";
+const ROW = "col-span-full grid grid-cols-subgrid";
+
+function registerDate(date: string, thisYear: string | null): string {
+  return formatRegisterDate(date, { day: "numeric", month: "short", year: thisYear && date.startsWith(thisYear) ? undefined : "numeric" });
+}
+
+function gridTemplate(showAccount: boolean): string {
+  return showAccount
+    ? "grid-cols-[2.5rem_9.5rem_minmax(8rem,1.2fr)_minmax(7rem,1fr)_minmax(0,2fr)_minmax(5rem,0.8fr)_minmax(9rem,max-content)]"
+    : "grid-cols-[2.5rem_9.5rem_minmax(8rem,1.2fr)_minmax(7rem,1fr)_minmax(0,2fr)_minmax(9rem,max-content)]";
+}
+
+export function RegisterTable({
+  blocks,
+  categoryGroups,
+  categoryName,
+  accountName,
+  showAccount,
+  entryCount,
+  selection,
+  onTransactionDetails,
+}: {
+  blocks: RegisterBlock[];
+  categoryGroups: CatGroup[];
+  categoryName: (id: string | null) => string | null;
+  accountName: (id: string) => string;
+  showAccount: boolean;
+  entryCount: number;
+  selection: SelectionApi;
+  onTransactionDetails: (transaction: Transaction, unsaved?: UnsavedRowEdits) => void;
+}) {
+  const thisYear = useToday().today?.slice(0, 4) ?? null;
+  const [editing, setEditing] = useState<{ id: string; focus: Column } | null>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  const rows = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows : []));
+  const selectableIds = rows.map((r) => r.txn.id);
+  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selection.isSelected(id));
+
+  const startEdit = useCallback((id: string, focus: Column) => setEditing({ id, focus }), []);
+  const stopEdit = useCallback((id: string) => {
+    setEditing(null);
+    requestAnimationFrame(() => {
+      tableRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"] [data-row-open]`)?.focus();
+    });
+  }, []);
+
+  return (
+    <>
+    <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
+    <div ref={tableRef} role="table" aria-label="Register"
+      className={cn("grid w-full min-w-0 overflow-hidden rounded-[1.25rem] border bg-card px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>
+      <div role="row" className={cn(ROW, "h-11 items-center border-b")}>
+        <span role="columnheader" className={cn(CELL, "justify-center")}>
+          {selectableIds.length > 0 ? <Checkbox checked={allSelected}
+            onCheckedChange={() => selection.setMany(selectableIds, !allSelected)}
+            aria-label={allSelected ? "Clear all" : "Select all"} /> : <span className="sr-only">Select</span>}
+        </span>
+        <span role="columnheader" className={cn(CELL, HEAD)}>Date</span>
+        <span role="columnheader" className={cn(CELL, HEAD)}>Payee</span>
+        <span role="columnheader" className={cn(CELL, HEAD)}>Category</span>
+        <span role="columnheader" className={cn(CELL, HEAD)}>Notes</span>
+        {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
+        <span role="columnheader" className={cn(CELL, HEAD, "justify-end")}>Amount</span>
+      </div>
+
+      {blocks.map((b) => b.kind === "day" ? (
+        <Fragment key={b.group.date}>
+          {b.group.rows.map((r) => editing?.id === r.txn.id ? (
+            <RowEditor key={r.txn.id} row={r} thisYear={thisYear} focus={editing.focus}
+              categoryGroups={categoryGroups} categoryName={categoryName} accountName={accountName}
+              showAccount={showAccount}
+              onDone={() => stopEdit(r.txn.id)} onDetails={(unsaved) => { setEditing(null); onTransactionDetails(r.txn, unsaved); }} />
+          ) : (
+            <TableRow key={r.txn.id} row={r} thisYear={thisYear}
+              categoryGroups={categoryGroups} categoryName={categoryName} accountName={accountName}
+              showAccount={showAccount}
+              selected={selection.isSelected(r.txn.id)} onToggle={selection.toggle}
+              onEdit={startEdit} />
+          ))}
+        </Fragment>
+      ) : (
+        <div key={`${b.kind}-${b.key}`} role="row" className="col-span-full">
+          <span role="cell" className="block">
+            <PeriodHeading kind={b.kind} periodKey={b.key} netCents={b.netCents} level={b.kind === "month" && blocks.some((x) => x.kind === "year") ? 4 : 3} />
+          </span>
+        </div>
+      ))}
+    </div>
+    </>
+  );
+}
+
+type TableRowProps = {
+  row: DisplayRow;
+  thisYear: string | null;
+  categoryGroups: CatGroup[];
+  categoryName: (id: string | null) => string | null;
+  accountName: (id: string) => string;
+  showAccount: boolean;
+  selected: boolean;
+  onToggle: (id: string) => void;
+  onEdit: (id: string, focus: Column) => void;
+};
+
+/** React bubbles portal events through the row, so a click on a control, or in a popover the row opened, belongs to that control. */
+function columnUnder(event: MouseEvent<HTMLElement>): Column | null {
+  const target = event.target as HTMLElement;
+  if (!event.currentTarget.contains(target)) return null;
+  if (target.closest("button, a, input, [role=checkbox], [role=combobox]") && !target.closest("[data-row-open]")) return null;
+  const column = target.closest<HTMLElement>("[data-col]")?.dataset.col;
+  return COLUMN_ORDER.find((name) => name === column) ?? "payee";
+}
+
+const TableRow = memo(function TableRow({
+  row, thisYear, categoryGroups, categoryName, accountName, showAccount, selected, onToggle, onEdit,
+}: TableRowProps) {
+  const txn = row.txn;
+  const title = rowTitle(txn, accountName);
+  const isTransfer = !!txn.transferGroupId;
+  return (
+    <div role="row" data-row-id={txn.id} data-selected={selected || undefined}
+      onClick={(event) => { const column = columnUnder(event); if (column) onEdit(txn.id, column); }}
+      className={cn(ROW, "group/row min-h-9 cursor-default items-center border-b border-border py-0.5 hover:bg-muted/50",
+        selected && "bg-accent/60 hover:bg-accent/60")}>
+      <span role="cell" className={cn(CELL, "justify-center")}>
+        <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${title}`} />
+      </span>
+      <span role="cell" data-col="date" className={cn(CELL, "tabular-nums text-muted-foreground")}>
+        <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
+      </span>
+      <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
+        <button type="button" data-row-open aria-label={`Edit ${title}`}
+          onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
+          className="min-w-0 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {title}
+        </button>
+      </span>
+      <span role="cell" data-col="category" className={cn(CELL, "[&_button]:text-sm")}>
+        {isTransfer ? <span className="text-muted-foreground" title="Transfer between your accounts. Not spending or income.">Transfer</span> : (
+          <span className={cn(ABOVE_ROW, "max-w-full")}>
+            <CategoryCell transactionId={txn.id} categoryId={txn.categoryId}
+              categoryName={categoryName(txn.categoryId)} groups={categoryGroups} />
+          </span>
+        )}
+      </span>
+      <span role="cell" data-col="notes" className={cn(CELL, "gap-1.5 overflow-hidden text-xs text-muted-foreground [&_[role=group]]:flex-nowrap")}>
+        {txn.notes ? <span className="truncate text-sm" title={txn.notes}>{txn.notes}</span> : null}
+      </span>
+      {showAccount ? <span role="cell" data-col="account" className={cn(CELL, "text-muted-foreground")}>
+        <span className="truncate">{accountName(txn.accountId)}</span>
+      </span> : null}
+      <span role="cell" data-col="amount" className={cn(CELL, MONEY_CELL)}>
+        <RowAmount cents={row.displayCents} flow={rowFlow(txn, row.displayCents)} className="font-medium" />
+        <RowState transaction={txn} />
+      </span>
+    </div>
+  );
+});
+
+type Sign = "out" | "in";
+
+function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: Sign) => void }) {
+  return (
+    <ToggleGroup aria-label="Direction" size="sm" spacing={0} value={[sign]} className="w-full"
+      onValueChange={(next) => { if (next[0] === "out" || next[0] === "in") onSignChange(next[0]); }}>
+      {(["out", "in"] as const).map((item) => (
+        <ToggleGroupItem key={item} value={item} aria-pressed={sign === item}
+          className="h-6 flex-1 px-1 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs">
+          {item === "out" ? "Outflow" : "Inflow"}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, accountName, showAccount, onDone, onDetails }: {
+  row: DisplayRow;
+  thisYear: string | null;
+  focus: Column;
+  categoryGroups: CatGroup[];
+  categoryName: (id: string | null) => string | null;
+  accountName: (id: string) => string;
+  showAccount: boolean;
+  onDone: () => void;
+  onDetails: (unsaved: UnsavedRowEdits) => void;
+}) {
+  const committed = row.txn;
+  const isTransfer = Boolean(committed.transferGroupId);
+  const editable = editableFields(committed);
+  const canEdit: Record<Column, boolean> = {
+    date: editable.has("date"),
+    payee: editable.has("payeeName"),
+    category: editable.has("categoryId"),
+    notes: editable.has("notes"),
+    account: false,
+    amount: editable.has("amountCents"),
+  };
+  const update = useUpdateTransaction();
+  const [busy, setBusy] = useState(false);
+  const payees = usePayees(canEdit.payee);
+  const { trackTxnEdit } = useUndo();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const [date, setDate] = useState(committed.date);
+  const [payeeName, setPayeeName] = useState(committed.payeeName ?? "");
+  const [categoryId, setCategoryId] = useState(committed.categoryId);
+  const [notes, setNotes] = useState(committed.notes ?? "");
+  const [sign, setSign] = useState<Sign>(committed.amountCents > 0 ? "in" : "out");
+  const [initialAmount] = useState(
+    committed.amountCents === 0 ? "" : formatMajorUnits(Math.abs(committed.amountCents)),
+  );
+  const [amount, setAmount] = useState(initialAmount);
+  const [error, setError] = useState<string | null>(null);
+
+  const focusField = canEdit[focus] ? focus : COLUMN_ORDER.find((column) => canEdit[column]);
+  useEffect(() => {
+    const root = formRef.current;
+    const target = root?.querySelector<HTMLElement>(`[data-edit="${focusField}"] input, [data-edit="${focusField}"] button`)
+      ?? root?.querySelector<HTMLElement>("input");
+    target?.focus();
+  }, [focusField]);
+
+  const signedAmount = (): number | null => {
+    const unsigned = parseMajorUnits(amount);
+    return unsigned === null ? null : sign === "out" ? -unsigned : unsigned;
+  };
+
+  const save = async () => {
+    if (busy) return;
+    if (!date) return setError("Choose a date.");
+    const patch = rowPatch(committed, { date, payeeName, accountId: committed.accountId, categoryId, notes, amountCents: signedAmount() });
+    if (patch === null) return setError("Enter an amount.");
+    if (Object.keys(patch).length === 0) return onDone();
+    setError(null);
+    setBusy(true);
+    try {
+      await update.mutateAsync({ id: committed.id, patch });
+      trackTxnEdit({ transactionId: committed.id, previousPatch: inversePatch(committed, patch), label: "Changes saved" });
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unsavedEdits = (): UnsavedRowEdits => ({
+    ...(date !== committed.date ? { date } : {}),
+    ...(payeeName !== (committed.payeeName ?? "") ? { payeeName } : {}),
+    ...(categoryId !== committed.categoryId ? { categoryId } : {}),
+    ...(notes !== (committed.notes ?? "") ? { notes } : {}),
+    ...(amount !== initialAmount || sign !== (committed.amountCents > 0 ? "in" : "out") ? { amount, direction: sign } : {}),
+  });
+
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Escape") return;
+    const target = event.target as HTMLElement;
+    if (!formRef.current?.contains(target) || target.getAttribute("aria-expanded") === "true") return;
+    event.preventDefault();
+    onDone();
+  };
+
+  const title = rowTitle(committed, accountName);
+  const lockedText = (content: ReactNode) => (
+    <span className="flex min-w-0 items-center gap-1 truncate text-muted-foreground">{content}</span>
+  );
+
+  return (
+    <form ref={formRef} role="row" data-row-id={committed.id} data-editing aria-label={`Editing ${title}`}
+      onKeyDown={onKeyDown} onSubmit={(event) => { event.preventDefault(); void save(); }}
+      className={cn(ROW, "border-b border-border bg-primary/5")}>
+      <div className={cn(ROW, "items-center py-1.5")}>
+        <span role="cell" className={cn(CELL, "justify-center")} />
+        <span role="cell" data-edit="date" className={CELL}>
+          {!canEdit.date ? lockedText(<time className="tabular-nums" dateTime={committed.date}>{registerDate(committed.date, thisYear)}</time>) : (
+            <DateField id={`edit-${committed.id}-date`} aria-label="Date" value={date} required
+              onValueChange={(value) => { setError(null); setDate(value); }} />
+          )}
+        </span>
+        <span role="cell" data-edit="payee" className={CELL}>
+          {!canEdit.payee ? lockedText(title) : (
+            <span className="w-full">
+              <label htmlFor={`edit-${committed.id}-payee`} className="sr-only">Payee</label>
+              <PayeeCombobox id={`edit-${committed.id}-payee`} value={payeeName}
+                onChange={(value) => { setError(null); setPayeeName(value); }}
+                options={(payees.data ?? []).map((payee) => payee.name)} />
+            </span>
+          )}
+        </span>
+        <span role="cell" data-edit="category" className={CELL}>
+          {isTransfer ? lockedText("Transfer") : !canEdit.category ? lockedText(categoryName(committed.categoryId) ?? "Uncategorised") : (
+            <CategoryPicker value={categoryId} groups={categoryGroups}
+              onChange={(id) => { setError(null); setCategoryId(id); }}
+              trigger={<Button type="button" variant="outline" size="sm" aria-label={`Category, ${categoryName(categoryId) ?? "Uncategorised"}`}
+                className="w-full justify-start truncate border-control-border bg-card font-normal" />} />
+          )}
+        </span>
+        <span role="cell" data-edit="notes" className={CELL}>
+          {!canEdit.notes ? lockedText(committed.notes ?? "") : (
+            <Input aria-label="Notes" value={notes} placeholder="Notes"
+              onChange={(event) => { setError(null); setNotes(event.target.value); }} />
+          )}
+        </span>
+        {showAccount ? <span role="cell" className={CELL}>{lockedText(accountName(committed.accountId))}</span> : null}
+        <span role="cell" data-edit="amount" className={cn(CELL, "justify-end")}>
+          {!canEdit.amount ? (
+            <RowAmount cents={committed.amountCents} flow={rowFlow(committed, committed.amountCents)}
+              className="font-medium text-muted-foreground" />
+          ) : (
+            <span className="flex w-32 flex-col gap-1">
+              <Input aria-label="Amount" inputMode="decimal" value={amount} className="text-right tabular-nums"
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => { setError(null); setAmount(event.target.value); }} />
+              <SignToggle sign={sign} onSignChange={(next) => { setError(null); setSign(next); }} />
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="col-span-full flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
+        <div className="flex min-w-0 items-center gap-3 pl-[2.5rem] text-xs text-muted-foreground">
+          <Button type="button" variant="ghost" size="xs" onClick={() => onDetails(unsavedEdits())} disabled={busy}>
+            <PanelRightOpen data-icon="inline-start" aria-hidden="true" />
+            Details
+          </Button>
+          {error ? (
+            <span role="alert" className="flex items-center gap-1 text-destructive">
+              <CircleAlert className="size-3.5" aria-hidden="true" />{error}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onDone}>Cancel</Button>
+          <Button type="submit" size="sm" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+        </div>
+      </div>
+    </form>
+  );
+}

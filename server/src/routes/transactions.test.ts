@@ -1,0 +1,106 @@
+import { expect, test } from "vitest";
+
+import * as schema from "../db/schema.ts";
+import { send, testApp } from "../test_support.ts";
+
+function makeApp() {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values([
+    { id: "bank", name: "HDFC Savings", kind: "savings" },
+    { id: "cash", name: "Cash", kind: "cash" },
+  ]).run();
+  db.insert(schema.categoryGroups).values({ id: "g", name: "Everyday" }).run();
+  db.insert(schema.categories).values([
+    { id: "food", groupId: "g", name: "Eating out" },
+    { id: "groc", groupId: "g", name: "Groceries" },
+  ]).run();
+  return { app, db };
+}
+
+const expense = { accountId: "bank", amountCents: -340_00, date: "2026-09-05", payeeName: "Swiggy", categoryId: "food" };
+
+test("a logged expense is stored cleared, manual, and readable by id", async () => {
+  const { app } = makeApp();
+  const created = await send(app, "POST", "/api/v1/transactions", expense);
+  expect(created.status).toBe(201);
+  expect(created.body.transaction).toMatchObject({ ...expense, cleared: true, origin: "manual", transferGroupId: null });
+  const id = created.body.transaction.id;
+  expect(created.headers.get("location")).toBe(`/api/v1/transactions/${id}`);
+  const read = await send(app, "GET", `/api/v1/transactions/${id}`);
+  expect(read.body).toMatchObject({ transaction: { id }, cardPayment: null });
+  expect((await send(app, "GET", "/api/v1/transactions/nope")).status).toBe(404);
+});
+
+test("PATCH changes only what it names", async () => {
+  const { app } = makeApp();
+  const id = (await send(app, "POST", "/api/v1/transactions", { ...expense, cleared: false, notes: "dinner" })).body.transaction.id;
+  const patched = await send(app, "PATCH", `/api/v1/transactions/${id}`, { amountCents: -360_00 });
+  expect(patched.body.transaction).toMatchObject({ amountCents: -360_00, cleared: false, notes: "dinner", categoryId: "food" });
+});
+
+test("bodies parse strictly, dates must be real, and an illegal projection is a 422 naming the rule", async () => {
+  const { app, db } = makeApp();
+  for (const body of [
+    { ...expense, origin: "sms" },
+    { ...expense, tags: [] },
+    { ...expense, date: "2026-02-30" },
+    { ...expense, amountCents: 1.5 },
+  ]) {
+    expect((await send(app, "POST", "/api/v1/transactions", body)).status, JSON.stringify(body)).toBe(400);
+  }
+  const illegal = await send(app, "POST", "/api/v1/transactions", { ...expense, categoryId: "gone" });
+  expect(illegal.status).toBe(422);
+  expect(illegal.body).toMatchObject({ code: "projection_invalid" });
+  expect(illegal.body.error).toContain("categoryId references missing entity gone");
+  expect(db.select().from(schema.transactions).all()).toEqual([]);
+  const id = (await send(app, "POST", "/api/v1/transactions", expense)).body.transaction.id;
+  expect((await send(app, "PATCH", `/api/v1/transactions/${id}`, { origin: "transfer" })).status).toBe(400);
+});
+
+test("a transfer books two mirrored legs; edits mirror and deleting one deletes both", async () => {
+  const { app, db } = makeApp();
+  const created = await send(app, "POST", "/api/v1/transactions", {
+    accountId: "bank", transferAccountId: "cash", amountCents: -3000_00, date: "2026-09-02", notes: "ATM",
+  });
+  expect(created.status).toBe(201);
+  const legs = () => db.select().from(schema.transactions).all();
+  expect(legs()).toHaveLength(2);
+  const mirror = legs().find((r) => r.accountId === "cash")!;
+  expect(mirror).toMatchObject({ amountCents: 3000_00, origin: "transfer", cleared: false, transferAccountId: "bank" });
+
+  const id = created.body.transaction.id;
+  await send(app, "PATCH", `/api/v1/transactions/${id}`, { amountCents: -2500_00, notes: "ATM withdrawal" });
+  expect(legs().find((r) => r.accountId === "cash")).toMatchObject({ amountCents: 2500_00, notes: "ATM withdrawal" });
+  const locked = await send(app, "PATCH", `/api/v1/transactions/${id}`, { categoryId: "food" });
+  expect(locked.status).toBe(409);
+  expect(locked.body.code).toBe("transfer_leg_locked");
+
+  const removed = await send(app, "DELETE", `/api/v1/transactions/${mirror.id}`);
+  expect(removed.body.removedIds.sort()).toEqual([id, mirror.id].sort());
+  expect(legs()).toEqual([]);
+  expect((await send(app, "POST", "/api/v1/transactions", { ...expense, transferAccountId: "bank" })).status).toBe(400);
+});
+
+test("a person converts a card payment into a transfer", async () => {
+  const { app, db } = makeApp();
+  db.insert(schema.accounts).values({ id: "card", name: "HDFC Millennia", kind: "credit_card" }).run();
+  const paid = await send(app, "POST", "/api/v1/transactions", { accountId: "bank", amountCents: -5000_00, date: "2026-09-20", payeeName: "Rent" , categoryId: "groc" });
+  const converted = await send(app, "POST", `/api/v1/transactions/${paid.body.transaction.id}/convert-to-transfer`, { counterpartAccountId: "card" });
+  expect(converted.status).toBe(200);
+  expect(converted.body).toMatchObject({ transaction: { categoryId: null, transferAccountId: "card" }, mirror: { accountId: "card", amountCents: 5000_00 }, linkedExisting: false });
+  const again = await send(app, "POST", `/api/v1/transactions/${paid.body.transaction.id}/convert-to-transfer`, { counterpartAccountId: "card" });
+  expect(again.status).toBe(400);
+});
+
+test("search pages newest first and totals the register", async () => {
+  const { app } = makeApp();
+  for (const [date, amountCents] of [["2026-09-01", -100], ["2026-09-02", -200], ["2026-09-03", 500]] as const) {
+    await send(app, "POST", "/api/v1/transactions", { accountId: "bank", amountCents, date, payeeName: "Shop" });
+  }
+  const first = await send(app, "GET", "/api/v1/transactions/search?limit=2&startDate=2026-09-01&endDate=2026-09-30&totals=register");
+  expect(first.body.transactions.map((r: { date: string }) => r.date)).toEqual(["2026-09-03", "2026-09-02"]);
+  expect(first.body.totals).toMatchObject({ inflowCents: 500, outflowCents: -300, netCents: 200, entryCount: 3 });
+  const next = await send(app, "GET", `/api/v1/transactions/search?limit=2&cursor=${first.body.nextCursor}`);
+  expect(next.body).toMatchObject({ transactions: [{ date: "2026-09-01" }], nextCursor: null });
+  expect((await send(app, "GET", "/api/v1/transactions/search?colour=red")).status).toBe(400);
+});

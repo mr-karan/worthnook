@@ -1,0 +1,271 @@
+import { Fragment, useMemo, useState } from "react";
+import { Link } from "react-router";
+import { ChevronRight, Landmark, List, Plus, Settings2 } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { fmtCents } from "@/lib/money";
+import { useAccounts } from "@/api/accounts";
+import { useBootstrap } from "@/api/ledger";
+import { balanceDisplay, type BalanceDisplay } from "@/components/shell/balanceDisplay";
+import { accountRegisterUrl, balanceIsOwed, groupAccountsForNav, type AccountNavGroup } from "@/components/shell/nav";
+import { activityEvidenceUrl } from "./overview/evidence";
+import { useAccountActivity, type AccountActivity } from "@/api/transactions";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { PageHeader } from "@/components/PageHeader";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { EmptyState, ErrorState } from "@/components/states";
+import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
+import { AccountDialog, accountKindLabel } from "@/components/accounts/AccountDialog";
+import type { Account } from "@/lib/types";
+
+const STACKED_QUERY = "(max-width: 55rem)";
+
+type DateRange = { startDate: string; endDate: string };
+
+export function AccountsPage() {
+  const boot = useBootstrap();
+  const period = boot.data?.period;
+  const today = boot.data?.today;
+  // Spending counts the month to date, as Overview does.
+  const range = useMemo(() => (period && today ? { startDate: period.startDate, endDate: today } : undefined), [period, today]);
+  const [editTarget, setEditTarget] = useState<Account | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const stacked = useMediaQuery(STACKED_QUERY);
+
+  const accountsQ = useAccounts();
+  const txnQ = useAccountActivity(range);
+
+  const accounts = accountsQ.data ?? [];
+  const active = useMemo(
+    () => accounts.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder),
+    [accounts],
+  );
+  const groups = useMemo(() => groupAccountsForNav(active), [active]);
+  const archived = useMemo(() => accounts.filter((a) => a.archived), [accounts]);
+
+  const activityByAccount = useMemo(
+    () => new Map((txnQ.data ?? []).map((activity) => [activity.accountId, activity])),
+    [txnQ.data],
+  );
+  const activity = {
+    byAccount: activityByAccount,
+    loading: txnQ.isLoading || range === undefined,
+    error: txnQ.isError || boot.isError,
+  };
+  const openDialog = (account: Account | null) => {
+    setEditTarget(account);
+    setDialogOpen(true);
+  };
+  const actions = { onEdit: (a: Account) => openDialog(a) };
+
+  return (
+    <>
+      <PageHeader title="Accounts" actions={
+        <>
+          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <List data-icon="inline-start" aria-hidden="true" />
+            All activity
+          </Link>
+          <Button size="sm" onClick={() => openDialog(null)}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Add account
+          </Button>
+        </>
+      } />
+
+      {period && today ? <p className="text-sm text-muted-foreground" data-slot="accounts-month-range">
+        {formatPeriodRange(period.startDate, period.endDate)} · Through {formatPeriodDate(today)}
+      </p> : null}
+      {boot.isError || txnQ.isError ? <ErrorState
+        message={boot.isError ? "Could not load the household date. Monthly spending is unavailable." : "Could not load monthly spending."}
+        onRetry={() => { if (boot.isError) void boot.refetch(); else void txnQ.refetch(); }}
+      /> : null}
+      {accountsQ.isError ? (
+        <ErrorState message={accountsQ.error?.message} onRetry={() => void accountsQ.refetch()} />
+      ) : accountsQ.isLoading ? (
+        <Skeleton className="h-88 w-full" />
+      ) : active.length === 0 ? (
+        <EmptyState icon={Landmark} title="No accounts yet." hint="Add a bank account, wallet or card to see its balance here."
+          action={{ label: "Add account", onClick: () => openDialog(null) }} />
+      ) : stacked ? (
+        <AccountsList groups={groups} range={range} activity={activity} {...actions} />
+      ) : (
+        <AccountsTable groups={groups} range={range} activity={activity} {...actions} />
+      )}
+      {archived.length > 0 ? (
+        <section aria-label="Archived accounts" className="flex flex-col gap-2">
+          <h2 className="eyebrow">Archived</h2>
+          <ul className="flex flex-wrap gap-2">
+            {archived.map((a) => (
+              <li key={a.id}>
+                <Button variant="outline" size="sm" onClick={() => openDialog(a)} aria-label={`Edit archived account ${a.name}`}>
+                  {a.name}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <AccountDialog account={editTarget} open={dialogOpen} onOpenChange={setDialogOpen} />
+    </>
+  );
+}
+
+interface RegisterProps {
+  groups: AccountNavGroup[];
+  range: DateRange | undefined;
+  activity: { byAccount: Map<string, AccountActivity>; loading: boolean; error: boolean };
+  onEdit: (account: Account) => void;
+}
+
+function AccountLabel({ account }: { account: Account }) {
+  return (
+    <Link data-slot="account-link" to={accountRegisterUrl(account.id)} className="flex min-w-0 flex-col py-1 hover:underline">
+      <span className="truncate font-medium">{account.name}</span>
+      <span data-slot="account-kind" className="text-xs text-muted-foreground tabular-nums">
+        {accountKindLabel(account.kind)}{account.last4 ? ` ·· ${account.last4}` : ""}
+      </span>
+    </Link>
+  );
+}
+
+function AccountsTable({ groups, range, activity, onEdit }: RegisterProps) {
+  return (
+    <div className="w-full overflow-x-auto rounded-[1.25rem] border bg-card shadow-xs dark:shadow-none">
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Account</TableHead>
+            <TableHead className="w-44 text-right">Spent this month</TableHead>
+            <TableHead className="w-44 text-right">Balance</TableHead>
+            <TableHead className="w-14"><span className="sr-only">Account actions</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {groups.map((g) => (
+            <Fragment key={g.key}>
+              <TableRow className="bg-muted font-semibold hover:bg-muted">
+                <TableCell className="py-2">{g.label}</TableCell>
+                <TableCell className="py-2" />
+                <BalanceCell display={balanceDisplay(g.key === "credit", g.totalCents)} className="py-2" />
+                <TableCell />
+              </TableRow>
+              {g.accounts.map((a) => (
+                <TableRow key={a.id} className="h-12">
+                  <TableCell><AccountLabel account={a} /></TableCell>
+                  <TableCell className="text-right">
+                    <SpendFigure account={a} range={range} activity={activity} />
+                  </TableCell>
+                  <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents)} />
+                  <TableCell>
+                    <div className="flex justify-end">
+                      <IconAction label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
+                        <Settings2 />
+                      </IconAction>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </Fragment>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function IconAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<Button variant="ghost" size="icon-sm" onClick={onClick} aria-label={label} />}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function AccountsList({ groups, range, activity, onEdit }: RegisterProps) {
+  return (
+    <div className="flex flex-col gap-4">
+      {groups.map((g) => {
+        const total = balanceDisplay(g.key === "credit", g.totalCents);
+        return (
+          <section key={g.key} aria-label={g.label} className="overflow-hidden rounded-[1.25rem] border bg-card shadow-xs dark:shadow-none">
+            <header className="flex items-baseline justify-between gap-3 bg-muted px-4 py-2.5">
+              <h2 className="font-semibold">{g.label}</h2>
+              <span className={cn("text-sm font-semibold tabular-nums", total.negative && "text-destructive")}>{total.text}</span>
+            </header>
+            <ul className="flex flex-col divide-y">
+              {g.accounts.map((a) => {
+                const balance = balanceDisplay(balanceIsOwed(a.kind), a.balanceCents);
+                return (
+                  <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <AccountLabel account={a} />
+                      <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
+                        <Settings2 aria-hidden="true" />
+                      </Button>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-3">
+                      <div className="flex flex-col">
+                        <dt className="text-sm text-muted-foreground">Spent this month</dt>
+                        <dd className="text-base"><SpendFigure account={a} range={range} activity={activity} /></dd>
+                      </div>
+                      <div className="flex flex-col text-right">
+                        <dt className="text-sm text-muted-foreground">Balance</dt>
+                        <dd data-slot="account-balance" className={cn("text-base tabular-nums", balance.negative && "text-destructive")}>{balance.text}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function SpendFigure({ account, range, activity }: { account: Account; range: DateRange | undefined; activity: RegisterProps["activity"] }) {
+  const row = activity.byAccount.get(account.id);
+  if (activity.error) return <span className="text-muted-foreground">Unavailable</span>;
+  if (activity.loading) return <span className="text-muted-foreground">Loading</span>;
+  if (!row || !range) return <span className="text-muted-foreground">No activity</span>;
+  return (
+    <Link
+      data-slot="account-spend"
+      to={accountSpendUrl(account.id, range)}
+      className="inline-flex items-center gap-1 tabular-nums hover:underline"
+      aria-label={`Spent this month in ${account.name}, ${fmtCents(row.spentCents)}, ${row.entries} ${row.entries === 1 ? "transaction" : "transactions"}`}
+    >
+      {fmtCents(row.spentCents)}
+      <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function BalanceCell({ display, className }: { display: BalanceDisplay; className?: string }) {
+  return (
+    <TableCell className={cn("text-right tabular-nums", display.negative && "text-destructive", className)}>
+      {display.text}
+    </TableCell>
+  );
+}
+
+function accountSpendUrl(accountId: string, range: DateRange): string {
+  const params = new URLSearchParams(activityEvidenceUrl(range, "spending").split("?")[1]);
+  params.set("accounts", accountId);
+  return `/transactions?${params}`;
+}

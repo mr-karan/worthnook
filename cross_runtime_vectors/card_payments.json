@@ -1,0 +1,596 @@
+{
+  "format": "worthnook-card-payments-v1",
+  "detectCardPayment": [
+    {
+      "description": "cred club upi",
+      "payeeName": "UPI-CRED-CRED.CLUB@AXISB-UTIB0000114-548592735732-PAYMENT ON CRED",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": "axis",
+        "matchedOn": "cred"
+      }
+    },
+    {
+      "description": "payment on cred",
+      "payeeName": "UPI/MOB/516339390636/payment on CRED",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "cred"
+      }
+    },
+    {
+      "description": "cred club word boundary",
+      "payeeName": "UPI/DR/558128851055/CRED Clu/UTIB/cred.cl/payment",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "cred"
+      }
+    },
+    {
+      "description": "cred ecom glued",
+      "payeeName": "Ecom/61135935/IndiaIdeas/CRED/Ccaxismagnus",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": "axis magnus",
+        "matchedOn": "cred"
+      }
+    },
+    {
+      "description": "amex vpa prefix",
+      "payeeName": "UPI-AMERICAN EXPRESS-AEBC378282246310005@SC-SCBL0036051-548592736988-P",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": "american express",
+        "matchedOn": "amex"
+      }
+    },
+    {
+      "description": "credit card payment wording",
+      "payeeName": "Axis Bank Credit Card Payment",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": "axis",
+        "matchedOn": "credit-card-payment"
+      }
+    },
+    {
+      "description": "billdesk cc bill",
+      "payeeName": "HDFC CC Bill Payment via BillDesk",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": "hdfc",
+        "matchedOn": "credit-card-payment"
+      }
+    },
+    {
+      "description": "autopay card",
+      "payeeName": "AUTOPAY HDFC CARD 4904",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "strong",
+        "issuerHint": "hdfc",
+        "matchedOn": "autopay-card"
+      }
+    },
+    {
+      "description": "card product weak",
+      "payeeName": "Axis Magnus",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": {
+        "side": "bank_debit",
+        "confidence": "weak",
+        "issuerHint": "axis magnus",
+        "matchedOn": "card-product"
+      }
+    },
+    {
+      "description": "purchase with card wording beats weak hint",
+      "payeeName": "INR 742.00 spent using ICICI Bank Card XX6001 on 16-Jul-26 on Etsy.",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "purchase spent on card",
+      "payeeName": "Spent Rs.352 On HDFC Bank Card 4904 At TACO BELL",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "ordinary merchant",
+      "payeeName": "Swiggy",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "ordinary merchant 2",
+      "payeeName": "Amazon Pay",
+      "notes": null,
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "ordinary merchant with notes",
+      "payeeName": "Blinkit",
+      "notes": "groceries",
+      "amountCents": -6261764,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "positive bank row is income not payment",
+      "payeeName": "CRED",
+      "notes": null,
+      "amountCents": 500,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "card refund is not a payment",
+      "payeeName": "Refund - Amazon",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": null
+    },
+    {
+      "description": "card cashback is not a payment",
+      "payeeName": "Cashback credited",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": null
+    },
+    {
+      "description": "card debit is a purchase not a payment",
+      "payeeName": "Payment received",
+      "notes": null,
+      "amountCents": -1000,
+      "accountKind": "credit_card",
+      "expected": null
+    },
+    {
+      "description": "credited alone is not payment wording",
+      "payeeName": "Salary credited",
+      "notes": null,
+      "amountCents": 100,
+      "accountKind": "savings",
+      "expected": null
+    },
+    {
+      "description": "bbps payment received",
+      "payeeName": "BBPS Payment received",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "payment-received"
+      }
+    },
+    {
+      "description": "bbps payment received with suffix",
+      "payeeName": "BBPS Payment Received - DP015245165056igs3Dk",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "payment-received"
+      }
+    },
+    {
+      "description": "payment received thank you",
+      "payeeName": "PAYMENT RECEIVED - THANK YOU",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "payment-received"
+      }
+    },
+    {
+      "description": "thank you for your payment",
+      "payeeName": "Thank you for your payment",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "payment-received"
+      }
+    },
+    {
+      "description": "cred alone on card side",
+      "payeeName": "CRED",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": null,
+        "matchedOn": "cred"
+      }
+    },
+    {
+      "description": "credit card named on card side",
+      "payeeName": "Axis Bank Credit Card",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "axis",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "neft credit is weak card evidence",
+      "payeeName": "NEFT CR",
+      "notes": null,
+      "amountCents": 6261764,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "weak",
+        "issuerHint": null,
+        "matchedOn": "bank-rail-credit"
+      }
+    },
+    {
+      "description": "issuer sms: online payment credited to your card",
+      "payeeName": null,
+      "notes": "HDFC Bank Cardmember, Online Payment of Rs.900 vide Ref# 111AAAAAA000A1 was credited to your card ending 1111 On 05/OCT/2026_value Date 05/OCT/2026",
+      "amountCents": 90000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "hdfc",
+        "matchedOn": "payment-credited-to-card"
+      }
+    },
+    {
+      "description": "issuer sms: payment received towards your credit card",
+      "payeeName": null,
+      "notes": "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 900.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 1111 ON 5-10-2026.YOUR AVAILABLE LIMIT IS RS. 1000.00",
+      "amountCents": 90000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "hdfc",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "issuer sms: bbps payment received on credit card",
+      "payeeName": null,
+      "notes": "Payment of Rs 1,000.00 has been received on your ICICI Bank Credit Card XX2222 through Bharat Bill Payment System on 05-OCT-26.",
+      "amountCents": 100000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "icici",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "issuer sms: payment received towards axis credit card",
+      "payeeName": null,
+      "notes": "Payment of INR 900.00 has been received towards your Axis Bank Credit Card XX2222 on 05-10-26 - Axis Bank",
+      "amountCents": 90000,
+      "accountKind": "credit_card",
+      "expected": {
+        "side": "card_credit",
+        "confidence": "strong",
+        "issuerHint": "axis",
+        "matchedOn": "credit-card-named"
+      }
+    },
+    {
+      "description": "issuer sms: refunded and adjusted against a credit card is a refund",
+      "payeeName": null,
+      "notes": "Alert! Rs. 400 refunded by SOMEFOOD PVT LTD on 18/OCT/2026 & adjusted against HDFC Bank Credit Card 1111",
+      "amountCents": 40000,
+      "accountKind": "credit_card",
+      "expected": null
+    },
+    {
+      "description": "issuer sms: reward points credited to a credit card are not a payment",
+      "payeeName": null,
+      "notes": "Reward Points Credited: 120 To HDFC Bank Credit Card 1111 On 10/OCT/2026",
+      "amountCents": 12000,
+      "accountKind": "credit_card",
+      "expected": null
+    }
+  ],
+  "extractIssuerHint": [
+    {
+      "description": "amex vpa names american express",
+      "text": "UPI-AMERICAN EXPRESS-AEBC378282246310005@SC",
+      "expected": "american express"
+    },
+    {
+      "description": "axis magnus glued text",
+      "text": "Ecom/61135935/IndiaIdeas/CRED/Ccaxismagnus",
+      "expected": "axis magnus"
+    },
+    {
+      "description": "bare axis from cred club upi",
+      "text": "UPI-CRED-CRED.CLUB@AXISB-UTIB0000114-PAYMENT ON CRED",
+      "expected": "axis"
+    },
+    {
+      "description": "hdfc diners spelled out",
+      "text": "Payment to HDFC Diners",
+      "expected": "hdfc diners"
+    }
+  ],
+  "resolveCardAccount": [
+    {
+      "description": "american express maps to amex",
+      "issuerHint": "american express",
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": "amex"
+    },
+    {
+      "description": "axis magnus maps to magnus",
+      "issuerHint": "axis magnus",
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": "magnus"
+    },
+    {
+      "description": "hdfc diners maps to diners",
+      "issuerHint": "hdfc diners",
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": "diners"
+    },
+    {
+      "description": "bare axis is unambiguous among these cards",
+      "issuerHint": "axis",
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": "magnus"
+    },
+    {
+      "description": "hdfc is also a card issuer word, one match",
+      "issuerHint": "hdfc",
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": "diners"
+    },
+    {
+      "description": "no hint with several cards resolves nothing",
+      "issuerHint": null,
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "description": "no hint with exactly one card resolves it",
+      "issuerHint": null,
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": "amex"
+    },
+    {
+      "description": "two cards at the same issuer with a bare hint is ambiguous",
+      "issuerHint": "axis",
+      "candidates": [
+        {
+          "id": "hdfc",
+          "name": "HDFC Regalia",
+          "kind": "savings"
+        },
+        {
+          "id": "amex",
+          "name": "Amex Platinum",
+          "kind": "credit_card"
+        },
+        {
+          "id": "magnus",
+          "name": "Axis Magnus",
+          "kind": "credit_card"
+        },
+        {
+          "id": "diners",
+          "name": "HDFC Diners",
+          "kind": "credit_card"
+        },
+        {
+          "id": "atlas",
+          "name": "Axis Atlas",
+          "kind": "credit_card"
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

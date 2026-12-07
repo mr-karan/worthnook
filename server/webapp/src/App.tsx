@@ -1,0 +1,53 @@
+import { lazy, Suspense, type ComponentType } from "react";
+import { Route, Routes } from "react-router";
+
+import { AuthShell } from "@/components/shell/AuthShell";
+import { AppEntry } from "@/components/shell/AppEntry";
+import { useAuthStatus } from "@/api/auth";
+import { LoginPage, SessionPending } from "@/pages/LoginPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { SetupPage } from "@/pages/SetupPage";
+import { ThemeProvider } from "@/components/shell/ThemeProvider";
+
+function lazyPage<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => loader().then((module) => ({ default: module[name] })));
+}
+
+const AppShell = lazyPage(() => import("@/components/shell/AppShell"), "AppShell");
+const AccountsPage = lazyPage(() => import("@/pages/AccountsPage"), "AccountsPage");
+const BillsPage = lazyPage(() => import("@/pages/BillsPage"), "BillsPage");
+const BudgetPage = lazyPage(() => import("@/pages/BudgetPage"), "BudgetPage");
+const OverviewPage = lazyPage(() => import("@/pages/OverviewPage"), "OverviewPage");
+const SettingsPage = lazyPage(() => import("@/pages/SettingsPage"), "SettingsPage");
+const TransactionsPage = lazyPage(() => import("@/pages/TransactionsPage"), "TransactionsPage");
+
+export function App() {
+  const { data } = useAuthStatus();
+  return (
+    <ThemeProvider>
+      <div className={data?.demo ? "[--demo-banner-height:2.25rem]" : undefined}>
+        {data?.demo ? (
+          <div className="sticky top-0 z-40 flex h-9 items-center justify-center bg-warning px-4 text-center text-sm font-medium text-warning-foreground">
+            Demo. Fake data resets every night.
+          </div>
+        ) : null}
+        <Routes>
+          <Route element={<AuthShell />}>
+            <Route index element={<AppEntry />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route path="setup" element={<SetupPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          <Route element={<Suspense fallback={<SessionPending />}><AppShell /></Suspense>}>
+            <Route path="overview" element={<OverviewPage />} />
+            <Route path="budget" element={<BudgetPage />} />
+            <Route path="transactions" element={<TransactionsPage />} />
+            <Route path="bills" element={<BillsPage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
+        </Routes>
+      </div>
+    </ThemeProvider>
+  );
+}

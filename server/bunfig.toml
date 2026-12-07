@@ -1,0 +1,7 @@
+# Load no .env file on its own. The scripts that want server/.env name it with
+# --env-file, and tests and the maintenance commands stay hermetic.
+env = false
+
+[run]
+# Run package scripts and bunx binaries on Bun, not on a node found on PATH.
+bun = true

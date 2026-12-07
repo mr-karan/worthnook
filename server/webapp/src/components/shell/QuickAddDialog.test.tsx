@@ -1,0 +1,80 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import type { QuickEntryDraft } from "@/api/ai";
+import { authStatus, bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { QuickAddDialog } from "./QuickAddDialog";
+
+const draft: QuickEntryDraft = {
+  amountCents: -340_00, isIncome: false, payeeName: "Swiggy", payeeSource: "payee_memory", accountHint: "hdfc", accountId: "a-hdfc",
+  categoryHint: "Dining out", categoryId: "c-food", categorySource: "payee_memory", notes: null, date: "2026-12-05",
+  confidence: 0.9, confidenceLevel: "high", amountGrounding: "grounded",
+};
+
+beforeEach(() => {
+  stubMatchMedia();
+  localStorage.clear();
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+function serve(status = authStatus, extra: Record<string, unknown> = {}) {
+  return mockServer({
+    "GET /api/v1/auth/status": status,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "GET /api/v1/payees": { payees: [{ name: "Swiggy", useCount: 4 }] },
+    "GET /api/v1/payees/suggestions": { suggestions: [] },
+    "POST /api/v1/transactions": { transaction: { id: "t-new" } },
+    ...extra,
+  });
+}
+
+test("a typed line becomes a draft that names where each value came from, and saves as a transaction", async () => {
+  const calls = serve(authStatus, { "POST /api/v1/ai/parse": draft });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+
+  const line = await screen.findByRole("textbox", { name: "Transaction line" });
+  await screen.findByRole("button", { name: "Read the line" });
+  fireEvent.change(line, { target: { value: "swiggy 340 yesterday hdfc" } });
+  await waitFor(() => expect((screen.getByRole("button", { name: "Read the line" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.submit(line.closest("form")!);
+
+  const sources = await screen.findByText((_, node) => node?.getAttribute("data-slot") === "qa-sources");
+  expect(within(sources).getAllByText("Payee memory")).toHaveLength(2);
+  expect(calls.find((call) => call.path === "/api/v1/ai/parse")?.body).toEqual({ text: "swiggy 340 yesterday hdfc" });
+
+  fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+  await waitFor(() => expect(calls.find((call) => call.path === "/api/v1/transactions")?.body).toEqual({
+    accountId: "a-hdfc", amountCents: -340_00, date: "2026-12-05", categoryId: "c-food", payeeName: "Swiggy", notes: null, transferAccountId: null,
+  }));
+});
+
+test("with AI off the dialog opens on the form and logs a manual expense", async () => {
+  const calls = serve({ ...authStatus, aiEnabled: false });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+
+  const amount = await screen.findByRole("textbox", { name: "Amount" });
+  expect(screen.queryByRole("textbox", { name: "Transaction line" })).toBeNull();
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.change(amount, { target: { value: "120" } });
+  fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+
+  await waitFor(() => expect(calls.find((call) => call.path === "/api/v1/transactions")?.body).toMatchObject({
+    accountId: "a-hdfc", amountCents: -120_00, date: "2026-12-06", categoryId: null, payeeName: null,
+  }));
+});
+
+test("a line the model cannot read falls back to the form with the reason", async () => {
+  serve(authStatus, { "POST /api/v1/ai/parse": new Response(JSON.stringify({ error: "AI is not configured on this server", code: "unavailable" }), { status: 503, headers: { "content-type": "application/json" } }) });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+
+  const line = await screen.findByRole("textbox", { name: "Transaction line" });
+  await screen.findByRole("button", { name: "Read the line" });
+  fireEvent.change(line, { target: { value: "coffee 90" } });
+  await waitFor(() => expect((screen.getByRole("button", { name: "Read the line" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.submit(line.closest("form")!);
+
+  expect(await screen.findByText("Could not read the line")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Amount" })).toBeTruthy();
+});

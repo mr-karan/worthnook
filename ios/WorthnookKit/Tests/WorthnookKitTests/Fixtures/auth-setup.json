@@ -1,0 +1,8 @@
+{
+  "token": "fixture-token",
+  "user": {
+    "id": "owner",
+    "username": "asha",
+    "name": "Asha"
+  }
+}

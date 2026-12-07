@@ -1,0 +1,19 @@
+{
+  "transaction": {
+    "id": "a75f9008-ddb1-42c7-b434-c5fb8996197f",
+    "accountId": "8b13039a-f725-4956-a7b3-e7a3c024cfcc",
+    "categoryId": "51dd6ec6-63f6-4457-b2ae-998ea92d2dce",
+    "payeeName": "Swiggy",
+    "amountCents": -245000,
+    "date": "2026-12-05",
+    "occurredAt": null,
+    "notes": "Dinner",
+    "cleared": true,
+    "origin": "manual",
+    "transferAccountId": null,
+    "transferGroupId": null,
+    "recurrenceId": null,
+    "createdAt": 1796570448747,
+    "updatedAt": 1796570448747
+  }
+}

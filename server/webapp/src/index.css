@@ -1,0 +1,368 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Bind the shadcn dark variant to `data-theme` on <html> so the toggle drives both style layers. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Figtree for interface text, Bricolage Grotesque for titles and lead figures (OFL, texts beside the files).
+ * Each family loads two subsets: ₹ (U+20B9) lives only in latin-ext. */
+@font-face {
+    font-family: "Figtree";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300 900;
+    src: url("./assets/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Figtree";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300 900;
+    src: url("./assets/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Bricolage Grotesque";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    font-stretch: 75% 100%;
+    src: url("./assets/fonts/bricolage-grotesque-latin-opsz-wdth-wght.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Bricolage Grotesque";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    font-stretch: 75% 100%;
+    src: url("./assets/fonts/bricolage-grotesque-latin-ext-opsz-wdth-wght.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@theme inline {
+    --font-sans: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --font-heading: "Bricolage Grotesque", var(--font-sans);
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    /* Editable control boundary: --border is decorative; this holds 3:1 so an empty field stays visible. */
+    --color-control-border: var(--control-border);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+
+    /* Money semantics describe an amount, never interaction: --positive only colours
+     * a number, separated by hue from --color-primary. Colour is never the only signal. */
+    --color-positive: var(--positive);
+    --color-positive-foreground: var(--positive-foreground);
+    --color-negative: var(--destructive);
+    /* Money moved between the reader's own accounts: neither --positive nor
+     * --destructive, and never --primary (teal means interactive). */
+    --color-transfer: var(--transfer);
+    /* A spending bar that used exactly its budget: a status, not a transfer, so a
+     * deeper blue at its own hue. Under is --positive, over is --destructive. */
+    --color-met: var(--met);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    /* Chart and key-figure meaning: money-in marks inflows, assets and positive
+     * change; money-out marks outflows, debt and overspent. Nothing else. */
+    --color-money-in: var(--money-in);
+    --color-money-out: var(--money-out);
+    /* Status fills: a pale wash of the same meaning behind foreground ink, for
+     * Plan pills, the Ready to Assign banner and Bills chips. Never a mark colour. */
+    --color-money-in-soft: var(--money-in-soft);
+    --color-warning-soft: var(--warning-soft);
+    --color-money-out-soft: var(--money-out-soft);
+    /* The one lead panel a page may hold (Ready to Assign): a teal field with its own ink. */
+    --color-panel: var(--panel);
+    --color-panel-foreground: var(--panel-foreground);
+    --color-panel-muted: var(--panel-muted);
+    /* Pale grounds for a tile or a group band. Decoration only: a band never states a status. */
+    --color-band-1: var(--band-1);
+    --color-band-2: var(--band-2);
+    --color-band-3: var(--band-3);
+    --color-band-4: var(--band-4);
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Light: white sheets on a warm cream ground; one teal panel carries each page's lead figure. */
+:root {
+    --background: oklch(98.4% 0.008 95);
+    --foreground: oklch(22% 0.012 240);
+    --card: oklch(100% 0 0);
+    --card-foreground: oklch(22% 0.012 240);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: oklch(22% 0.012 240);
+    --primary: oklch(43% 0.08 197);
+    --primary-foreground: oklch(100% 0 0);
+    --secondary: oklch(96.2% 0.01 95);
+    --secondary-foreground: oklch(22% 0.012 240);
+    --muted: oklch(96.2% 0.01 95);
+    --muted-foreground: oklch(45% 0.014 240);
+    --accent: oklch(94.6% 0.011 95);
+    --accent-foreground: oklch(22% 0.012 240);
+    --destructive: oklch(50% 0.17 27);
+    --destructive-foreground: oklch(100% 0 0);
+    --positive: oklch(45% 0.13 150);
+    --positive-foreground: oklch(100% 0 0);
+    --transfer: oklch(48% 0.11 250);
+    --met: oklch(50% 0.16 265);
+    --warning: oklch(55% 0.12 85);
+    --warning-foreground: oklch(99% 0.004 88);
+    --border: oklch(91.5% 0.008 95);
+    --input: oklch(89.5% 0.008 95);
+    --control-border: oklch(62% 0.006 95);
+    --ring: oklch(52% 0.11 197);
+    /* Charts (src/lib/chartTheme.ts): teal money-in (the brand teal; sRGB
+     * cannot give it more chroma at text lightness), muted clay money-out (never
+     * alarm red), eight category hues, and a neutral for "Other". Every token
+     * clears 3:1 as a mark; the money pair clears 4.5:1 as text (see tokenContrast). */
+    --money-in: oklch(43% 0.08 197);
+    --money-out: oklch(52% 0.12 35);
+    --chart-other: oklch(62% 0.012 240);
+    --money-in-soft: oklch(92% 0.04 192);
+    --warning-soft: oklch(92% 0.085 92);
+    --money-out-soft: oklch(91% 0.045 35);
+    --cat-1: oklch(62% 0.14 20);
+    --cat-2: oklch(62% 0.14 55);
+    --cat-3: oklch(62% 0.14 95);
+    --cat-4: oklch(62% 0.14 145);
+    --cat-5: oklch(62% 0.14 190);
+    --cat-6: oklch(62% 0.14 245);
+    --cat-7: oklch(62% 0.14 290);
+    --cat-8: oklch(62% 0.14 330);
+    --panel: oklch(43% 0.08 197);
+    --panel-foreground: oklch(100% 0 0);
+    --panel-muted: oklch(91% 0.03 197);
+    --band-1: oklch(96.2% 0.018 245);
+    --band-2: oklch(95.6% 0.032 165);
+    --band-3: oklch(95.6% 0.028 55);
+    --band-4: oklch(96.2% 0.032 95);
+    --radius: 0.75rem;
+    --sidebar: oklch(97.1% 0.011 95);
+    --sidebar-foreground: oklch(22% 0.012 240);
+    --sidebar-primary: oklch(43% 0.08 197);
+    --sidebar-primary-foreground: oklch(100% 0 0);
+    --sidebar-accent: oklch(100% 0 0);
+    --sidebar-accent-foreground: oklch(22% 0.012 240);
+    --sidebar-border: oklch(91.5% 0.008 95);
+    --sidebar-ring: oklch(52% 0.11 197);
+    /* The signed-in phone shell's bottom tab bar. Toasts sit above it. */
+    --bottom-bar-height: 3.5rem;
+}
+
+/* Dark: the rail sits a step below the ground; sheets and the teal panel sit a step above it. */
+[data-theme="dark"] {
+    --background: oklch(15.5% 0.006 240);
+    --foreground: oklch(94% 0.006 240);
+    --card: oklch(19% 0.008 240);
+    --card-foreground: oklch(94% 0.006 240);
+    --popover: oklch(22% 0.009 240);
+    --popover-foreground: oklch(94% 0.006 240);
+    --primary: oklch(80% 0.09 197);
+    --primary-foreground: oklch(17% 0.02 197);
+    --secondary: oklch(22.5% 0.009 240);
+    --secondary-foreground: oklch(94% 0.006 240);
+    --muted: oklch(22.5% 0.009 240);
+    --muted-foreground: oklch(74% 0.011 240);
+    --accent: oklch(26.5% 0.011 240);
+    --accent-foreground: oklch(94% 0.006 240);
+    /* 78%: light red ink must clear AA on the 10% wash the money chip composites (see tokenContrast). */
+    --destructive: oklch(78% 0.16 25);
+    --destructive-foreground: oklch(17% 0.02 25);
+    /* 86%: grass-green ink must clear AA on the 15% wash the money chip composites. */
+    --positive: oklch(86% 0.13 150);
+    --positive-foreground: oklch(17% 0.03 150);
+    --transfer: oklch(80% 0.1 250);
+    --met: oklch(74% 0.13 265);
+    --warning: oklch(84% 0.13 78);
+    --warning-foreground: oklch(20% 0.03 78);
+    --border: oklch(27% 0.009 240);
+    --input: oklch(32% 0.011 240);
+    --control-border: oklch(62% 0.012 240);
+    --ring: oklch(78% 0.1 197);
+    /* Dark steps are selected, not flipped: in and out sit inside the dark mark
+     * band at equal chroma. */
+    --money-in: oklch(66% 0.1 197);
+    --money-out: oklch(64% 0.1 48);
+    --chart-other: oklch(58% 0.012 240);
+    --money-in-soft: oklch(34% 0.06 192);
+    --warning-soft: oklch(35% 0.055 95);
+    --money-out-soft: oklch(32% 0.065 30);
+    --cat-1: oklch(78% 0.12 20);
+    --cat-2: oklch(78% 0.12 55);
+    --cat-3: oklch(78% 0.12 95);
+    --cat-4: oklch(78% 0.12 145);
+    --cat-5: oklch(78% 0.12 190);
+    --cat-6: oklch(78% 0.12 245);
+    --cat-7: oklch(78% 0.12 290);
+    --cat-8: oklch(78% 0.12 330);
+    --panel: oklch(33% 0.065 197);
+    --panel-foreground: oklch(97% 0.01 197);
+    --panel-muted: oklch(86% 0.035 197);
+    --band-1: oklch(23.5% 0.028 245);
+    --band-2: oklch(23.5% 0.032 165);
+    --band-3: oklch(23.5% 0.032 55);
+    --band-4: oklch(23.5% 0.032 95);
+    --sidebar: oklch(13.5% 0.006 240);
+    --sidebar-foreground: oklch(94% 0.006 240);
+    --sidebar-primary: oklch(80% 0.09 197);
+    --sidebar-primary-foreground: oklch(17% 0.02 197);
+    --sidebar-accent: oklch(23% 0.01 240);
+    --sidebar-accent-foreground: oklch(94% 0.006 240);
+    --sidebar-border: oklch(25% 0.008 240);
+    --sidebar-ring: oklch(78% 0.1 197);
+}
+
+/* Anything focusable shows a solid 2px --ring, offset from the border; inputs
+ * and buttons that already draw a 1px --ring border keep their halo. */
+@utility focus-ring {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    &:focus-visible {
+        outline-color: var(--color-ring);
+    }
+}
+
+/* Headline money: Bricolage set tight so size says it matters; minor digits are set
+ * by `Figure`; tabular so a changing figure does not shift its row. */
+@utility figure {
+    font-family: var(--font-heading);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+    line-height: 1;
+}
+
+/* A page title and a sheet title: Bricolage at display weight, the landing page's voice. */
+@utility display-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-wrap: balance;
+}
+
+@utility sheet-title {
+    font-family: var(--font-heading);
+    font-size: 1.1875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+@utility eyebrow {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-muted-foreground);
+}
+
+@utility touch-form {
+    @media (pointer: coarse) {
+        & :is(input:not([type="checkbox"], [type="radio"]), select, [data-slot="select-trigger"], [data-slot="input-group"]) {
+            min-height: calc(var(--spacing) * 11);
+        }
+        & button:not([role="checkbox"], [role="radio"], [role="switch"]) {
+            min-height: calc(var(--spacing) * 11);
+        }
+        :where(& button:not([role="checkbox"], [role="radio"], [role="switch"])) {
+            min-width: calc(var(--spacing) * 11);
+        }
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring;
+    }
+
+    /* Set while the phone bottom bar is mounted so fixed overlays outside the shell (toast viewport) clear it. */
+    :root[data-bottom-bar] {
+        --bottom-inset: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    }
+
+    /* Reduced motion removes movement; durations stay above zero so libraries that
+     * unmount on transitionend still hear the event. */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 1ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 1ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    html {
+        @apply font-sans;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Tailwind v4 no longer sets pointer cursors, so a working control looked like
+     * a dead one. One rule here instead of ~200 call sites; utilities still win (later layer). */
+    :is(
+        button,
+        [role="button"],
+        [role="tab"],
+        [role="menuitem"],
+        [role="option"],
+        [role="checkbox"],
+        [role="radio"],
+        [role="switch"],
+        summary,
+        label[for],
+        select,
+        input[type="checkbox"],
+        input[type="radio"],
+        input[type="file"]
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        cursor: pointer;
+    }
+
+    :is(button, select, input, textarea):disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+}
+

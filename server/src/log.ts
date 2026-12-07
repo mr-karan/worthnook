@@ -1,0 +1,50 @@
+// Every line is scanned for the live value of any secret-looking env var and redacts it, whatever the field name.
+
+export type LogLevel = "debug" | "info" | "warn" | "error";
+
+const LEVEL_ORDER: Record<LogLevel, number> = {
+  debug: 0,
+  info: 1,
+  warn: 2,
+  error: 3,
+};
+
+function configuredLevel(): LogLevel {
+  const raw = (process.env.WORTHNOOK_LOG_LEVEL ?? "info").trim().toLowerCase();
+  return raw === "debug" || raw === "warn" || raw === "error" ? raw : "info";
+}
+
+const SECRET_ENV_NAME = /(key|secret|token|password|credential)/i;
+
+function secretEnvValues(): string[] {
+  const values: string[] = [];
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value && value.length >= 6 && SECRET_ENV_NAME.test(name)) values.push(value);
+  }
+  return values;
+}
+
+function redact(text: string): string {
+  let safe = text;
+  for (const secret of secretEnvValues()) {
+    safe = safe.split(secret).join("[redacted]");
+  }
+  return safe;
+}
+
+function emit(level: LogLevel, event: string, fields?: Record<string, unknown>): void {
+  if (LEVEL_ORDER[level] < LEVEL_ORDER[configuredLevel()]) return;
+  const line = redact(
+    JSON.stringify({ time: new Date().toISOString(), level, event, ...fields }),
+  );
+  if (level === "error") console.error(line);
+  else if (level === "warn") console.warn(line);
+  else console.log(line);
+}
+
+export const log = {
+  debug: (event: string, fields?: Record<string, unknown>) => emit("debug", event, fields),
+  info: (event: string, fields?: Record<string, unknown>) => emit("info", event, fields),
+  warn: (event: string, fields?: Record<string, unknown>) => emit("warn", event, fields),
+  error: (event: string, fields?: Record<string, unknown>) => emit("error", event, fields),
+};

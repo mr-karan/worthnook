@@ -1,0 +1,33 @@
+import { Hono } from "hono";
+import { z } from "zod";
+
+import type { AppEnv } from "../app.ts";
+import { DomainError } from "../errors.ts";
+import { householdToday, readSettings } from "../ledger/settings.ts";
+import { computeOverview, computeOverviewComparison } from "../repos/overview.ts";
+import { overviewPeriod } from "../repos/overview_period.ts";
+import { ymdField } from "./_fields.ts";
+
+const overviewQuery = z.strictObject({
+  asOf: ymdField.optional(),
+  period: z.enum(["month"]).default("month"),
+});
+
+export const overviewRouter = new Hono<AppEnv>();
+
+/** spendingCents is gross minus refunds and incomeCents excludes refunds; /reports/* agree to the cent for the same window. */
+overviewRouter.get("/", (c) => {
+  const db = c.get("db");
+  const { asOf: requested, period: kind } = overviewQuery.parse(c.req.query());
+  const today = householdToday(db);
+  const asOf = requested ?? today;
+  if (asOf > today) throw new DomainError("Overview actuals cannot use a future asOf date", 400, "invalid_period");
+  const { currencyCode, salaryDay } = readSettings(db);
+  const period = overviewPeriod(asOf, today, kind, salaryDay);
+  return c.json({
+    period,
+    currencyCode,
+    ...computeOverview(db, period.startDate, period.endDate),
+    comparison: computeOverviewComparison(db, period),
+  });
+});

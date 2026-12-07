@@ -1,0 +1,244 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
+
+import { authApi, useAuthStatus } from "@/api/auth";
+import { SALARY_DAY_MAX, SALARY_DAY_MIN, useUpdateSettings } from "@/api/settings";
+import { PageHeader } from "@/components/PageHeader";
+import { ErrorState } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { FieldError, FieldGroup } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
+import { useSession } from "@/hooks/useSession";
+import { api } from "@/lib/api";
+import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
+import { formatPeriodRange } from "./overview/periodDates";
+import { SettingsField } from "./settings/SettingsField";
+
+export function SettingsPage() {
+  return (
+    <>
+      <PageHeader title="Settings" />
+      <div className="flex max-w-180 flex-col gap-6">
+        <AccountPanel />
+        <LedgerPanel />
+      </div>
+    </>
+  );
+}
+
+function parseSalaryDay(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const day = Number(trimmed);
+  return day >= SALARY_DAY_MIN && day <= SALARY_DAY_MAX ? day : null;
+}
+
+interface MonthPreview {
+  startDate: string;
+  endDate: string;
+  next: { startDate: string; endDate: string };
+}
+
+/** The server resolves a candidate start day without saving it, so the preview is its own arithmetic. */
+function useMonthPreview(startDay: number | null) {
+  return useQuery({
+    queryKey: ["month-preview", startDay],
+    enabled: startDay !== null,
+    queryFn: () => api.get<MonthPreview>(`/api/v1/month?startDay=${startDay}`),
+  });
+}
+
+function LedgerPanel() {
+  const status = useAuthStatus();
+  const save = useUpdateSettings();
+  const [day, setDay] = useState("");
+  const [timezone, setTimezone] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [failure, setFailure] = useState("");
+
+  useEffect(() => {
+    if (!status.data) return;
+    setDay(String(status.data.salaryDay));
+    setTimezone(status.data.timezone);
+  }, [status.data]);
+
+  const salaryDay = parseSalaryDay(day);
+  const [previewDay, setPreviewDay] = useState<number | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setPreviewDay(salaryDay), 250);
+    return () => clearTimeout(timer);
+  }, [salaryDay]);
+  const preview = useMonthPreview(previewDay);
+  const dayError = submitted && salaryDay === null ? `Enter a whole number from ${SALARY_DAY_MIN} to ${SALARY_DAY_MAX}.` : "";
+  const timezoneError = submitted && !timezone.trim() ? "Enter a timezone such as Asia/Kolkata." : "";
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setSubmitted(true);
+    setFailure("");
+    if (salaryDay === null || !timezone.trim()) return;
+    save.mutate({ salaryDay, timezone: timezone.trim() }, {
+      onSuccess: () => {
+        setSubmitted(false);
+        toast.add({ title: "Settings saved.", type: "success" });
+      },
+      onError: (err) => setFailure(err instanceof Error ? err.message : "Could not save the settings. Try again."),
+    });
+  }
+
+  return (
+    <Card aria-labelledby="ledger-heading" className="pb-3">
+      <CardHeader>
+        <CardTitle><h2 id="ledger-heading">Ledger</h2></CardTitle>
+        <CardDescription>When your month starts and which clock decides today.</CardDescription>
+      </CardHeader>
+      {status.isPending ? (
+        <CardContent><Skeleton role="status" aria-label="Loading settings" className="h-24 w-full" /></CardContent>
+      ) : status.isError ? (
+        <CardContent><ErrorState title="Could not load the settings." message={status.error.message} onRetry={() => void status.refetch()} /></CardContent>
+      ) : (
+        <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+          <CardContent>
+            <FieldGroup>
+              <SettingsField id="month-start-day" label="Month starts on" hint="A day from 1 to 28. Use your salary day to plan pay cheque to pay cheque." error={dayError}>
+                <Input id="month-start-day" inputMode="numeric" value={day} onChange={(e) => setDay(e.target.value)}
+                  aria-invalid={!!dayError || undefined} aria-describedby={dayError ? "month-start-day-help month-start-day-error" : "month-start-day-help"} />
+                {salaryDay !== null && salaryDay !== status.data.salaryDay ? (
+                  previewDay !== salaryDay || preview.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading month dates…</p>
+                    : preview.data ? <div role="status" className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      <p>This month: {formatPeriodRange(preview.data.startDate, preview.data.endDate)}</p>
+                      <p>Next month: {formatPeriodRange(preview.data.next.startDate, preview.data.next.endDate)}</p>
+                      <p>Saved assignments keep their months. Their spending and carryover windows move.</p>
+                    </div> : null
+                ) : null}
+              </SettingsField>
+              <SettingsField id="timezone" label="Timezone" hint="An IANA name, such as Asia/Kolkata. It decides the household's today." error={timezoneError}>
+                <Input id="timezone" value={timezone} autoCapitalize="none" spellCheck={false} onChange={(e) => setTimezone(e.target.value)}
+                  aria-invalid={!!timezoneError || undefined} />
+              </SettingsField>
+              <SettingsField id="currency" label="Currency" staticLabel hint="Locked when the server first started.">
+                <p id="currency" aria-labelledby="currency-label" className="md:py-2">{status.data.currencyCode}</p>
+              </SettingsField>
+              {failure ? <FieldError role="alert">{failure}</FieldError> : null}
+            </FieldGroup>
+          </CardContent>
+          <CardFooter className="justify-end border-t [.border-t]:pt-3">
+            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+          </CardFooter>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+function AccountPanel() {
+  const { session, logOut } = useSession();
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  if (session.kind !== "signedIn") return null;
+  const { user } = session;
+
+  const logOutNow = async () => {
+    setLoggingOut(true);
+    try {
+      await logOut();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setLoggingOut(false);
+      toast.add({ title: err instanceof Error ? err.message : "Could not log out. Try again.", type: "error" });
+    }
+  };
+
+  return (
+    <Card aria-labelledby="login-heading" className="pb-3">
+      <CardHeader>
+        <CardTitle><h2 id="login-heading">Your login</h2></CardTitle>
+        <CardDescription>{user.name} owns this server.</CardDescription>
+      </CardHeader>
+      <ChangePasswordForm username={user.username} loggingOut={loggingOut} onLogOut={() => void logOutNow()} />
+    </Card>
+  );
+}
+
+function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: string; loggingOut: boolean; onLogOut: () => void }) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [pending, setPending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(false);
+  const currentError = !currentPassword ? "Enter your current password." : "";
+  const newError = !newPassword ? "Enter a new password."
+    : newPassword.length < 8 || newPassword.length > MAX_PASSWORD_LENGTH ? `Use 8 to ${MAX_PASSWORD_LENGTH} characters.` : "";
+  const confirmationError = !confirmation ? "Confirm your new password." : confirmation !== newPassword ? "Passwords do not match." : "";
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setSubmitted(true);
+    setSaved(false);
+    setFailure("");
+    if (currentError || newError || confirmationError) return;
+    setPending(true);
+    try {
+      await authApi.changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmation("");
+      setSubmitted(false);
+      setSaved(true);
+      setOpen(false);
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : "Could not change the password. Try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
+      <CardContent>
+        <FieldGroup>
+          <SettingsField id="login-username" label="Username" staticLabel>
+            <p id="login-username" aria-labelledby="login-username-label" className="break-words md:py-2">{username}</p>
+          </SettingsField>
+          {open ? <>
+            <SettingsField id="current-password" label="Current password" error={submitted ? currentError : undefined}>
+              <Input id="current-password" type="password" autoComplete="current-password" required value={currentPassword}
+                aria-invalid={submitted && !!currentError || undefined} onChange={(event) => setCurrentPassword(event.target.value)} disabled={pending} />
+            </SettingsField>
+            <SettingsField id="new-password" label="New password" hint={`Use 8 to ${MAX_PASSWORD_LENGTH} characters. Other browser sessions will end.`} hintId="password-help" error={submitted ? newError : undefined}>
+              <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)} aria-invalid={submitted && !!newError || undefined}
+                aria-describedby={submitted && newError ? "password-help new-password-error" : "password-help"} disabled={pending} />
+            </SettingsField>
+            <SettingsField id="confirm-password" label="Confirm new password" error={submitted ? confirmationError : undefined}>
+              <Input id="confirm-password" type="password" autoComplete="new-password" required value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)} aria-invalid={submitted && !!confirmationError || undefined} disabled={pending} />
+            </SettingsField>
+            {failure ? <FieldError role="alert">{failure}</FieldError> : null}
+          </> : (
+            <SettingsField id="login-password" label="Password" staticLabel>
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => { setSaved(false); setOpen(true); }}>Change password</Button>
+            </SettingsField>
+          )}
+          {saved ? <p role="status">Password changed. Other browser sessions have ended.</p> : null}
+        </FieldGroup>
+      </CardContent>
+      <CardFooter className="flex-wrap justify-end gap-2 border-t [.border-t]:pt-3">
+        <Button type="button" variant="ghost" className={open ? "mr-auto" : undefined} disabled={loggingOut} onClick={onLogOut}>
+          {loggingOut ? "Logging out…" : "Log out"}
+        </Button>
+        {open ? <>
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => { setOpen(false); setSubmitted(false); setFailure(""); }}>Cancel</Button>
+          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save password"}</Button>
+        </> : null}
+      </CardFooter>
+    </form>
+  );
+}

@@ -1,0 +1,58 @@
+import type { Context } from "hono";
+import { z } from "zod";
+
+import type { AppEnv } from "../app.ts";
+import { DomainError } from "../errors.ts";
+import { NAME_MAX_CHARS, TEXT_MAX_CHARS } from "../limits.ts";
+import { dayDiff, EARLIEST_TRANSACTION_DATE, isValidYm, isValidYmd, latestTransactionDate } from "../time.ts";
+
+/** Reject malformed JSON without mistaking it for an omitted optional body. */
+export async function readJson(c: Context<AppEnv>, optional = false): Promise<unknown> {
+  const text = await c.req.text();
+  if (optional && text.trim() === "") return {};
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new DomainError("The request body is not valid JSON.", 400, "invalid_json");
+  }
+}
+
+export function createdJson<T extends object>(c: Context, location: string, body: T) {
+  return c.json(body, 201, { Location: location });
+}
+
+export const monthField = z.string().refine(isValidYm, "month must be a valid YYYY-MM month");
+export const ymdField = z.string().refine(isValidYmd, "must be a valid YYYY-MM-DD date");
+
+/** The date a row is booked on: a real date from 1900-01-01 to about a year after today. */
+export const transactionDateField = z.string().superRefine((value, ctx) => {
+  if (!isValidYmd(value)) {
+    ctx.addIssue({ code: "custom", message: "must be a valid YYYY-MM-DD date" });
+  } else if (value < EARLIEST_TRANSACTION_DATE) {
+    ctx.addIssue({ code: "custom", message: `must be on or after ${EARLIEST_TRANSACTION_DATE}` });
+  } else {
+    const latest = latestTransactionDate();
+    if (value > latest) ctx.addIssue({ code: "custom", message: `must be on or before ${latest}` });
+  }
+});
+
+export const nameField = z.string().trim().min(1).max(NAME_MAX_CHARS);
+export const textField = z.string().max(TEXT_MAX_CHARS);
+export const moneyField = z.number().int().safe();
+
+const MAX_REPORT_WINDOW_DAYS = 731;
+
+/** Keep date-window endpoints bounded before they materialise daily rows. */
+export function assertDateWindow(startDate: string, endDate: string): void {
+  if (startDate > endDate) {
+    throw new DomainError("startDate must be on or before endDate", 400, "invalid_period");
+  }
+  if (dayDiff(endDate, startDate) >= MAX_REPORT_WINDOW_DAYS) {
+    throw new DomainError(`The window must be at most ${MAX_REPORT_WINDOW_DAYS} days`, 400, "invalid_period");
+  }
+}
+
+export function reportDate(value: string | undefined, name: string): string {
+  if (!isValidYmd(value)) throw new DomainError(`${name} must be a valid YYYY-MM-DD date`, 400, "invalid_period");
+  return value;
+}

@@ -1,0 +1,38 @@
+{
+  "bill": {
+    "id": "89be12cb-2849-47ed-8d89-179170f4dce3",
+    "name": "Gym",
+    "payeeName": null,
+    "accountId": "8677b778-b70c-4aa2-aecb-ac3b3fb6ddf4",
+    "categoryId": null,
+    "amountCents": -150000,
+    "cadence": "monthly",
+    "nextDueDate": "2027-01-05",
+    "anchorDay": 5,
+    "autopay": false,
+    "remindDaysBefore": 2,
+    "active": true,
+    "notes": null,
+    "createdAt": 1796570448753,
+    "updatedAt": 1796570448755,
+    "accountName": "HDFC Savings",
+    "categoryName": null
+  },
+  "transaction": {
+    "id": "7c1f0a52-3f43-4f53-9d36-1b0b2f5f6a10",
+    "accountId": "8677b778-b70c-4aa2-aecb-ac3b3fb6ddf4",
+    "categoryId": null,
+    "payeeName": "Gym",
+    "amountCents": -150000,
+    "date": "2026-12-06",
+    "occurredAt": null,
+    "notes": null,
+    "cleared": true,
+    "origin": "recurrence",
+    "transferAccountId": null,
+    "transferGroupId": null,
+    "recurrenceId": "89be12cb-2849-47ed-8d89-179170f4dce3",
+    "createdAt": 1796570448755,
+    "updatedAt": 1796570448755
+  }
+}

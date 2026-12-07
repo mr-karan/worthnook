@@ -1,0 +1,135 @@
+// Same-origin /api/v1/* transport. Auth is the HttpOnly session cookie, so script never holds a credential.
+
+export const UNAUTHORIZED_EVENT = "worthnook:unauthorized";
+
+export class ApiError extends Error {
+  status: number;
+  /** Decoded JSON error body; a card-payment convert 409 carries `candidates` here. */
+  details: Record<string, unknown> | null;
+  constructor(message: string, status: number, details: Record<string, unknown> | null = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+/** One field the server refused, with a sentence a person can act on. */
+export interface FieldIssue {
+  /** The request key, dotted for a nested one, such as `name`. */
+  path: string;
+  message: string;
+}
+
+// Zod's default wording names types and operators; a person needs the limit in words.
+const ISSUE_SENTENCES: ReadonlyArray<[RegExp, (match: RegExpExecArray) => string]> = [
+  [/^Too big: expected string to have <=(\d+) characters?/, (m) => `Use ${m[1]} characters or fewer.`],
+  [/^Too small: expected string to have >=1 characters?/, () => "Enter a value."],
+  [/^Too small: expected string to have >=(\d+) characters?/, (m) => `Use ${m[1]} characters or more.`],
+  [/^Too big: expected number/, () => "This number is too large."],
+  [/^Too small: expected number/, () => "This number is too small."],
+  [/^must be on or before (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or before ${spokenDate(m[1])}.`],
+  [/^must be on or after (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or after ${spokenDate(m[1])}.`],
+  [/^must be a valid YYYY-MM-DD date$/, () => "Use a real date as YYYY-MM-DD."],
+];
+
+/** "21 Oct 2027" for a YYYY-MM-DD date, in UTC so the civil date never shifts. */
+function spokenDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function issueSentence(message: string): string {
+  for (const [pattern, sentence] of ISSUE_SENTENCES) {
+    const match = pattern.exec(message);
+    if (match) return sentence(match);
+  }
+  // A message the server already wrote as a sentence is kept; a validator fragment is not.
+  if (/^[A-Z][^:]*\.$/.test(message)) return message;
+  // A plain rule the server wrote ("must be at most 5") is kept as a sentence.
+  if (/^[a-z][^:"|<>=]*$/.test(message)) return `${message[0].toUpperCase()}${message.slice(1)}.`;
+  return "This value is not valid.";
+}
+
+/** The fields a 400 `validation_failed` names, in plain words; empty for any other error. */
+export function validationIssues(error: unknown): FieldIssue[] {
+  if (!(error instanceof ApiError) || error.details?.code !== "validation_failed") return [];
+  const issues = error.details.issues;
+  if (!Array.isArray(issues)) return [];
+  return issues.flatMap((issue: unknown) => {
+    if (typeof issue !== "object" || issue === null) return [];
+    const { path, message } = issue as Record<string, unknown>;
+    return typeof path === "string" && typeof message === "string"
+      ? [{ path, message: issueSentence(message) }]
+      : [];
+  });
+}
+
+/** Per-field messages plus one form sentence; the server's raw validator text is never shown. */
+export function formErrors<F extends string>(
+  error: unknown,
+  fields: Readonly<Record<string, F>>,
+  fallback: string,
+): { fields: Partial<Record<F, string>>; form: string | null } {
+  const refused = error instanceof ApiError && error.details?.code === "validation_failed";
+  if (!refused) return { fields: {}, form: error instanceof Error && error.message ? error.message : fallback };
+  const issues = validationIssues(error);
+  const placed: Partial<Record<F, string>> = {};
+  let unplaced = false;
+  for (const issue of issues) {
+    const field = fields[issue.path];
+    if (field === undefined) unplaced = true;
+    else placed[field] ??= issue.message;
+  }
+  const placedAny = Object.keys(placed).length > 0;
+  return { fields: placed, form: unplaced || !placedAny ? "Some values are not valid. Check them and try again." : null };
+}
+
+async function errorFrom(res: Response): Promise<ApiError> {
+  let detail = "";
+  let body: Record<string, unknown> | null = null;
+  try {
+    body = (await res.json()) as Record<string, unknown> | null;
+    detail = typeof body?.error === "string" ? body.error : "";
+  } catch {
+    /* non-JSON error body */
+  }
+  return new ApiError(detail || `Request failed (${res.status})`, res.status, body);
+}
+
+/** A rejected fetch is the network; a write that never reached the server saved nothing. */
+export async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  const method = init.method ?? "GET";
+  const headers = new Headers(init.headers);
+  if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  let res: Response;
+  try {
+    res = await fetch(path, { ...init, headers, credentials: "same-origin" });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not reach the server. Nothing was saved.", 0);
+  }
+  // Auth calls answer 401 as a form error, so only other paths end the session.
+  if (res.status === 401 && !path.startsWith("/api/v1/auth/")) {
+    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+    throw new ApiError("Your session ended. Log in again.", 401);
+  }
+  if (!res.ok) throw await errorFrom(res);
+  return res;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init);
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError("The server's response was incomplete. Check before trying again.", 0);
+  }
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>(path),
+  post: <T>(path: string, body: unknown = {}) => request<T>(path, { method: "POST", body: JSON.stringify(body) }),
+  patch: <T>(path: string, body: unknown) => request<T>(path, { method: "PATCH", body: JSON.stringify(body) }),
+  put: <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body: JSON.stringify(body) }),
+  del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+};

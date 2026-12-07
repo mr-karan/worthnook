@@ -1,0 +1,88 @@
+import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { Hono } from "hono";
+
+import { askModel, askRequest, runAsk } from "../ai/ask.ts";
+import { UnsupportedForeignCurrencyError } from "../ai/currency.ts";
+import { parseQuickEntry, type QuickEntryContext, quickEntryRequest } from "../ai/quick_entry_parser.ts";
+import type { AppEnv } from "../app.ts";
+import type { Db } from "../db/index.ts";
+import { accounts, categories, payeeCategories, transactions } from "../db/schema.ts";
+import { DomainError } from "../errors.ts";
+import { householdToday, readSettings } from "../ledger/settings.ts";
+import { normalizePayeeKey } from "../transactions/payee_memory.ts";
+import { readJson } from "./_fields.ts";
+
+const PAYEE_CONTEXT_LIMIT = 300;
+
+/** Payee memory with each payee's latest spelling from the ledger, so a draft names it as the person writes it. */
+function payeeMemory(db: Db): QuickEntryContext["payees"] {
+  const memory = db.select().from(payeeCategories).orderBy(desc(payeeCategories.updatedAt)).limit(PAYEE_CONTEXT_LIMIT).all();
+  if (memory.length === 0) return [];
+  const spelling = new Map<string, string>();
+  // max() in the select makes SQLite take the bare name from the newest row of each group.
+  const named = db.select({ name: transactions.payeeName, last: sql<string>`max(${transactions.date})` }).from(transactions)
+    .where(isNotNull(transactions.payeeName))
+    .groupBy(sql`lower(trim(${transactions.payeeName}))`)
+    .all();
+  for (const { name } of named) {
+    const key = normalizePayeeKey(name);
+    if (key !== null && name !== null) spelling.set(key, name.trim());
+  }
+  return memory.map((row) => ({ name: spelling.get(row.normalizedPayee) ?? row.normalizedPayee, categoryId: row.categoryId }));
+}
+
+export const aiRouter = new Hono<AppEnv>();
+
+/** A draft for a person to review; nothing is written. */
+aiRouter.post("/parse", async (c) => {
+  const db = c.get("db");
+  const body = quickEntryRequest.parse(await readJson(c));
+  const { currencyCode, minorDigits } = readSettings(db);
+  const context: QuickEntryContext = {
+    text: body.text,
+    today: body.today ?? householdToday(db),
+    minorDigits,
+    currencyCode,
+    accounts: db.select({ id: accounts.id, name: accounts.name, last4: accounts.last4 }).from(accounts)
+      .where(eq(accounts.archived, false)).all(),
+    categories: db.select({ id: categories.id, name: categories.name }).from(categories)
+      .where(eq(categories.hidden, false)).all(),
+    payees: payeeMemory(db),
+  };
+  try {
+    const config = c.get("config");
+    return c.json(await parseQuickEntry({ ...config, modelId: config.parseModelId }, context));
+  } catch (error) {
+    if (error instanceof UnsupportedForeignCurrencyError) {
+      throw new DomainError(error.message, 422, "unsupported_currency", { currency: error.currency });
+    }
+    throw error;
+  }
+});
+
+/** Read-only Q&A over the ledger as server-sent events: `tool`, `delta`, then one `done` or `error`. */
+aiRouter.post("/ask", async (c) => {
+  const { messages } = askRequest.parse(await readJson(c));
+  const config = c.get("config");
+  const events = runAsk({
+    db: c.get("db"),
+    config,
+    model: c.get("askModel") ?? askModel(config),
+    messages,
+    abortSignal: c.req.raw.signal,
+  });
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const next = await events.next();
+      if (next.done) controller.close();
+      else controller.enqueue(encoder.encode(`data: ${JSON.stringify(next.value)}\n\n`));
+    },
+    async cancel() {
+      await events.return(undefined);
+    },
+  });
+  return new Response(body, {
+    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" },
+  });
+});

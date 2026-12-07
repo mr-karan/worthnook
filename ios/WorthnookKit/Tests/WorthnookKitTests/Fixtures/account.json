@@ -1,0 +1,17 @@
+{
+  "account": {
+    "id": "8677b778-b70c-4aa2-aecb-ac3b3fb6ddf4",
+    "name": "HDFC Savings",
+    "kind": "savings",
+    "last4": "4821",
+    "openingBalanceCents": 8500000,
+    "statementDay": null,
+    "paymentDueDay": null,
+    "archived": false,
+    "sortOrder": 0,
+    "createdAt": 1796570448000,
+    "balanceCents": 8500000,
+    "clearedBalanceCents": 8500000,
+    "unclearedBalanceCents": 0
+  }
+}

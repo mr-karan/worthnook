@@ -1,0 +1,255 @@
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import * as schema from "../db/schema.ts";
+import { send, testApp } from "../test_support.ts";
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-06T10:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function makeApp() {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values([
+    { id: "bank", name: "HDFC Savings", kind: "savings", openingBalanceCents: 50_000_00, sortOrder: 0 },
+    { id: "card", name: "HDFC Millennia", kind: "credit_card", paymentDueDay: 23, sortOrder: 1 },
+  ]).run();
+  db.insert(schema.categoryGroups).values({ id: "g", name: "Bills" }).run();
+  db.insert(schema.categories).values([
+    { id: "subs", groupId: "g", name: "Subscriptions" },
+    { id: "net", groupId: "g", name: "Internet" },
+    { id: "rent", groupId: "g", name: "Rent" },
+  ]).run();
+  return { app, db };
+}
+
+const netflix = { name: "Netflix", payeeName: "Netflix", accountId: "card", categoryId: "subs", amountCents: -649_00, cadence: "monthly", nextDueDate: "2027-01-31" };
+
+async function createBill(app: ReturnType<typeof makeApp>["app"], body: Record<string, unknown>) {
+  const res = await send(app, "POST", "/api/v1/bills", body);
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return res.body.bill as { id: string } & Record<string, unknown>;
+}
+
+function availableOf(plan: any, categoryId: string): number {
+  return plan.groups.flatMap((g: any) => g.categories).find((c: any) => c.categoryId === categoryId).availableCents;
+}
+
+test("a bill defaults its reminder, autopay and anchor, carries its names, and PATCH keeps omitted fields", async () => {
+  const { app } = makeApp();
+  const created = await send(app, "POST", "/api/v1/bills", netflix);
+  expect(created.status).toBe(201);
+  expect(created.headers.get("location")).toBe(`/api/v1/bills/${created.body.bill.id}`);
+  expect(created.body.bill).toMatchObject({
+    ...netflix, anchorDay: 31, autopay: false, remindDaysBefore: 2, active: true, notes: null,
+    accountName: "HDFC Millennia", categoryName: "Subscriptions",
+  });
+  const id = created.body.bill.id;
+  const paused = await send(app, "PATCH", `/api/v1/bills/${id}`, { active: false, autopay: true });
+  expect(paused.body.bill).toMatchObject({ active: false, autopay: true, anchorDay: 31, amountCents: -649_00 });
+  const moved = await send(app, "PATCH", `/api/v1/bills/${id}`, { nextDueDate: "2027-01-15" });
+  expect(moved.body.bill).toMatchObject({ nextDueDate: "2027-01-15", anchorDay: 15 });
+  const weekly = await send(app, "PATCH", `/api/v1/bills/${id}`, { cadence: "weekly" });
+  expect(weekly.body.bill).toMatchObject({ cadence: "weekly", anchorDay: null });
+});
+
+test("the list puts active bills first, then soonest due, then by name", async () => {
+  const { app } = makeApp();
+  await createBill(app, { ...netflix, name: "Zee5", nextDueDate: "2026-12-10" });
+  await createBill(app, { ...netflix, name: "Apple", nextDueDate: "2026-12-10" });
+  await createBill(app, { ...netflix, name: "Paused", nextDueDate: "2026-12-01", active: false });
+  await createBill(app, { ...netflix, name: "Later", nextDueDate: "2026-12-20" });
+  const { body } = await send(app, "GET", "/api/v1/bills");
+  expect(body.bills.map((b: any) => b.name)).toEqual(["Apple", "Zee5", "Later", "Paused"]);
+});
+
+test("bad shapes are 400, missing references are 422, unknown bills are 404", async () => {
+  const { app } = makeApp();
+  for (const body of [
+    { ...netflix, cadence: "daily" },
+    { ...netflix, amountCents: 0 },
+    { ...netflix, nextDueDate: "2026-02-30" },
+    { ...netflix, remindDaysBefore: 31 },
+    { ...netflix, interval: 2 },
+  ]) {
+    expect((await send(app, "POST", "/api/v1/bills", body)).status, JSON.stringify(body)).toBe(400);
+  }
+  const missing = await send(app, "POST", "/api/v1/bills", { ...netflix, accountId: "gone" });
+  expect(missing.status).toBe(422);
+  expect(missing.body.error).toContain("accountId references missing entity gone");
+  const missingCategory = await send(app, "POST", "/api/v1/bills", { ...netflix, categoryId: "gone" });
+  expect(missingCategory.status).toBe(422);
+  expect((await send(app, "PATCH", "/api/v1/bills/nope", { active: false })).status).toBe(404);
+  expect((await send(app, "POST", "/api/v1/bills/nope/mark-paid", {})).status).toBe(404);
+  expect((await send(app, "GET", "/api/v1/recurrences")).status).toBe(404);
+});
+
+test("deleting a bill keeps the rows it booked and unlinks them", async () => {
+  const { app, db } = makeApp();
+  const { id } = await createBill(app, netflix);
+  expect((await send(app, "POST", `/api/v1/bills/${id}/mark-paid`, { date: "2026-12-01" })).status).toBe(201);
+  expect((await send(app, "DELETE", `/api/v1/bills/${id}`)).status).toBe(200);
+  expect(db.select().from(schema.transactions).all()).toMatchObject([{ recurrenceId: null, amountCents: -649_00, origin: "recurrence" }]);
+  expect((await send(app, "DELETE", `/api/v1/bills/${id}`)).status).toBe(404);
+});
+
+test("mark-paid books the payment, learns the payee, clamps the next due date, and moves balance and envelope", async () => {
+  const { app, db } = makeApp();
+  const bill = await createBill(app, { ...netflix, accountId: "bank", nextDueDate: "2027-01-31", notes: "Family plan" });
+  const before = (await send(app, "GET", "/api/v1/budget/plan?month=2026-12")).body;
+
+  const paid = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, {});
+  expect(paid.status).toBe(201);
+  expect(paid.body.transaction).toMatchObject({
+    accountId: "bank", categoryId: "subs", payeeName: "Netflix", amountCents: -649_00, date: "2026-12-06",
+    notes: "Family plan", cleared: true, origin: "recurrence", recurrenceId: bill.id,
+  });
+  expect(paid.body.bill.nextDueDate).toBe("2027-02-28");
+  const again = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { date: "2026-12-06", notes: null });
+  expect(again.body.transaction.notes).toBeNull();
+  expect(again.body.bill.nextDueDate).toBe("2027-03-31");
+
+  expect(db.select().from(schema.payeeCategories).all()).toMatchObject([{ normalizedPayee: "netflix", categoryId: "subs" }]);
+  const account = (await send(app, "GET", "/api/v1/accounts/bank")).body.account;
+  expect(account.balanceCents).toBe(50_000_00 - 2 * 649_00);
+  const after = (await send(app, "GET", "/api/v1/budget/plan?month=2026-12")).body;
+  expect(availableOf(after, "subs") - availableOf(before, "subs")).toBe(-2 * 649_00);
+});
+
+test("mark-paid with a retry id books once", async () => {
+  const { app, db } = makeApp();
+  const bill = await createBill(app, netflix);
+  const id = crypto.randomUUID();
+  const first = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { id, amountCents: -699_00, accountId: "bank" });
+  expect(first.status).toBe(201);
+  expect(first.body.transaction).toMatchObject({ id, amountCents: -699_00, accountId: "bank" });
+  const retry = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { id, amountCents: -699_00, accountId: "bank" });
+  expect(retry.status).toBe(200);
+  expect(retry.body).toEqual(first.body);
+  expect(db.select().from(schema.transactions).all()).toHaveLength(1);
+  expect(retry.body.bill.nextDueDate).toBe("2027-02-28");
+});
+
+test("mark-paid refuses a reused id, a flipped sign and a link with extra fields", async () => {
+  const { app, db } = makeApp();
+  const bill = await createBill(app, netflix);
+  db.insert(schema.transactions).values({ id: "11111111-1111-4111-8111-111111111111", accountId: "card", amountCents: -1, date: "2026-12-01" }).run();
+  const reused = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { id: "11111111-1111-4111-8111-111111111111" });
+  expect(reused.status).toBe(409);
+  expect(reused.body.code).toBe("transaction_id_conflict");
+  expect((await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { amountCents: 649_00 })).status).toBe(400);
+  expect((await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { transactionId: "x", amountCents: -1 })).status).toBe(400);
+  expect((await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { id: "not-a-uuid" })).status).toBe(400);
+  expect((await send(app, "GET", "/api/v1/bills")).body.bills[0].nextDueDate).toBe("2027-01-31");
+});
+
+test("mark-paid links a stored row once and refuses a row paying another bill", async () => {
+  const { app, db } = makeApp();
+  const bill = await createBill(app, netflix);
+  const other = await createBill(app, { ...netflix, name: "Prime", payeeName: "Prime" });
+  const row = (await send(app, "POST", "/api/v1/transactions", {
+    accountId: "card", categoryId: "subs", payeeName: "Netflix", amountCents: -649_00, date: "2026-12-02",
+  })).body.transaction;
+
+  const linked = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { transactionId: row.id });
+  expect(linked.status).toBe(200);
+  expect(linked.body.transaction).toMatchObject({ id: row.id, recurrenceId: bill.id, origin: "manual" });
+  expect(linked.body.bill.nextDueDate).toBe("2027-02-28");
+  const relinked = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { transactionId: row.id });
+  expect(relinked.status).toBe(200);
+  expect(relinked.body.bill.nextDueDate).toBe("2027-02-28");
+
+  const elsewhere = await send(app, "POST", `/api/v1/bills/${other.id}/mark-paid`, { transactionId: row.id });
+  expect(elsewhere.status).toBe(409);
+  expect(elsewhere.body.code).toBe("transaction_linked_elsewhere");
+  expect((await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { transactionId: "gone" })).status).toBe(404);
+  expect(db.select().from(schema.transactions).where(eq(schema.transactions.id, row.id)).get()?.recurrenceId).toBe(bill.id);
+});
+
+test("the summary splits the month into overdue, due soon, upcoming and paid, and its totals add up", async () => {
+  const { app } = makeApp();
+  await send(app, "POST", "/api/v1/budget/assign", { categoryId: "subs", month: "2026-12", assignedCents: 1_000_00 });
+  await send(app, "POST", "/api/v1/budget/assign", { categoryId: "net", month: "2026-12", assignedCents: 2_000_00 });
+  await send(app, "POST", "/api/v1/budget/assign", { categoryId: "rent", month: "2026-12", assignedCents: 32_000_00 });
+  const rent = await createBill(app, { name: "Rent", payeeName: "Landlord", accountId: "bank", categoryId: "rent", amountCents: -32_000_00, cadence: "monthly", nextDueDate: "2026-12-03" });
+  const act = await createBill(app, { name: "ACT Fibernet", accountId: "bank", categoryId: "net", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-12-08", remindDaysBefore: 3 });
+  await createBill(app, { ...netflix, nextDueDate: "2026-12-18" });
+  const icloud = await createBill(app, { name: "Apple iCloud+", accountId: "card", categoryId: "subs", amountCents: -219_00, cadence: "monthly", nextDueDate: "2026-12-04" });
+  await createBill(app, { name: "Cult.fit", accountId: "card", categoryId: "subs", amountCents: -1_499_00, cadence: "monthly", nextDueDate: "2026-11-28" });
+  await createBill(app, { name: "Insurance", accountId: "bank", amountCents: -24_000_00, cadence: "yearly", nextDueDate: "2027-03-01" });
+  await createBill(app, { name: "Old gym", accountId: "bank", amountCents: -500_00, cadence: "monthly", nextDueDate: "2026-12-05", active: false });
+
+  expect((await send(app, "POST", `/api/v1/bills/${rent.id}/mark-paid`, { date: "2026-12-03" })).status).toBe(201);
+  // Booked by hand, never marked paid: the payee and account still settle it.
+  await send(app, "POST", "/api/v1/transactions", { accountId: "card", categoryId: "subs", payeeName: "apple icloud+", amountCents: -219_00, date: "2026-12-04" });
+
+  const { status, body } = await send(app, "GET", "/api/v1/bills/summary");
+  expect(status).toBe(200);
+  expect(body).toMatchObject({ month: "2026-12", today: "2026-12-06", period: { startDate: "2026-12-01", endDate: "2026-12-31" } });
+
+  expect(body.dueSoon.map((r: any) => [r.bill.name, r.dueDate, r.status, r.daysUntilDue])).toEqual([
+    ["Cult.fit", "2026-11-28", "overdue", -8],
+    ["ACT Fibernet", "2026-12-08", "due_soon", 2],
+  ]);
+  expect(body.upcoming.map((r: any) => [r.bill.name, r.dueDate, r.status])).toEqual([
+    ["Netflix", "2026-12-18", "upcoming"],
+    ["Cult.fit", "2026-12-28", "upcoming"],
+  ]);
+  expect(body.paidThisMonth.map((r: any) => [r.bill.id, r.paidDate, r.paidAmountCents, r.matchedBy, r.accountName])).toEqual([
+    [rent.id, "2026-12-03", 32_000_00, "linked", "HDFC Savings"],
+    [icloud.id, "2026-12-04", 219_00, "payee", "HDFC Millennia"],
+  ]);
+
+  // Subscriptions held 1,000 and iCloud took 219: 781 left for Cult.fit (overdue, first), then Netflix.
+  const subs = Object.fromEntries([...body.dueSoon, ...body.upcoming].filter((r: any) => r.bill.categoryId === "subs")
+    .map((r: any) => [`${r.bill.name}:${r.dueDate}`, [r.envelopeAvailableCents, r.covered, r.shortCents]]));
+  expect(subs).toEqual({
+    "Cult.fit:2026-11-28": [781_00, false, 718_00],
+    "Netflix:2026-12-18": [781_00, false, 649_00],
+    "Cult.fit:2026-12-28": [781_00, false, 1_499_00],
+  });
+  const actRow = body.dueSoon.find((r: any) => r.bill.id === act.id);
+  expect(actRow).toMatchObject({ envelopeAvailableCents: 2_000_00, covered: true, shortCents: 0, categoryName: "Internet", accountName: "HDFC Savings", amountCents: 1_085_00 });
+
+  expect(body.totals).toEqual({
+    committedCents: 32_000_00 + 219_00 + 1_499_00 + 1_085_00 + 649_00 + 1_499_00,
+    paidCents: 32_000_00 + 219_00,
+    overdueCents: 1_499_00,
+    dueSoonCents: 1_085_00,
+    upcomingCents: 649_00 + 1_499_00,
+  });
+});
+
+test("reminders cover bills due in the next 30 days and every card that owes money, never an overdue one", async () => {
+  const { app } = makeApp();
+  await send(app, "POST", "/api/v1/transactions", { accountId: "card", categoryId: "subs", payeeName: "Amazon", amountCents: -4_200_00, date: "2026-12-01" });
+  const act = await createBill(app, { name: "ACT Fibernet", accountId: "bank", categoryId: "net", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-12-08", remindDaysBefore: 3 });
+  const late = await createBill(app, { name: "Overdue", accountId: "bank", amountCents: -100_00, cadence: "yearly", nextDueDate: "2026-12-01" });
+  const edge = await createBill(app, { name: "Edge", accountId: "bank", amountCents: -100_00, cadence: "yearly", nextDueDate: "2027-01-04", remindDaysBefore: 0 });
+  await createBill(app, { name: "Far", accountId: "bank", amountCents: -100_00, cadence: "yearly", nextDueDate: "2027-01-05" });
+
+  const { body } = await send(app, "GET", "/api/v1/bills/summary");
+  expect(body.reminders.map((r: any) => [r.id, r.kind, r.dueDate, r.remindDate, r.amountCents, r.covered, r.shortCents])).toEqual([
+    [`bill:${act.id}:2026-12-08`, "bill", "2026-12-08", "2026-12-06", 1_085_00, false, 1_085_00],
+    ["card:card:2026-12-23", "card", "2026-12-23", "2026-12-20", 4_200_00, false, 4_200_00],
+    [`bill:${edge.id}:2027-01-04`, "bill", "2027-01-04", "2027-01-04", 100_00, false, 100_00],
+  ]);
+  expect(body.reminders[1]).toMatchObject({ sourceId: "card", title: "HDFC Millennia payment", categoryName: "HDFC Millennia" });
+  expect(body.dueSoon.map((r: any) => r.bill.id)).toContain(late.id);
+});
+
+test("the summary reads any month and checks its query", async () => {
+  const { app } = makeApp();
+  await createBill(app, { ...netflix, nextDueDate: "2026-12-18" });
+  const jan = (await send(app, "GET", "/api/v1/bills/summary?month=2027-01")).body;
+  expect(jan.upcoming.map((r: any) => r.dueDate)).toEqual(["2027-01-18"]);
+  expect(jan.totals.committedCents).toBe(649_00);
+  const nov = (await send(app, "GET", "/api/v1/bills/summary?month=2026-11")).body;
+  expect(nov.totals.committedCents).toBe(0);
+  expect((await send(app, "GET", "/api/v1/bills/summary?month=2026-13")).status).toBe(400);
+  expect((await send(app, "GET", "/api/v1/bills/summary?asOf=2026-12-01")).status).toBe(400);
+});

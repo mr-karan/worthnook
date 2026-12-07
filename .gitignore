@@ -1,0 +1,55 @@
+# Build artefacts
+dist/
+build/
+
+# Node / Bun
+node_modules/
+*.log
+*.sync-conflict-*
+
+# Local data is anchored to the repo-root persistence directory.
+/data/
+/backups/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Environment
+.env
+*.env
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# Direnv
+.direnv/
+
+# Claude Code transient state
+.claude/
+
+# Local agent/design audit notes. Public releases must not include machine or
+# operator handoff details.
+.hallmark/
+/HANDOVER.md
+
+# Local virtual environments
+.venv/
+
+# Parser evaluation may contain owner-supplied financial messages and outputs.
+/server/eval/private/
+/server/eval/results/
+
+.cloudflare/
+__pycache__/
+*.pyc
+
+/docker-compose.override.yml

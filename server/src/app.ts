@@ -1,0 +1,155 @@
+import type { LanguageModel } from "ai";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
+import { cors } from "hono/cors";
+import { requestId } from "hono/request-id";
+import { ZodError } from "zod";
+
+import { sessionAuth } from "./auth/sessions.ts";
+import type { AppConfig } from "./config.ts";
+import type { Db } from "./db/index.ts";
+import { DomainError, jsonError, normalizeErrorBody } from "./errors.ts";
+import { LlmHttpError } from "./llm/client.ts";
+import { log } from "./log.ts";
+import { rateLimit } from "./middleware/rate_limit.ts";
+import { requestLog } from "./middleware/request_log.ts";
+import { accountsRouter } from "./routes/accounts.ts";
+import { aiRouter } from "./routes/ai.ts";
+import { authRouter } from "./routes/auth.ts";
+import { budgetRouter } from "./routes/budget.ts";
+import { categoriesRouter } from "./routes/categories.ts";
+import { healthRouter } from "./routes/health.ts";
+import { monthRouter } from "./routes/month.ts";
+import { overviewRouter } from "./routes/overview.ts";
+import { payeesRouter } from "./routes/payees.ts";
+import { billsRouter } from "./routes/bills.ts";
+import { bootstrapRouter } from "./routes/bootstrap.ts";
+import { reportsRouter } from "./routes/reports.ts";
+import { settingsRouter } from "./routes/settings.ts";
+import { transactionsRouter } from "./routes/transactions.ts";
+import { webRouter } from "./routes/web.ts";
+import { plainIssueText } from "./validation_text.ts";
+
+export type AppEnv = {
+  Bindings: { server?: Bun.Server<unknown> };
+  Variables: {
+    db: Db;
+    config: AppConfig;
+    /** The request's live session, or null for none (an open server or a public path). */
+    sessionId: string | null;
+    /** Set only by tests; Ask otherwise builds its model from config. */
+    askModel: LanguageModel | undefined;
+  };
+};
+
+export interface AppContext {
+  db: Db;
+  config: AppConfig;
+  /** Replaces the configured Ask model, so tests stream without a network. */
+  askModel?: LanguageModel;
+}
+
+export function createApp(ctx: AppContext) {
+  const app = new Hono<AppEnv>();
+  const { config } = ctx;
+
+  app.use("*", requestId());
+  app.use("*", requestLog());
+  app.use("*", compress());
+  app.use("/api/*", cors());
+
+  // Every JSON error leaves with the same {error, code} shape, whichever layer wrote it.
+  app.use("*", async (c, next) => {
+    await next();
+    const res = c.res;
+    if (res.status < 400 || !res.headers.get("content-type")?.includes("application/json")) return;
+    const text = await res.text();
+    let body: unknown = text;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      // A non-JSON body labelled JSON: the fallback message stands in.
+    }
+    const headers = new Headers(res.headers);
+    headers.delete("content-length");
+    c.res = new Response(JSON.stringify(normalizeErrorBody(res.status, body)), { status: res.status, headers });
+  });
+
+  app.use("*", bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: (c) => jsonError(c, 413, "payload_too_large", "Payload too large"),
+  }));
+
+  app.use("*", async (c, next) => {
+    c.set("db", ctx.db);
+    c.set("config", config);
+    c.set("sessionId", null);
+    c.set("askModel", ctx.askModel);
+    await next();
+  });
+
+  app.use("*", sessionAuth(config.requireAuth));
+
+  const trustProxy = config.trustProxy;
+  app.use("/api/v1/auth/setup", rateLimit({ max: 10, windowMs: 60_000, bucket: "setup", trustProxy }));
+  app.use("/api/v1/auth/login", rateLimit({ max: 10, windowMs: 60_000, bucket: "login", trustProxy }));
+  app.use("/api/v1/auth/password", rateLimit({ max: 10, windowMs: 60_000, bucket: "password", trustProxy }));
+  // Mounted after the session gate so an unauthenticated caller cannot spend the owner's model budget.
+  app.use("/api/v1/ai/*", rateLimit({
+    max: config.rateLimit.aiPerMinute,
+    windowMs: 60_000,
+    bucket: "ai",
+    trustProxy,
+    maxConcurrent: config.rateLimit.aiConcurrent,
+  }));
+  app.use("/api/v1/ai/*", async (c, next) => {
+    if (!config.ai.enabled) return jsonError(c, 503, "unavailable", "AI is not configured on this server");
+    return next();
+  });
+
+  app.route("/api/v1/health", healthRouter);
+  app.route("/api/v1/auth", authRouter);
+  app.route("/api/v1/settings", settingsRouter);
+  app.route("/api/v1/accounts", accountsRouter);
+  app.route("/api/v1/category-groups", categoriesRouter.groups);
+  app.route("/api/v1/categories", categoriesRouter.categories);
+  app.route("/api/v1/payees", payeesRouter);
+  app.route("/api/v1/transactions", transactionsRouter);
+  app.route("/api/v1/budget", budgetRouter);
+  app.route("/api/v1/bills", billsRouter);
+  app.route("/api/v1/bootstrap", bootstrapRouter);
+  app.route("/api/v1/reports", reportsRouter);
+  app.route("/api/v1/overview", overviewRouter);
+  app.route("/api/v1/month", monthRouter);
+  app.route("/api/v1/ai", aiRouter);
+  // Mounted last so it never shadows /api/v1/*.
+  app.route("/", webRouter);
+
+  app.onError((error, c) => {
+    if (error instanceof ZodError) {
+      const issues = error.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
+      const fields = error.issues
+        .slice(0, 5)
+        .map((i) => (i.path.length > 0 ? `${i.path.join(".")}: ${plainIssueText(i)}` : plainIssueText(i)))
+        .join("; ");
+      return jsonError(c, 400, "validation_failed", `Invalid request: ${fields}${issues.length > 5 ? "; …" : ""}`, { issues });
+    }
+    const requestId = c.get("requestId");
+    if (error instanceof DomainError) {
+      log.error("request_error", { requestId, status: error.status, code: error.code });
+      return jsonError(c, error.status, error.code, error.message, { ...error.details });
+    }
+    // Provider refusal (402, 429, 5xx): pass its words through, since the operator needs them.
+    if (error instanceof LlmHttpError) {
+      log.error("request_error", { requestId, status: 502, code: "model_provider_error", providerStatus: error.status });
+      return jsonError(c, 502, "model_provider_error", `The AI model provider rejected the request: ${error.message}`, { providerStatus: error.status });
+    }
+    log.error("request_error", { requestId, status: 500, code: "internal_error", stack: error.stack });
+    return jsonError(c, 500, "internal_error", "Internal server error.");
+  });
+
+  app.notFound((c) => jsonError(c, 404, "not_found", `No route for ${c.req.method} ${c.req.path}.`));
+
+  return app;
+}

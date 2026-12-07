@@ -1,0 +1,26 @@
+# Worthnook single-user self-hosted setup.
+# Run `docker compose up -d` and open http://localhost:8787 (or expose over Tailscale Serve).
+services:
+  worthnook:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: worthnook:local
+    container_name: worthnook
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      # Seeds the ledger on first boot. Settings owns timezone afterwards; currency locks at first start.
+      WORTHNOOK_TIMEZONE: Asia/Kolkata
+      WORTHNOOK_DEFAULT_CURRENCY: INR
+      # Optional AI: enables Quick Log parsing (/api/v1/ai/parse) and Ask (/api/v1/ai/ask).
+      # WORTHNOOK_MODEL_API_KEY: sk-or-...
+      # WORTHNOOK_PARSE_MODEL: anthropic/claude-haiku-5.5
+      # WORTHNOOK_ASK_MODEL: anthropic/claude-sonnet-5.5
+    volumes:
+      - worthnook-data:/data
+
+volumes:
+  worthnook-data:
+    name: worthnook-data

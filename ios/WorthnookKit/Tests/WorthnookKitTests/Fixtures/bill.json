@@ -1,0 +1,21 @@
+{
+  "bill": {
+    "id": "e0a43142-a8ef-46aa-b92b-4870e5ee59be",
+    "name": "Netflix",
+    "payeeName": null,
+    "accountId": "8b13039a-f725-4956-a7b3-e7a3c024cfcc",
+    "categoryId": "b6f61483-0f1d-4d3e-a06f-ea1ed98bb967",
+    "amountCents": -64900,
+    "cadence": "monthly",
+    "nextDueDate": "2026-12-09",
+    "anchorDay": 9,
+    "autopay": false,
+    "remindDaysBefore": 2,
+    "active": true,
+    "notes": null,
+    "createdAt": 1796570448751,
+    "updatedAt": 1796570448751,
+    "accountName": "HDFC Millennia",
+    "categoryName": "Subscriptions"
+  }
+}
