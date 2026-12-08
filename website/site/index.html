@@ -125,7 +125,6 @@
           Try the live demo
           <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
         </a>
-        <p class="caption-2 muted">Sign in as <span class="mono">dev</span> / <span class="mono">devpassword</span></p>
       </div>
     </div>
 
@@ -137,8 +136,8 @@
             Give every rupee a job,<br />on your own server.
           </h1>
           <p class="title-2 hero-sub hero-in">
-            Worthnook is a calm envelope budget for one person. Plan the month, see which bills are
-            covered, and log spending in one line, all stored in a single SQLite file you host.
+            A calm envelope budget for one person. Plan the month, see which bills are covered,
+            and log spending in one line, on a server you control.
           </p>
           <div class="hero-cta hero-in">
             <a class="btn btn-primary btn-lg button-lg" href="https://demo.worthnook.app/app/login">
@@ -150,12 +149,6 @@
               <svg class="icon icon-16" aria-hidden="true"><use href="#i-arrow-down" /></svg>
             </a>
           </div>
-          <ul class="proof caption-1 hero-in" aria-label="Good to know">
-            <li>Open source AGPLv3</li>
-            <li>Single SQLite file</li>
-            <li>Nightly demo resets</li>
-            <li><span><span class="mono">dev</span> / <span class="mono">devpassword</span></span></li>
-          </ul>
         </div>
 
         <div class="stage hero-in">
@@ -166,7 +159,7 @@
                 <svg class="icon icon-12" aria-hidden="true"><use href="#i-lock-key-fill" /></svg>
                 <span class="mono" data-stage-url>nook.tail8f3c.ts.net/app/plan</span>
               </span>
-              <span class="window-note caption-4">Interactive preview</span>
+              <span class="window-spacer" aria-hidden="true"></span>
             </div>
 
             <div class="app">
@@ -347,7 +340,7 @@
                     <div class="sheet-row sheet-row-activity" role="row">
                       <span class="sheet-name" role="cell">
                         <span class="body-5">Amazon refund</span>
-                        <span class="caption-5 muted">Shopping · lowers spending, not income</span>
+                        <span class="caption-5 muted">Shopping · 2 days ago</span>
                       </span>
                       <span class="col-wide caption-2 muted" role="cell">HDFC Millennia</span>
                       <span class="caption-1 num good" role="cell">+₹1,299</span>
@@ -355,7 +348,7 @@
                     <div class="sheet-row sheet-row-activity" role="row">
                       <span class="sheet-name" role="cell">
                         <span class="body-5">Card payment</span>
-                        <span class="caption-5 muted">Transfer · two linked legs</span>
+                        <span class="caption-5 muted">Transfer · 4 days ago</span>
                       </span>
                       <span class="col-wide caption-2 muted" role="cell">Savings to Millennia</span>
                       <span class="caption-1 num muted" role="cell">₹12,460</span>
@@ -530,8 +523,8 @@
         </div>
         <div class="fact">
           <svg class="icon icon-24" aria-hidden="true"><use href="#i-hard-drives" /></svg>
-          <h2 class="title-3">The server owns the math</h2>
-          <p class="body-6 muted">Rollover and card math run once, on the server. Web and iOS show the same figures.</p>
+          <h2 class="title-3">One source of truth</h2>
+          <p class="body-6 muted">Rollover, targets, and card balances stay identical across web and iOS.</p>
         </div>
         <div class="fact">
           <svg class="icon icon-24" aria-hidden="true"><use href="#i-lock-key" /></svg>
@@ -541,7 +534,7 @@
         <div class="fact">
           <svg class="icon icon-24" aria-hidden="true"><use href="#i-code" /></svg>
           <h2 class="title-3">Open source</h2>
-          <p class="body-6 muted">Licensed AGPLv3. Read every line of the server, the web app, and the iOS app.</p>
+          <p class="body-6 muted">Read every line of the server, web app, and iOS app on GitHub.</p>
         </div>
       </section>
 
@@ -670,9 +663,8 @@
             <li>
               <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
               <p class="body-6 muted">
-                <strong class="body-4 ink">One tap, one transaction.</strong>
-                Mark paid books the transaction and moves the next due date in a single database
-                write. Tapping twice never books twice.
+                <strong class="body-4 ink">One tap to pay.</strong>
+                Mark paid logs the transaction and moves the next due date forward automatically.
               </p>
             </li>
             <li>
@@ -791,7 +783,7 @@
           <article class="frame" data-reveal data-quicklog>
             <div class="frame-head">
               <span class="title-4">Quick Log</span>
-              <code class="endpoint caption-4 mono">POST /api/v1/ai/parse</code>
+              <span class="pill caption-3" data-tone="neutral">Draft only</span>
             </div>
 
             <div class="frame-body">
@@ -876,7 +868,7 @@
           <article class="frame" data-reveal data-ask>
             <div class="frame-head">
               <span class="title-4">Ask</span>
-              <code class="endpoint caption-4 mono">POST /api/v1/ai/ask</code>
+              <span class="pill caption-3" data-tone="good">Read only</span>
             </div>
 
             <div class="frame-body">
@@ -890,12 +882,12 @@
                 <p class="bubble body-5" data-ask-question>Where did eating out go last month?</p>
                 <div class="frames" data-ask-frames>
                   <div class="sse" data-kind="tool">
-                    <span class="sse-kind caption-4 mono">tool</span>
-                    <span class="sse-body caption-1 mono">spending_breakdown</span>
+                    <span class="sse-kind caption-4">Checked</span>
+                    <span class="sse-body caption-1">Spending breakdown</span>
                     <svg class="icon icon-16 good" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
                   </div>
                   <div class="sse" data-kind="delta">
-                    <span class="sse-kind caption-4 mono">delta</span>
+                    <span class="sse-kind caption-4">Answer</span>
                     <p class="sse-body body-6">
                       You spent ₹5,842 on Eating out last month across 9 transactions. Swiggy was the
                       largest payee at ₹2,417, then Third Wave at ₹1,563 and Truffles at ₹1,289. That
@@ -903,8 +895,8 @@
                     </p>
                   </div>
                   <div class="sse" data-kind="done">
-                    <span class="sse-kind caption-4 mono">done</span>
-                    <span class="sse-body caption-2 muted">1 read, 0 writes</span>
+                    <span class="sse-kind caption-4">Status</span>
+                    <span class="sse-body caption-2 muted">Read only · 0 changes made</span>
                   </div>
                 </div>
               </div>
@@ -912,11 +904,11 @@
               <div class="tool-tally">
                 <div class="tool-tally-item">
                   <span class="body-4 num">7</span>
-                  <span class="caption-5 muted">read tools over SQL totals</span>
+                  <span class="caption-5 muted">read only ledger views</span>
                 </div>
                 <div class="tool-tally-item">
                   <span class="body-4 num">0</span>
-                  <span class="caption-5 muted">write tools</span>
+                  <span class="caption-5 muted">write actions</span>
                 </div>
               </div>
             </div>
@@ -924,9 +916,8 @@
             <div class="frame-foot frame-foot-copy">
               <h3 class="heading-6">Answers from your real totals</h3>
               <p class="body-6 muted">
-                Ask about spending, envelopes, or upcoming bills. The assistant calls the same SQL
-                aggregates the app renders and streams back a grounded answer. It can read. It cannot
-                change anything.
+                Ask about spending, envelopes, or upcoming bills. Answers come from the same totals
+                shown in your budget. It can read your ledger, never edit it.
               </p>
             </div>
           </article>
@@ -1025,19 +1016,19 @@
 
         <div class="stack" data-reveal>
           <div class="stack-item">
-            <code class="caption-4 mono faint">server/</code>
-            <h3 class="title-3">Bun, Hono, and SQLite</h3>
-            <p class="body-6 muted">Eleven tables, strict request validation, and every money write checked inside one transaction.</p>
+            <span class="caption-4 faint">Server</span>
+            <h3 class="title-3">Bun and SQLite</h3>
+            <p class="body-6 muted">One container with automatic daily backups and a single owner login.</p>
           </div>
           <div class="stack-item">
-            <code class="caption-4 mono faint">server/webapp/</code>
-            <h3 class="title-3">React web app</h3>
-            <p class="body-6 muted">Served by the same container. Overview, Plan, Activity, Bills, Accounts, and Settings.</p>
+            <span class="caption-4 faint">Web app</span>
+            <h3 class="title-3">Built in at <code class="mono inline-code">/app/</code></h3>
+            <p class="body-6 muted">Overview, Plan, Activity, Bills, Accounts, and Settings, served from the same container.</p>
           </div>
           <div class="stack-item">
-            <code class="caption-4 mono faint">ios/</code>
-            <h3 class="title-3">Native iOS 26 app</h3>
-            <p class="body-6 muted">SwiftUI with Liquid Glass, Keychain sessions, widgets, and no third party dependencies.</p>
+            <span class="caption-4 faint">iOS 26</span>
+            <h3 class="title-3">Native SwiftUI app</h3>
+            <p class="body-6 muted">Built for iOS 26 with Liquid Glass, widgets, Quick Log, and local bill reminders.</p>
           </div>
         </div>
       </section>
@@ -1094,9 +1085,8 @@
               <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
             </summary>
             <p class="faq-answer body-3 muted">
-              A personal ledger is simpler and safer with one owner. The first setup claims the only
-              account, so there are no roles, no invitations, and nothing to configure between you
-              and your data.
+              Worthnook is built for one person and one ledger. Your first visit claims the owner
+              account, with no roles, invitations, or permissions to maintain.
             </p>
           </details>
 
@@ -1106,10 +1096,8 @@
               <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
             </summary>
             <p class="faq-answer body-3 muted">
-              Enter your server address and owner login. The app keeps its session in the Keychain
-              and talks to your server directly. Every change is written to the server right away,
-              and if the server is unreachable the app tells you instead of queueing it. There is no
-              TestFlight or App Store build yet, so today you install it from source with Xcode.
+              Enter your server address and owner login. The app keeps your session in the Keychain
+              and saves changes directly to your server. Today it installs from source with Xcode.
             </p>
           </details>
 
@@ -1136,18 +1124,6 @@
               so the only costs are the machine it runs on and a model key if you choose to add one.
             </p>
           </details>
-
-          <details class="faq-item" name="faq">
-            <summary class="title-2">
-              <span>What is in the live demo?</span>
-              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
-            </summary>
-            <p class="faq-answer body-3 muted">
-              The demo runs the same server you would host, filled with sample rupee data. Sign in
-              as <span class="mono">dev</span> with the password <span class="mono">devpassword</span>.
-              It resets every night, so move money around freely.
-            </p>
-          </details>
         </div>
       </section>
 
@@ -1155,21 +1131,14 @@
       <section class="wrap closing-wrap" aria-labelledby="closing-title">
         <div class="closing" data-reveal>
           <svg class="closing-mark" aria-hidden="true"><use href="#i-mark" /></svg>
-          <h2 class="heading-2" id="closing-title">Open the demo and move some money.</h2>
+          <h2 class="heading-2" id="closing-title">Open the demo and try it yourself.</h2>
           <p class="title-2 closing-sub">
-            It runs the same server you would host, loaded with sample data. It resets every night,
-            so nothing you try can break it.
+            Explore a full year of sample envelopes, bills, and activity, with nothing to install.
           </p>
           <a class="btn btn-on-panel btn-lg button-lg" href="https://demo.worthnook.app/app/login">
             Try the live demo
             <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
           </a>
-          <ul class="proof proof-on-panel caption-1" aria-label="Good to know">
-            <li>Open source AGPLv3</li>
-            <li>Single SQLite file</li>
-            <li>Nightly demo resets</li>
-            <li><span><span class="mono">dev</span> / <span class="mono">devpassword</span></span></li>
-          </ul>
         </div>
       </section>
     </main>

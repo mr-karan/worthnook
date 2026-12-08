@@ -356,7 +356,7 @@
           setText(log, `Moved ${money(bill.short)} from Ready to Assign into ${bill.envelope}. ${bill.name} is now covered.`);
         } else if (state === "covered") {
           row.dataset.state = "paid";
-          setText(log, `Booked ${money(-bill.amount)} to ${bill.account} from ${bill.envelope}. Next due in ${bill.next}, all in one write.`);
+          setText(log, `Booked ${money(-bill.amount)} to ${bill.account} from ${bill.envelope}. Next due in ${bill.next}.`);
         } else {
           row.dataset.state = "covered";
           setText(log, `Removed the booking. ${bill.name} is due again.`);
@@ -432,30 +432,30 @@
     }
   }
 
-  // ---------- Ask: tool, delta, done frames streaming in ----------
+  // ---------- Ask: grounded answers streaming in ----------
   const ask = $("[data-ask]");
   if (ask) {
     const ANSWERS = {
       eating: {
         question: "Where did eating out go last month?",
-        tools: ["spending_breakdown"],
+        tools: ["Spending breakdown"],
         answer:
           "You spent ₹5,842 on Eating out last month across 9 transactions. Swiggy was the largest payee at ₹2,417, then Third Wave at ₹1,563 and Truffles at ₹1,289. That left ₹158 in the envelope.",
-        done: "1 read, 0 writes",
+        done: "Read only · 0 changes made",
       },
       bills: {
         question: "Are my bills covered this month?",
-        tools: ["bills_summary", "budget_plan"],
+        tools: ["Bills summary", "Budget plan"],
         answer:
           "Four bills are due in the next 30 days, ₹5,413 in total. Three are covered. Cult.fit needs ₹1,499 and Fitness holds ₹1,012, so it is ₹487 short.",
-        done: "2 reads, 0 writes",
+        done: "Read only · 0 changes made",
       },
       write: {
         question: "Move ₹487 into Fitness for me.",
         tools: [],
         answer:
           "I can't move money. Ask can only read your ledger. Open Plan and move ₹487 from Ready to Assign into Fitness, and Cult.fit will be covered.",
-        done: "0 reads, 0 writes",
+        done: "Declined · Ask cannot edit your ledger",
       },
     };
     const thread = $("[data-ask-thread]", ask);
@@ -464,13 +464,15 @@
     const buttons = $$("[data-ask-sample]", ask);
     let run = 0;
 
+    const KIND_LABEL = { tool: "Checked", delta: "Answer", done: "Status" };
+
     const frame = (kind, body) => {
       const row = document.createElement("div");
       row.className = "sse";
       row.dataset.kind = kind;
       const label = document.createElement("span");
-      label.className = "sse-kind caption-4 mono";
-      label.textContent = kind;
+      label.className = "sse-kind caption-4";
+      label.textContent = KIND_LABEL[kind] ?? kind;
       row.append(label, body);
       frames.append(row);
       return row;
@@ -493,7 +495,7 @@
       frames.replaceChildren();
 
       for (const tool of item.tools) {
-        const row = frame("tool", text("span", "sse-body caption-1 mono", tool));
+        const row = frame("tool", text("span", "sse-body caption-1", tool));
         const skeleton = text("span", "sse-wait");
         row.append(skeleton);
         if (!instant) await wait(520);

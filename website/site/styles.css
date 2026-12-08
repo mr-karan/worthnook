@@ -1081,37 +1081,6 @@ strong {
   padding-block-start: var(--s-75);
 }
 
-.proof {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-50) var(--s-300);
-  color: var(--ink-2);
-}
-
-.proof li {
-  display: inline-flex;
-  align-items: center;
-  white-space: pre;
-}
-
-/* Dot separators only where the line cannot wrap and strand one at a line start. */
-@media (min-width: 720px) {
-  .proof li + li::before {
-    content: "";
-    margin-inline-end: var(--s-200);
-    inline-size: 4px;
-    block-size: 4px;
-    border-radius: var(--r-full);
-    background-color: var(--line-strong);
-  }
-}
-
-.proof .mono {
-  color: var(--ink);
-}
-
 @keyframes rise {
   from {
     opacity: 0;
@@ -1201,10 +1170,8 @@ strong {
   overflow: clip;
 }
 
-.window-note {
-  display: none;
-  justify-self: end;
-  color: var(--ink-3);
+.window-spacer {
+  display: block;
 }
 
 .app {
@@ -1627,10 +1594,6 @@ strong {
 }
 
 @media (min-width: 640px) {
-  .window-note {
-    display: block;
-  }
-
   .app-main {
     padding: var(--s-200);
   }
@@ -1703,12 +1666,6 @@ strong {
 
   .acct .num {
     color: var(--ink);
-  }
-}
-
-@media (min-width: 720px) {
-  .proof {
-    gap: var(--s-50) var(--s-200);
   }
 }
 
@@ -1895,14 +1852,6 @@ strong {
   flex-direction: column;
   gap: var(--s-75);
   padding: var(--s-300) var(--s-200) var(--s-200);
-}
-
-.endpoint {
-  padding: var(--s-50) var(--s-75);
-  border-radius: var(--r-full);
-  background-color: var(--chip);
-  color: var(--ink-2);
-  white-space: nowrap;
 }
 
 /* Changed figures arrive with a short rise. */
@@ -2325,10 +2274,10 @@ strong {
   gap: var(--s-50);
 }
 
-/* Each row is one server sent event: tool, delta, done. */
+/* Each row is one step in an Ask reply: checked view, answer, status. */
 .sse {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: var(--s-700) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-75);
   padding: var(--s-75) var(--s-100);
@@ -2651,19 +2600,6 @@ strong {
 
 .closing .btn {
   margin-block-start: var(--s-75);
-}
-
-.proof-on-panel {
-  color: var(--panel-ink-2);
-}
-
-.proof-on-panel .mono {
-  color: var(--panel-ink);
-}
-
-.proof-on-panel li + li::before {
-  background-color: currentColor;
-  opacity: 0.5;
 }
 
 @media (min-width: 1024px) {
