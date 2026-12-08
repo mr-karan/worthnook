@@ -4,131 +4,181 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Worthnook — Give every rupee a job</title>
+    <meta name="theme-color" content="#FAF8F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <title>Worthnook · Give every rupee a job</title>
     <meta
       name="description"
-      content="Self-hosted, single-user personal finance with YNAB-style envelope budgeting, bill coverage and reminders, quick natural-language entry, and a native iOS 26 app backed by one SQLite file."
+      content="Self hosted personal finance for one person. Envelope budgeting, bill coverage and reminders, one line entry, and a native iOS 26 app, all backed by a single SQLite file."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Worthnook — Give every rupee a job" />
+    <meta property="og:site_name" content="Worthnook" />
+    <meta property="og:title" content="Worthnook · Give every rupee a job" />
     <meta
       property="og:description"
-      content="Calm, self-hosted personal finance on one SQLite file. Envelope budgeting, bills, quick entry, read-only Ask, and a native iOS 26 app."
+      content="A calm envelope budget you host yourself. Plan the month, see which bills are covered, and log spending in one line, on a single SQLite file."
     />
     <meta property="og:url" content="https://worthnook.app/" />
+    <meta property="og:image" content="https://worthnook.app/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Worthnook plan screen showing Ready to Assign and envelope balances in rupees" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://worthnook.app/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- icons:start -->
+    <!-- Phosphor Icons (MIT), inlined so the page loads no external assets. -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-arrow-down" viewBox="0 0 256 256"><path d="M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+      <symbol id="i-battery-full-fill" viewBox="0 0 256 256"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM192,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8H184A8,8,0,0,1,192,96Zm64,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></symbol>
+      <symbol id="i-calendar-check" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z"/></symbol>
+      <symbol id="i-calendar-check-fill" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM169.66,133.66l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35a8,8,0,0,1,11.32,11.32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z"/></symbol>
+      <symbol id="i-cell-signal-full-fill" viewBox="0 0 256 256"><path d="M208,40V200a16,16,0,0,1-16,16H32A16,16,0,0,1,20.7,188.68l160-160A16,16,0,0,1,208,40Z"/></symbol>
+      <symbol id="i-chat-circle-dots" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM84,116a12,12,0,1,0,12,12A12,12,0,0,0,84,116Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,172,116Zm60,12A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+      <symbol id="i-check-circle-fill" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+      <symbol id="i-code" viewBox="0 0 256 256"><path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+      <symbol id="i-credit-card" viewBox="0 0 256 256"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,16V88H32V64Zm0,128H32V104H224v88Zm-16-24a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h32A8,8,0,0,1,208,168Zm-64,0a8,8,0,0,1-8,8H120a8,8,0,0,1,0-16h16A8,8,0,0,1,144,168Z"/></symbol>
+      <symbol id="i-database" viewBox="0 0 256 256"><path d="M128,24C74.17,24,32,48.6,32,80v96c0,31.4,42.17,56,96,56s96-24.6,96-56V80C224,48.6,181.83,24,128,24Zm80,104c0,9.62-7.88,19.43-21.61,26.92C170.93,163.35,150.19,168,128,168s-42.93-4.65-58.39-13.08C55.88,147.43,48,137.62,48,128V111.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64ZM69.61,53.08C85.07,44.65,105.81,40,128,40s42.93,4.65,58.39,13.08C200.12,60.57,208,70.38,208,80s-7.88,19.43-21.61,26.92C170.93,115.35,150.19,120,128,120s-42.93-4.65-58.39-13.08C55.88,99.43,48,89.62,48,80S55.88,60.57,69.61,53.08ZM186.39,202.92C170.93,211.35,150.19,216,128,216s-42.93-4.65-58.39-13.08C55.88,195.43,48,185.62,48,176V159.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64V176C208,185.62,200.12,195.43,186.39,202.92Z"/></symbol>
+      <symbol id="i-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+      <symbol id="i-hard-drives" viewBox="0 0 256 256"><path d="M208,136H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,64H48V152H208v48Zm0-160H48A16,16,0,0,0,32,56v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40Zm0,64H48V56H208v48ZM192,80a12,12,0,1,1-12-12A12,12,0,0,1,192,80Zm0,96a12,12,0,1,1-12-12A12,12,0,0,1,192,176Z"/></symbol>
+      <symbol id="i-lightning" viewBox="0 0 256 256"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></symbol>
+      <symbol id="i-lightning-fill" viewBox="0 0 256 256"><path d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></symbol>
+      <symbol id="i-list-bullets" viewBox="0 0 256 256"><path d="M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z"/></symbol>
+      <symbol id="i-lock-key" viewBox="0 0 256 256"><path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+      <symbol id="i-lock-key-fill" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-72,78.63V184a8,8,0,0,1-16,0V158.63a24,24,0,1,1,16,0ZM160,80H96V56a32,32,0,0,1,64,0Z"/></symbol>
+      <symbol id="i-mark" viewBox="0 0 1024 1024"><path d="M190 804V440c0-90 42-145 113-188L512 124l209 128c71 43 113 98 113 188v364H696V456c0-35-16-62-48-82l-136-83-136 83c-32 20-48 47-48 82v348H190Z"/><path d="M414 804V530c0-43 18-71 53-92l45-28 45 28c35 21 53 49 53 92v274h-32l-66-66-66 66h-32Z"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 256 256"><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/></symbol>
+      <symbol id="i-squares-four" viewBox="0 0 256 256"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol>
+      <symbol id="i-terminal-window" viewBox="0 0 256 256"><path d="M128,128a8,8,0,0,1-3,6.25l-40,32a8,8,0,1,1-10-12.5L107.19,128,75,102.25a8,8,0,1,1,10-12.5l40,32A8,8,0,0,1,128,128Zm48,24H136a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16Zm56-96V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 256 256"><path d="M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,128H56a8,8,0,0,1-8-8V78.63A23.84,23.84,0,0,0,56,80H216Zm-48-60a12,12,0,1,1,12,12A12,12,0,0,1,168,132Z"/></symbol>
+      <symbol id="i-wifi-high-fill" viewBox="0 0 256 256"><path d="M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z"/></symbol>
+    </svg>
+    <!-- icons:end -->
 
-    <header class="site-header content-grid">
-      <div class="header-inner">
-        <a class="brand" href="/">
-          <img
-            class="brand-mark"
-            src="/assets/brand/worthnook-mark.svg"
-            alt=""
-            width="28"
-            height="28"
-          />
-          <span>Worthnook</span>
+    <a class="skip-link button-sm" href="#main">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="nav-bar">
+        <a class="brand" href="/" aria-label="Worthnook home">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-mark" /></svg>
+          <span class="title-3">Worthnook</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary">
-          <a href="#plan">Envelopes</a>
-          <a href="#bills">Bills</a>
-          <a href="#ai">Quick Log &amp; Ask</a>
-          <a href="#self-host">Self-host</a>
+          <a class="nav-link title-4" href="#envelopes">Envelopes</a>
+          <a class="nav-link title-4" href="#bills">Bills</a>
+          <a class="nav-link title-4" href="#assistant">Quick Log and Ask</a>
+          <a class="nav-link title-4" href="#self-host">Self host</a>
+          <a class="nav-link title-4" href="#faq">FAQ</a>
         </nav>
 
         <div class="nav-actions">
-          <button
-            class="icon-btn"
-            type="button"
-            data-theme-toggle
-            aria-label="Toggle theme"
-            aria-pressed="false"
-          >
-            <span data-theme-icon aria-hidden="true">☾</span>
-          </button>
           <a
-            class="btn btn-sm btn-ghost"
+            class="icon-btn nav-github"
             href="https://github.com/mr-karan/worthnook"
             rel="noopener noreferrer"
+            aria-label="Worthnook on GitHub"
           >
-            GitHub
+            <svg class="icon" aria-hidden="true"><use href="#i-github-logo" /></svg>
           </a>
-          <a
-            class="btn btn-sm btn-primary"
-            href="https://demo.worthnook.app/app/login"
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+            <svg class="icon theme-sun" aria-hidden="true"><use href="#i-sun" /></svg>
+            <svg class="icon theme-moon" aria-hidden="true"><use href="#i-moon" /></svg>
+          </button>
+          <a class="btn btn-ink button-sm nav-demo" href="https://demo.worthnook.app/app/login">Live demo</a>
+          <button
+            class="icon-btn menu-toggle"
+            type="button"
+            data-menu-toggle
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Open menu"
           >
-            Live demo
-          </a>
+            <span class="menu-lines" aria-hidden="true"><span></span><span></span></span>
+          </button>
         </div>
       </div>
     </header>
 
-    <main id="main" class="content-grid">
-      <!-- Hero -->
-      <section class="hero breakout">
+    <div class="menu-panel" id="mobile-menu" data-menu-panel inert>
+      <nav class="menu-links" aria-label="Mobile">
+        <a class="menu-link heading-4" href="#envelopes">Envelopes</a>
+        <a class="menu-link heading-4" href="#bills">Bills</a>
+        <a class="menu-link heading-4" href="#assistant">Quick Log and Ask</a>
+        <a class="menu-link heading-4" href="#self-host">Self host</a>
+        <a class="menu-link heading-4" href="#faq">FAQ</a>
+        <a class="menu-link heading-4" href="https://github.com/mr-karan/worthnook" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="menu-foot">
+        <a class="btn btn-primary btn-lg button-lg" href="https://demo.worthnook.app/app/login">
+          Try the live demo
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+        </a>
+        <p class="caption-2 muted">Sign in as <span class="mono">dev</span> / <span class="mono">devpassword</span></p>
+      </div>
+    </div>
+
+    <main id="main">
+      <!-- 1. Hero -->
+      <section class="hero wrap" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="hero-pill">
-            <span class="hero-pill-dot" aria-hidden="true"></span>
-            <span>Self-hosted · Single SQLite file · Web &amp; iOS 26</span>
+          <h1 class="heading-1 hero-title hero-in" id="hero-title">
+            Give every rupee a job,<br />on your own server.
+          </h1>
+          <p class="title-2 hero-sub hero-in">
+            Worthnook is a calm envelope budget for one person. Plan the month, see which bills are
+            covered, and log spending in one line, all stored in a single SQLite file you host.
           </p>
-          <h1>Give every rupee a job.</h1>
-          <p class="hero-lead">
-            A calm, single-user personal finance ledger you host yourself.
-            Envelope budgeting, bill coverage, quick natural-language entry, and
-            a native iOS 26 app backed by one SQLite file.
-          </p>
-          <div class="hero-actions">
-            <a
-              class="btn btn-primary"
-              href="https://demo.worthnook.app/app/login"
-            >
+          <div class="hero-cta hero-in">
+            <a class="btn btn-primary btn-lg button-lg" href="https://demo.worthnook.app/app/login">
               Try the live demo
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
             </a>
-            <a class="btn btn-secondary" href="#self-host">
-              Self-host with Docker
+            <a class="text-link body-5" href="#self-host">
+              Self host with Docker
+              <svg class="icon icon-16" aria-hidden="true"><use href="#i-arrow-down" /></svg>
             </a>
           </div>
-          <p class="hero-footnote">
-            Demo resets nightly · sign in with <code>dev</code> /
-            <code>devpassword</code>
-          </p>
+          <ul class="proof caption-1 hero-in" aria-label="Good to know">
+            <li>Open source AGPLv3</li>
+            <li>Single SQLite file</li>
+            <li>Nightly demo resets</li>
+            <li><span><span class="mono">dev</span> / <span class="mono">devpassword</span></span></li>
+          </ul>
         </div>
 
-        <!-- Interactive product stage + iOS 26 satellite -->
-        <div class="hero-stage-wrap">
-          <div class="app-window" aria-label="Worthnook web app preview">
-            <div class="window-chrome">
-              <div class="window-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
-              <div class="window-url" data-stage-url>
-                worthnook.mrkaran.dev/app/plan
-              </div>
-              <span class="window-badge">Interactive preview</span>
+        <div class="stage hero-in">
+          <div class="window" role="group" aria-label="Interactive preview of the Worthnook web app">
+            <div class="window-bar">
+              <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span class="window-url caption-4">
+                <svg class="icon icon-12" aria-hidden="true"><use href="#i-lock-key-fill" /></svg>
+                <span class="mono" data-stage-url>nook.tail8f3c.ts.net/app/plan</span>
+              </span>
+              <span class="window-note caption-4">Interactive preview</span>
             </div>
 
-            <div class="stage-shell">
-              <aside class="stage-sidebar" aria-label="Preview views">
-                <div class="stage-brand">
-                  <img
-                    src="/assets/brand/worthnook-mark.svg"
-                    alt=""
-                    width="20"
-                    height="20"
-                  />
-                  <span>Worthnook</span>
+            <div class="app">
+              <div class="app-side">
+                <div class="app-brand">
+                  <svg class="brand-mark" aria-hidden="true"><use href="#i-mark" /></svg>
+                  <span class="title-4">Worthnook</span>
                 </div>
 
-                <div class="stage-tabs" role="tablist" aria-label="App screens">
+                <div class="app-tabs" role="tablist" aria-label="Preview screens">
                   <button
-                    class="stage-tab"
+                    class="app-tab title-4"
                     type="button"
                     role="tab"
                     id="tab-plan"
@@ -136,10 +186,24 @@
                     aria-selected="true"
                     data-stage-tab="plan"
                   >
+                    <svg class="icon icon-16" aria-hidden="true"><use href="#i-squares-four" /></svg>
                     <span>Plan</span>
                   </button>
                   <button
-                    class="stage-tab"
+                    class="app-tab title-4"
+                    type="button"
+                    role="tab"
+                    id="tab-activity"
+                    aria-controls="panel-activity"
+                    aria-selected="false"
+                    tabindex="-1"
+                    data-stage-tab="activity"
+                  >
+                    <svg class="icon icon-16" aria-hidden="true"><use href="#i-list-bullets" /></svg>
+                    <span>Activity</span>
+                  </button>
+                  <button
+                    class="app-tab title-4"
                     type="button"
                     role="tab"
                     id="tab-bills"
@@ -148,362 +212,233 @@
                     tabindex="-1"
                     data-stage-tab="bills"
                   >
+                    <svg class="icon icon-16" aria-hidden="true"><use href="#i-calendar-check" /></svg>
                     <span>Bills</span>
-                    <span class="stage-tab-pill">2 due</span>
-                  </button>
-                  <button
-                    class="stage-tab"
-                    type="button"
-                    role="tab"
-                    id="tab-quicklog"
-                    aria-controls="panel-quicklog"
-                    aria-selected="false"
-                    tabindex="-1"
-                    data-stage-tab="quicklog"
-                  >
-                    <span>Quick Log</span>
-                  </button>
-                  <button
-                    class="stage-tab"
-                    type="button"
-                    role="tab"
-                    id="tab-ask"
-                    aria-controls="panel-ask"
-                    aria-selected="false"
-                    tabindex="-1"
-                    data-stage-tab="ask"
-                  >
-                    <span>Ask</span>
+                    <span class="app-tab-count caption-3 num">4</span>
                   </button>
                 </div>
 
-                <div class="stage-sidebar-accounts">
-                  <span class="stage-sidebar-label">Accounts</span>
-                  <div class="acct-mini">
+                <div class="app-accounts">
+                  <span class="caption-4 faint">Accounts</span>
+                  <div class="acct caption-4">
                     <span>HDFC Savings</span>
-                    <strong>₹1,84,210</strong>
+                    <span class="num">₹1,84,213</span>
                   </div>
-                  <div class="acct-mini">
+                  <div class="acct caption-4">
                     <span>HDFC Millennia</span>
-                    <strong class="acct-debt">-₹14,820</strong>
+                    <span class="num">−₹14,826</span>
                   </div>
-                  <div class="acct-mini">
-                    <span>ICICI Coral</span>
-                    <strong class="acct-debt">-₹6,390</strong>
-                  </div>
-                  <div class="acct-mini">
+                  <div class="acct caption-4">
                     <span>Cash</span>
-                    <strong>₹2,450</strong>
+                    <span class="num">₹2,460</span>
                   </div>
                 </div>
-              </aside>
+              </div>
 
-              <div class="stage-main">
-                <!-- Plan panel -->
-                <div
-                  class="stage-panel"
-                  id="panel-plan"
-                  role="tabpanel"
-                  aria-labelledby="tab-plan"
-                  data-stage-panel="plan"
-                >
-                  <div class="rta-panel">
-                    <div>
-                      <div class="rta-eyebrow">Ready to Assign</div>
-                      <div class="rta-amount figure">₹18,450</div>
+              <div class="app-main">
+                <!-- Plan -->
+                <div class="app-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" data-stage-panel="plan">
+                  <div class="lead-card">
+                    <div class="lead-main">
+                      <span class="caption-1">Ready to Assign</span>
+                      <span class="heading-4 num">₹18,437</span>
                     </div>
-                    <div class="rta-meta">
-                      <div class="rta-stat">
-                        <span>Assigned</span>
-                        <strong>₹94,900</strong>
+                    <dl class="lead-stats">
+                      <div>
+                        <dt class="caption-4">Assigned</dt>
+                        <dd class="body-4 num">₹94,662</dd>
                       </div>
-                      <div class="rta-stat">
-                        <span>Spent</span>
-                        <strong>₹58,120</strong>
+                      <div>
+                        <dt class="caption-4">Spent</dt>
+                        <dd class="body-4 num">₹58,126</dd>
                       </div>
-                      <div class="rta-stat">
-                        <span>Available</span>
-                        <strong>₹36,780</strong>
+                      <div>
+                        <dt class="caption-4">Available</dt>
+                        <dd class="body-4 num">₹36,536</dd>
                       </div>
-                    </div>
+                    </dl>
                   </div>
 
-                  <div class="sheet-card">
-                    <div class="sheet-head">
-                      <span>Envelope</span>
-                      <span class="hide-sm">Assigned</span>
-                      <span>Activity</span>
-                      <span>Available</span>
+                  <div class="sheet" role="table" aria-label="Envelopes">
+                    <div class="sheet-row sheet-head caption-4" role="row">
+                      <span role="columnheader">Envelope</span>
+                      <span class="col-extra" role="columnheader">Assigned</span>
+                      <span class="col-wide" role="columnheader">Activity</span>
+                      <span role="columnheader">Available</span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>HDFC Millennia Payment</strong>
-                        <span class="env-sub">Auto-funded from card spend</span>
-                      </div>
-                      <span class="num tabular hide-sm">₹0</span>
-                      <span class="num tabular">₹14,820</span>
-                      <span class="num">
-                        <span class="status-pill pill-good">₹14,820</span>
+                    <div class="sheet-row" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">HDFC Millennia payment</span>
+                        <span class="caption-5 muted">Funded by covered card spend</span>
                       </span>
+                      <span class="col-extra caption-1 num muted" role="cell">₹0</span>
+                      <span class="col-wide caption-1 num muted" role="cell">+₹14,826</span>
+                      <span role="cell"><span class="pill pill-good caption-3 num">₹14,826</span></span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>Groceries</strong>
-                        <span class="env-sub">Monthly refill · ₹9,000</span>
-                      </div>
-                      <span class="num tabular hide-sm">₹9,000</span>
-                      <span class="num tabular">-₹3,580</span>
-                      <span class="num">
-                        <span class="status-pill pill-good">₹5,420</span>
+                    <div class="sheet-row" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Groceries</span>
+                        <span class="meter" aria-hidden="true"><span style="--fill: 0.4"></span></span>
                       </span>
+                      <span class="col-extra caption-1 num muted" role="cell">₹9,000</span>
+                      <span class="col-wide caption-1 num muted" role="cell">−₹3,583</span>
+                      <span role="cell"><span class="pill pill-good caption-3 num">₹5,417</span></span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>Internet &amp; phone</strong>
-                        <span class="env-sub">ACT Fibernet due in 2 days</span>
-                      </div>
-                      <span class="num tabular hide-sm">₹1,600</span>
-                      <span class="num tabular">₹0</span>
-                      <span class="num">
-                        <span class="status-pill pill-good">₹1,600</span>
+                    <div class="sheet-row" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Eating out</span>
+                        <span class="meter" aria-hidden="true"><span style="--fill: 0.8"></span></span>
                       </span>
+                      <span class="col-extra caption-1 num muted" role="cell">₹6,000</span>
+                      <span class="col-wide caption-1 num muted" role="cell">−₹4,802</span>
+                      <span role="cell"><span class="pill pill-good caption-3 num">₹1,198</span></span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>Fitness</strong>
-                        <span class="env-sub">Cult.fit bill needs ₹1,499</span>
-                      </div>
-                      <span class="num tabular hide-sm">₹1,000</span>
-                      <span class="num tabular">₹0</span>
-                      <span class="num">
-                        <span class="status-pill pill-warn">Short ₹499</span>
+                    <div class="sheet-row" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Internet and phone</span>
+                        <span class="caption-5 muted">ACT Fibernet due in 2 days</span>
                       </span>
+                      <span class="col-extra caption-1 num muted" role="cell">₹1,650</span>
+                      <span class="col-wide caption-1 num muted" role="cell">₹0</span>
+                      <span role="cell"><span class="pill pill-good caption-3 num">₹1,650</span></span>
+                    </div>
+                    <div class="sheet-row" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Fitness</span>
+                        <span class="caption-5 muted">Cult.fit needs ₹1,499</span>
+                      </span>
+                      <span class="col-extra caption-1 num muted" role="cell">₹1,012</span>
+                      <span class="col-wide caption-1 num muted" role="cell">₹0</span>
+                      <span role="cell"><span class="pill pill-warn caption-3 num">₹487 short</span></span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Bills panel -->
-                <div
-                  class="stage-panel"
-                  id="panel-bills"
-                  role="tabpanel"
-                  aria-labelledby="tab-bills"
-                  data-stage-panel="bills"
-                  hidden
-                >
-                  <div class="rta-panel">
-                    <div>
-                      <div class="rta-eyebrow">Monthly commitment</div>
-                      <div class="rta-amount figure">₹39,546</div>
-                    </div>
-                    <div class="rta-meta">
-                      <div class="rta-stat">
-                        <span>Paid this month</span>
-                        <strong>₹32,219</strong>
-                      </div>
-                      <div class="rta-stat">
-                        <span>Due soon</span>
-                        <strong>₹3,179</strong>
-                      </div>
-                      <div class="rta-stat">
-                        <span>Shortfall</span>
-                        <strong>₹499</strong>
-                      </div>
-                    </div>
+                <!-- Activity -->
+                <div class="app-panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" data-stage-panel="activity" hidden>
+                  <div class="quicklog-bar">
+                    <svg class="icon icon-16" aria-hidden="true"><use href="#i-lightning" /></svg>
+                    <span class="caption-1 mono">swiggy 342 yesterday hdfc</span>
+                    <span class="pill pill-good caption-3">Draft ready</span>
                   </div>
 
-                  <div class="sheet-card">
-                    <div class="sheet-head">
-                      <span>Recurring bill</span>
-                      <span class="hide-sm">Account</span>
-                      <span>Amount</span>
-                      <span>Coverage</span>
+                  <div class="sheet" role="table" aria-label="Recent activity">
+                    <div class="sheet-row sheet-row-activity sheet-head caption-4" role="row">
+                      <span role="columnheader">Payee</span>
+                      <span class="col-wide" role="columnheader">Account</span>
+                      <span role="columnheader">Amount</span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>ACT Fibernet</strong>
-                        <span class="env-sub">Due in 2 days · reminder on</span>
-                      </div>
-                      <span class="num hide-sm">Millennia</span>
-                      <span class="num tabular">₹1,179</span>
-                      <span class="num">
-                        <span class="status-pill pill-good">Covered</span>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Swiggy</span>
+                        <span class="caption-5 muted">Eating out · yesterday</span>
                       </span>
+                      <span class="col-wide caption-2 muted" role="cell">HDFC Millennia</span>
+                      <span class="caption-1 num" role="cell">−₹342</span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>BESCOM Electricity</strong>
-                        <span class="env-sub">Due in 5 days · monthly</span>
-                      </div>
-                      <span class="num hide-sm">HDFC Savings</span>
-                      <span class="num tabular">₹2,000</span>
-                      <span class="num">
-                        <span class="status-pill pill-good">Covered</span>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Blinkit</span>
+                        <span class="caption-5 muted">Groceries · yesterday</span>
                       </span>
+                      <span class="col-wide caption-2 muted" role="cell">HDFC Millennia</span>
+                      <span class="caption-1 num" role="cell">−₹653</span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>Cult.fit</strong>
-                        <span class="env-sub">Due in 19 days · Fitness</span>
-                      </div>
-                      <span class="num hide-sm">ICICI Coral</span>
-                      <span class="num tabular">₹1,499</span>
-                      <span class="num">
-                        <span class="status-pill pill-short">Short ₹499</span>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Amazon refund</span>
+                        <span class="caption-5 muted">Shopping · lowers spending, not income</span>
                       </span>
+                      <span class="col-wide caption-2 muted" role="cell">HDFC Millennia</span>
+                      <span class="caption-1 num good" role="cell">+₹1,299</span>
                     </div>
-                    <div class="env-row">
-                      <div class="env-name">
-                        <strong>Rent</strong>
-                        <span class="env-sub">Marked paid · booked</span>
-                      </div>
-                      <span class="num hide-sm">HDFC Savings</span>
-                      <span class="num tabular">₹32,000</span>
-                      <span class="num">
-                        <span class="status-pill pill-neutral">Paid</span>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Card payment</span>
+                        <span class="caption-5 muted">Transfer · two linked legs</span>
                       </span>
+                      <span class="col-wide caption-2 muted" role="cell">Savings to Millennia</span>
+                      <span class="caption-1 num muted" role="cell">₹12,460</span>
+                    </div>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Acme Payroll</span>
+                        <span class="caption-5 muted">Ready to Assign · 6 days ago</span>
+                      </span>
+                      <span class="col-wide caption-2 muted" role="cell">HDFC Savings</span>
+                      <span class="caption-1 num good" role="cell">+₹1,44,820</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Quick Log panel -->
-                <div
-                  class="stage-panel"
-                  id="panel-quicklog"
-                  role="tabpanel"
-                  aria-labelledby="tab-quicklog"
-                  data-stage-panel="quicklog"
-                  hidden
-                >
-                  <div class="ql-bar">
-                    <span class="ql-input-text" data-ql-line>
-                      swiggy 340 yesterday hdfc
-                    </span>
-                    <span class="status-pill pill-good">Unsaved draft</span>
-                  </div>
-
-                  <div class="sample-chips" aria-label="Try another Quick Log line">
-                    <button
-                      class="sample-chip"
-                      type="button"
-                      data-ql-sample="swiggy"
-                      aria-pressed="true"
-                    >
-                      swiggy 340 yesterday hdfc
-                    </button>
-                    <button
-                      class="sample-chip"
-                      type="button"
-                      data-ql-sample="act"
-                      aria-pressed="false"
-                    >
-                      act fibernet 1179 today millennia
-                    </button>
-                    <button
-                      class="sample-chip"
-                      type="button"
-                      data-ql-sample="uber"
-                      aria-pressed="false"
-                    >
-                      uber 245 cash
-                    </button>
-                    <button
-                      class="sample-chip"
-                      type="button"
-                      data-ql-sample="salary"
-                      aria-pressed="false"
-                    >
-                      +145000 acme payroll savings
-                    </button>
-                  </div>
-
-                  <div class="sheet-card">
-                    <div class="draft-grid">
-                      <div class="draft-field">
-                        <span>Amount</span>
-                        <strong class="tabular" data-ql-amount>-₹340</strong>
-                      </div>
-                      <div class="draft-field">
-                        <span>Payee</span>
-                        <strong data-ql-payee>Swiggy</strong>
-                      </div>
-                      <div class="draft-field">
-                        <span>Envelope</span>
-                        <strong data-ql-category>Eating out</strong>
-                      </div>
-                      <div class="draft-field">
-                        <span>Account</span>
-                        <strong data-ql-account>HDFC Millennia</strong>
-                      </div>
-                      <div class="draft-field">
-                        <span>Date</span>
-                        <strong data-ql-date>Yesterday</strong>
-                      </div>
+                <!-- Bills -->
+                <div class="app-panel" id="panel-bills" role="tabpanel" aria-labelledby="tab-bills" data-stage-panel="bills" hidden>
+                  <div class="lead-card">
+                    <div class="lead-main">
+                      <span class="caption-1">Due in the next 30 days</span>
+                      <span class="heading-4 num">₹5,413</span>
                     </div>
-                    <div class="draft-footer">
-                      <span data-ql-source>
-                        Payee memory matched Swiggy → Eating out (overrides model
-                        guess)
+                    <dl class="lead-stats">
+                      <div>
+                        <dt class="caption-4">Paid this month</dt>
+                        <dd class="body-4 num">₹32,000</dd>
+                      </div>
+                      <div>
+                        <dt class="caption-4">Covered</dt>
+                        <dd class="body-4 num">₹3,914</dd>
+                      </div>
+                      <div>
+                        <dt class="caption-4">Short</dt>
+                        <dd class="body-4 num">₹487</dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div class="sheet" role="table" aria-label="Upcoming bills">
+                    <div class="sheet-row sheet-row-activity sheet-head caption-4" role="row">
+                      <span role="columnheader">Bill</span>
+                      <span class="col-wide" role="columnheader">Amount</span>
+                      <span role="columnheader">Coverage</span>
+                    </div>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">ACT Fibernet</span>
+                        <span class="caption-5 muted">Monthly · due in 2 days</span>
                       </span>
-                      <strong>Confirm to save</strong>
+                      <span class="col-wide caption-1 num" role="cell">₹1,179</span>
+                      <span role="cell"><span class="pill pill-good caption-3">Covered</span></span>
                     </div>
-                  </div>
-                </div>
-
-                <!-- Ask panel -->
-                <div
-                  class="stage-panel"
-                  id="panel-ask"
-                  role="tabpanel"
-                  aria-labelledby="tab-ask"
-                  data-stage-panel="ask"
-                  hidden
-                >
-                  <div class="sheet-card">
-                    <div class="ask-thread">
-                      <div class="ask-user">
-                        Where did eating out go last month, and do I have enough
-                        in Fitness for Cult.fit?
-                      </div>
-                      <div class="ask-tool-chip">
-                        <span>Read-only tools:</span>
-                        <strong>spending_breakdown · bills_summary</strong>
-                      </div>
-                      <div class="ask-reply">
-                        <p>
-                          You spent <strong>₹5,840</strong> across 7 Eating out
-                          transactions last month (₹160 under your ₹6,000
-                          envelope). Top payees:
-                        </p>
-                        <div class="ask-bars">
-                          <div class="ask-bar-row">
-                            <span>Swiggy</span>
-                            <div class="ask-track">
-                              <div class="ask-fill" style="inline-size: 72%"></div>
-                            </div>
-                            <strong class="tabular">₹2,410</strong>
-                          </div>
-                          <div class="ask-bar-row">
-                            <span>Third Wave</span>
-                            <div class="ask-track">
-                              <div class="ask-fill" style="inline-size: 46%"></div>
-                            </div>
-                            <strong class="tabular">₹1,560</strong>
-                          </div>
-                          <div class="ask-bar-row">
-                            <span>Truffles</span>
-                            <div class="ask-track">
-                              <div class="ask-fill" style="inline-size: 38%"></div>
-                            </div>
-                            <strong class="tabular">₹1,290</strong>
-                          </div>
-                        </div>
-                        <p>
-                          For bills: <strong>Cult.fit</strong> (₹1,499 due in 19
-                          days) is currently <strong>short by ₹499</strong> in
-                          your Fitness envelope.
-                        </p>
-                      </div>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">BESCOM electricity</span>
+                        <span class="caption-5 muted">Monthly · due in 5 days</span>
+                      </span>
+                      <span class="col-wide caption-1 num" role="cell">₹2,086</span>
+                      <span role="cell"><span class="pill pill-good caption-3">Covered</span></span>
+                    </div>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Netflix</span>
+                        <span class="caption-5 muted">Monthly · due in 12 days</span>
+                      </span>
+                      <span class="col-wide caption-1 num" role="cell">₹649</span>
+                      <span role="cell"><span class="pill pill-good caption-3">Covered</span></span>
+                    </div>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Cult.fit</span>
+                        <span class="caption-5 muted">Quarterly · due in 19 days</span>
+                      </span>
+                      <span class="col-wide caption-1 num" role="cell">₹1,499</span>
+                      <span role="cell"><span class="pill pill-warn caption-3 num">₹487 short</span></span>
+                    </div>
+                    <div class="sheet-row sheet-row-activity" role="row">
+                      <span class="sheet-name" role="cell">
+                        <span class="body-5">Rent</span>
+                        <span class="caption-5 muted">Monthly · booked 6 days ago</span>
+                      </span>
+                      <span class="col-wide caption-1 num muted" role="cell">₹32,000</span>
+                      <span role="cell"><span class="pill pill-neutral caption-3">Paid</span></span>
                     </div>
                   </div>
                 </div>
@@ -511,423 +446,748 @@
             </div>
           </div>
 
-          <!-- iOS 26 satellite -->
-          <aside class="ios-satellite" aria-label="Worthnook for iOS 26 preview">
-            <div class="ios-screen">
-              <div class="ios-island" aria-hidden="true"></div>
-              <div class="ios-head">
-                <strong>Bills</strong>
-                <span>iOS 26 · Native</span>
+          <div class="phone" role="img" aria-label="Worthnook for iOS 26 showing the Bills tab and a local reminder for ACT Fibernet">
+            <div class="phone-screen" aria-hidden="true">
+              <div class="phone-status caption-3">
+                <span class="num">9:41</span>
+                <span class="phone-island"></span>
+                <span class="phone-status-icons">
+                  <svg class="icon icon-12"><use href="#i-cell-signal-full-fill" /></svg>
+                  <svg class="icon icon-12"><use href="#i-wifi-high-fill" /></svg>
+                  <svg class="icon icon-16"><use href="#i-battery-full-fill" /></svg>
+                </span>
               </div>
-              <div class="ios-card">
-                <div class="ios-card-row">
-                  <strong>ACT Fibernet</strong>
-                  <strong class="tabular">₹1,179</strong>
-                </div>
-                <div class="ios-card-row">
-                  <span class="ios-card-sub">Due in 2 days · local alert</span>
-                  <span class="status-pill pill-good">Covered</span>
-                </div>
-              </div>
-              <div class="ios-card">
-                <div class="ios-card-row">
-                  <strong>Cult.fit</strong>
-                  <strong class="tabular">₹1,499</strong>
-                </div>
-                <div class="ios-card-row">
-                  <span class="ios-card-sub">Fitness envelope</span>
-                  <span class="status-pill pill-short">Short ₹499</span>
-                </div>
-              </div>
-              <div class="ios-glass-tabs" aria-hidden="true">
-                <span>Plan</span>
-                <span>Activity</span>
-                <span class="is-active">Bills</span>
-                <span>Ask</span>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
 
-      <!-- Core principles strip -->
-      <section class="full-width principles-strip" aria-label="Core principles">
-        <div class="principles-grid">
-          <div class="principle-item">
-            <strong>Single SQLite file</strong>
-            <span>Every transaction, envelope, and bill lives in one file you back up like any document.</span>
-          </div>
-          <div class="principle-item">
-            <strong>Server owns the math</strong>
-            <span>Rollover, targets, and card payment envelopes run once on the server, never duplicated in clients.</span>
-          </div>
-          <div class="principle-item">
-            <strong>Private by default</strong>
-            <span>Single-user login, zero bank scraping, zero telemetry, built to sit cleanly behind Tailscale.</span>
-          </div>
-          <div class="principle-item">
-            <strong>AGPL-3.0 open source</strong>
-            <span>Inspect every line of the server, web app, and standalone SwiftUI iOS 26 client.</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Section 1: Envelopes & Credit Cards -->
-      <section id="plan" class="section">
-        <div class="feature-split">
-          <div class="feature-copy">
-            <span class="eyebrow">Envelope budgeting</span>
-            <h2>Every rupee assigned. Credit cards never lie.</h2>
-            <p>
-              Assign only the cash you actually hold today. Positive envelope
-              balances roll forward into next month. Cash overspending trims
-              next month's Ready to Assign, while unfunded credit card spend
-              stays visible as card debt until you fund the card payment
-              envelope.
-            </p>
-            <ul class="feature-list">
-              <li>Salary-day month windows so paydays on the 25th or 1st work naturally</li>
-              <li>Monthly refill, set-aside, and by-date goal targets</li>
-              <li>Refunds reduce spending instead of inflating income</li>
-            </ul>
-          </div>
-
-          <div class="demo-card" aria-label="Credit card envelope flow example">
-            <div class="demo-card-head">
-              <span class="demo-card-title">How funded card spend moves</span>
-              <span class="status-pill pill-good">Zero new debt</span>
-            </div>
-            <div class="cc-flow">
-              <div class="cc-step">
-                <div>
-                  <strong>1. Buy groceries on HDFC Millennia</strong>
-                  <div class="cc-step-sub">Blinkit · logged to Groceries</div>
+              <div class="phone-note">
+                <svg class="brand-mark"><use href="#i-mark" /></svg>
+                <div class="phone-note-text">
+                  <span class="caption-3">Bill due in 2 days</span>
+                  <span class="caption-5 muted">ACT Fibernet, ₹1,179. Covered by Internet and phone.</span>
                 </div>
-                <strong class="figure tabular">-₹650</strong>
               </div>
-              <div class="cc-arrow">
-                <span>↓ ₹650 moves automatically from Groceries</span>
-              </div>
-              <div class="cc-step cc-step-highlight">
-                <div>
-                  <strong>2. HDFC Millennia Payment envelope</strong>
-                  <div class="cc-step-sub">Ready in cash when the statement is due</div>
+
+              <div class="phone-title heading-5">Bills</div>
+
+              <div class="phone-card">
+                <div class="phone-row">
+                  <span class="caption-1">ACT Fibernet</span>
+                  <span class="caption-1 num">₹1,179</span>
                 </div>
-                <strong class="figure tabular">₹14,820 → ₹15,470</strong>
+                <div class="phone-row">
+                  <span class="caption-5 muted">Due in 2 days</span>
+                  <span class="pill pill-good caption-3">Covered</span>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+              <div class="phone-card">
+                <div class="phone-row">
+                  <span class="caption-1">BESCOM</span>
+                  <span class="caption-1 num">₹2,086</span>
+                </div>
+                <div class="phone-row">
+                  <span class="caption-5 muted">Due in 5 days</span>
+                  <span class="pill pill-good caption-3">Covered</span>
+                </div>
+              </div>
+              <div class="phone-card">
+                <div class="phone-row">
+                  <span class="caption-1">Cult.fit</span>
+                  <span class="caption-1 num">₹1,499</span>
+                </div>
+                <div class="phone-row">
+                  <span class="caption-5 muted">Due in 19 days</span>
+                  <span class="pill pill-warn caption-3 num">₹487 short</span>
+                </div>
+              </div>
 
-      <!-- Section 2: Bills & Subscriptions -->
-      <section id="bills" class="section">
-        <div class="feature-split">
-          <div class="demo-card" aria-label="Interactive bills coverage preview">
-            <div class="demo-card-head">
-              <span class="demo-card-title">Upcoming bills</span>
-              <span class="status-pill pill-neutral tabular" data-bills-remaining>
-                ₹5,327 left due
-              </span>
-            </div>
-
-            <div>
-              <div class="bill-row">
-                <div class="bill-info">
-                  <strong>ACT Fibernet</strong>
-                  <span data-bill-act-sub>
-                    Due in 2 days · HDFC Millennia · Covered
+              <div class="phone-dock">
+                <div class="phone-tabs">
+                  <span class="phone-tab caption-4">
+                    <svg class="icon icon-16"><use href="#i-squares-four" /></svg><span>Plan</span>
+                  </span>
+                  <span class="phone-tab caption-4">
+                    <svg class="icon icon-16"><use href="#i-list-bullets" /></svg><span>Activity</span>
+                  </span>
+                  <span class="phone-tab caption-4 is-active">
+                    <svg class="icon icon-16"><use href="#i-calendar-check-fill" /></svg><span>Bills</span>
+                  </span>
+                  <span class="phone-tab caption-4">
+                    <svg class="icon icon-16"><use href="#i-chat-circle-dots" /></svg><span>Ask</span>
                   </span>
                 </div>
-                <div class="bill-right">
-                  <strong class="tabular">₹1,179</strong>
-                  <button
-                    class="bill-pay-btn"
-                    type="button"
-                    data-bill-toggle
-                    data-paid="false"
-                  >
-                    Mark paid
+                <span class="phone-fab"><svg class="icon"><use href="#i-lightning-fill" /></svg></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Facts beside the claim -->
+      <section class="wrap facts" aria-label="What makes Worthnook different" data-reveal>
+        <div class="fact">
+          <svg class="icon icon-24" aria-hidden="true"><use href="#i-database" /></svg>
+          <h2 class="title-3">One SQLite file</h2>
+          <p class="body-6 muted">Every transaction, envelope, and bill lives in a single file on your disk.</p>
+        </div>
+        <div class="fact">
+          <svg class="icon icon-24" aria-hidden="true"><use href="#i-hard-drives" /></svg>
+          <h2 class="title-3">The server owns the math</h2>
+          <p class="body-6 muted">Rollover and card math run once, on the server. Web and iOS show the same figures.</p>
+        </div>
+        <div class="fact">
+          <svg class="icon icon-24" aria-hidden="true"><use href="#i-lock-key" /></svg>
+          <h2 class="title-3">Private by default</h2>
+          <p class="body-6 muted">One owner login, no bank connection, no analytics. Built to sit behind Tailscale.</p>
+        </div>
+        <div class="fact">
+          <svg class="icon icon-24" aria-hidden="true"><use href="#i-code" /></svg>
+          <h2 class="title-3">Open source</h2>
+          <p class="body-6 muted">Licensed AGPLv3. Read every line of the server, the web app, and the iOS app.</p>
+        </div>
+      </section>
+
+      <!-- 3. Envelopes -->
+      <section class="wrap section split" id="envelopes" aria-labelledby="envelopes-title">
+        <div class="split-copy" data-reveal>
+          <p class="eyebrow caption-1">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-wallet" /></svg>
+            Envelope budgeting
+          </p>
+          <h2 class="heading-3" id="envelopes-title">Budget the money you have, cards included.</h2>
+          <p class="body-3 muted">
+            Assign every rupee in your accounts to an envelope until Ready to Assign reaches zero.
+            When you pay by credit card from a funded envelope, Worthnook moves that money into the
+            card's payment envelope, so the bill is already covered when it arrives.
+          </p>
+          <ul class="benefits">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+              <p class="body-6 muted">
+                <strong class="body-4 ink">Months that follow payday.</strong>
+                Start your budget month on any day from the 1st to the 28th.
+              </p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+              <p class="body-6 muted">
+                <strong class="body-4 ink">Targets that say what to fund.</strong>
+                Monthly, weekly, and by date targets show what each envelope still needs.
+              </p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+              <p class="body-6 muted">
+                <strong class="body-4 ink">Refunds lower spending.</strong>
+                A refund reduces what you spent. It is never counted as income.
+              </p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="frame" data-reveal data-flow>
+          <div class="frame-head">
+            <span class="title-4">Watch card spend move</span>
+            <span class="pill caption-3" data-flow-pill data-tone="good">Fully covered</span>
+          </div>
+
+          <div class="frame-body">
+            <div class="flow-actions" role="group" aria-label="Sample card purchases">
+              <button class="chip-btn" type="button" data-flow-buy="a" aria-pressed="false">
+                <span class="chip-btn-check" aria-hidden="true"><svg class="icon icon-12"><use href="#i-check" /></svg></span>
+                <span class="chip-btn-text">
+                  <span class="body-5">Blinkit <span class="num">₹653</span></span>
+                  <span class="caption-5 muted">from Groceries</span>
+                </span>
+              </button>
+              <button class="chip-btn" type="button" data-flow-buy="b" aria-pressed="false">
+                <span class="chip-btn-check" aria-hidden="true"><svg class="icon icon-12"><use href="#i-check" /></svg></span>
+                <span class="chip-btn-text">
+                  <span class="body-5">Truffles <span class="num">₹1,836</span></span>
+                  <span class="caption-5 muted">from Eating out</span>
+                </span>
+              </button>
+            </div>
+
+            <div class="flow-group">
+              <span class="caption-4 faint">Spending envelopes</span>
+              <div class="flow-row">
+                <span class="body-5">Groceries</span>
+                <span class="caption-1 num" data-flow-value="groceries">₹5,417</span>
+              </div>
+              <div class="flow-row">
+                <span class="body-5">Eating out</span>
+                <span class="caption-1 num" data-flow-value="eating">₹1,198</span>
+              </div>
+            </div>
+
+            <div class="flow-link" aria-hidden="true">
+              <svg class="icon icon-16"><use href="#i-arrow-down" /></svg>
+              <span class="caption-4" data-flow-moved>Covered card spend moves down</span>
+            </div>
+
+            <div class="flow-group">
+              <span class="caption-4 faint">Card payment envelope</span>
+              <div class="flow-row flow-row-lead">
+                <span class="flow-row-name">
+                  <svg class="icon icon-16" aria-hidden="true"><use href="#i-credit-card" /></svg>
+                  <span class="body-5">HDFC Millennia payment</span>
+                </span>
+                <span class="body-4 num" data-flow-value="payment">₹14,826</span>
+              </div>
+            </div>
+
+            <div class="flow-totals">
+              <div class="flow-total">
+                <span class="caption-4 faint">Card balance owed</span>
+                <span class="body-4 num" data-flow-value="owed">₹14,826</span>
+              </div>
+              <div class="flow-total">
+                <span class="caption-4 faint">Not covered</span>
+                <span class="body-4 num" data-flow-value="gap">₹0</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="frame-foot caption-2 muted" data-flow-status aria-live="polite">
+            The payment envelope holds exactly what the card is owed. Pick a purchase to see it move.
+          </p>
+        </div>
+      </section>
+
+      <!-- 4. Bills -->
+      <section class="wrap section split split-flip" id="bills" aria-labelledby="bills-title">
+        <div class="split-copy" data-reveal>
+          <p class="eyebrow caption-1">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-calendar-check" /></svg>
+            Bills and subscriptions
+          </p>
+          <h2 class="heading-3" id="bills-title">Know which bills are covered before they arrive.</h2>
+          <p class="body-3 muted">
+            Track weekly, monthly, quarterly, and yearly bills next to the envelopes that pay them.
+            Worthnook checks each one against its envelope, flags a shortfall days ahead, and books
+            the payment when you mark it paid.
+          </p>
+          <ul class="benefits">
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+              <p class="body-6 muted">
+                <strong class="body-4 ink">One tap, one transaction.</strong>
+                Mark paid books the transaction and moves the next due date in a single database
+                write. Tapping twice never books twice.
+              </p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+              <p class="body-6 muted">
+                <strong class="body-4 ink">Short months handled.</strong>
+                A bill anchored on the 31st lands on the last day of a shorter month.
+              </p>
+            </li>
+            <li>
+              <svg class="icon" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+              <p class="body-6 muted">
+                <strong class="body-4 ink">Reminders stay on your phone.</strong>
+                The iOS app schedules local notifications before each due date. No push server is
+                involved.
+              </p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="frame" data-reveal data-bills>
+          <div class="frame-head">
+            <span class="title-4">Due in the next 30 days</span>
+            <span class="body-4 num" data-bills-total>₹5,413</span>
+          </div>
+
+          <div class="frame-body">
+            <div class="bill" data-bill="act" data-state="covered">
+              <div class="bill-line">
+                <span class="body-5">ACT Fibernet</span>
+                <span class="caption-1 num" data-bill-amount>₹1,179</span>
+              </div>
+              <div class="bill-line">
+                <span class="caption-5 muted" data-bill-sub>Due in 2 days · Internet and phone</span>
+                <span class="bill-actions">
+                  <span class="pill caption-3" data-bill-pill data-tone="good">Covered</span>
+                  <button class="btn btn-quiet button-xsm" type="button" data-bill-action>Mark paid</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="bill" data-bill="bescom" data-state="covered">
+              <div class="bill-line">
+                <span class="body-5">BESCOM electricity</span>
+                <span class="caption-1 num" data-bill-amount>₹2,086</span>
+              </div>
+              <div class="bill-line">
+                <span class="caption-5 muted" data-bill-sub>Due in 5 days · Utilities</span>
+                <span class="bill-actions">
+                  <span class="pill caption-3" data-bill-pill data-tone="good">Covered</span>
+                  <button class="btn btn-quiet button-xsm" type="button" data-bill-action>Mark paid</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="bill" data-bill="netflix" data-state="covered">
+              <div class="bill-line">
+                <span class="body-5">Netflix</span>
+                <span class="caption-1 num" data-bill-amount>₹649</span>
+              </div>
+              <div class="bill-line">
+                <span class="caption-5 muted" data-bill-sub>Due in 12 days · Subscriptions</span>
+                <span class="bill-actions">
+                  <span class="pill caption-3" data-bill-pill data-tone="good">Covered</span>
+                  <button class="btn btn-quiet button-xsm" type="button" data-bill-action>Mark paid</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="bill" data-bill="cult" data-state="short">
+              <div class="bill-line">
+                <span class="body-5">Cult.fit</span>
+                <span class="caption-1 num" data-bill-amount>₹1,499</span>
+              </div>
+              <div class="bill-line">
+                <span class="caption-5 muted" data-bill-sub>Due in 19 days · Fitness holds ₹1,012</span>
+                <span class="bill-actions">
+                  <span class="pill caption-3 num" data-bill-pill data-tone="warn">₹487 short</span>
+                  <button class="btn btn-quiet button-xsm" type="button" data-bill-action>Cover ₹487</button>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <p class="frame-foot ledger-line caption-2 muted" data-bills-log aria-live="polite">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-receipt" /></svg>
+            <span data-bills-log-text>Three of four bills are covered. Mark one paid to book it.</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- 5. Tagline reveal (B11) -->
+      <section class="wrap tagline-section" aria-label="Why Worthnook">
+        <p class="tagline heading-2" data-tagline>
+          No bank logins. No monthly fee. No one else's cloud. One SQLite file on a machine you
+          own, and a plan where every rupee has a job.
+        </p>
+      </section>
+
+      <!-- 6. Bounded AI -->
+      <section class="wrap section" id="assistant" aria-labelledby="assistant-title">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow caption-1">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-lightning" /></svg>
+            Optional AI
+          </p>
+          <h2 class="heading-3" id="assistant-title">Two small jobs. No write access.</h2>
+          <p class="body-3 muted">
+            Add your own model key if you want it. Without one, planning, activity, and bills work
+            exactly the same.
+          </p>
+        </div>
+
+        <div class="duo">
+          <!-- Quick Log -->
+          <article class="frame" data-reveal data-quicklog>
+            <div class="frame-head">
+              <span class="title-4">Quick Log</span>
+              <code class="endpoint caption-4 mono">POST /api/v1/ai/parse</code>
+            </div>
+
+            <div class="frame-body">
+              <div class="ql-input">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-lightning" /></svg>
+                <span class="body-5 mono" data-ql="line">swiggy 342 yesterday hdfc</span>
+              </div>
+
+              <div class="ql-samples" role="group" aria-label="Sample Quick Log lines">
+                <button class="sample caption-4 mono" type="button" data-ql-sample="memory" aria-pressed="true">swiggy 342 yesterday hdfc</button>
+                <button class="sample caption-4 mono" type="button" data-ql-sample="dictionary" aria-pressed="false">uber 245 cash</button>
+                <button class="sample caption-4 mono" type="button" data-ql-sample="model" aria-pressed="false">sharma tailors 870 savings</button>
+              </div>
+
+              <dl class="draft" data-ql-draft>
+                <div class="draft-field">
+                  <dt class="caption-5 muted">Amount</dt>
+                  <dd class="body-4 num" data-ql="amount">−₹342</dd>
+                </div>
+                <div class="draft-field">
+                  <dt class="caption-5 muted">Payee</dt>
+                  <dd class="body-5" data-ql="payee">Swiggy</dd>
+                </div>
+                <div class="draft-field">
+                  <dt class="caption-5 muted">Envelope</dt>
+                  <dd class="body-5" data-ql="envelope">Eating out</dd>
+                </div>
+                <div class="draft-field">
+                  <dt class="caption-5 muted">Account</dt>
+                  <dd class="body-5" data-ql="account">HDFC Millennia</dd>
+                </div>
+                <div class="draft-field">
+                  <dt class="caption-5 muted">Date</dt>
+                  <dd class="body-5" data-ql="date">Yesterday</dd>
+                </div>
+                <div class="draft-field">
+                  <dt class="caption-5 muted">Status</dt>
+                  <dd class="body-5">Unsaved draft</dd>
+                </div>
+              </dl>
+
+              <div class="ladder">
+                <span class="caption-4 faint">Who picked the envelope</span>
+                <div class="rung" data-ql-rung="memory" data-state="used">
+                  <span class="rung-rank caption-3 num">1</span>
+                  <span class="rung-text">
+                    <span class="body-5">Payee memory</span>
+                    <span class="caption-5 muted" data-ql="memory">Swiggy was last saved to Eating out</span>
+                  </span>
+                  <span class="pill caption-3" data-ql-pill="memory" data-tone="good">Used</span>
+                </div>
+                <div class="rung" data-ql-rung="dictionary" data-state="idle">
+                  <span class="rung-rank caption-3 num">2</span>
+                  <span class="rung-text">
+                    <span class="body-5">Merchant dictionary</span>
+                    <span class="caption-5 muted" data-ql="dictionary">Knows Swiggy as food delivery</span>
+                  </span>
+                  <span class="pill caption-3" data-ql-pill="dictionary" data-tone="neutral">Not needed</span>
+                </div>
+                <div class="rung" data-ql-rung="model" data-state="outranked">
+                  <span class="rung-rank caption-3 num">3</span>
+                  <span class="rung-text">
+                    <span class="body-5">Model hint</span>
+                    <span class="caption-5 muted" data-ql="model">Guessed Groceries</span>
+                  </span>
+                  <span class="pill caption-3" data-ql-pill="model" data-tone="neutral">Outranked</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="frame-foot frame-foot-copy">
+              <h3 class="heading-6">One line in, one draft out</h3>
+              <p class="body-6 muted">
+                Type a note the way you would text it. Worthnook returns an unsaved draft, and nothing
+                reaches the ledger until you confirm. What you have saved before always outranks the
+                model's guess.
+              </p>
+            </div>
+          </article>
+
+          <!-- Ask -->
+          <article class="frame" data-reveal data-ask>
+            <div class="frame-head">
+              <span class="title-4">Ask</span>
+              <code class="endpoint caption-4 mono">POST /api/v1/ai/ask</code>
+            </div>
+
+            <div class="frame-body">
+              <div class="ql-samples" role="group" aria-label="Sample questions">
+                <button class="sample caption-4" type="button" data-ask-sample="eating" aria-pressed="true">Where did eating out go?</button>
+                <button class="sample caption-4" type="button" data-ask-sample="bills" aria-pressed="false">Are my bills covered?</button>
+                <button class="sample caption-4" type="button" data-ask-sample="write" aria-pressed="false">Move ₹487 into Fitness</button>
+              </div>
+
+              <div class="thread" data-ask-thread aria-live="polite">
+                <p class="bubble body-5" data-ask-question>Where did eating out go last month?</p>
+                <div class="frames" data-ask-frames>
+                  <div class="sse" data-kind="tool">
+                    <span class="sse-kind caption-4 mono">tool</span>
+                    <span class="sse-body caption-1 mono">spending_breakdown</span>
+                    <svg class="icon icon-16 good" aria-hidden="true"><use href="#i-check-circle-fill" /></svg>
+                  </div>
+                  <div class="sse" data-kind="delta">
+                    <span class="sse-kind caption-4 mono">delta</span>
+                    <p class="sse-body body-6">
+                      You spent ₹5,842 on Eating out last month across 9 transactions. Swiggy was the
+                      largest payee at ₹2,417, then Third Wave at ₹1,563 and Truffles at ₹1,289. That
+                      left ₹158 in the envelope.
+                    </p>
+                  </div>
+                  <div class="sse" data-kind="done">
+                    <span class="sse-kind caption-4 mono">done</span>
+                    <span class="sse-body caption-2 muted">1 read, 0 writes</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tool-tally">
+                <div class="tool-tally-item">
+                  <span class="body-4 num">7</span>
+                  <span class="caption-5 muted">read tools over SQL totals</span>
+                </div>
+                <div class="tool-tally-item">
+                  <span class="body-4 num">0</span>
+                  <span class="caption-5 muted">write tools</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="frame-foot frame-foot-copy">
+              <h3 class="heading-6">Answers from your real totals</h3>
+              <p class="body-6 muted">
+                Ask about spending, envelopes, or upcoming bills. The assistant calls the same SQL
+                aggregates the app renders and streams back a grounded answer. It can read. It cannot
+                change anything.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 7. Self host in three steps -->
+      <section class="wrap section" id="self-host" aria-labelledby="self-host-title">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow caption-1">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-terminal-window" /></svg>
+            Self host
+          </p>
+          <h2 class="heading-3" id="self-host-title">Running in three steps.</h2>
+          <p class="body-3 muted">
+            One container, one volume, one login. It runs on a home server, a small VPS, or the Mac
+            on your desk.
+          </p>
+        </div>
+
+        <div class="host">
+          <div class="frame frame-code" data-reveal>
+            <div class="frame-head">
+              <span class="caption-1 mono">docker-compose.yml</span>
+              <button class="btn btn-quiet button-xsm copy-btn" type="button" data-copy="#compose-source">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-copy" /></svg>
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+            <pre class="code caption-1 mono" tabindex="0"><code id="compose-source"><span class="tok-key">services</span>:
+  <span class="tok-key">worthnook</span>:
+    <span class="tok-key">image</span>: ghcr.io/mr-karan/worthnook:latest
+    <span class="tok-key">container_name</span>: worthnook
+    <span class="tok-key">restart</span>: unless-stopped
+    <span class="tok-key">ports</span>:
+      - <span class="tok-str">"127.0.0.1:8787:8787"</span>
+    <span class="tok-key">environment</span>:
+      <span class="tok-key">WORTHNOOK_TIMEZONE</span>: Asia/Kolkata
+      <span class="tok-key">WORTHNOOK_DEFAULT_CURRENCY</span>: INR
+      <span class="tok-comment"># Optional. Turns on Quick Log and Ask.</span>
+      <span class="tok-comment"># WORTHNOOK_MODEL_API_KEY: sk-or-...</span>
+    <span class="tok-key">volumes</span>:
+      - worthnook-data:/data
+
+<span class="tok-key">volumes</span>:
+  <span class="tok-key">worthnook-data</span>:</code></pre>
+          </div>
+
+          <ol class="steps">
+            <li class="step" data-reveal>
+              <span class="step-num caption-3 num">1</span>
+              <div class="step-body">
+                <h3 class="heading-6">Start the container</h3>
+                <p class="body-6 muted">
+                  Save the file and bring it up. The server creates and migrates its SQLite database
+                  on first boot.
+                </p>
+                <div class="cmd">
+                  <code class="caption-1 mono" id="cmd-up">docker compose up -d</code>
+                  <button class="icon-btn icon-btn-sm copy-btn" type="button" data-copy="#cmd-up" aria-label="Copy command">
+                    <svg class="icon icon-16 copy-idle" aria-hidden="true"><use href="#i-copy" /></svg>
+                    <svg class="icon icon-16 copy-done" aria-hidden="true"><use href="#i-check" /></svg>
                   </button>
                 </div>
               </div>
-
-              <div class="bill-row">
-                <div class="bill-info">
-                  <strong>BESCOM Electricity</strong>
-                  <span>Due in 5 days · HDFC Savings · Covered</span>
-                </div>
-                <div class="bill-right">
-                  <strong class="tabular">₹2,000</strong>
-                  <span class="status-pill pill-good">Covered</span>
-                </div>
-              </div>
-
-              <div class="bill-row">
-                <div class="bill-info">
-                  <strong>Netflix</strong>
-                  <span>Due in 12 days · Autopay · Covered</span>
-                </div>
-                <div class="bill-right">
-                  <strong class="tabular">₹649</strong>
-                  <span class="status-pill pill-good">Covered</span>
+            </li>
+            <li class="step" data-reveal>
+              <span class="step-num caption-3 num">2</span>
+              <div class="step-body">
+                <h3 class="heading-6">Reach it privately</h3>
+                <p class="body-6 muted">
+                  Tailscale Serve gives it HTTPS on your tailnet, so your laptop and phone can reach it
+                  with no public port.
+                </p>
+                <div class="cmd">
+                  <code class="caption-1 mono" id="cmd-serve">tailscale serve --bg 8787</code>
+                  <button class="icon-btn icon-btn-sm copy-btn" type="button" data-copy="#cmd-serve" aria-label="Copy command">
+                    <svg class="icon icon-16 copy-idle" aria-hidden="true"><use href="#i-copy" /></svg>
+                    <svg class="icon icon-16 copy-done" aria-hidden="true"><use href="#i-check" /></svg>
+                  </button>
                 </div>
               </div>
-
-              <div class="bill-row">
-                <div class="bill-info">
-                  <strong>Cult.fit</strong>
-                  <span>Due in 19 days · Fitness envelope has ₹1,000</span>
-                </div>
-                <div class="bill-right">
-                  <strong class="tabular">₹1,499</strong>
-                  <span class="status-pill pill-short">Short ₹499</span>
-                </div>
+            </li>
+            <li class="step" data-reveal>
+              <span class="step-num caption-3 num">3</span>
+              <div class="step-body">
+                <h3 class="heading-6">Claim the owner login</h3>
+                <p class="body-6 muted">
+                  Open <code class="mono inline-code">/app/</code> and create the single owner account.
+                  Sign in to the iOS app with the same address and login.
+                </p>
               </div>
-            </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="stack" data-reveal>
+          <div class="stack-item">
+            <code class="caption-4 mono faint">server/</code>
+            <h3 class="title-3">Bun, Hono, and SQLite</h3>
+            <p class="body-6 muted">Eleven tables, strict request validation, and every money write checked inside one transaction.</p>
           </div>
-
-          <div class="feature-copy">
-            <span class="eyebrow">Bills &amp; subscriptions</span>
-            <h2>Know which bills are covered before they hit.</h2>
-            <p>
-              Track weekly, monthly, quarterly, and yearly commitments alongside
-              the envelopes that pay them. Spot shortfalls days ahead, then tap
-              <strong>Mark paid</strong> to book the transaction and advance the
-              next due date in one atomic step.
-            </p>
-            <ul class="feature-list">
-              <li>Anchor-day scheduling handles the 31st to February 28th cleanly</li>
-              <li>Idempotent Mark Paid links the booked transaction to the bill</li>
-              <li>Local iOS notifications fire on-device with zero push servers</li>
-            </ul>
+          <div class="stack-item">
+            <code class="caption-4 mono faint">server/webapp/</code>
+            <h3 class="title-3">React web app</h3>
+            <p class="body-6 muted">Served by the same container. Overview, Plan, Activity, Bills, Accounts, and Settings.</p>
+          </div>
+          <div class="stack-item">
+            <code class="caption-4 mono faint">ios/</code>
+            <h3 class="title-3">Native iOS 26 app</h3>
+            <p class="body-6 muted">SwiftUI with Liquid Glass, Keychain sessions, widgets, and no third party dependencies.</p>
           </div>
         </div>
       </section>
 
-      <!-- Section 3: Pragmatic AI -->
-      <section id="ai" class="section">
-        <div class="section-header">
-          <span class="eyebrow">Optional AI · Strictly bounded</span>
-          <h2>Two small jobs. Zero autonomous writes.</h2>
-          <p>
-            Add your own OpenRouter or Anthropic key only if you want it. Without
-            a key, every budgeting, activity, and bills workflow runs untouched.
+      <!-- 8. FAQ -->
+      <section class="wrap section faq-section" id="faq" aria-labelledby="faq-title">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow caption-1">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-chat-circle-dots" /></svg>
+            Questions
           </p>
+          <h2 class="heading-3" id="faq-title">Before you run it.</h2>
         </div>
 
-        <div class="ai-grid">
-          <article class="ai-card">
-            <span class="arch-tag">POST /api/v1/ai/parse</span>
-            <h3>Quick Log drafts from plain English</h3>
-            <p>
-              Type <em>"swiggy 340 yesterday hdfc"</em> from the web bar or the
-              floating button on iOS. Worthnook parses it into an unsaved draft
-              for you to review and confirm.
+        <div class="faq" data-reveal>
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>Does it connect to my bank?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              No. Worthnook never asks for bank credentials and has no bank connection. You log each
+              transaction by hand or with a Quick Log line. That takes a few seconds, and it means
+              you notice every rupee as it leaves.
             </p>
-            <div class="ai-boundary">
-              <strong>Payee memory wins first:</strong> once you save a payee and
-              category, deterministic payee memory and the merchant dictionary
-              always outrank the model's guess.
-            </div>
-          </article>
+          </details>
 
-          <article class="ai-card">
-            <span class="arch-tag">POST /api/v1/ai/ask</span>
-            <h3>Read-only answers over your real numbers</h3>
-            <p>
-              Ask about spending trends, envelope balances, upcoming bills, or a
-              specific merchant. Answers stream over SSE using the exact same
-              deterministic SQL aggregates that power the UI.
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>How do backups work?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              Your whole ledger is one SQLite file in the data volume. By default the server also
+              writes a backup every 24 hours and keeps the latest 14 next to it. Copy that folder
+              anywhere you keep important documents.
             </p>
-            <div class="ai-boundary">
-              <strong>Strictly read-only:</strong> Ask can query plans, bills,
-              accounts, breakdowns, and transactions, and has zero write tools.
-            </div>
-          </article>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>Is AI required?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              No. Quick Log parsing and Ask switch on only when you add a model key. Planning, bills,
+              and manual entry never call a model, and the model never writes to your ledger.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>Why single user?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              A personal ledger is simpler and safer with one owner. The first setup claims the only
+              account, so there are no roles, no invitations, and nothing to configure between you
+              and your data.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>How does the iOS 26 app connect?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              Enter your server address and owner login. The app keeps its session in the Keychain
+              and talks to your server directly. Every change is written to the server right away,
+              and if the server is unreachable the app tells you instead of queueing it. There is no
+              TestFlight or App Store build yet, so today you install it from source with Xcode.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>What happens to overspent credit cards?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              Card spending from a funded envelope moves into the card's payment envelope. Anything
+              beyond what the envelope held stays visible as card debt until you fund it, and it
+              never inflates the payment envelope. Overspending in cash comes out of next month's
+              Ready to Assign instead.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>Is it free, and what is the license?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              Yes. Worthnook is free and open source under AGPLv3. You run it on your own hardware,
+              so the only costs are the machine it runs on and a model key if you choose to add one.
+            </p>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary class="title-2">
+              <span>What is in the live demo?</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p class="faq-answer body-3 muted">
+              The demo runs the same server you would host, filled with sample rupee data. Sign in
+              as <span class="mono">dev</span> with the password <span class="mono">devpassword</span>.
+              It resets every night, so move money around freely.
+            </p>
+          </details>
         </div>
       </section>
 
-      <!-- Section 4: Architecture -->
-      <section class="full-width arch-band section" aria-label="Architecture">
-        <div>
-          <div class="section-header">
-            <span class="eyebrow">Clean architecture</span>
-            <h2>One server. Web and native iOS 26.</h2>
-            <p>
-              No CRDT sync engines, no stale offline queues, and no multi-tenant
-              bloat. Every write validates projected ledger integrity inside a
-              single SQLite transaction.
-            </p>
-          </div>
-
-          <div class="arch-grid">
-            <article class="arch-card">
-              <span class="arch-tag">server/</span>
-              <h3>Bun + Hono + SQLite</h3>
-              <p>
-                Eleven clean tables, strict Zod request validation, single-owner
-                setup, hashed session tokens, and automatic local backups.
-              </p>
-            </article>
-
-            <article class="arch-card">
-              <span class="arch-tag">server/webapp/</span>
-              <h3>Fast React web app</h3>
-              <p>
-                Served directly by the container at <code>/app/</code>. Overview,
-                Plan, Activity, Bills, Accounts, Settings, Quick Log, and Ask
-                drawer.
-              </p>
-            </article>
-
-            <article class="arch-card">
-              <span class="arch-tag">ios/</span>
-              <h3>Standalone iOS 26 SwiftUI</h3>
-              <p>
-                Native Liquid Glass chrome, Keychain Bearer auth, four focused
-                tabs, full on-device CRUD, local bill reminders, and zero
-                third-party Swift dependencies.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Section 5: Self-host -->
-      <section id="self-host" class="section">
-        <div class="section-header">
-          <span class="eyebrow">Self-host in 60 seconds</span>
-          <h2>Run it on a home box, VPS, or Mac.</h2>
-          <p>
-            Start one container with a persistent volume, expose it privately
-            over Tailscale Serve, and claim your owner account on first visit.
+      <!-- 9. Final CTA -->
+      <section class="wrap closing-wrap" aria-labelledby="closing-title">
+        <div class="closing" data-reveal>
+          <svg class="closing-mark" aria-hidden="true"><use href="#i-mark" /></svg>
+          <h2 class="heading-2" id="closing-title">Open the demo and move some money.</h2>
+          <p class="title-2 closing-sub">
+            It runs the same server you would host, loaded with sample data. It resets every night,
+            so nothing you try can break it.
           </p>
-        </div>
-
-        <div class="selfhost-grid">
-          <div class="code-panel">
-            <div class="code-panel-bar">
-              <span>docker-compose.yml</span>
-              <button class="copy-btn" type="button" data-copy-compose>
-                Copy
-              </button>
-            </div>
-            <pre><code data-compose-source><span class="code-key">services:</span>
-  <span class="code-key">worthnook:</span>
-    <span class="code-key">image:</span> ghcr.io/mr-karan/worthnook:latest
-    <span class="code-key">container_name:</span> worthnook
-    <span class="code-key">restart:</span> unless-stopped
-    <span class="code-key">ports:</span>
-      - "127.0.0.1:8787:8787"
-    <span class="code-key">environment:</span>
-      <span class="code-key">WORTHNOOK_TIMEZONE:</span> Asia/Kolkata
-      <span class="code-key">WORTHNOOK_DEFAULT_CURRENCY:</span> INR
-      <span class="code-comment"># Optional: enable Quick Log parse &amp; Ask</span>
-      <span class="code-comment"># WORTHNOOK_MODEL_API_KEY: sk-or-...</span>
-    <span class="code-key">volumes:</span>
-      - worthnook-data:/data
-
-<span class="code-key">volumes:</span>
-  <span class="code-key">worthnook-data:</span></code></pre>
-          </div>
-
-          <div class="selfhost-steps">
-            <div class="step-card">
-              <span class="step-num">01 · Start the server</span>
-              <h3>Boot one container</h3>
-              <p>
-                Run <code>docker compose up -d</code>. Worthnook migrates its
-                SQLite database automatically on startup.
-              </p>
-            </div>
-
-            <div class="step-card">
-              <span class="step-num">02 · Reach it privately</span>
-              <h3>Put it on your tailnet</h3>
-              <p>
-                Run <code>tailscale serve --bg 8787</code> for automatic HTTPS
-                accessible from your laptop and iPhone without opening public
-                ports.
-              </p>
-            </div>
-
-            <div class="step-card">
-              <span class="step-num">03 · Claim the ledger</span>
-              <h3>Set your owner login</h3>
-              <p>
-                Open <code>/app/</code> to create your single owner account,
-                then sign into the iOS app with the same URL and credentials.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Closing CTA -->
-      <section aria-label="Get started">
-        <div class="closing-panel">
-          <div class="closing-copy">
-            <h2>Explore a full year of sample envelopes right now.</h2>
-            <p>
-              The public demo runs on the exact same v1 server with 12 months of
-              INR activity, cards, targets, and upcoming bills. Resets nightly.
-            </p>
-          </div>
-          <div class="closing-actions">
-            <a
-              class="btn btn-on-panel"
-              href="https://demo.worthnook.app/app/login"
-            >
-              Open live demo
-            </a>
-            <a
-              class="btn btn-on-panel-ghost"
-              href="https://github.com/mr-karan/worthnook"
-              rel="noopener noreferrer"
-            >
-              View source on GitHub
-            </a>
-          </div>
+          <a class="btn btn-on-panel btn-lg button-lg" href="https://demo.worthnook.app/app/login">
+            Try the live demo
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+          </a>
+          <ul class="proof proof-on-panel caption-1" aria-label="Good to know">
+            <li>Open source AGPLv3</li>
+            <li>Single SQLite file</li>
+            <li>Nightly demo resets</li>
+            <li><span><span class="mono">dev</span> / <span class="mono">devpassword</span></span></li>
+          </ul>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer content-grid">
-      <div class="footer-inner">
-        <div class="brand">
-          <img
-            class="brand-mark"
-            src="/assets/brand/worthnook-mark.svg"
-            alt=""
-            width="22"
-            height="22"
-          />
-          <span>Worthnook</span>
-        </div>
-
-        <div class="footer-links">
-          <a href="https://demo.worthnook.app/app/login">Live demo</a>
-          <a
-            href="https://github.com/mr-karan/worthnook"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
-          <a
-            href="https://github.com/mr-karan/worthnook#readme"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-          <a
-            href="https://github.com/mr-karan/worthnook/blob/main/LICENSE"
-            rel="noopener noreferrer"
-          >
-            AGPL-3.0
-          </a>
-        </div>
+    <footer class="wrap footer">
+      <div class="footer-brand">
+        <a class="brand" href="/" aria-label="Worthnook home">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-mark" /></svg>
+          <span class="title-3">Worthnook</span>
+        </a>
+        <p class="caption-2 muted">Runs on your server, collects zero analytics.</p>
       </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a class="text-link caption-1" href="https://demo.worthnook.app/app/login">Live demo</a>
+        <a class="text-link caption-1" href="https://github.com/mr-karan/worthnook" rel="noopener noreferrer">GitHub</a>
+        <a class="text-link caption-1" href="https://github.com/mr-karan/worthnook#readme" rel="noopener noreferrer">Documentation</a>
+        <a class="text-link caption-1" href="https://github.com/mr-karan/worthnook/blob/main/LICENSE" rel="noopener noreferrer">License AGPL-3.0</a>
+      </nav>
     </footer>
   </body>
 </html>
