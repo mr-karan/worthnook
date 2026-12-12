@@ -102,8 +102,8 @@ const account = { openingBalanceCents: 0, statementDay: null, paymentDueDay: nul
 
 export const bills: BillsSummary = {
   month: "2026-12", today: "2026-12-06", period: { startDate: "2026-12-01", endDate: "2026-12-31" },
-  totals: { committedCents: 26_499_00, paidCents: 499_00, overdueCents: 0, dueSoonCents: 25_000_00, upcomingCents: 1_000_00 },
-  dueSoon: [], upcoming: [], paidThisMonth: [], reminders: [],
+  totals: { committedCents: 26_499_00, unpaidCents: 26_000_00, paidCents: 499_00, overdueCents: 0, dueSoonCents: 25_000_00, upcomingCents: 1_000_00 },
+  dueSoon: [], upcoming: [], paidThisMonth: [], otherBills: [], reminders: [],
 };
 
 export const bootstrap: Bootstrap = {

@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
-import type { AutoAssignStrategy, BudgetPlan, CategoryTarget } from "@/lib/types";
+import type { AutoAssignStrategy, Bootstrap, BudgetPlan, CategoryTarget } from "@/lib/types";
 
-import { budgetKey, invalidateLedger } from "./ledger";
+import { bootstrapKey, budgetKey, invalidateLedger } from "./ledger";
 
 export type { AutoAssignStrategy, BudgetCategoryPlan, BudgetGroupPlan, BudgetPlan, CategoryStatus, CategoryTarget, TargetBehavior, TargetProgress } from "@/lib/types";
 
@@ -15,15 +15,18 @@ export function useBudgetPlan(month: string | null) {
   });
 }
 
-/** Each plan write answers with the new plan: it replaces the cached month, then the rest of the ledger refreshes. */
+function refreshPlan(client: QueryClient, month: string, plan: BudgetPlan) {
+  const launch = client.getQueryData<Bootstrap>(bootstrapKey);
+  if (launch?.month === month) client.setQueryData(bootstrapKey, { ...launch, budget: plan });
+  else client.setQueryData(budgetKey(month), plan);
+  return invalidateLedger(client);
+}
+
 function usePlanWrite<V extends { month: string }>(write: (vars: V) => Promise<BudgetPlan>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: write,
-    onSuccess: (plan, vars) => {
-      client.setQueryData(budgetKey(vars.month), plan);
-      void invalidateLedger(client);
-    },
+    onSuccess: (plan, vars) => refreshPlan(client, vars.month, plan),
   });
 }
 
@@ -76,9 +79,6 @@ export function useAutoAssign() {
   return useMutation({
     mutationFn: (vars: { month: string; strategy: AutoAssignStrategy; categoryIds?: string[] }) =>
       api.post<BudgetPlan & { changes: AssignmentChange[] }>("/api/v1/budget/auto-assign", vars),
-    onSuccess: ({ changes: _changes, ...plan }, vars) => {
-      client.setQueryData(budgetKey(vars.month), plan);
-      void invalidateLedger(client);
-    },
+    onSuccess: ({ changes: _changes, ...plan }, vars) => refreshPlan(client, vars.month, plan),
   });
 }

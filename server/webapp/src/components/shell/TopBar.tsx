@@ -1,35 +1,32 @@
 import { Plus, Sparkles } from "lucide-react";
-import { useLocation } from "react-router";
+import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
-import { PRIMARY_NAV, SETTINGS_NAV } from "./nav";
 
-export function TopBar({
-  onOpenQuickAdd,
-  assistantOpen,
-  onToggleAssistant,
-}: {
+export function Brand() {
+  return (
+    <Link to="/overview" className="focus-ring flex w-fit items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight active:opacity-80 lg:text-xl">
+      <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={32} height={32} className="shrink-0 rounded-lg" />
+      Worthnook
+    </Link>
+  );
+}
+
+export function TopBar({ onOpenQuickAdd, assistantOpen, onToggleAssistant }: {
   onOpenQuickAdd: () => void;
   assistantOpen: boolean;
-  onToggleAssistant: () => void;
+  onToggleAssistant?: () => void;
 }) {
-  const { pathname } = useLocation();
-  const section = [...PRIMARY_NAV, SETTINGS_NAV].find((item) => item.to === pathname)?.label;
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 px-4 sm:px-10">
-      <p className="eyebrow truncate" aria-hidden="true">{section}</p>
-      <div className="ml-auto flex items-center gap-2">
-        <Button variant="outline" onClick={onToggleAssistant} aria-pressed={assistantOpen} aria-label="Assistant" aria-keyshortcuts="Meta+J" title="Assistant (⌘J)">
-          <Sparkles data-icon="inline-start" />
-          <span className="max-lg:sr-only">Assistant</span>
-          <Kbd className="max-lg:hidden" aria-hidden="true">⌘J</Kbd>
-        </Button>
-        <Button onClick={onOpenQuickAdd} aria-label="Log expense">
-          <Plus data-icon="inline-start" />
-          <span className="max-lg:sr-only">Log expense</span>
-        </Button>
-      </div>
-    </header>
+    <div className="ms-auto flex items-center gap-1 lg:ms-0 lg:gap-2">
+      <Button onClick={onOpenQuickAdd} className="max-lg:size-10 max-lg:px-0 lg:flex-1 lg:rounded-xl" aria-label="Log expense">
+        <Plus aria-hidden="true" />
+        <span className="max-lg:sr-only">Log expense</span>
+      </Button>
+      {onToggleAssistant && <Button variant="outline" size="icon" onClick={onToggleAssistant} className="rounded-xl"
+        aria-pressed={assistantOpen} aria-label="Assistant" aria-keyshortcuts="Meta+J Control+J" title="Assistant (⌘J or Ctrl+J)">
+        <Sparkles />
+      </Button>}
+    </div>
   );
 }

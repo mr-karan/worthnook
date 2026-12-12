@@ -18,20 +18,11 @@ const rows = [
 ];
 
 const totals = {
+  incomeCents: 90_000_00, spendingCents: 340_00, refundsCents: 0, incomeAfterSpendingCents: 89_660_00,
   inflowCents: 90_000_00, outflowCents: -340_00, netCents: 89_660_00, metricCents: null, entryCount: 2, uncategorizedCount: 1,
   groupNets: [{ key: "2026-12-05", netCents: -340_00, startDate: "2026-12-05", endDate: "2026-12-05" }],
   monthNets: [{ key: "2026-12", netCents: 89_660_00, startDate: "2026-12-01", endDate: "2026-12-31" }],
 };
-
-const METRIC: Record<string, number> = { income: 90_000_00, spending: 340_00, refunds: 0 };
-
-function search(call: Call) {
-  const params = new URL(call.path, "https://worthnook.test").searchParams;
-  const metric = params.get("metric");
-  return metric
-    ? { transactions: [], nextCursor: null, totals: { ...totals, metricCents: METRIC[metric] ?? 0 } }
-    : { transactions: rows, nextCursor: null, totals };
-}
 
 beforeEach(() => stubMatchMedia((query) => query === "(min-width: 40rem)"));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -42,8 +33,7 @@ function serve(extra: Record<string, unknown> = {}) {
     "GET /api/v1/bootstrap": bootstrap,
     "GET /api/v1/accounts": { accounts: bootstrap.accounts },
     "GET /api/v1/payees": { payees: [] },
-    "GET /api/v1/budget/plan": bootstrap.budget,
-    "GET /api/v1/transactions/search": search,
+    "GET /api/v1/transactions/search": { transactions: rows, nextCursor: null, totals },
     ...extra,
   });
 }
@@ -60,6 +50,7 @@ test("the register lists this month's rows under the server's summary strip", as
   const listing = calls.find((call) => call.path.startsWith("/api/v1/transactions/search") && call.path.includes("totals=register") && !call.path.includes("metric"));
   expect(listing?.path).toContain("startDate=2026-12-01");
   expect(listing?.path).toContain("endDate=2026-12-31");
+  expect(calls.filter((call) => call.path.startsWith("/api/v1/transactions/search"))).toHaveLength(1);
 });
 
 test("picking a category from the row saves it on the transaction", async () => {
@@ -73,6 +64,7 @@ test("picking a category from the row saves it on the transaction", async () => 
   await waitFor(() => expect(calls.find((call) => call.method === "PATCH")).toEqual({
     method: "PATCH", path: "/api/v1/transactions/t-1", body: { categoryId: "c-food" },
   }));
+  expect(calls.some((call) => call.path.includes("/budget/plan"))).toBe(false);
 });
 
 test("an account link scopes the register and shows its working balance", async () => {
@@ -83,4 +75,69 @@ test("an account link scopes the register and shows its working balance", async 
   expect(screen.getByText("Working balance")).toBeTruthy();
   await waitFor(() => expect(calls.some((call) => call.path.includes("accountId=a-hdfc"))).toBe(true));
   expect(calls.some((call) => call.path.includes("metric="))).toBe(false);
+});
+
+test.each([false, true])("bulk categorisation excludes transfers on narrow and wide registers (wide %s)", async (wide) => {
+  stubMatchMedia(() => wide);
+  const transfer = row({ id: "pair", payeeName: "Transfer", transferGroupId: "pair", transferAccountId: "a-card" });
+  const calls = serve({
+    "GET /api/v1/transactions/search": { transactions: [rows[0], transfer], nextCursor: null, totals },
+    "PATCH /api/v1/transactions/t-1": {},
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  expect(screen.getByText("1 selected")).toBeTruthy();
+  expect(screen.queryByRole("checkbox", { name: "Select Transfer" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+  fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
+  await waitFor(() => expect(calls.filter((call) => call.method === "PATCH").map((c) => c.path)).toEqual(["/api/v1/transactions/t-1"]));
+});
+
+test("an Activity search link issues only its requested query", async () => {
+  const calls = serve();
+  renderPage("/transactions", <TransactionsPage />, "/transactions?q=food");
+  await waitFor(() => expect(calls.filter((c) => c.path.includes("query=food"))).toHaveLength(1));
+  expect(calls.filter((c) => c.path.startsWith("/api/v1/transactions/search"))).toHaveLength(1);
+});
+
+test("a broken transaction link offers a retry without hiding the register", async () => {
+  let failed = false;
+  serve({
+    "GET /api/v1/transactions/t-1": () => {
+      if (failed) return { transaction: rows[0] };
+      failed = true;
+      return Response.json({ error: "Temporarily unavailable" }, { status: 503 });
+    },
+  });
+  renderPage("/transactions", <TransactionsPage />, "/transactions?transaction=t-1");
+  const retry = await screen.findByRole("button", { name: "Retry transaction" });
+  expect(await screen.findByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
+  fireEvent.click(retry);
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+});
+
+test("a rejected pending-to-cleared change explains the failure and keeps the row pending", async () => {
+  serve({
+    "GET /api/v1/transactions/search": { transactions: [row({ cleared: false })], nextCursor: null, totals },
+    "PATCH /api/v1/transactions/t-1": Response.json({ error: "Could not mark this entry cleared." }, { status: 422 }),
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Pending. Mark cleared" }));
+  expect(await screen.findByText("Could not mark this entry cleared.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Pending. Mark cleared" })).toBeTruthy();
+});
+
+test("loading the next page keeps the first page's totals and rows", async () => {
+  const calls = serve({
+    "GET /api/v1/transactions/search": ({ path }: Call) => path.includes("cursor=next")
+      ? { transactions: [rows[1]], nextCursor: null }
+      : { transactions: [rows[0]], nextCursor: "next", totals },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+  expect(await screen.findByRole("button", { name: "Transaction details for Salary" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Register totals" })).getByText("₹340.00")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(calls.filter((c) => c.path.includes("totals=register"))).toHaveLength(1);
 });

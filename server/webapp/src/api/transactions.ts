@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { DateRange } from "@/lib/dates";
 import type { Transaction } from "@/lib/types";
 
@@ -25,6 +25,10 @@ export interface RegisterTotals {
   outflowCents: number;
   netCents: number;
   metricCents: number | null;
+  incomeCents: number;
+  spendingCents: number;
+  refundsCents: number;
+  incomeAfterSpendingCents: number;
   entryCount: number;
   uncategorizedCount: number;
   groupNets: Array<{ key: string; netCents: number; startDate: string; endDate: string }>;
@@ -72,35 +76,26 @@ export function useTransactionPages(range: DateRange, filters: string, query?: s
   return { ...result, transactions, totals: result.data?.pages[0]?.totals };
 }
 
-/** One server figure (income, spending, refunds…) over the same filters: the first page's metric total. */
-export function useActivityMetric(range: DateRange, filters: string, query: string | undefined, metric: string, enabled = true) {
-  return useQuery({
-    queryKey: [LEDGER, "activity-metric", range, filters, query, metric],
-    enabled,
-    queryFn: () => {
-      const path = new URL(transactionSearchPath(range, filters, query, metric), "https://worthnook.invalid");
-      path.searchParams.set("limit", "1");
-      return api.get<{ totals: RegisterTotals }>(`${path.pathname}${path.search}`);
-    },
-    select: (d) => d.totals.metricCents,
-  });
-}
+type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId">;
 
-export interface NewTransaction {
-  accountId: string;
-  amountCents: number;
-  date: string;
-  categoryId?: string | null;
-  payeeName?: string | null;
-  notes?: string | null;
-  /** Set for a transfer: the server writes the mirrored leg on this account. */
-  transferAccountId?: string | null;
+async function createTransaction(body: NewTransaction) {
+  try {
+    return await api.post<{ transaction: Transaction }>("/api/v1/transactions", body);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 409 && error.details?.code === "transaction_id_conflict")) throw error;
+    // A lost response may hide a committed write. Only acknowledge the same draft.
+    const { transaction } = await api.get<{ transaction: Transaction }>(`/api/v1/transactions/${body.id}`);
+    if (Object.entries(body).some(([key, value]) => transaction[key as keyof NewTransaction] !== value)) {
+      throw new Error("An earlier version was already saved. Check Activity before editing it.");
+    }
+    return { transaction };
+  }
 }
 
 export function useCreateTransaction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: NewTransaction) => api.post<{ transaction: Transaction }>("/api/v1/transactions", body),
+    mutationFn: createTransaction,
     onSuccess: () => invalidateLedger(client),
   });
 }

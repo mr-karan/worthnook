@@ -185,6 +185,8 @@ export interface DueBill {
   dueDate: string;
   /** Negative when overdue. */
   daysUntilDue: number;
+  canMarkPaid: boolean;
+  paymentOptions?: Pick<Transaction, "id" | "date" | "amountCents">[];
   status: "overdue" | "due_soon" | "upcoming";
   /** A non-negative magnitude. */
   amountCents: number;
@@ -222,10 +224,11 @@ export interface BillsSummary {
   month: string;
   today: string;
   period: { startDate: string; endDate: string };
-  totals: { committedCents: number; paidCents: number; overdueCents: number; dueSoonCents: number; upcomingCents: number };
+  totals: { committedCents: number; unpaidCents: number; paidCents: number; overdueCents: number; dueSoonCents: number; upcomingCents: number };
   dueSoon: DueBill[];
   upcoming: DueBill[];
   paidThisMonth: PaidBill[];
+  otherBills: Bill[];
   reminders: BillReminder[];
 }
 

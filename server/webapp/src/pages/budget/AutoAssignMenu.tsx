@@ -49,18 +49,19 @@ export function AutoAssignMenu({ month }: { month: string }) {
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={autoAssign.isPending} />}>
-        <Zap data-icon="inline-start" aria-hidden="true" /> Auto-Assign
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={autoAssign.isPending} aria-label="Auto-Assign" title="Auto-Assign" />}>
+        <Zap data-icon="inline-start" aria-hidden="true" /> <span className="@max-md/page:hidden">Auto-Assign</span>
         <ChevronDown data-icon="inline-end" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-72">
+      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
+        {preview.isError && <p role="alert" className="px-3 py-2 text-sm text-destructive">Could not load estimates. Reopen to try again.</p>}
         {GROUPS.map((group, index) => (
           <DropdownMenuGroup key={group[0]}>
-            {index > 0 ? <DropdownMenuSeparator /> : <DropdownMenuLabel>Assign money to many categories in one step</DropdownMenuLabel>}
+            {index > 0 ? <DropdownMenuSeparator /> : <DropdownMenuLabel>Auto-Assign for the whole month</DropdownMenuLabel>}
             {group.map((strategy) => {
               const delta = deltaFor(strategy);
               return (
-                <DropdownMenuItem key={strategy} disabled={delta === 0} onClick={() => run(strategy)}>
+                <DropdownMenuItem key={strategy} disabled={delta === null || delta === 0} onClick={() => run(strategy)}>
                   <span className="flex-1">{STRATEGY_LABEL[strategy]}</span>
                   <span className="text-muted-foreground tabular-nums">{delta === null ? "…" : fmtCentsSigned(delta)}</span>
                 </DropdownMenuItem>

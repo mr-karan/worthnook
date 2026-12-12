@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, CircleAlert, CircleCheck, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, Trash2 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { usePayees } from "@/api/payees";
 import { useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
-import { useCategoryGroups } from "@/api/categories";
+import { useBootstrap } from "@/api/ledger";
 import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import { TransactionFields, type Direction } from "@/components/TransactionFields";
 import {
@@ -125,7 +125,7 @@ export function TransactionDetailDialog({
 }) {
   const update = useUpdateTransaction();
   const del = useDeleteTransaction();
-  const categoryGroups = useCategoryGroups();
+  const { data } = useBootstrap();
   const { trackTxnEdit } = useUndo();
   const [date, setDate] = useState("");
   const [payeeName, setPayeeName] = useState("");
@@ -135,7 +135,6 @@ export function TransactionDetailDialog({
   const [amount, setAmount] = useState("");
   const [direction, setDirection] = useState<Direction>("out");
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [baseline, setBaseline] = useState<Transaction | null>(null);
@@ -154,7 +153,6 @@ export function TransactionDetailDialog({
     setDirection(unsaved?.direction ?? directionOf(transaction.amountCents));
     setBaseline(transaction);
     setSaveError(null);
-    setSaved(false);
     setDeleteOpen(false);
     setDeleteError(null);
   }, [open, transaction, unsaved]);
@@ -204,11 +202,10 @@ export function TransactionDetailDialog({
 
   const changed = () => {
     setSaveError(null);
-    setSaved(false);
   };
 
   const save = () => {
-    if (update.isPending) return;
+    if (mutating) return;
     if (!date) {
       setSaveError("Choose a date.");
       return;
@@ -230,7 +227,7 @@ export function TransactionDetailDialog({
     update.mutate(
       { id: transaction.id, patch },
       {
-        onSuccess: (result, vars) => {
+        onSuccess: (_result, vars) => {
           if (displayedTransactionId.current !== vars.id) return;
 
           trackTxnEdit({
@@ -239,17 +236,6 @@ export function TransactionDetailDialog({
             label: "Changes saved",
           });
 
-          const next = result.transaction;
-          setDate(next.date);
-          setPayeeName(next.payeeName ?? "");
-          setAccountId(next.accountId);
-          setCategoryId(next.categoryId);
-          setNotes(next.notes ?? "");
-          setAmount(amountDraft(next.amountCents));
-          setDirection(directionOf(next.amountCents));
-          setBaseline(next);
-          setSaveError(null);
-          setSaved(true);
           onOpenChange(false);
         },
         onError: (error, vars) => {
@@ -262,7 +248,7 @@ export function TransactionDetailDialog({
 
   // The bank's timing, not a verdict: one field, saved at once.
   const toggleCleared = () => {
-    if (update.isPending) return;
+    if (mutating) return;
     setSaveError(null);
     update.mutate(
       { id: transaction.id, patch: { cleared: !committed.cleared } },
@@ -280,6 +266,7 @@ export function TransactionDetailDialog({
   };
 
   const confirmDelete = () => {
+    if (mutating) return;
     setDeleteError(null);
     del.mutate(transaction.id, {
       onSuccess: () => {
@@ -362,7 +349,7 @@ export function TransactionDetailDialog({
                   categoryId,
                   onCategoryChange: (id) => { changed(); setCategoryId(id); },
                   categories,
-                  categoryGroups: buildCategoryGroups(categories, categoryGroups.data ?? []),
+                  categoryGroups: buildCategoryGroups(categories, data?.categoryGroups ?? []),
                   accountId,
                   onAccountChange: (id) => { changed(); if (id) setAccountId(id); },
                   accounts: accountOptions,
@@ -377,13 +364,6 @@ export function TransactionDetailDialog({
                   {saveError}
                 </p>
               ) : null}
-              {saved ? (
-                <p role="status" className="flex items-center gap-2 text-sm text-positive">
-                  <CircleCheck className="size-4" aria-hidden="true" />
-                  Changes saved.
-                </p>
-              ) : null}
-
               <div className="flex flex-col gap-2">
                 <Separator />
                 <SourceDetails transaction={committed} />

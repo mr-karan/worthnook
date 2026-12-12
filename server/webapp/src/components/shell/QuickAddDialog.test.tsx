@@ -22,7 +22,6 @@ function serve(status = authStatus, extra: Record<string, unknown> = {}) {
   return mockServer({
     "GET /api/v1/auth/status": status,
     "GET /api/v1/bootstrap": bootstrap,
-    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
     "GET /api/v1/payees": { payees: [{ name: "Swiggy", useCount: 4 }] },
     "GET /api/v1/payees/suggestions": { suggestions: [] },
     "POST /api/v1/transactions": { transaction: { id: "t-new" } },
@@ -46,7 +45,7 @@ test("a typed line becomes a draft that names where each value came from, and sa
 
   fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
   await waitFor(() => expect(calls.find((call) => call.path === "/api/v1/transactions")?.body).toEqual({
-    accountId: "a-hdfc", amountCents: -340_00, date: "2026-12-05", categoryId: "c-food", payeeName: "Swiggy", notes: null, transferAccountId: null,
+    id: expect.any(String), occurredAt: null, accountId: "a-hdfc", amountCents: -340_00, date: "2026-12-05", categoryId: "c-food", payeeName: "Swiggy", notes: null, transferAccountId: null,
   }));
 });
 
@@ -77,4 +76,39 @@ test("a line the model cannot read falls back to the form with the reason", asyn
 
   expect(await screen.findByText("Could not read the line")).toBeTruthy();
   expect(screen.getByRole("textbox", { name: "Amount" })).toBeTruthy();
+});
+
+test.each([false, true])("a retry only acknowledges a matching saved row (amount changed %s)", async (changed) => {
+  let saved: object | undefined;
+  const onOpenChange = vi.fn();
+  const calls = serve({ ...authStatus, aiEnabled: false }, {
+    "POST /api/v1/transactions": ({ body }: { body: object }) => {
+      if (saved) return new Response(JSON.stringify({ code: "transaction_id_conflict" }), { status: 409 });
+      saved = body;
+      throw new TypeError("reply lost");
+    },
+  });
+  renderPage("/", <QuickAddDialog open onOpenChange={onOpenChange} />);
+  const amount = await screen.findByRole("textbox", { name: "Amount" });
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.change(amount, { target: { value: "120" } });
+  const form = amount.closest("form")!;
+  fireEvent.submit(form);
+  expect((await screen.findByRole("alert")).textContent).toContain("Could not confirm");
+  const body = calls.find((c) => c.method === "POST")?.body as { id: string };
+  expect(body.id).toMatch(/^[a-f0-9-]{36}$/);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  const original = globalThis.fetch;
+  vi.stubGlobal("fetch", (path: string, options: RequestInit) => path === `/api/v1/transactions/${body.id}`
+    ? Promise.resolve(Response.json({ transaction: saved })) : original(path, options));
+  if (changed) fireEvent.change(amount, { target: { value: "140" } });
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  if (changed) {
+    expect(await screen.findByText(/An earlier version was already saved/)).toBeTruthy();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  } else {
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  }
+  expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([body, changed ? { ...body, amountCents: -140_00 } : body]);
 });

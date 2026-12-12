@@ -1,18 +1,13 @@
-import { useLayoutEffect, useMemo, useState } from "react";
-import { Menu, Plus, Sparkles } from "lucide-react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { Menu } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
-import { useAccounts } from "@/api/accounts";
+import { Brand } from "./TopBar";
+import { AccountLinks } from "./SideRail";
 import { cn } from "@/lib/utils";
-import { fmtCentsSigned } from "@/lib/money";
 import {
   PRIMARY_NAV,
   SETTINGS_NAV,
-  accountRegisterUrl,
-  groupAccountsForNav,
-  isNavItemActive,
-  selectedAccountId,
-  type NavItem,
 } from "./nav";
 import { AccountMenu } from "./AccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
@@ -26,129 +21,49 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-export function MobileTopBar({
-  onOpenQuickAdd,
-  onOpenAddAccount,
-  onOpenAssistant,
-}: {
-  onOpenQuickAdd: () => void;
-  onOpenAddAccount: () => void;
-  onOpenAssistant: () => void;
-}) {
+export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNode; onOpenAddAccount: () => void }) {
   const [open, setOpen] = useState(false);
-  const location = useLocation();
-  const accountsQ = useAccounts();
-  const accountGroups = useMemo(() => groupAccountsForNav(accountsQ.data ?? []), [accountsQ.data]);
-  const currentAccountId = selectedAccountId(location.pathname, location.search);
   const close = () => setOpen(false);
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 px-4">
-      <Link to="/overview" className="focus-ring flex items-center gap-2.5 rounded-lg font-heading text-[1.0625rem] font-bold tracking-[-0.02em]">
-        <span
-          className="grid size-7 place-items-center rounded-lg bg-primary font-sans text-sm font-extrabold text-primary-foreground"
-          aria-hidden="true"
+    <header className="flex min-h-15 shrink-0 items-center gap-2 border-be px-4">
+      <Brand />
+      {children}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger
+          render={<Button variant="ghost" size="icon" />}
+          aria-label="Open workspace menu"
         >
-          W
-        </span>
-        <span>Worthnook</span>
-      </Link>
-      <div className="ml-auto flex items-center gap-0.5">
-        <Button variant="ghost" size="icon" onClick={onOpenAssistant} aria-label="Assistant">
-          <Sparkles />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={onOpenQuickAdd} aria-label="Log expense">
-          <Plus />
-        </Button>
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger
-            render={<Button variant="ghost" size="icon" />}
-            aria-label="Open workspace menu"
-          >
-            <Menu />
-          </SheetTrigger>
-          <SheetContent side="right" className="w-[20rem] max-w-[calc(100%-3rem)]">
-            <SheetHeader className="pb-2">
-              <SheetTitle>Worthnook</SheetTitle>
-            </SheetHeader>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
-              <section className="flex flex-col gap-2" aria-labelledby="mobile-nav-accounts">
-                <h3 id="mobile-nav-accounts" className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                  Accounts
-                </h3>
-                {accountsQ.isLoading ? (
-                  <p className="px-2 text-xs text-muted-foreground">Loading accounts…</p>
-                ) : accountsQ.isError ? (
-                  <p className="px-2 text-xs text-destructive" role="alert">
-                    Could not load accounts.{" "}
-                    <Button variant="link" size="xs" className="h-auto p-0 text-xs" onClick={() => void accountsQ.refetch()}>Retry</Button>
-                  </p>
-                ) : accountGroups.length === 0 ? (
-                  <p className="px-2 text-xs text-muted-foreground">No active accounts</p>
-                ) : (
-                  accountGroups.map((group) => (
-                    <div className="flex flex-col gap-0.5" key={group.key}>
-                      <p className="flex items-center justify-between px-2 text-xs text-muted-foreground">
-                        <span>{group.label}</span>
-                        <span className="tabular-nums">{fmtCentsSigned(group.totalCents)}</span>
-                      </p>
-                      {group.accounts.map((account) => {
-                        const active = account.id === currentAccountId;
-                        return (
-                          <Link
-                            to={accountRegisterUrl(account.id)}
-                            onClick={close}
-                            className={cn(
-                              "focus-ring flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent active:bg-accent",
-                              active && "bg-accent font-semibold",
-                            )}
-                            aria-current={active ? "page" : undefined}
-                            key={account.id}
-                          >
-                            <span className="truncate">{account.name}</span>
-                            <span className="shrink-0 tabular-nums">
-                              {fmtCentsSigned(account.balanceCents)}
-                            </span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  ))
-                )}
-                <Button
-                  variant="ghost"
-                  className="justify-start"
-                  onClick={() => {
-                    close();
-                    onOpenAddAccount();
-                  }}
-                >
-                  <Plus data-icon="inline-start" />
-                  Add account
-                </Button>
-              </section>
-              <section className="flex flex-col gap-0.5" aria-label="Settings">
-                <MobileMoreLink item={SETTINGS_NAV} onSelect={close} />
-              </section>
-            </div>
-            <div className="mt-auto flex flex-col gap-2 px-6 pb-6">
-              <Separator />
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1">
-                  <AccountMenu onNavigate={close} />
-                </div>
-                <ThemeToggle iconOnly />
+          <Menu />
+        </SheetTrigger>
+        <SheetContent side="right" className="w-[20rem] max-w-[calc(100%-3rem)]">
+          <SheetHeader className="pb-2">
+            <SheetTitle>Worthnook</SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+            <AccountLinks onNavigate={close} onOpenAddAccount={() => { close(); onOpenAddAccount(); }} />
+            <section className="flex flex-col gap-0.5" aria-label="Settings">
+              <Link to={SETTINGS_NAV.to} className="focus-ring flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-accent active:bg-accent" onClick={close}>
+                <SETTINGS_NAV.icon className="size-4" aria-hidden="true" /> {SETTINGS_NAV.label}
+              </Link>
+            </section>
+          </div>
+          <div className="mt-auto flex flex-col gap-2 px-6 pb-6">
+            <Separator />
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <AccountMenu onNavigate={close} />
               </div>
+              <ThemeToggle iconOnly />
             </div>
-          </SheetContent>
-        </Sheet>
-      </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }
 
 export function MobileBottomBar() {
   const location = useLocation();
-  const currentAccountId = selectedAccountId(location.pathname, location.search);
 
   useLayoutEffect(() => {
     document.documentElement.setAttribute("data-bottom-bar", "");
@@ -162,14 +77,14 @@ export function MobileBottomBar() {
     >
       {PRIMARY_NAV.map((item) => {
         const Icon = item.icon;
-        const active = isNavItemActive(item, location.pathname, currentAccountId);
+        const active = item.to === location.pathname;
         return (
           <Link
             key={item.to}
             to={item.to}
             className={cn(
               "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent",
-              active && "text-primary hover:text-primary",
+              active && "bg-primary/10 text-primary hover:text-primary",
             )}
             aria-current={active ? "page" : undefined}
           >
@@ -181,26 +96,5 @@ export function MobileBottomBar() {
         );
       })}
     </nav>
-  );
-}
-
-function MobileMoreLink({ item, onSelect }: { item: NavItem; onSelect: () => void }) {
-  const Icon = item.icon;
-  const location = useLocation();
-  const accountId = selectedAccountId(location.pathname, location.search);
-  const active = location.pathname === item.to && (item.to !== "/transactions" || accountId === null);
-  return (
-    <Link
-      to={item.to}
-      onClick={onSelect}
-      className={cn(
-        "focus-ring flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors hover:bg-accent active:bg-accent",
-        active && "bg-accent font-semibold",
-      )}
-      aria-current={active ? "page" : undefined}
-    >
-      <Icon className="size-4" strokeWidth={1.7} aria-hidden="true" />
-      {item.label}
-    </Link>
   );
 }

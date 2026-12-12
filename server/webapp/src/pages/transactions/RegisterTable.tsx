@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { CircleAlert, PanelRightOpen } from "lucide-react";
 
-import { useToday } from "@/api/ledger";
+import { useBootstrap } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
 import { useUpdateTransaction } from "@/api/transactions";
 import { CategoryPicker } from "@/components/CategoryPicker";
@@ -67,12 +67,12 @@ export function RegisterTable({
   selection: SelectionApi;
   onTransactionDetails: (transaction: Transaction, unsaved?: UnsavedRowEdits) => void;
 }) {
-  const thisYear = useToday().today?.slice(0, 4) ?? null;
+  const thisYear = useBootstrap().data?.today?.slice(0, 4) ?? null;
   const [editing, setEditing] = useState<{ id: string; focus: Column } | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
 
   const rows = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows : []));
-  const selectableIds = rows.map((r) => r.txn.id);
+  const selectableIds = rows.filter((r) => !r.txn.transferGroupId).map((r) => r.txn.id);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selection.isSelected(id));
 
   const startEdit = useCallback((id: string, focus: Column) => setEditing({ id, focus }), []);
@@ -162,7 +162,7 @@ const TableRow = memo(function TableRow({
       className={cn(ROW, "group/row min-h-9 cursor-default items-center border-b border-border py-0.5 hover:bg-muted/50",
         selected && "bg-accent/60 hover:bg-accent/60")}>
       <span role="cell" className={cn(CELL, "justify-center")}>
-        <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${title}`} />
+        {!isTransfer && <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${title}`} />}
       </span>
       <span role="cell" data-col="date" className={cn(CELL, "tabular-nums text-muted-foreground")}>
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
@@ -235,7 +235,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
     amount: editable.has("amountCents"),
   };
   const update = useUpdateTransaction();
-  const [busy, setBusy] = useState(false);
+  const busy = update.isPending;
   const payees = usePayees(canEdit.payee);
   const { trackTxnEdit } = useUndo();
   const formRef = useRef<HTMLFormElement>(null);
@@ -271,15 +271,12 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
     if (patch === null) return setError("Enter an amount.");
     if (Object.keys(patch).length === 0) return onDone();
     setError(null);
-    setBusy(true);
     try {
       await update.mutateAsync({ id: committed.id, patch });
       trackTxnEdit({ transactionId: committed.id, previousPatch: inversePatch(committed, patch), label: "Changes saved" });
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save. Try again.");
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -292,7 +289,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   });
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key !== "Escape") return;
+    if (busy || event.key !== "Escape") return;
     const target = event.target as HTMLElement;
     if (!formRef.current?.contains(target) || target.getAttribute("aria-expanded") === "true") return;
     event.preventDefault();
@@ -305,7 +302,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   );
 
   return (
-    <form ref={formRef} role="row" data-row-id={committed.id} data-editing aria-label={`Editing ${title}`}
+    <form ref={formRef} role="row" aria-busy={busy} data-row-id={committed.id} data-editing aria-label={`Editing ${title}`}
       onKeyDown={onKeyDown} onSubmit={(event) => { event.preventDefault(); void save(); }}
       className={cn(ROW, "border-b border-border bg-primary/5")}>
       <div className={cn(ROW, "items-center py-1.5")}>

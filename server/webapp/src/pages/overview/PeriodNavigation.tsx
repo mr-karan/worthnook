@@ -23,49 +23,47 @@ export function PeriodNavigation({ period }: { period?: OverviewResponse["period
     return { pathname, search: next.toString(), hash };
   }
   return (
-    <nav className="flex flex-wrap items-center gap-3" aria-label="Month">
-      <div className="flex flex-1 items-center gap-3">
+    <nav className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Month">
+      {period ? (
+        <span className="flex basis-full flex-wrap items-baseline justify-between gap-x-2 font-heading text-lg @md/page:block @md/page:basis-auto font-bold tracking-[-0.02em] tabular-nums sm:text-xl">
+          {formatPeriodRange(period.startDate, period.cycleEnd)}
+          <span className="block font-sans text-xs font-medium tracking-normal text-muted-foreground">Through {formatPeriodDate(period.endDate)}</span>
+        </span>
+      ) : null}
+      <div className="flex flex-1 items-center justify-between gap-1 @md/page:justify-end">
         {period ? (
-          <span className="font-heading text-lg font-bold tracking-[-0.02em] tabular-nums sm:text-xl">
-            {formatPeriodRange(period.startDate, period.cycleEnd)}
-            <span className="block font-sans text-xs font-medium tracking-normal text-muted-foreground">Through {formatPeriodDate(period.endDate)}</span>
-          </span>
-        ) : null}
-        <div className="ms-auto flex items-center gap-1">
-          {period ? (
-            <Link
-              to={target(period.previousAsOf)}
-              className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-              aria-label="Previous month"
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Link>
-          ) : (
-            <Button variant="ghost" size="icon-sm" disabled aria-label="Previous month">
-              <ChevronLeft aria-hidden="true" />
-            </Button>
-          )}
           <Link
-            to={target(null)}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-            aria-current={period?.isCurrent ? "date" : undefined}
+            to={target(period.previousAsOf)}
+            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+            aria-label="Previous month"
           >
-            This month
+            <ChevronLeft className="size-4" aria-hidden="true" />
           </Link>
-          {period?.nextAsOf ? (
-            <Link
-              to={target(period.nextAsOf)}
-              className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-              aria-label="Next month"
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Link>
-          ) : (
-            <Button variant="ghost" size="icon-sm" disabled aria-label="Next month">
-              <ChevronRight aria-hidden="true" />
-            </Button>
-          )}
-        </div>
+        ) : (
+          <Button variant="ghost" size="icon-sm" disabled aria-label="Previous month">
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+        )}
+        <Link
+          to={target(null)}
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          aria-current={period?.isCurrent ? "date" : undefined}
+        >
+          This month
+        </Link>
+        {period?.nextAsOf ? (
+          <Link
+            to={target(period.nextAsOf)}
+            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+            aria-label="Next month"
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        ) : (
+          <Button variant="ghost" size="icon-sm" disabled aria-label="Next month">
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        )}
       </div>
     </nav>
   );

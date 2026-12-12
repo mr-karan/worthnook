@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
 
-import { useBootstrap } from "@/api/ledger";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { TopBar } from "./TopBar";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
@@ -12,7 +11,7 @@ import { setSingleKeyShortcutsEnabled, singleKeyShortcutsEnabled } from "./short
 import { PageHeader } from "@/components/PageHeader";
 import { SkipLink } from "@/components/SkipLink";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSession } from "@/hooks/useSession";
+import { useAiEnabled, useSession } from "@/hooks/useSession";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { SessionPending } from "@/pages/LoginPage";
 
@@ -48,7 +47,7 @@ const BLOCKING_OVERLAY = '[data-slot="dialog-content"], [data-slot="sheet-conten
 
 function SignedInShell() {
   const isDesktop = useIsDesktop();
-  useBootstrap();
+  const aiEnabled = useAiEnabled();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const assistantLoaded = useOnceTrue(assistantOpen);
@@ -99,7 +98,7 @@ function SignedInShell() {
       return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
     };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "j") {
+      if (aiEnabled && (e.metaKey || e.ctrlKey) && e.key === "j") {
         e.preventDefault();
         setAssistantOpen((v) => !v);
         return;
@@ -131,12 +130,12 @@ function SignedInShell() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate, singleKeys]);
+  }, [navigate, singleKeys, aiEnabled]);
 
   const content = (
-    <main id="main-content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none" ref={canvasRef}
+    <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={canvasRef}
       onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
-      <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-8 px-4 pt-4 pb-10 sm:px-10 sm:pt-4 sm:pb-14">
+      <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-[clamp(1rem,2vw,1.5rem)] px-[clamp(1rem,3vw,2.5rem)] pbs-[clamp(1rem,2.5vw,2rem)] pbe-12">
         <Suspense fallback={<RouteFallback />}>
           <Outlet context={shellActions} />
         </Suspense>
@@ -144,40 +143,22 @@ function SignedInShell() {
     </main>
   );
 
-  const assistant = assistantLoaded ? (
-    <Suspense fallback={null}>
-      <Assistant open={assistantOpen} onOpenChange={setAssistantOpen} />
-    </Suspense>
-  ) : null;
+  const actions = (
+    <TopBar onOpenQuickAdd={shellActions.openLogExpense} assistantOpen={assistantOpen}
+      onToggleAssistant={aiEnabled ? () => setAssistantOpen((value) => !value) : undefined} />
+  );
 
   return (
-    <div className="relative flex h-svh overflow-hidden bg-background">
+    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background lg:flex-row">
       <SkipLink />
-      {isDesktop ? (
-        <>
-          <SideRail onOpenAddAccount={() => setAddAccountOpen(true)} />
-          <div data-slot="shell-column" className="flex min-w-0 flex-1 flex-col">
-            <TopBar
-              onOpenQuickAdd={() => setQuickAddOpen(true)}
-              assistantOpen={assistantOpen}
-              onToggleAssistant={() => setAssistantOpen((v) => !v)}
-            />
-            {content}
-          </div>
-          {assistant}
-        </>
-      ) : (
-        <div className="flex min-w-0 flex-1 flex-col">
-          <MobileTopBar
-            onOpenQuickAdd={() => setQuickAddOpen(true)}
-            onOpenAddAccount={() => setAddAccountOpen(true)}
-            onOpenAssistant={() => setAssistantOpen(true)}
-          />
-          {content}
-          <MobileBottomBar />
-          {assistant}
-        </div>
-      )}
+      {isDesktop
+        ? <SideRail onOpenAddAccount={shellActions.openAddAccount} onShortcuts={() => setShortcutsOpen(true)}>{actions}</SideRail>
+        : <MobileTopBar onOpenAddAccount={shellActions.openAddAccount}>{actions}</MobileTopBar>}
+      {content}
+      {!isDesktop && <MobileBottomBar />}
+      {assistantLoaded && aiEnabled && <Suspense fallback={null}>
+        <Assistant open={assistantOpen} onOpenChange={setAssistantOpen} />
+      </Suspense>}
 
       <Suspense fallback={null}>
         {quickAddLoaded ? (

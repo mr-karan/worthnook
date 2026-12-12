@@ -1,6 +1,6 @@
 import { Fragment, memo, type ReactNode } from "react";
 
-import { useToday } from "@/api/ledger";
+import { useBootstrap } from "@/api/ledger";
 import { ArrowLeftRight, Clock } from "lucide-react";
 
 import { CategoryMark } from "@/components/CategoryMark";
@@ -10,6 +10,7 @@ import { currencyMinorDigits, fmtCents } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
 import { Panel } from "@/components/Panel";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { toast } from "@/components/ui/toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -65,13 +66,22 @@ export const PENDING_HINT = "Your bank has not posted this yet. Click when it sh
 
 /** A clock until the bank posts the row, empty when cleared. */
 export function RowState({ transaction }: { transaction: Transaction }) {
-  const update = useUpdateTransaction();
   if (transaction.cleared) return <span data-row-state="cleared" aria-hidden="true" className="inline-block size-4 shrink-0" />;
+  return <PendingState id={transaction.id} />;
+}
+
+function PendingState({ id }: { id: string }) {
+  const update = useUpdateTransaction();
   return (
     <Tooltip>
       <TooltipTrigger
         render={<button type="button" data-row-state="pending" aria-label="Pending. Mark cleared" disabled={update.isPending}
-          onClick={(event) => { event.stopPropagation(); update.mutate({ id: transaction.id, patch: { cleared: true } }); }}
+          onClick={(event) => {
+            event.stopPropagation();
+            update.mutate({ id, patch: { cleared: true } }, {
+              onError: (error) => toast.add({ title: error.message, type: "error" }),
+            });
+          }}
           className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50")} />}>
         <Clock className="size-3.5" aria-hidden="true" />
       </TooltipTrigger>
@@ -109,6 +119,7 @@ export const ABOVE_ROW = "relative z-10";
 
 export function RegisterList({
   title,
+  compact = false,
   blocks,
   categoryGroups,
   categoryName,
@@ -119,6 +130,7 @@ export function RegisterList({
   onTransactionDetails,
 }: {
   title?: string;
+  compact?: boolean;
   blocks: RegisterBlock[];
   categoryGroups: CatGroup[];
   categoryName: (id: string | null) => string | null;
@@ -129,10 +141,11 @@ export function RegisterList({
   onTransactionDetails: (transaction: DisplayRow["txn"]) => void;
 }) {
   const timeZone = useHouseholdTimeZone();
-  const { today } = useToday();
-  const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY);
+  const today = useBootstrap().data?.today ?? null;
+  const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY) && !compact;
+  const count = `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}`;
 
-  const selectableIds = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows.map((r) => r.txn.id) : []));
+  const selectableIds = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows.filter((r) => !r.txn.transferGroupId).map((r) => r.txn.id) : []));
   const hasYears = blocks.some((b) => b.kind === "year");
   const dayLevel = hasYears ? 5 : blocks.some((b) => b.kind === "month") ? 4 : 3;
   const allSelected =
@@ -146,11 +159,12 @@ export function RegisterList({
       className="@container/register w-full"
       flush
       title={title}
+      right={compact && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
     >
       {title ? null : <h2 className="sr-only">Transactions</h2>}
       <div data-selecting={selecting || undefined} className={cn("group/register flex flex-col [--register-media-width:2rem]",
         selection && "[@media(hover:none)]:[--register-media-width:3.75rem]")}>
-        <div className={cn("eyebrow flex items-center gap-3 border-b px-4 py-2.5",
+        {!compact && <div className={cn("eyebrow flex items-center gap-3 border-b px-4 py-2.5",
           categoryColumn && REGISTER_GRID)}>
           <span className="flex items-center justify-center">
             {selection && selectableIds.length > 0 ? <Checkbox checked={allSelected}
@@ -162,10 +176,10 @@ export function RegisterList({
             <span>Category</span>
           </> : null}
           <span className="ml-auto flex items-center justify-end gap-3 tabular-nums">
-            <span>{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</span>
+            <span>{count}</span>
             {categoryColumn ? <span>Amount</span> : null}
           </span>
-        </div>
+        </div>}
         {blocks.map((b) => b.kind === "day" ? (
           <Fragment key={b.group.date}>
             <DayHeading today={today} date={b.group.date} netCents={b.group.netCents} level={dayLevel} />
@@ -174,6 +188,7 @@ export function RegisterList({
                 <Row
                   key={r.txn.id}
                   row={r}
+                  categoryColumn={categoryColumn}
                   categoryGroups={categoryGroups}
                   categoryName={categoryName}
                   accountName={accountName}
@@ -261,6 +276,7 @@ function DotList({ items }: { items: ReactNode[] }) {
 
 type RegisterRowProps = {
   row: DisplayRow;
+  categoryColumn: boolean;
   categoryGroups: CatGroup[];
   categoryName: (id: string | null) => string | null;
   accountName: (id: string) => string;
@@ -272,6 +288,7 @@ type RegisterRowProps = {
 
 function sameRowProps(a: RegisterRowProps, b: RegisterRowProps): boolean {
   return a.row === b.row &&
+    a.categoryColumn === b.categoryColumn &&
     a.categoryGroups === b.categoryGroups &&
     a.categoryName === b.categoryName &&
     a.accountName === b.accountName &&
@@ -295,6 +312,7 @@ const CATEGORY_COLUMN_QUERY = "(min-width: 40rem)";
 
 const Row = memo(function Row({
   row,
+  categoryColumn,
   categoryGroups,
   categoryName,
   accountName,
@@ -304,7 +322,6 @@ const Row = memo(function Row({
   timeZone,
 }: RegisterRowProps) {
   const txn = row.txn;
-  const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY);
   const isTransfer = !!txn.transferGroupId;
   const isRowSelected = !!selection?.isSelected(txn.id);
   const title = rowTitle(txn, accountName);
@@ -339,7 +356,7 @@ const Row = memo(function Row({
       )}
     >
       <ItemMedia className="group/media relative gap-3">
-        {selection ? (
+        {selection && !isTransfer ? (
           <span className={CHECKBOX_SLOT}>
             <Checkbox
               className={ABOVE_ROW}
@@ -349,7 +366,7 @@ const Row = memo(function Row({
             />
           </span>
         ) : null}
-        <RowMark txn={txn} categoryLabel={categoryName(txn.categoryId) ?? ""} className={selection ? AVATAR_UNDER_CHECKBOX : undefined} />
+        <RowMark txn={txn} categoryLabel={categoryName(txn.categoryId) ?? ""} className={selection && !isTransfer ? AVATAR_UNDER_CHECKBOX : undefined} />
       </ItemMedia>
 
       <ItemContent className={PAYEE_COLUMN}>

@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { useAccounts } from "@/api/accounts";
 import { type BillInput, useDeleteBill, useSaveBill } from "@/api/bills";
-import { useCategories, useCategoryGroups, useToday } from "@/api/ledger";
+import { useBootstrap } from "@/api/ledger";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { DateField } from "@/components/DateField";
 import { AccountSelect } from "@/components/TransactionFields";
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -23,26 +23,26 @@ const CADENCES = Object.keys(CADENCE_LABEL) as BillCadence[];
 
 /** Adds a bill, or edits one when `bill` is set. A bill takes money out, so its amount is typed positive and stored negative. */
 export function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void }) {
-  const accounts = useAccounts();
-  const categories = useCategories();
-  const groups = useCategoryGroups();
-  const { today } = useToday();
+  const { data } = useBootstrap();
+  const accounts = (data?.accounts ?? []).map((account) => ({ id: account.id, label: account.name }));
+  if (bill && !accounts.some((account) => account.id === bill.accountId)) {
+    accounts.push({ id: bill.accountId, label: `${bill.accountName} (archived)` });
+  }
   const save = useSaveBill();
   const remove = useDeleteBill();
-  const activeAccounts = useMemo(() => (accounts.data ?? []).filter((account) => !account.archived || account.id === bill?.accountId), [accounts.data, bill]);
+  const [confirming, setConfirming] = useState(false);
   const [name, setName] = useState(bill?.name ?? "");
   const [payeeName, setPayeeName] = useState(bill?.payeeName ?? "");
   const [amount, setAmount] = useState(bill ? formatMajorUnits(Math.abs(bill.amountCents)) : "");
   const [cadence, setCadence] = useState<BillCadence>(bill?.cadence ?? "monthly");
-  const [nextDueDate, setNextDueDate] = useState(bill?.nextDueDate ?? today ?? "");
-  const [accountId, setAccountId] = useState(bill?.accountId ?? "");
+  const [nextDueDate, setNextDueDate] = useState(bill?.nextDueDate ?? data?.today ?? "");
+  const [accountId, setAccountId] = useState(bill?.accountId ?? accounts[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState<string | null>(bill?.categoryId ?? null);
   const [autopay, setAutopay] = useState(bill?.autopay ?? false);
   const [remindDays, setRemindDays] = useState(String(bill?.remindDaysBefore ?? 2));
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const busy = save.isPending || remove.isPending;
-  const chosenAccount = accountId || activeAccounts[0]?.id || "";
 
   const reading = readMajorUnits(amount);
   const remind = /^\d+$/.test(remindDays.trim()) ? Number(remindDays.trim()) : null;
@@ -50,20 +50,21 @@ export function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () =
     name: name.trim() ? null : "Name the bill.",
     amount: reading.ok ? null : majorUnitErrorText(reading.error, currencyMinorDigits()),
     date: nextDueDate ? null : "Choose the next due date.",
-    account: chosenAccount ? null : "Choose the account it is paid from.",
+    account: accounts.some((account) => account.id === accountId) ? null : "Choose the account it is paid from.",
     remind: remind !== null && remind <= 30 ? null : "Enter a number of days from 0 to 30.",
   };
   const shown = (key: keyof typeof errors) => (submitted ? errors[key] : null);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy || confirming) return;
     setSubmitted(true);
     setFailure(null);
     if (Object.values(errors).some(Boolean) || !reading.ok || remind === null) return;
     const input: BillInput = {
       name: name.trim(),
       payeeName: payeeName.trim() || null,
-      accountId: chosenAccount,
+      accountId,
       categoryId,
       amountCents: -reading.minor,
       cadence,
@@ -81,13 +82,12 @@ export function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () =
   };
 
   const confirmDelete = () => {
-    if (!bill) return;
+    if (!bill || busy) return;
     remove.mutate(bill.id, {
       onSuccess: () => {
         toast.add({ title: `${bill.name} deleted. Its past payments stay.`, type: "success" });
         onClose();
       },
-      onError: (err) => setFailure(err instanceof Error ? err.message : "Could not delete the bill. Try again."),
     });
   };
 
@@ -135,15 +135,15 @@ export function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () =
                 {shown("date") ? <FieldError>{shown("date")}</FieldError> : null}
               </Field>
               <div className="flex flex-col gap-1">
-                <AccountSelect id="bill-account" label="Paid from" value={chosenAccount} onChange={setAccountId} disabled={busy}
-                  accounts={activeAccounts.map((account) => ({ id: account.id, label: account.name }))} />
+                <AccountSelect id="bill-account" label="Paid from" value={accountId} onChange={setAccountId} disabled={busy}
+                  accounts={accounts} />
                 {shown("account") ? <FieldError>{shown("account")}</FieldError> : null}
               </div>
             </div>
             <Field>
               <FieldLabel htmlFor="bill-category">Category</FieldLabel>
               <CategoryPicker id="bill-category" value={categoryId} disabled={busy} onChange={setCategoryId}
-                groups={buildCategoryGroups(categories.data ?? [], groups.data ?? [])} />
+                groups={buildCategoryGroups(data?.categories ?? [], data?.categoryGroups ?? [])} />
               <FieldDescription>The envelope that pays it. Bills show Covered when it holds enough.</FieldDescription>
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -163,7 +163,22 @@ export function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () =
             {failure ? <p role="alert" className="text-sm text-destructive">{failure}</p> : null}
           </FieldGroup>
           <DialogFooter className="mt-6 flex-row items-center sm:justify-between">
-            {bill ? <Button type="button" variant="ghost" className="text-destructive" disabled={busy} onClick={confirmDelete}>Delete</Button> : <span />}
+            {bill ? (
+              <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) { remove.reset(); setConfirming(open); } }}>
+                <AlertDialogTrigger render={<Button type="button" variant="ghost" className="text-destructive" disabled={busy} />}>Delete</AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete {bill.name}?</AlertDialogTitle>
+                    <AlertDialogDescription>This stops future reminders. Past payments stay in Activity.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  {remove.error && <p role="alert" className="text-sm text-destructive">{remove.error.message}</p>}
+                  <AlertDialogFooter>
+                    <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+                    <Button type="button" variant="destructive" disabled={busy} onClick={confirmDelete}>{busy ? "Deleting…" : "Delete bill"}</Button>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            ) : <span />}
             <div className="flex gap-2">
               <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>Cancel</Button>
               <Button type="submit" disabled={busy}>{save.isPending ? "Saving…" : bill ? "Save" : "Add bill"}</Button>

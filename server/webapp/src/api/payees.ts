@@ -9,7 +9,7 @@ import { LEDGER } from "./ledger";
 export function usePayees(enabled = true, query = "") {
   const search = query.trim();
   return useQuery({
-    queryKey: [LEDGER, "payees", search],
+    queryKey: [LEDGER, "payees", "search", search],
     enabled,
     queryFn: () => api.get<{ payees: Payee[] }>(search ? `/api/v1/payees?${new URLSearchParams({ query: search })}` : "/api/v1/payees"),
     select: (d) => d.payees,

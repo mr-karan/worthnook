@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocation, useNavigate } from "react-router";
-import { useToday } from "@/api/ledger";
+import { useBootstrap } from "@/api/ledger";
 import { buildCategoryGroups } from "@/pages/transactions/filters";
-import { useAccounts } from "@/api/accounts";
-import { useCategories, useCategoryGroups } from "@/api/categories";
+import { isIsoDate } from "@/lib/dates";
 import { usePayeeSuggestions, usePayees } from "@/api/payees";
 import { useCreateTransaction } from "@/api/transactions";
 import { type CategorySource, useParseQuickEntry, type QuickEntryDraft } from "@/api/ai";
@@ -136,11 +135,9 @@ export function QuickAddDialog({
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const todayQ = useToday();
-  const groups = useCategoryGroups();
-  const accounts = useAccounts();
-  const categories = useCategories();
-  const payees = usePayees();
+  const launch = useBootstrap();
+  const today = launch.data?.today;
+  const payees = usePayees(open);
   const create = useCreateTransaction();
   const parse = useParseQuickEntry();
   const aiEnabled = useAiEnabled();
@@ -151,12 +148,12 @@ export function QuickAddDialog({
   const [stageChosen, setStageChosen] = useState(false);
   // Set before the request, so an Enter and a click in the same close animation book one row.
   const logged = useRef(false);
+  const attempt = useRef<{ id: string; occurredAt: number } | null>(null);
   if (open !== openSeen) {
     setOpenSeen(open);
     if (open) {
       setStage(autoStage);
       setStageChosen(false);
-      logged.current = false;
     }
   }
   const [line, setLine] = useState("");
@@ -167,7 +164,7 @@ export function QuickAddDialog({
   const lineInputRef = useRef<HTMLTextAreaElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
 
-  const activeAccounts = useMemo(() => (accounts.data ?? []).filter((a) => !a.archived), [accounts.data]);
+  const activeAccounts = useMemo(() => launch.data?.accounts ?? [], [launch.data?.accounts]);
 
   const [amount, setAmount] = useState("");
   const [amountTouched, setAmountTouched] = useState(false);
@@ -192,6 +189,8 @@ export function QuickAddDialog({
     draftGeneration.current += 1;
     setParsePending(false);
     if (!open) return;
+    logged.current = false;
+    attempt.current = null;
     setLine("");
     setUnreadLine(null);
     setDraft(null);
@@ -204,7 +203,7 @@ export function QuickAddDialog({
     setDirection("out");
     setCategoryId(null);
     setPayee("");
-    setDate(todayQ.today ?? "");
+    setDate(today ?? "");
     setDateTouched(false);
     setNotes("");
     setAccountId(lastAccountId(activeAccounts.map((a) => a.id)) ?? activeAccounts[0]?.id ?? "");
@@ -212,21 +211,22 @@ export function QuickAddDialog({
   }, [open]);
 
   useEffect(() => {
-    // Functional, so a pick the open reset made in this same commit is kept.
-    const first = activeAccounts[0];
-    if (open && !accountId && first) setAccountId((current) => current || first.id);
-  }, [open, accountId, accounts.data]);
+    if (open && !accountId && activeAccounts.length) {
+      setAccountId(lastAccountId(activeAccounts.map((account) => account.id)) ?? activeAccounts[0]?.id ?? "");
+    }
+  }, [open, accountId, activeAccounts]);
 
   useEffect(() => {
-    if (open && !dateTouched && todayQ.today) setDate(todayQ.today);
-  }, [open, dateTouched, todayQ.today]);
+    if (open && !dateTouched && today) setDate(today);
+  }, [open, dateTouched, today]);
 
   const amountDigits = currencyMinorDigits();
   const amountReading = readMajorUnits(amount);
   const magnitude = amountReading.ok ? amountReading.minor : null;
-  const destinationValid = Boolean(transferAccountId) && transferAccountId !== accountId;
+  const accountValid = activeAccounts.some((account) => account.id === accountId);
+  const destinationValid = transferAccountId !== accountId && activeAccounts.some((account) => account.id === transferAccountId);
   const textValid = (isTransfer || payee.trim().length <= PAYEE_MAX) && notes.trim().length <= NOTES_MAX;
-  const valid = magnitude !== null && Boolean(accountId) && (!isTransfer || destinationValid) && textValid;
+  const valid = magnitude !== null && accountValid && isIsoDate(date) && (!isTransfer || destinationValid) && textValid;
   const accountLabel = (id: string) => activeAccounts.find((a) => a.id === id)?.name ?? null;
   const guidance = quickAddGuidance({
     direction,
@@ -250,6 +250,7 @@ export function QuickAddDialog({
   }
 
   function changeOpen(nextOpen: boolean) {
+    if (create.isPending) return;
     invalidateParse();
     onOpenChange(nextOpen);
   }
@@ -285,7 +286,8 @@ export function QuickAddDialog({
   }, [open, stageChosen, stage, autoStage, amount, payee, notes]);
 
   const lineTooLong = line.trim().length > LINE_MAX;
-  const lineReady = Boolean(line.trim()) && !lineTooLong && Boolean(todayQ.today) && !accounts.isLoading && !accounts.isError && activeAccounts.length > 0;
+  const notReady = !today || launch.isError || activeAccounts.length === 0;
+  const lineReady = Boolean(line.trim()) && !lineTooLong && !notReady;
 
   function parseLine() {
     const text = line.trim();
@@ -304,10 +306,10 @@ export function QuickAddDialog({
         setDirection(result.isIncome ? "in" : "out");
         setPayee(result.payeeName ?? "");
         setNotes(result.notes ?? "");
-        setDate(result.date ?? todayQ.today ?? "");
+        setDate(result.date ?? today ?? "");
         setDateTouched(true);
         if (result.accountId && activeAccounts.some((account) => account.id === result.accountId)) setAccountId(result.accountId);
-        setCategoryId(result.categoryId && categories.data?.some((category) => category.id === result.categoryId) ? result.categoryId : null);
+        setCategoryId(result.categoryId && launch.data?.categories.some((category) => category.id === result.categoryId) ? result.categoryId : null);
             goTo("draft");
       },
       onError: (error) => {
@@ -319,8 +321,6 @@ export function QuickAddDialog({
     });
   }
 
-  const notReady = !todayQ.today || accounts.isLoading || accounts.isError || activeAccounts.length === 0;
-
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (notReady || create.isPending || logged.current) return;
@@ -328,7 +328,8 @@ export function QuickAddDialog({
     setParsePending(false);
     if (!valid || magnitude === null) {
       setAttempted(true);
-      const firstInvalid = magnitude === null ? "qa-amount" : !accountId ? "qa-account"
+      if (!isIsoDate(date)) setServerDateError("Choose a valid date.");
+      const firstInvalid = magnitude === null ? "qa-amount" : !accountValid ? "qa-account" : !isIsoDate(date) ? "qa-date"
         : !textValid ? (payee.trim().length > PAYEE_MAX && !isTransfer ? "qa-payee" : "qa-notes") : "qa-transfer-account";
       document.getElementById(firstInvalid)?.focus();
       return;
@@ -337,13 +338,15 @@ export function QuickAddDialog({
     setSaveError(null);
     setServerAmountError(false);
     setServerDateError(null);
+    attempt.current ??= { id: crypto.randomUUID(), occurredAt: Date.now() };
     logged.current = true;
     create.mutate(
       {
+        id: attempt.current.id,
         accountId,
         amountCents,
         date,
-        ...(date === todayQ.today ? { occurredAt: Date.now() } : {}),
+        occurredAt: date === today ? attempt.current.occurredAt : null,
         categoryId: isTransfer ? null : categoryId,
         payeeName: isTransfer ? null : rememberPayee || null,
         notes: notes.trim() || null,
@@ -373,7 +376,8 @@ export function QuickAddDialog({
   }
 
   const payeeOptions = useMemo(() => (payees.data ?? []).map((p) => p.name), [payees.data]);
-  const categoryGroups = buildCategoryGroups(categories.data ?? [], groups.data ?? []);
+  const categoryGroups = useMemo(() => buildCategoryGroups(launch.data?.categories ?? [], launch.data?.categoryGroups ?? []),
+    [launch.data?.categories, launch.data?.categoryGroups]);
   const onPayeeChange = (value: string) => { invalidateParse(); setPayee(value); };
   const onCategoryChange = (id: string | null) => { invalidateParse(); setCategoryId(id); };
   const onAccountChange = (value: string) => { invalidateParse(); setAccountId(value); };
@@ -387,7 +391,7 @@ export function QuickAddDialog({
     lineInputRef.current?.focus();
   }
 
-  const needsAccount = accounts.data !== undefined && !accounts.isError && activeAccounts.length === 0;
+  const needsAccount = launch.data !== undefined && !launch.isError && activeAccounts.length === 0;
   const logLabel = LOG_LABEL[stage === "line" || needsAccount ? "out" : direction];
   const description = needsAccount
     ? "Every transaction belongs to an account."
@@ -424,15 +428,10 @@ export function QuickAddDialog({
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
 
-          {todayQ.isError ? <p role="alert" className="text-sm text-destructive">
-            Could not load the household date.{" "}
-            <Button type="button" variant="link" size="sm" onClick={() => void todayQ.refetch()}>Retry</Button>
-          </p> : !todayQ.today ? <p role="status">Loading household date…</p> : null}
-          {accounts.isError ? <p role="alert" className="text-sm text-destructive">
-            Could not load accounts.{" "}
-            <Button type="button" variant="link" size="sm" disabled={accounts.isFetching} onClick={() => void accounts.refetch()}>Retry accounts</Button>
-          </p> : accounts.isLoading ? <p role="status">Loading accounts…</p> : null}
-
+          {launch.isError ? <p role="alert" className="text-sm text-destructive">
+            Could not load your ledger.{" "}
+            <Button type="button" variant="link" size="sm" disabled={launch.isFetching} onClick={() => void launch.refetch()}>Retry</Button>
+          </p> : !today ? <p role="status">Loading ledger…</p> : null}
           {needsAccount ? (
             <div className="flex flex-col gap-4">
               <p role="status">Add an account first. Then log the transaction in it.</p>
@@ -484,8 +483,8 @@ export function QuickAddDialog({
               ) : null}
             </div>
           ) : stage === "draft" ? (
-            <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4">
-              <div data-slot="qa-body" className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
+            <form onSubmit={submit} aria-busy={create.isPending} className="flex min-h-0 flex-1 flex-col gap-4">
+              <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
                 <section aria-labelledby="qa-draft-line" className="flex flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">
                   <div className="flex items-start justify-between gap-3">
                     <p id="qa-draft-line" className="flex min-w-0 flex-col gap-1 text-base break-words">
@@ -559,7 +558,7 @@ export function QuickAddDialog({
                 {guidanceLine}
               </div>
               <DialogFooter data-slot="qa-footer" className="shrink-0">
-                <Button type="button" variant="ghost" className="sm:mr-auto" onClick={() => goTo("form")}>More fields</Button>
+                <Button type="button" variant="ghost" className="sm:mr-auto" disabled={create.isPending} onClick={() => goTo("form")}>More fields</Button>
                 <Button type="button" variant="ghost" onClick={() => changeOpen(false)} disabled={create.isPending}>Cancel</Button>
                 <Button ref={saveButtonRef} type="submit" disabled={notReady || create.isPending} aria-describedby="qa-guidance">
                   {create.isPending ? "Saving…" : logLabel}
@@ -567,8 +566,8 @@ export function QuickAddDialog({
               </DialogFooter>
             </form>
           ) : (
-            <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4">
-              <div data-slot="qa-body" className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
+            <form onSubmit={submit} aria-busy={create.isPending} className="flex min-h-0 flex-1 flex-col gap-4">
+              <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
                 {unreadLine ? (
                   <Alert>
                     <AlertTitle>Could not read the line</AlertTitle>
@@ -606,7 +605,7 @@ export function QuickAddDialog({
                     payeeOptions,
                     categoryId,
                     onCategoryChange,
-                    categories: categories.data ?? [],
+                    categories: launch.data?.categories ?? [],
                     categoryGroups,
                     accountId,
                     onAccountChange,

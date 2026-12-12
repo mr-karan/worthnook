@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: "Worthnook",
         short_name: "Worthnook",
-        description: "Give every rupee a job, on your own server.",
+        description: "Plan your budget, log purchases and track bills on your own server.",
         id: "/app/",
         start_url: "/app/?source=pwa",
         scope: "/app/",
@@ -36,10 +36,8 @@ export default defineConfig({
           { name: "Activity", url: "/app/transactions" },
         ],
         screenshots: [
-          { src: "/app/screenshots/overview-wide.webp", sizes: "1440x900", type: "image/webp", form_factor: "wide", label: "Overview: what is left this month" },
-          { src: "/app/screenshots/plan-wide.webp", sizes: "1440x900", type: "image/webp", form_factor: "wide", label: "Plan: give every rupee a job" },
-          { src: "/app/screenshots/activity-narrow.webp", sizes: "804x1748", type: "image/webp", form_factor: "narrow", label: "Activity on a phone" },
-          { src: "/app/screenshots/plan-narrow.webp", sizes: "804x1748", type: "image/webp", form_factor: "narrow", label: "Plan on a phone" },
+          { src: "/app/screenshots/plan-wide.webp", sizes: "1440x960", type: "image/webp", form_factor: "wide", label: "Plan by category and check your monthly totals" },
+          { src: "/app/screenshots/plan-narrow.webp", sizes: "375x820", type: "image/webp", form_factor: "narrow", label: "Check available money on your phone" },
         ],
       },
       workbox: {

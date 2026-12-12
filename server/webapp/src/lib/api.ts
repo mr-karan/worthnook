@@ -96,7 +96,7 @@ async function errorFrom(res: Response): Promise<ApiError> {
   return new ApiError(detail || `Request failed (${res.status})`, res.status, body);
 }
 
-/** A rejected fetch is the network; a write that never reached the server saved nothing. */
+/** A network error can also mean the reply was lost after a successful write. */
 export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const method = init.method ?? "GET";
   const headers = new Headers(init.headers);
@@ -106,7 +106,7 @@ export async function send(path: string, init: RequestInit = {}): Promise<Respon
     res = await fetch(path, { ...init, headers, credentials: "same-origin" });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
-    throw new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not reach the server. Nothing was saved.", 0);
+    throw new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not confirm the change. Check before trying again.", 0);
   }
   // Auth calls answer 401 as a form error, so only other paths end the session.
   if (res.status === 401 && !path.startsWith("/api/v1/auth/")) {

@@ -5,8 +5,6 @@ import type { Category, CategoryGroup } from "@/lib/types";
 
 import { invalidateLedger } from "./ledger";
 
-export { useCategories, useCategoryGroups } from "./ledger";
-
 export function useCreateCategoryGroup() {
   const client = useQueryClient();
   return useMutation({

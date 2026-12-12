@@ -1,15 +1,16 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, CreditCard, FolderOpen, FolderPlus, ListFilter, MoveRight, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, CreditCard, FolderOpen, FolderPlus, ListFilter, MoveRight, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import { useSearchParams } from "react-router";
 
-import { type BudgetCategoryPlan, type BudgetGroupPlan, type BudgetPlan, type CategoryStatus, useAssignBudget, useBudgetPlan } from "@/api/budget";
-import { useCategoryGroups, useToday } from "@/api/ledger";
+import { type BudgetCategoryPlan, type BudgetGroupPlan, type BudgetPlan, useAssignBudget, useBudgetPlan } from "@/api/budget";
+import { useBootstrap } from "@/api/ledger";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryMark } from "@/components/CategoryMark";
 import { Figure } from "@/components/Figure";
 import { EmptyState, ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,17 +34,15 @@ import { useUndo } from "@/undo/UndoProvider";
 import { AutoAssignMenu } from "./budget/AutoAssignMenu";
 import { type CategoryEdit, CategoryEditor } from "./budget/CategoryEditor";
 import { MoveMoneyForm, MoveMoneyPopover } from "./budget/MoveMoneyPopover";
-import { orderPlanGroups } from "./budget/planUtils";
+import { countFilters, filterGroups, type PlanFilter } from "./budget/planUtils";
 import { AvailablePill, STATUS_LABEL, categoryNote, isOverspent } from "./budget/planStatus";
 import { SpendBar } from "./budget/SpendBar";
 import { TargetCard } from "./budget/TargetCard";
 
 const PLAN_STACKED_QUERY = "(width < 82rem)";
-const PLAN_TREE_INDENT = "pl-6";
-const FILTER_ON = "aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90";
-// Decoration that tells groups apart; a band never states a status.
-const GROUP_BANDS = ["bg-band-1 hover:bg-band-1 has-aria-expanded:bg-band-1", "bg-band-2 hover:bg-band-2 has-aria-expanded:bg-band-2", "bg-band-3 hover:bg-band-3 has-aria-expanded:bg-band-3", "bg-band-4 hover:bg-band-4 has-aria-expanded:bg-band-4"];
-const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-6.5rem)] min-[82rem]:overflow-y-auto min-[82rem]:transform-gpu";
+const PLAN_TREE_INDENT = "ps-6";
+const FILTER_ON = "@max-md/page:px-2.5 @max-md/page:text-xs aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90";
+const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-3rem)] min-[82rem]:overflow-y-auto min-[82rem]:transform-gpu";
 
 /** A card's synthesised payment category is the server's, not a user envelope, so it does not start a plan. */
 function isPlanUnstarted(categories: readonly { isCreditCardPayment: boolean }[]): boolean {
@@ -56,11 +55,10 @@ function categoryTriggerId(categoryId: string): string {
 
 export function BudgetPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const today = useToday();
-  const groupsQ = useCategoryGroups();
+  const launch = useBootstrap();
   const [edit, setEdit] = useState<CategoryEdit | null>(null);
   const rawMonth = searchParams.get("month");
-  const month = isMonthKey(rawMonth) ? rawMonth : (today.month ?? "");
+  const month = isMonthKey(rawMonth) ? rawMonth : (launch.data?.month ?? "");
   const anchor = useMemo(() => {
     const [year, monthNumber] = month.split("-").map(Number);
     return new Date(year || 2000, (monthNumber || 1) - 1, 1);
@@ -68,23 +66,22 @@ export function BudgetPage() {
   const rawFilter = searchParams.get("filter");
   const statusFilter: PlanFilter | null = rawFilter === "overspent" || rawFilter === "underfunded" ? rawFilter : null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const planRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const filtered = statusFilter !== null || term !== "";
   const stacked = useMediaQuery(PLAN_STACKED_QUERY);
   const returnFocusTo = useRef<string | null>(null);
-  const planQ = useBudgetPlan(month || null);
+  const current = launch.data?.month === month;
+  const other = useBudgetPlan(launch.data && !current ? month : null);
+  const plan = current ? launch.data?.budget : other.data;
 
-  const allGroups = useMemo(() => orderPlanGroups(planQ.data?.groups ?? []), [planQ.data]);
+  const allGroups = useMemo(() => plan?.groups ?? [], [plan]);
   const allCategories = useMemo(() => allGroups.flatMap((group) => group.categories), [allGroups]);
   // Not `allCategories.length === 0`: a card-only workspace has a synthesised payment reservation.
   const unstarted = useMemo(() => isPlanUnstarted(allCategories), [allCategories]);
   const statusCounts = useMemo(() => countFilters(allCategories), [allCategories]);
   const selected = allCategories.find((category) => category.categoryId === selectedId) ?? null;
-  const visibleGroups = useMemo(() => {
-    if (statusFilter === null) return allGroups;
-    return allGroups
-      .map((group) => ({ ...group, categories: group.categories.filter((category) => matchesFilter(category.status, statusFilter)) }))
-      .filter((group) => group.categories.length > 0);
-  }, [allGroups, statusFilter]);
+  const visibleGroups = useMemo(() => filterGroups(allGroups, statusFilter, term), [allGroups, statusFilter, term]);
   const visibleCategories = useMemo(() => visibleGroups.flatMap((group) => group.categories), [visibleGroups]);
 
   const selectCategory = (categoryId: string) => {
@@ -116,6 +113,7 @@ export function BudgetPage() {
     setSearchParams(next);
   };
   const clearFilters = () => {
+    setSearch("");
     const next = new URLSearchParams(searchParams);
     next.delete("filter");
     setSearchParams(next, { replace: true });
@@ -127,54 +125,62 @@ export function BudgetPage() {
     setSearchParams(next, { replace: true });
   };
 
-  if (groupsQ.isError && !isMonthKey(rawMonth)) return <><PageHeader title="Plan" /><ErrorState message={groupsQ.error.message} onRetry={() => void groupsQ.refetch()} /></>;
-  if (!month) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
-  if (planQ.isError) return <><PageHeader title="Plan" /><ErrorState message={planQ.error?.message} onRetry={() => void planQ.refetch()} /></>;
-  if (planQ.isLoading || !planQ.data) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
-  const groups = groupsQ.data ?? [];
+  const failed = launch.isError ? launch : other.isError ? other : null;
+  if (failed) return <><PageHeader title="Plan" /><ErrorState message={failed.error?.message} onRetry={() => void failed.refetch()} /></>;
+  if (!month || !plan) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
+  const groups = (launch.data?.categoryGroups ?? []).filter((group) => !group.isIncome && !isCardPaymentGroupId(allGroups, group.id));
+  const firstGroup = groups[0];
   const editableGroup = (groupId: string) => groups.find((group) => group.id === groupId);
 
   return (
     <>
       <PageHeader title="Plan" actions={
-        <Button variant="outline" size="sm" onClick={() => setEdit({ kind: "group", group: null })}>
-          <FolderPlus data-icon="inline-start" aria-hidden="true" />
-          Add group
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+            <Plus data-icon="inline-start" aria-hidden="true" /> Add
+            <ChevronDown data-icon="inline-end" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {firstGroup && <DropdownMenuItem onClick={() => setEdit({ kind: "category", groupId: firstGroup.id, category: null })}>
+              <Plus /> Add category
+            </DropdownMenuItem>}
+            <DropdownMenuItem onClick={() => setEdit({ kind: "group", group: null })}>
+              <FolderPlus /> Add group
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       } />
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
         <PlanToolbar
           anchor={anchor}
-          month={month}
-          readyToAssign={planQ.data.readyToAssign}
-          parts={planQ.data.readyToAssignParts}
+          plan={plan}
+          search={search}
+          onSearch={setSearch}
           statusCounts={statusCounts}
           statusFilter={statusFilter}
           onShiftMonth={shiftMonth}
           onToggleFilter={toggleFilter}
           onClearFilters={clearFilters}
           unstarted={unstarted}
-          range={formatPeriodRange(planQ.data.period.startDate, planQ.data.period.endDate)}
         />
         <div
           className={cn("grid gap-6", (!unstarted || selected !== null) && "min-[82rem]:grid-cols-[minmax(0,1fr)_22rem]")}
-          ref={planRef}
         >
           <section className="min-w-0 min-[82rem]:col-start-1" aria-label={`${monthTitle(anchor)} plan`}>
-            <PlanGrid groups={visibleGroups} allCategories={allCategories} month={month} selectedId={selectedId} onSelect={selectCategory}
+            <PlanGrid key={month} filtered={filtered} onClearFilters={clearFilters} groups={visibleGroups} allCategories={allCategories} month={month} selectedId={selectedId} onSelect={selectCategory}
               onEditGroup={(groupId) => { const group = editableGroup(groupId); if (group) setEdit({ kind: "group", group }); }}
               onAddCategory={(groupId) => setEdit({ kind: "category", groupId, category: null })} />
           </section>
           {selected && !stacked
-            ? <CategoryInspector category={selected} month={month} readyToAssign={planQ.data.readyToAssign} allCategories={allCategories} onClose={closeCategoryInspector}
+            ? <CategoryInspector key={`${month}-${selected.categoryId}`} category={selected} month={month} readyToAssign={plan.readyToAssign} allCategories={allCategories} onClose={closeCategoryInspector}
                 onEdit={() => setEdit({ kind: "category", groupId: groupOf(allGroups, selected.categoryId), category: { id: selected.categoryId, name: selected.categoryName } })} />
             : !unstarted
               ? <PlanInspector
                   anchor={anchor}
                   categoryCount={allCategories.length}
                   visibleCount={visibleCategories.length}
-                  filtered={statusFilter !== null}
-                  plan={planQ.data}
+                  filtered={filtered}
+                  plan={plan}
                 />
               : null}
         </div>
@@ -190,7 +196,7 @@ export function BudgetPage() {
               <SheetTitle id="plan-category-sheet-title">{selected.categoryName}</SheetTitle>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto px-6">
-              <CategoryInspector variant="sheet" category={selected} month={month} readyToAssign={planQ.data.readyToAssign} allCategories={allCategories}
+              <CategoryInspector key={`${month}-${selected.categoryId}`} variant="sheet" category={selected} month={month} readyToAssign={plan.readyToAssign} allCategories={allCategories}
                 onEdit={() => setEdit({ kind: "category", groupId: groupOf(allGroups, selected.categoryId), category: { id: selected.categoryId, name: selected.categoryName } })} />
             </div>
             <SheetFooter>
@@ -199,7 +205,7 @@ export function BudgetPage() {
           </SheetContent>
         </Sheet>
       ) : null}
-      {edit ? <CategoryEditor edit={edit} groups={groups.filter((group) => !isCardPaymentGroupId(allGroups, group.id))} onClose={() => {
+      {edit ? <CategoryEditor edit={edit} groups={groups} onClose={() => {
         if (edit.kind === "category" && edit.category) setSelectedId(null);
         setEdit(null);
       }} /> : null}
@@ -216,19 +222,6 @@ function isCardPaymentGroupId(groups: BudgetGroupPlan[], groupId: string): boole
   return groups.some((group) => group.groupId === groupId && group.categories.length > 0 && group.categories.every((category) => category.isCreditCardPayment));
 }
 
-type PlanFilter = Extract<CategoryStatus, "overspent" | "underfunded">;
-
-function matchesFilter(status: CategoryStatus, filter: PlanFilter): boolean {
-  return filter === "overspent" ? isOverspent(status) : status === filter;
-}
-
-function countFilters(categories: BudgetCategoryPlan[]): Record<PlanFilter, number> {
-  return {
-    overspent: categories.filter((category) => matchesFilter(category.status, "overspent")).length,
-    underfunded: categories.filter((category) => matchesFilter(category.status, "underfunded")).length,
-  };
-}
-
 function readyToAssignWords(readyToAssign: number, unstarted: boolean): { label: string; hint: string } {
   if (readyToAssign > 0) return { label: "Ready to Assign", hint: "Assign this money to categories." };
   if (readyToAssign < 0) return { label: "Assigned more than you have", hint: "Take money back from a category." };
@@ -237,34 +230,34 @@ function readyToAssignWords(readyToAssign: number, unstarted: boolean): { label:
     : { label: "All money assigned", hint: "All money is in categories." };
 }
 
-function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, unstarted, range }: {
+function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, unstarted }: {
   anchor: Date;
-  month: string;
-  readyToAssign: number;
-  parts: BudgetPlan["readyToAssignParts"];
+  plan: BudgetPlan;
+  search: string;
+  onSearch: (value: string) => void;
   statusCounts: Record<PlanFilter, number>;
   statusFilter: PlanFilter | null;
   onShiftMonth: (delta: number) => void;
   onToggleFilter: (filter: PlanFilter) => void;
   onClearFilters: () => void;
   unstarted: boolean;
-  range: string;
 }) {
+  const { month, readyToAssign, readyToAssignParts: parts, period } = plan;
   const words = readyToAssignWords(readyToAssign, unstarted);
   const chips: { filter: PlanFilter; label: string }[] = [
     { filter: "overspent", label: `${statusCounts.overspent} overspent` },
     { filter: "underfunded", label: `${statusCounts.underfunded} ${statusCounts.underfunded === 1 ? "needs" : "need"} money` },
   ];
   return (
-    <section className="flex flex-col gap-5" aria-label="Plan controls">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="flex flex-col gap-4" aria-label="Plan controls">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => onShiftMonth(-1)}>
             <ChevronLeft aria-hidden="true" />
           </Button>
           <div className="flex flex-col">
-            <h2 className="font-heading text-xl font-bold leading-tight tracking-[-0.02em]">{monthTitle(anchor)}</h2>
-            <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{range}</p>
+            <h2 className="font-heading text-lg @md/page:text-xl font-bold leading-tight tracking-[-0.02em]">{monthTitle(anchor)}</h2>
+            <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{formatPeriodRange(period.startDate, period.endDate)}</p>
           </div>
           <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => onShiftMonth(1)}>
             <ChevronRight aria-hidden="true" />
@@ -272,33 +265,37 @@ function PlanToolbar({ anchor, month, readyToAssign, parts, statusCounts, status
         </div>
         {!unstarted ? <AutoAssignMenu month={month} /> : null}
       </div>
-      <div className="grid gap-4 @3xl/page:has-[>section]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <div
-        data-slot="ready-to-assign"
-        data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        className={cn("relative isolate flex flex-col gap-3 overflow-hidden rounded-[1.75rem] p-6 sm:p-8",
-          "after:pointer-events-none after:absolute after:-top-16 after:-right-16 after:-z-10 after:size-64 after:rounded-full after:border-[2.75rem] after:border-current after:opacity-[0.06]",
-          readyToAssign < 0 ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}
-      >
-        <span className={cn("eyebrow", readyToAssign >= 0 && "text-panel-muted")}>{words.label}</span>
-        <strong className="text-[2.75rem] @3xl/page:text-6xl">
-          <Figure cents={readyToAssign} />
-        </strong>
-        <span className="text-[0.9375rem] font-medium">{words.hint}</span>
-        {!unstarted ? <BalanceEquation size="inline" label="How Ready to Assign adds up"
-          terms={[
-            { label: "Bank and cash", cents: parts.cashCents },
-            { label: "Available", cents: parts.availableCents, operator: "−" },
-            ...(parts.creditOverspentCents !== 0
-              ? [{ label: "Card overspending", cents: parts.creditOverspentCents, operator: "−" as const }] : []),
-            ...(parts.laterAssignedCents !== 0
-              ? [{ label: "Assigned to later months", cents: parts.laterAssignedCents, operator: "−" as const }] : []),
-          ]}
-          result={{ label: "Ready to Assign", cents: readyToAssign }} /> : null}
-      </div>
+      <div data-slot="ready-to-assign" data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
+        className={cn("flex flex-wrap items-center justify-between gap-x-2 gap-y-3 rounded-2xl px-4 py-4 @2xl/page:px-6",
+          readyToAssign < 0 ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
+        <div className="flex flex-col gap-1">
+          <span className={cn("eyebrow", readyToAssign >= 0 && "text-panel-muted")}>{words.label}</span>
+          <strong className="text-[clamp(1.75rem,6cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
+        </div>
+        <div className="flex min-w-0 flex-1 basis-20 flex-col gap-1 text-end text-xs @xs/page:text-sm items-end has-[details[open]]:basis-full">
+          <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>
+          {!unstarted && <details className="max-w-full open:text-start">
+            <summary className="focus-ring cursor-pointer rounded-sm opacity-90 hover:underline active:opacity-75">How it adds up</summary>
+            <BalanceEquation size="inline" label="How Ready to Assign adds up"
+              terms={[
+                { label: "Bank and cash", cents: parts.cashCents },
+                { label: "Available", cents: parts.availableCents, operator: "−" },
+                ...(parts.creditOverspentCents !== 0
+                  ? [{ label: "Card overspending", cents: parts.creditOverspentCents, operator: "−" as const }] : []),
+                ...(parts.laterAssignedCents !== 0
+                  ? [{ label: "Assigned to later months", cents: parts.laterAssignedCents, operator: "−" as const }] : []),
+              ]}
+              result={{ label: "Ready to Assign", cents: readyToAssign }} />
+          </details>}
+        </div>
       </div>
       {!unstarted ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Plan filters">
+          <label className="relative flex min-w-0 flex-1 basis-full items-center @2xl/page:basis-48 @2xl/page:order-last @2xl/page:ms-auto @2xl/page:max-w-64">
+            <Search className="pointer-events-none absolute start-3 size-4 text-muted-foreground" aria-hidden="true" />
+            <Input className="rounded-full border-border ps-9" type="search" placeholder="Find a category or group" aria-label="Find a category or group"
+              value={search} onChange={(event) => onSearch(event.target.value)} />
+          </label>
           <Button variant="outline" size="sm" className={FILTER_ON} aria-pressed={statusFilter === null} onClick={onClearFilters}>
             All
           </Button>
@@ -326,28 +323,27 @@ interface GroupActions {
   onAddCategory: (groupId: string) => void;
 }
 
-function PlanGrid({ groups, allCategories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { groups: BudgetGroupPlan[]; allCategories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
-  const count = groups.reduce((sum, group) => sum + group.categories.length, 0);
+function PlanGrid({ filtered, onClearFilters, groups, allCategories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { filtered: boolean; onClearFilters: () => void; groups: BudgetGroupPlan[]; allCategories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
   // Ask whether anything exists, not `unstarted`: a card-only plan still has a row to filter.
-  if (count === 0) {
+  if (groups.length === 0) {
     return allCategories.length === 0
-      ? <EmptyState icon={FolderOpen} title="No categories yet." hint="Select Add group, then add categories to it." />
-      : <EmptyState icon={ListFilter} title="No categories match this filter." hint="Select All to see every category." />;
+      ? <EmptyState icon={FolderOpen} title="No categories yet." hint="Choose Add to create a group and its first category." />
+      : <EmptyState icon={ListFilter} title="No categories match this filter." action={{ label: "Clear filters", onClick: onClearFilters }} />;
   }
   return (
-    <div className="w-full overflow-x-auto rounded-[1.25rem] border bg-card shadow-xs dark:shadow-none">
+    <div className="@container/plan w-full overflow-clip rounded-2xl border bg-card">
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="min-[42rem]:min-w-56">Category</TableHead>
-            <TableHead className="w-32 text-right max-[42rem]:hidden">Assigned</TableHead>
-            <TableHead className="w-32 text-right max-[54rem]:hidden">Spent</TableHead>
-            <TableHead className="w-34 text-right">Available</TableHead>
+            <TableHead className="@[34rem]/plan:min-w-56">Category</TableHead>
+            <TableHead className="w-32 text-right @max-[34rem]/plan:hidden">Assigned</TableHead>
+            <TableHead className="w-32 text-right @max-[43rem]/plan:hidden">Activity</TableHead>
+            <TableHead className="w-32 text-right">Available</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {groups.map((group, index) => (
-            <GroupRows key={group.groupId} band={GROUP_BANDS[index % GROUP_BANDS.length] ?? ""} group={group} categories={allCategories} month={month} selectedId={selectedId} onSelect={onSelect}
+          {groups.map((group) => (
+            <GroupRows key={`${group.groupId}-${filtered}`} filtered={filtered} group={group} categories={allCategories} month={month} selectedId={selectedId} onSelect={onSelect}
               onEditGroup={onEditGroup} onAddCategory={onAddCategory} />
           ))}
         </TableBody>
@@ -356,54 +352,56 @@ function PlanGrid({ groups, allCategories, month, selectedId, onSelect, onEditGr
   );
 }
 
-function GroupRows({ band, group, categories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { band: string; group: BudgetGroupPlan; categories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
+function GroupRows({ filtered, group, categories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { filtered: boolean; group: BudgetGroupPlan; categories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
   const [collapsed, setCollapsed] = useState(false);
   const serverOwned = group.categories.length > 0 && group.categories.every((category) => category.isCreditCardPayment);
   const { assignedCents, activityCents, availableCents } = group.totals;
   return (
     <Fragment>
-      <TableRow data-slot="plan-group" className={cn("group/plan-group font-semibold", band)}>
+      <TableRow data-slot="plan-group" className="group/plan-group bg-muted/75 font-semibold hover:bg-muted">
         <TableCell className="py-2.5">
           <span className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn("relative h-auto min-h-7 min-w-0 flex-1 justify-start rounded-none border-0 px-0 py-0 text-left font-semibold hover:bg-transparent aria-expanded:bg-transparent min-[54rem]:h-7", PLAN_TREE_INDENT)}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed((value) => !value)}
-          >
-            <ChevronRight
-              className={cn("absolute left-0 transition-transform", !collapsed && "rotate-90")}
-              aria-hidden="true"
-            />
-            <span className="flex min-w-0 flex-col items-start min-[54rem]:flex-row min-[54rem]:items-center min-[54rem]:gap-2">
-              <span data-slot="plan-group-name" className="whitespace-normal min-[54rem]:truncate">{group.groupName}</span>{" "}
-              <small className="text-xs font-normal whitespace-nowrap text-muted-foreground min-[54rem]:truncate">
-                {group.categories.some((category) => category.isCreditCardPayment) ? "Not spending · " : ""}
-                {group.categories.length} {group.categories.length === 1 ? "category" : "categories"}
-              </small>
-            </span>
-          </Button>
-          {serverOwned ? null : <>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add a category to ${group.groupName}`} title="Add category"
-              className="shrink-0 text-muted-foreground opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100"
-              onClick={() => onAddCategory(group.groupId)}>
-              <Plus aria-hidden="true" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn("relative h-auto min-h-7 min-w-0 flex-1 basis-20 justify-start rounded-none border-0 px-0 py-0 text-left font-semibold hover:bg-transparent aria-expanded:bg-transparent", PLAN_TREE_INDENT)}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed((value) => !value)}
+            >
+              <ChevronRight
+                className={cn("absolute left-0 transition-transform", !collapsed && "rotate-90")}
+                aria-hidden="true"
+              />
+              <span className="flex min-w-0 flex-col items-start @[50rem]/plan:flex-row @[50rem]/plan:items-center @[50rem]/plan:gap-2">
+                <span data-slot="plan-group-name" className="wrap-anywhere whitespace-normal">{group.groupName}</span>{" "}
+                <small className="text-xs font-normal whitespace-normal text-muted-foreground">
+                  {group.categories.some((category) => category.isCreditCardPayment) ? "Not spending · " : ""}
+                  {group.categories.length} {group.categories.length === 1 ? "category" : "categories"}
+                </small>
+              </span>
             </Button>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={`Edit group ${group.groupName}`} title="Edit group"
-              className="shrink-0 text-muted-foreground opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100"
-              onClick={() => onEditGroup(group.groupId)}>
-              <Pencil aria-hidden="true" />
-            </Button>
-          </>}
+            {serverOwned ? null : <>
+              <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add a category to ${group.groupName}`} title="Add category"
+                className="shrink-0 text-muted-foreground opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100 @max-[20rem]/plan:hidden"
+                onClick={() => onAddCategory(group.groupId)}>
+                <Plus aria-hidden="true" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-xs" aria-label={`Edit group ${group.groupName}`} title="Edit group"
+                className="shrink-0 text-muted-foreground opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100"
+                onClick={() => onEditGroup(group.groupId)}>
+                <Pencil aria-hidden="true" />
+              </Button>
+            </>}
           </span>
         </TableCell>
-        <TableCell className="py-2.5 text-right tabular-nums max-[42rem]:hidden"><span data-slot="plan-amount">{fmtCents(assignedCents)}</span></TableCell>
-        <ActivityCell cents={activityCents} className="py-2.5" />
-        <TableCell className={cn("py-2.5 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
-          <span data-slot="plan-amount">{fmtCentsSigned(availableCents)}</span>
-        </TableCell>
+        {filtered ? <TableCell colSpan={3} /> : <>
+          <TableCell className="py-2.5 text-right tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount">{fmtCents(assignedCents)}</span></TableCell>
+          <ActivityCell cents={activityCents} className="py-2.5" />
+          <TableCell className={cn("py-2.5 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
+            <span data-slot="plan-amount">{fmtCentsSigned(availableCents)}</span>
+          </TableCell>
+        </>}
       </TableRow>
       {!collapsed && group.categories.map((category) => (
         <CategoryRow key={category.categoryId} category={category} categories={categories} month={month} selected={category.categoryId === selectedId} onSelect={onSelect} />
@@ -430,18 +428,18 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
           variant="ghost"
           size="sm"
           id={categoryTriggerId(category.categoryId)}
-          className={cn("relative h-auto min-h-7 w-full flex-col items-start gap-0.5 rounded-none border-0 px-0 py-0.5 text-left font-normal whitespace-normal min-[54rem]:flex-row min-[54rem]:items-center min-[54rem]:justify-between min-[54rem]:gap-3", PLAN_TREE_INDENT)}
+          className={cn("relative h-auto min-h-7 w-full flex-col items-start gap-0.5 rounded-none border-0 px-0 py-0.5 text-left font-normal whitespace-normal @[50rem]/plan:flex-row @[50rem]/plan:items-center @[50rem]/plan:justify-between @[50rem]/plan:gap-3", PLAN_TREE_INDENT)}
           aria-pressed={selected}
           onClick={(event) => { event.stopPropagation(); onSelect(category.categoryId); }}
         >
           <span className="flex max-w-full min-w-0 items-center gap-2.5">
             <CategoryMark name={category.categoryName} icon={category.isCreditCardPayment ? CreditCard : undefined} className="absolute left-0" />
-            <span data-slot="plan-category-name" className="max-w-full text-sm font-medium min-[54rem]:truncate">
+            <span data-slot="plan-category-name" className="max-w-full text-sm font-medium">
               {category.categoryName}
             </span>
           </span>
           {note ? (
-            <small data-slot="plan-category-note" className={cn("text-xs whitespace-nowrap",
+            <small data-slot="plan-category-note" className={cn("text-xs whitespace-normal",
               category.status === "overspent" ? "text-money-out" : category.status === "overspent_card" || category.status === "underfunded" ? "text-warning" : "text-muted-foreground")}>
               {note}
             </small>
@@ -452,12 +450,12 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
           ) : null}
         </Button>
         <SpendBar category={category} className="mt-1 ml-6" />
-        <div className={cn("flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground min-[54rem]:hidden", PLAN_TREE_INDENT)}>
-          <span className="flex items-center gap-1 min-[42rem]:hidden">Assigned <AssignedCell category={category} month={month} /></span>
+        <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground @[43rem]/plan:hidden">
+          <span className="flex flex-wrap items-center gap-1 @[34rem]/plan:hidden">Assigned <AssignedCell category={category} month={month} /></span>
           <span className="tabular-nums">Activity {fmtCentsSigned(category.activityCents)}</span>
         </div>
       </TableCell>
-      <TableCell className="py-2 text-right tabular-nums max-[42rem]:hidden">
+      <TableCell className="py-2 text-right tabular-nums @max-[34rem]/plan:hidden">
         <AssignedCell category={category} month={month} />
       </TableCell>
       <ActivityCell cents={category.activityCents} className="py-2" />
@@ -481,7 +479,7 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
 
 function ActivityCell({ cents, className }: { cents: number; className?: string }) {
   return (
-    <TableCell className={cn("text-right tabular-nums max-[54rem]:hidden", cents > 0 && "text-money-in", cents === 0 && "text-muted-foreground", className)}>
+    <TableCell className={cn("text-right tabular-nums @max-[43rem]/plan:hidden", cents > 0 && "text-money-in", cents === 0 && "text-muted-foreground", className)}>
       <span data-slot="plan-amount">{fmtCentsSigned(cents)}</span>
     </TableCell>
   );
@@ -499,7 +497,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
         {filtered ? <p className="pt-1 text-sm text-muted-foreground">{`Showing ${visibleCount} of ${categoryCount} categories. Totals cover all of them.`}</p> : null}
         <dl className="flex flex-col text-sm">
           <div className={row}><dt className="text-muted-foreground">Assigned</dt><dd className="tabular-nums">{fmtCents(assignedCents)}</dd></div>
-          <div className={row}><dt className="text-muted-foreground">Spent</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{fmtCentsSigned(activityCents)}</dd></div>
+          <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{fmtCentsSigned(activityCents)}</dd></div>
           <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{fmtCentsSigned(availableCents)}</dd></div>
         </dl>
         <h3 className="eyebrow pt-5" id="plan-targets-heading">Targets</h3>
@@ -516,7 +514,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
           <CollapsibleContent render={<dl className="mt-2 flex flex-col gap-2 text-muted-foreground" />}>
             <div><dt className="font-medium text-foreground">Ready to Assign</dt><dd>Money in bank and cash accounts that has no category yet.</dd></div>
             <div><dt className="font-medium text-foreground">Assigned</dt><dd>Money given to each category this month.</dd></div>
-            <div><dt className="font-medium text-foreground">Spent</dt><dd>This month's spending minus refunds, plus money set aside for card bills.</dd></div>
+            <div><dt className="font-medium text-foreground">Activity</dt><dd>Changes from purchases, refunds and card payments, including money reserved for the card bill.</dd></div>
             <div><dt className="font-medium text-foreground">Available</dt><dd>What each category holds now, including money carried over from earlier months.</dd></div>
             <div><dt className="font-medium text-foreground">Overspent</dt><dd>Cash overspending resets next month and comes out of Ready to Assign. Overspending on a card resets too, but stays as card debt.</dd></div>
             <div><dt className="font-medium text-foreground">Cost of this month</dt><dd>What all targets ask for this month.</dd></div>
@@ -562,7 +560,7 @@ function CategoryInspector({ category, month, readyToAssign, allCategories, vari
         <dl className="flex flex-col gap-1.5 text-sm">
           <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Carried over</dt><dd className="tabular-nums">{fmtCentsSigned(category.availableCents - category.assignedCents - category.activityCents)}</dd></div>
           <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Assigned this month</dt><dd className="tabular-nums">{fmtCents(category.assignedCents)}</dd></div>
-          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Spent this month</dt><dd className={cn("tabular-nums", category.activityCents > 0 && "text-money-in")}>{fmtCentsSigned(category.activityCents)}</dd></div>
+          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Activity this month</dt><dd className={cn("tabular-nums", category.activityCents > 0 && "text-money-in")}>{fmtCentsSigned(category.activityCents)}</dd></div>
           <div className="flex items-baseline justify-between gap-3 font-medium"><dt>Available</dt><dd className={cn("tabular-nums", category.availableCents < 0 && "text-money-out")}>{fmtCentsSigned(category.availableCents)}</dd></div>
           {category.upcomingCents > 0 ? (
             <div className="flex items-baseline justify-between gap-3">

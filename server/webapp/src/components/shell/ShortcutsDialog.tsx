@@ -1,3 +1,4 @@
+import { useAiEnabled } from "@/hooks/useSession";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Kbd } from "@/components/ui/kbd";
@@ -28,21 +29,22 @@ export function ShortcutsDialog({ open, onOpenChange, singleKeys, onSingleKeysCh
   singleKeys: boolean;
   onSingleKeysChange: (enabled: boolean) => void;
 }) {
+  const aiEnabled = useAiEnabled();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
         </DialogHeader>
-        <div className="flex items-center gap-3">
-          <Kbd>⌘</Kbd>
+        {aiEnabled && <div className="flex items-center gap-3">
+          <Kbd>⌘ / Ctrl</Kbd>
           <Kbd>J</Kbd>
-          <span className="text-sm text-muted-foreground">Open the Assistant. Always on.</span>
-        </div>
+          <span className="text-sm text-muted-foreground">Toggle Assistant</span>
+        </div>}
         <Field orientation="horizontal">
           <FieldContent>
             <FieldLabel htmlFor="single-key-shortcuts">Single-key shortcuts</FieldLabel>
-            <FieldDescription>Off keeps ⌘J and the buttons.</FieldDescription>
+            <FieldDescription>Use these keys outside text fields.</FieldDescription>
           </FieldContent>
           <Switch id="single-key-shortcuts" checked={singleKeys} onCheckedChange={onSingleKeysChange} />
         </Field>

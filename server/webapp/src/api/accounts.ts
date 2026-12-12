@@ -6,8 +6,9 @@ import type { Account, AccountKind } from "@/lib/types";
 import { invalidateLedger, LEDGER } from "./ledger";
 
 /** Every account, archived included, with live balances. */
-export function useAccounts() {
+export function useAccounts(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [LEDGER, "accounts"],
     queryFn: () => api.get<{ accounts: Account[] }>("/api/v1/accounts"),
     select: (d) => d.accounts,

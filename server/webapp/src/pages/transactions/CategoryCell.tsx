@@ -1,23 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useUpdateTransaction } from "@/api/transactions";
 import { toast } from "@/components/ui/toast";
 
-import { api } from "@/lib/api";
-import { invalidateLedger } from "@/api/ledger";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { Button } from "@/components/ui/button";
 import { useUndo } from "@/undo/UndoProvider";
 
 import type { CatGroup } from "./filters";
-
-function useSetCategory() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: { id: string; categoryId: string | null }) =>
-      api.patch(`/api/v1/transactions/${vars.id}`, { categoryId: vars.categoryId }),
-    onError: () => toast.add({ title: "Could not update category. Try again.", type: "error" }),
-    onSettled: () => invalidateLedger(client),
-  });
-}
 
 /** Setting a category also teaches the server's payee memory, so the next row from this payee arrives categorised. */
 export function CategoryCell({
@@ -31,14 +19,15 @@ export function CategoryCell({
   categoryName: string | null;
   groups: CatGroup[];
 }) {
-  const setCategory = useSetCategory();
+  const setCategory = useUpdateTransaction();
   const { trackTxnCategory } = useUndo();
 
   function choose(nextId: string | null) {
     if (nextId === categoryId) return;
     setCategory.mutate(
-      { id: transactionId, categoryId: nextId },
+      { id: transactionId, patch: { categoryId: nextId } },
       {
+        onError: (error) => toast.add({ title: error.message, type: "error" }),
         onSuccess: () => {
           trackTxnCategory({
             transactionId,

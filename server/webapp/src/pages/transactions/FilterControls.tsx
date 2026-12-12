@@ -178,7 +178,7 @@ function SearchField({ search, onSearch, className }: Pick<FilterControlsProps, 
       <InputGroupInput
         type="search"
         value={search}
-        placeholder="Search payee, notes, location"
+        placeholder="Search transactions"
         aria-label="Search transactions"
         onChange={(e) => onSearch(e.target.value)}
       />

@@ -13,28 +13,28 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** The plan's figure: positive is money waiting for a job, negative is more assigned than held. */
-export function ReadyToAssignHero({ cents }: { cents: number }) {
+export function ReadyToAssignHero({ data }: { data: Bootstrap }) {
+  const cents = data.budget.readyToAssign;
   const over = cents < 0;
   return (
-    <Link to="/budget" data-slot="standing-ready" data-state={over ? "over_assigned" : cents === 0 ? "assigned" : "unassigned"}
-      className={cn("focus-ring group relative isolate flex min-h-56 min-w-0 flex-col gap-3 overflow-hidden rounded-[1.75rem] p-6 sm:p-8",
-        "after:pointer-events-none after:absolute after:-top-16 after:-right-16 after:-z-10 after:size-64 after:rounded-full after:border-[2.75rem] after:border-current after:opacity-[0.06]",
-        over ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
-      <span className={cn("eyebrow", !over && "text-panel-muted")}>
-        {over ? "Assigned more than you have" : cents === 0 ? "All money assigned" : "Ready to Assign"}
-      </span>
-      <strong className="text-[2.75rem] @3xl/page:text-6xl">
-        <Figure cents={cents} />
-      </strong>
-      <small className={cn("text-[0.9375rem]", over ? "text-muted-foreground" : "text-panel-muted")}>
-        {over ? "Take money back from a category." : cents === 0 ? "All money is in categories." : "Assign this money to categories in Plan."}
-      </small>
-      <span className={cn("mt-auto inline-flex h-9 w-fit items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
-        over ? "bg-card text-foreground" : "bg-panel-foreground text-panel group-hover:bg-panel-foreground/90")}>
-        Open Plan <ArrowRight className="size-3.5" aria-hidden="true" />
-      </span>
-    </Link>
+    <div className={cn("flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 @2xl/page:p-6",
+      over ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
+      <Link to="/budget" data-slot="standing-ready" data-state={over ? "over_assigned" : cents === 0 ? "assigned" : "unassigned"}
+        className="focus-ring group flex flex-col gap-2 rounded-lg active:opacity-80">
+        <span className={cn("eyebrow", !over && "text-panel-muted")}>
+          {over ? "Assigned more than you have" : cents === 0 ? "All money assigned" : "Ready to Assign"}
+        </span>
+        <strong className="text-[clamp(1.75rem,7cqi,3.25rem)]"><Figure cents={cents} /></strong>
+        <span className="inline-flex items-center gap-2 text-sm font-semibold group-hover:underline">
+          {over ? "Reduce assignments" : cents === 0 ? "Open Plan" : "Assign money in Plan"}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </span>
+      </Link>
+      <Link to="/bills" className="focus-ring flex flex-wrap items-baseline justify-between gap-2 border-bs border-current/20 pbs-4 text-sm hover:underline active:opacity-80">
+        <span>Left to pay this month</span>
+        <strong className="text-base tabular-nums">{fmtCents(data.bills.totals.unpaidCents)}</strong>
+      </Link>
+    </div>
   );
 }
 
@@ -45,9 +45,9 @@ function ActionRow({ to, tone, word, children }: { to: string; tone: Tone; word:
   return (
     <li className="border-b last:border-b-0">
       <Link to={to} data-tone={tone}
-        className="focus-ring group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 rounded-lg py-3.5 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
-        <span className="col-span-2 sm:col-span-1"><Badge variant={TONE_BADGE[tone]}>{word}</Badge></span>
-        <span className="min-w-0">{children}</span>
+        className="focus-ring group grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg py-2.5 text-sm hover:bg-muted/50 active:bg-muted/70">
+        <Badge variant={TONE_BADGE[tone]}>{word}</Badge>
+        <span className="min-w-0 wrap-anywhere">{children}</span>
         <ArrowRight className="size-4 shrink-0 self-center text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
       </Link>
     </li>
@@ -67,6 +67,7 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
   const underfunded = envelopes.filter((row) => row.status === "underfunded");
   const cards = data.bills.reminders.filter((row) => row.kind === "card");
   const rows: ReactNode[] = [];
+  const covered: ReactNode[] = [];
   if (overspent.length > 0) {
     const only = overspent.length === 1 ? overspent[0] : undefined;
     rows.push(
@@ -78,7 +79,7 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
     );
   }
   for (const due of data.bills.dueSoon) {
-    rows.push(
+    (due.covered && due.status !== "overdue" ? covered : rows).push(
       <ActionRow key={`bill-${due.bill.id}-${due.dueDate}`} to="/bills" tone={due.status === "overdue" ? "danger" : due.covered ? "ok" : "warning"}
         word={due.status === "overdue" ? "Overdue" : due.covered ? "Covered" : "Short"}>
         {due.bill.name} <strong className="tabular-nums">{fmtCents(due.amountCents)}</strong> {dueWords(due.daysUntilDue)}.
@@ -87,11 +88,11 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
     );
   }
   for (const card of cards) {
-    rows.push(
+    (card.covered ? covered : rows).push(
       <ActionRow key={card.id} to={`/transactions?accounts=${encodeURIComponent(card.sourceId)}`} tone={card.covered ? "ok" : "warning"}
         word={card.covered ? "Covered" : "Short"}>
         {card.title} <strong className="tabular-nums">{fmtCents(card.amountCents)}</strong> is due {formatPeriodDate(card.dueDate)}.
-        {card.covered ? " The payment category covers it." : <> The payment category is short by <strong className="tabular-nums">{fmtCents(card.shortCents)}</strong>.</>}
+        {card.covered ? null : <> Short by <strong className="tabular-nums">{fmtCents(card.shortCents)}</strong>.</>}
       </ActionRow>,
     );
   }
@@ -104,14 +105,22 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
     );
   }
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-[1.25rem] border bg-card p-5 shadow-xs sm:p-6 dark:shadow-none" data-slot="standing-actions">
-      <div className="flex flex-col gap-1">
-        <h3 className="sheet-title">What needs action</h3>
-        <p className="text-sm text-muted-foreground">Fix these before they cost you.</p>
+    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-5" data-slot="standing-actions">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="sheet-title">{rows.length ? "What needs action" : "Coming up"}</h3>
+        <span className="text-xs text-muted-foreground">Today · {formatPeriodDate(data.today)}</span>
       </div>
-      {rows.length === 0
+      {rows.length + covered.length === 0
         ? <p className="py-3 text-sm text-muted-foreground">Nothing needs action now.</p>
-        : <ul className="flex flex-col">{rows}</ul>}
+        : <ul className="flex flex-col">{rows}{rows.length ? null : covered}</ul>}
+      {rows.length > 0 && covered.length > 0 && (
+        <details>
+          <summary className="focus-ring cursor-pointer rounded-sm text-sm text-muted-foreground hover:underline active:opacity-75">
+            {plural(covered.length, "covered payment", "covered payments")}
+          </summary>
+          <ul>{covered}</ul>
+        </details>
+      )}
     </div>
   );
 }
