@@ -1,71 +1,20 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#FAF8F4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex">
     <title>Page not found · Worthnook</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles.css" />
-    <script src="/app.js" defer></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css?v=5">
   </head>
   <body>
-    <!-- icons:start -->
-    <!-- Phosphor Icons (MIT), inlined so the page loads no external assets. -->
-    <svg class="sprite" aria-hidden="true" focusable="false">
-      <symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
-      <symbol id="i-mark" viewBox="0 0 1024 1024"><path d="M190 804V440c0-90 42-145 113-188L512 124l209 128c71 43 113 98 113 188v364H696V456c0-35-16-62-48-82l-136-83-136 83c-32 20-48 47-48 82v348H190Z"/><path d="M414 804V530c0-43 18-71 53-92l45-28 45 28c35 21 53 49 53 92v274h-32l-66-66-66 66h-32Z"/></symbol>
-      <symbol id="i-moon" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></symbol>
-      <symbol id="i-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol>
-    </svg>
-    <!-- icons:end -->
-
-    <a class="skip-link button-sm" href="#main">Skip to content</a>
-
-    <header class="nav">
-      <div class="nav-bar nav-bar-compact">
-        <a class="brand" href="/" aria-label="Worthnook home">
-          <svg class="brand-mark" aria-hidden="true"><use href="#i-mark" /></svg>
-          <span class="title-3">Worthnook</span>
-        </a>
-        <div class="nav-actions">
-          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
-            <svg class="icon theme-sun" aria-hidden="true"><use href="#i-sun" /></svg>
-            <svg class="icon theme-moon" aria-hidden="true"><use href="#i-moon" /></svg>
-          </button>
-          <a class="btn btn-ink button-sm" href="/">Home</a>
-        </div>
-      </div>
-    </header>
-
-    <main id="main" class="wrap lost">
-      <p class="eyebrow caption-1 hero-in">Error 404</p>
-      <h1 class="heading-1 hero-title hero-in">This page is not in the ledger.</h1>
-      <p class="title-2 hero-sub hero-in">
-        Nothing was ever booked at this address. Head back to the start, or open the live demo and
-        look around.
-      </p>
-
-      <div class="frame lost-frame hero-in">
-        <div class="frame-body">
-          <div class="lost-row">
-            <span class="caption-1 mono" data-lost-path>/this/page</span>
-            <span class="pill caption-3" data-tone="warn">Not found</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="hero-cta hero-in">
-        <a class="btn btn-primary btn-lg button-lg" href="/">
-          Back to Worthnook
-          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
-        </a>
-        <a class="text-link body-5" href="https://demo.worthnook.app/app/login">Try the live demo</a>
-      </div>
+    <main class="lost">
+      <a class="brand" href="/">Worthnook</a>
+      <p class="kicker">404</p>
+      <h1>Page not found</h1>
+      <a class="button" href="/">Back to Worthnook</a>
     </main>
   </body>
 </html>
