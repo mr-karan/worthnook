@@ -79,9 +79,9 @@ export function targetProgress(
     case "by_date": {
       let due = target.dueDate;
       if (target.repeatMonths !== null) {
-        while (monthContaining(due, period.startDay) < period.month) {
-          due = addMonthsToDate(due, target.repeatMonths);
-        }
+        const distance = monthsBetween(monthContaining(target.dueDate, period.startDay), period.month);
+        const repeats = Math.max(0, Math.ceil(distance / target.repeatMonths));
+        due = addMonthsToDate(target.dueDate, repeats * target.repeatMonths);
       }
       dueDate = due;
       const monthsLeft = monthsBetween(period.month, monthContaining(due, period.startDay)) + 1;

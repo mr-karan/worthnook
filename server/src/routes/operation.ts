@@ -1,0 +1,52 @@
+import type { Context, Handler, Hono } from "hono";
+import { z } from "zod";
+
+import type { AppEnv } from "../app.ts";
+import { readJson } from "./_fields.ts";
+
+interface Options {
+  optionalBody?: boolean;
+  agentBody?: z.ZodType;
+  output?: z.ZodObject;
+}
+
+interface Definition extends Options {
+  name: string;
+  description: string;
+  schema: z.ZodType | null;
+}
+
+const definitions = new WeakMap<object, Definition>();
+const empty = z.strictObject({});
+
+export function isQuery(method: string) {
+  return method === "GET" || method === "HEAD" || method === "DELETE";
+}
+
+/** Register the validator with its handler. HTTP, OpenAPI and MCP use this same definition. */
+export function operation<P extends string, S extends z.ZodType | null>(
+  router: Hono<AppEnv>, method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: P,
+  name: string, description: string, schema: S,
+  handle: (c: Context<AppEnv, P>, input: z.output<S>) => Response | Promise<Response>,
+  options: Options = {},
+): void {
+  const handler: Handler<AppEnv, P> = async c => {
+    const query = isQuery(c.req.method);
+    if (!query || !schema) empty.parse(c.req.query());
+    const raw = !schema ? undefined : query
+      ? Object.fromEntries(Object.entries(c.req.queries()).map(([k, v]) => [k, v.length === 1 ? v[0] : v]))
+      : await readJson(c, options.optionalBody);
+    return handle(c, schema?.parse(raw) as z.output<S>);
+  };
+  definitions.set(handler, { name, description, schema, ...options });
+  router.on(method, path, handler);
+}
+
+export function operations(app: Hono<AppEnv>) {
+  return app.routes.flatMap(({ method, path, handler }) => {
+    const op = definitions.get(handler);
+    return op ? [{ ...op, path, method, param: path.match(/:(\w+)/)?.[1] }] : [];
+  });
+}
+
+export type Operation = ReturnType<typeof operations>[number];

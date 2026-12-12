@@ -1,8 +1,8 @@
-import { and, eq, gt, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, lte } from "drizzle-orm";
 
 import type { DbOrTx } from "../repos/command.ts";
 import { type Recurrence, type RecurrenceCadence, recurrences, transactions } from "../db/schema.ts";
-import { addDays, addMonths, lastDayOfMonth } from "../time.ts";
+import { addDays, addMonths, dayDiff, lastDayOfMonth, monthsBetween } from "../time.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
 
 export interface Cadence {
@@ -33,86 +33,83 @@ export function stepDue(schedule: Cadence, date: string, steps = 1): string {
 export interface Occurrence {
   bill: Recurrence;
   dueDate: string;
+  canMarkPaid: boolean;
+  paymentOptions?: PaymentOption[];
 }
 
-export interface PayeePayment extends Occurrence {
-  transaction: { id: string; date: string; amountCents: number };
+export type PaymentOption = Pick<typeof transactions.$inferSelect, "id" | "date" | "amountCents">;
+
+/** The first due date on or after a payment, even if years of payments were missed. */
+function cycleEnd(bill: Recurrence, date: string): string {
+  const start = bill.nextDueDate;
+  if (date <= start) return start;
+  if (bill.cadence === "weekly") return stepDue(bill, start, Math.ceil(dayDiff(date, start) / 7));
+  const months = monthsBetween(start.slice(0, 7), date.slice(0, 7));
+  const steps = Math.max(1, Math.ceil(months / CADENCE_MONTHS[bill.cadence]));
+  const end = stepDue(bill, start, steps);
+  return end < date ? stepDue(bill, start, steps + 1) : end;
 }
 
-export interface BillLedger {
-  /** Unpaid occurrences from each bill's nextDueDate through `through`, oldest first. */
-  open: Occurrence[];
-  /** Unlinked rows that read as a bill's payment, each settling that bill's oldest unpaid occurrence. */
-  payeePaid: PayeePayment[];
-}
-
-/** The payee a bill's payment carries. */
-export function billPayeeKey(bill: Pick<Recurrence, "payeeName" | "name">): string | null {
-  return normalizePayeeKey(bill.payeeName ?? bill.name);
-}
-
-/**
- * Every active outgoing bill's unpaid occurrences through `through`.
- *
- * Mark-paid advances `nextDueDate`, so a linked payment is already behind it. A row booked by hand is
- * not: an unlinked outflow on the bill's account with the bill's payee settles the oldest unpaid
- * occurrence when it is dated after the occurrence before that one. Each row settles one bill.
- */
-export function billLedger(db: DbOrTx, through: string): BillLedger {
-  const bills = db.select().from(recurrences)
-    .where(and(eq(recurrences.active, true), lt(recurrences.amountCents, 0)))
-    .orderBy(recurrences.nextDueDate, recurrences.name, recurrences.id).all();
-  const candidates = payeeCandidates(db, bills);
-  const claimed = new Set<string>();
-  const open: Occurrence[] = [];
-  const payeePaid: PayeePayment[] = [];
-  for (const bill of bills) {
-    const key = billPayeeKey(bill);
-    let previousDue = stepDue(bill, bill.nextDueDate, -1);
-    let dueDate = bill.nextDueDate;
-    let steps = 0;
-    for (const row of candidates) {
-      // A second row in one cycle is another purchase, not next cycle's payment.
-      if (row.accountId !== bill.accountId || row.key !== key || row.date <= previousDue || claimed.has(row.id)) continue;
-      claimed.add(row.id);
-      payeePaid.push({ bill, dueDate, transaction: { id: row.id, date: row.date, amountCents: row.amountCents } });
-      previousDue = dueDate;
-      dueDate = stepDue(bill, dueDate);
-      steps++;
+/** A payment can settle one bill only. Leave ties on either side for the owner to resolve. */
+export function billPayments(db: DbOrTx, bills: Recurrence[], today: string) {
+  const matches = new Map<string, string[]>();
+  const options = new Map<string, PaymentOption[]>();
+  if (!bills.length) return { matches, options };
+  const merchant = (account: string, payee: string | null) => JSON.stringify([account, normalizePayeeKey(payee)]);
+  const byMerchant = Map.groupBy(bills, b => merchant(b.accountId, b.payeeName ?? b.name));
+  const earliest = bills.map(b => stepDue(b, b.nextDueDate, -1)).sort()[0]!;
+  const rows = db.select({
+    id: transactions.id, accountId: transactions.accountId, payeeName: transactions.payeeName,
+    amountCents: transactions.amountCents, date: transactions.date,
+  }).from(transactions).where(and(
+    isNull(transactions.recurrenceId), isNull(transactions.transferGroupId), isNotNull(transactions.payeeName),
+    lt(transactions.amountCents, 0), gt(transactions.date, earliest), lte(transactions.date, today),
+    inArray(transactions.accountId, [...new Set(bills.map((bill) => bill.accountId))]),
+  )).orderBy(transactions.date, transactions.createdAt, transactions.id).all();
+  const purchases = Map.groupBy(rows, row => merchant(row.accountId, row.payeeName));
+  for (const [key, group] of byMerchant) {
+    const charges = purchases.get(key);
+    if (!charges) continue;
+    const claimed = new Set<string>();
+    for (const bill of group) {
+      if (group.some(other => other !== bill && other.amountCents === bill.amountCents)) continue;
+      const since = stepDue(bill, bill.nextDueDate, -1);
+      const exact = charges.filter(row => row.date > since && row.amountCents === bill.amountCents);
+      const ids: string[] = [];
+      for (const [i, row] of exact.entries()) {
+        // One unambiguous charge per payment cycle, applied oldest first even when late.
+        const next = exact[i + 1];
+        if (next && next.date <= cycleEnd(bill, row.date)) break;
+        claimed.add(row.id);
+        ids.push(row.id);
+      }
+      if (ids.length) matches.set(bill.id, ids);
     }
-    for (; dueDate <= through && steps < MAX_STEPS; steps++) {
-      open.push({ bill, dueDate });
-      dueDate = stepDue(bill, dueDate);
+    for (const bill of group) {
+      const since = stepDue(bill, bill.nextDueDate, (matches.get(bill.id)?.length ?? 0) - 1);
+      const choices = charges.filter(row => row.date > since && !claimed.has(row.id));
+      if (choices.length) options.set(bill.id, choices.map(({ id, date, amountCents }) => ({ id, date, amountCents })));
+    }
+  }
+  return { matches, options };
+}
+
+export function activeOutflows(db: DbOrTx) {
+  return db.select().from(recurrences).where(and(eq(recurrences.active, true), lt(recurrences.amountCents, 0))).all();
+}
+
+/** Step from the original anchor, so a short February cannot move March's payment. */
+export function billLedger(db: DbOrTx, through: string, today: string, bills = activeOutflows(db)) {
+  const { matches, options } = billPayments(db, bills, today);
+  const open: Occurrence[] = [];
+  for (const bill of bills) {
+    const paid = matches.get(bill.id)?.length ?? 0;
+    for (let i = paid; i < MAX_STEPS; i++) {
+      const dueDate = i === 0 ? bill.nextDueDate : stepDue(bill, bill.nextDueDate, i);
+      if (dueDate > through) break;
+      open.push({ bill, dueDate, canMarkPaid: i === paid, paymentOptions: i === paid ? options.get(bill.id) : undefined });
     }
   }
   open.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.bill.name.localeCompare(b.bill.name) || a.bill.id.localeCompare(b.bill.id));
-  return { open, payeePaid };
-}
-
-/** Unlinked, non-transfer outflows on the bills' accounts whose payee may be one of theirs, oldest first. */
-function payeeCandidates(db: DbOrTx, bills: Recurrence[]) {
-  const keys = bills.flatMap((bill) => billPayeeKey(bill) ?? []);
-  if (keys.length === 0) return [];
-  const earliest = bills.reduce((min, bill) => {
-    const since = stepDue(bill, bill.nextDueDate, -1);
-    return since < min ? since : min;
-  }, bills[0]!.nextDueDate);
-  const wanted = new Set(keys);
-  // Payee spelling is matched in code: SQL cannot collapse whitespace the way normalizePayeeKey does.
-  return db.select({
-    id: transactions.id,
-    accountId: transactions.accountId,
-    payeeName: transactions.payeeName,
-    amountCents: transactions.amountCents,
-    date: transactions.date,
-  }).from(transactions).where(and(
-    isNull(transactions.recurrenceId),
-    isNull(transactions.transferGroupId),
-    lt(transactions.amountCents, 0),
-    gt(transactions.date, earliest),
-    isNotNull(transactions.payeeName),
-    inArray(transactions.accountId, [...new Set(bills.map((bill) => bill.accountId))]),
-  )).orderBy(transactions.date, transactions.createdAt, transactions.id).all()
-    .map((row) => ({ ...row, key: normalizePayeeKey(row.payeeName) }))
-    .filter((row) => row.key !== null && wanted.has(row.key));
+  return { open, matches };
 }

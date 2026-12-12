@@ -14,7 +14,7 @@ import { monthContaining } from "../month.ts";
 import { incomeExpense, resolveRange, spendingBreakdown, spendingTrends } from "../reports/insights.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
 import { searchTransactions } from "../transactions/search.ts";
-import { isValidYm, isValidYmd } from "../time.ts";
+import { isBudgetMonth, isValidYmd } from "../time.ts";
 
 export const ASK_MAX_STEPS = 6;
 const SEARCH_MAX_ROWS = 50;
@@ -39,10 +39,10 @@ export function askModel(config: AppConfig): LanguageModel {
     .chatModel(config.askModelId);
 }
 
-const month = z.string().refine(isValidYm, "YYYY-MM").optional().describe("Budget month as YYYY-MM; omitted means the current month");
+const month = z.string().refine(isBudgetMonth, "YYYY-MM").optional().describe("Budget month as YYYY-MM; omitted means the current month");
 const range = {
-  startMonth: z.string().refine(isValidYm, "YYYY-MM").optional().describe("First month, YYYY-MM; omitted means the first recorded month"),
-  endMonth: z.string().refine(isValidYm, "YYYY-MM").optional().describe("Last month, YYYY-MM; omitted means the current month"),
+  startMonth: z.string().refine(isBudgetMonth, "YYYY-MM").optional().describe("First month, YYYY-MM; omitted means the first recorded month"),
+  endMonth: z.string().refine(isBudgetMonth, "YYYY-MM").optional().describe("Last month, YYYY-MM; omitted means the current month"),
 };
 const flowFilter = {
   categoryId: z.string().optional().describe("Limit to one category id from budget_plan"),

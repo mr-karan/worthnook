@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { AppEnv } from "../app.ts";
 import { DomainError } from "../errors.ts";
 import { NAME_MAX_CHARS, TEXT_MAX_CHARS } from "../limits.ts";
-import { dayDiff, EARLIEST_TRANSACTION_DATE, isValidYm, isValidYmd, latestTransactionDate } from "../time.ts";
+import { dayDiff, EARLIEST_TRANSACTION_DATE, isBudgetMonth, isValidYmd, latestTransactionDate } from "../time.ts";
 
 /** Reject malformed JSON without mistaking it for an omitted optional body. */
 export async function readJson(c: Context<AppEnv>, optional = false): Promise<unknown> {
@@ -21,8 +21,8 @@ export function createdJson<T extends object>(c: Context, location: string, body
   return c.json(body, 201, { Location: location });
 }
 
-export const monthField = z.string().refine(isValidYm, "month must be a valid YYYY-MM month");
-export const ymdField = z.string().refine(isValidYmd, "must be a valid YYYY-MM-DD date");
+export const monthField = z.string().refine(isBudgetMonth, "month must be a valid YYYY-MM month from 0003-01 through 9999-10").describe("Budget month, YYYY-MM");
+export const ymdField = z.string().refine(isValidYmd, "must be a valid YYYY-MM-DD date").describe("Calendar date, YYYY-MM-DD");
 
 /** The date a row is booked on: a real date from 1900-01-01 to about a year after today. */
 export const transactionDateField = z.string().superRefine((value, ctx) => {
@@ -35,6 +35,10 @@ export const transactionDateField = z.string().superRefine((value, ctx) => {
     if (value > latest) ctx.addIssue({ code: "custom", message: `must be on or before ${latest}` });
   }
 });
+
+export function list(values: string | string[] | undefined) {
+  return typeof values === "string" ? [values] : values;
+}
 
 export const nameField = z.string().trim().min(1).max(NAME_MAX_CHARS);
 export const textField = z.string().max(TEXT_MAX_CHARS);

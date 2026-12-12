@@ -32,6 +32,7 @@ function findUnlinkedCounterparts(
         gte(transactions.date, from),
         lte(transactions.date, to),
         isNull(transactions.transferGroupId),
+        isNull(transactions.recurrenceId),
       ),
     )
     .all()
@@ -46,7 +47,7 @@ export interface CardPaymentHint {
 }
 
 export function cardPaymentHint(db: DbOrTx, row: Transaction): CardPaymentHint | null {
-  if (row.transferGroupId) return null;
+  if (row.transferGroupId || row.recurrenceId) return null;
   const accountRows = db.select().from(accounts).all();
   const account = accountRows.find((a) => a.id === row.accountId);
   if (!account) return null;
@@ -84,6 +85,7 @@ function planConversion(
 ): ConversionPlan {
   const row = db.select().from(transactions).where(eq(transactions.id, transactionId)).get();
   if (!row) return { ok: false, error: "Transaction not found", status: 404 };
+  if (row.recurrenceId) return { ok: false, error: "This transaction already pays a bill.", status: 409 };
   if (row.accountId === counterpartAccountId) {
     return { ok: false, error: "A transfer needs two different accounts", status: 400 };
   }

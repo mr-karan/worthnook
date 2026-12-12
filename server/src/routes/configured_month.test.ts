@@ -4,7 +4,7 @@ import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { monthContaining, monthKeySql, monthWindow } from "../month.ts";
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
-import type { BudgetPlan } from "../repos/budget.ts";
+import { assignBudget, type BudgetPlan } from "../repos/budget.ts";
 import { periodFlows } from "../repos/overview.ts";
 import { addDays, todayInTimezone } from "../time.ts";
 import { testApp } from "../test_support.ts";
@@ -35,7 +35,7 @@ function fixture() {
     const response = await app.request("/api/v1/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ salaryDay }) });
     expect(response.status).toBe(200);
   };
-  const assign = (month: string, categoryId: string, assignedCents: number) => db.insert(schema.budgets).values({ month, categoryId, assignedCents }).run();
+  const assign = (month: string, categoryId: string, assignedCents: number) => assignBudget(db, { month, categoryId, assignedCents });
   return { db, app, row, json, plan, setDay, assign };
 }
 const category = (plan: BudgetPlan, id: string) => {
@@ -80,7 +80,6 @@ test("configured windows preserve source rows and reproduce calendar figures whe
 test("card and standard envelopes obey carry identity across spend and payment boundary days", async () => {
   const f = fixture();
   f.db.insert(schema.accounts).values({ id: "card", name: "Card", kind: "credit_card", createdAt: at }).run();
-  await f.plan("2026-08");
   const paymentId = canonicalCreditCardPaymentCategoryId("card");
   f.assign("2026-08", "food", 10000); f.assign("2026-09", "food", 20000);
   f.assign("2026-08", paymentId, 1000); f.assign("2026-09", paymentId, 2000);

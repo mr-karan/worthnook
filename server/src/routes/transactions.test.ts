@@ -104,3 +104,19 @@ test("search pages newest first and totals the register", async () => {
   expect(next.body).toMatchObject({ transactions: [{ date: "2026-09-01" }], nextCursor: null });
   expect((await send(app, "GET", "/api/v1/transactions/search?colour=red")).status).toBe(400);
 });
+
+test("a caller-supplied ID prevents duplicate purchases and transfer legs after a lost response", async () => {
+  const { app, db } = makeApp();
+  for (const transferAccountId of [null, "cash"]) {
+    const body = { ...expense, transferAccountId, id: crypto.randomUUID() };
+    const path = "/api/v1/transactions";
+    const created = await send(app, "POST", path, body);
+    expect(created.status).toBe(201);
+    expect(created.body.transaction.id).toBe(body.id);
+    const duplicate = await send(app, "POST", path, body);
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.code).toBe("transaction_id_conflict");
+    expect((await send(app, "GET", path + "/" + body.id)).body).toMatchObject({ transaction: created.body.transaction });
+  }
+  expect(db.select().from(schema.transactions).all()).toHaveLength(3);
+});

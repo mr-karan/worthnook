@@ -83,6 +83,10 @@ export type RegisterTotals = {
   outflowCents: number;
   netCents: number;
   metricCents: number | null;
+  incomeCents: number;
+  spendingCents: number;
+  refundsCents: number;
+  incomeAfterSpendingCents: number;
   entryCount: number;
   uncategorizedCount: number;
   groupNets: Array<{ key: string; netCents: number; startDate: string; endDate: string }>;
@@ -260,13 +264,12 @@ export function searchTransactions(
     conditions.push(gte(transactions.amountCents, minAmountCents));
   if (maxAmountCents !== undefined)
     conditions.push(lte(transactions.amountCents, maxAmountCents));
-  const registerFilters = registerFilterConditions(raw);
+  conditions.push(...registerFilterConditions(raw));
   const totals = raw.totals === "register"
-    ? registerTotals(db, conditions, raw, registerFilters)
+    ? registerTotals(db, conditions, raw)
     : raw.totals === "accounts"
       ? accountActivity(db, startDate!, endDate!)
       : undefined;
-  conditions.push(...registerFilters);
   if (cursor) conditions.push(afterCursor(cursor));
 
   const rows = db
@@ -347,10 +350,15 @@ function rollUp(days: Array<{ date: string; netCents: number }>, keyOf: (date: s
 }
 
 // Months, years and the range total are sums of day nets, so the filtered rows are read once.
-function registerTotals(db: Db, base: SQL[], raw: TransactionSearchParams, filters: SQL[]): RegisterTotals {
-  const conditions = [...base, ...filters];
+function registerTotals(db: Db, conditions: SQL[], raw: TransactionSearchParams): RegisterTotals {
+  // Use the same row predicates as metric drill-downs, before applying any cursor.
+  const metricSum = (metric: ActivityMetric) =>
+    sql<number>`coalesce(sum(${transactions.amountCents}) filter (where ${activityMetricPredicate(metric)}), 0)`;
   const days = db.select({
     date: transactions.date,
+    incomeCents: metricSum("income"),
+    spendingCents: sql<number>`-${metricSum("spending")}`,
+    refundsCents: metricSum("refunds"),
     entryCount: sql<number>`count(*)`,
     inflowCents: sql<number>`coalesce(sum(case when ${transactions.amountCents} > 0 then ${transactions.amountCents} else 0 end), 0)`,
     outflowCents: sql<number>`coalesce(sum(case when ${transactions.amountCents} < 0 then ${transactions.amountCents} else 0 end), 0)`,
@@ -360,6 +368,8 @@ function registerTotals(db: Db, base: SQL[], raw: TransactionSearchParams, filte
   }).from(transactions).where(and(...conditions)).groupBy(transactions.date).orderBy(transactions.date).all();
   const total = (pick: (day: typeof days[number]) => number) => safeTotal(days.reduce((sum, day) => sum + pick(day), 0));
   const netCents = total((day) => day.netCents);
+  const incomeCents = total((day) => day.incomeCents);
+  const spendingCents = total((day) => day.spendingCents);
   const startDay = salaryDay(db);
   const monthKey = (date: string) => monthContaining(date, startDay);
   const monthDates = (key: string) => {
@@ -375,6 +385,9 @@ function registerTotals(db: Db, base: SQL[], raw: TransactionSearchParams, filte
   return {
     inflowCents: total((day) => day.inflowCents),
     outflowCents: total((day) => day.outflowCents),
+    incomeCents, spendingCents,
+    refundsCents: total((day) => day.refundsCents),
+    incomeAfterSpendingCents: safeTotal(incomeCents - spendingCents),
     groupNets, monthNets,
     netCents,
     metricCents: raw.metric ? safeTotal(raw.metric === "income" || raw.metric === "refunds" ? netCents : -netCents) : null,

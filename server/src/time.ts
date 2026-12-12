@@ -36,6 +36,11 @@ export function isValidYm(value: unknown): value is string {
   return typeof value === "string" && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }
 
+/** A budget needs room for 24 months of history and the following month's end. */
+export function isBudgetMonth(value: unknown): value is string {
+  return isValidYm(value) && value >= "0003-01" && value <= "9999-10";
+}
+
 /** A strict YYYY-MM-DD date that actually exists in the UTC calendar. */
 export function isValidYmd(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

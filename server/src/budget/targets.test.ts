@@ -111,3 +111,9 @@ test("every target shape round-trips through its stored row", () => {
   ];
   for (const shape of shapes) expect(targetFromRow(targetToRow(shape))).toEqual(shape);
 });
+
+test("repeating goals recover the original day after a short month, even across salary periods", () => {
+  const target = { kind: "by_date", amountCents: 500, dueDate: "2026-01-31", repeatMonths: 1 } as const;
+  expect(targetProgress(target, october, figures(0)).dueDate).toBe("2026-10-31");
+  expect(targetProgress({ ...target, dueDate: "2026-01-05" }, october, figures(0)).dueDate).toBe("2026-11-05");
+});

@@ -10,6 +10,7 @@ import { householdToday } from "../ledger/settings.ts";
 import { addDays } from "../time.ts";
 import { activityMetricPredicate } from "../transactions/activity_metrics.ts";
 import { payeeNames } from "../transactions/payees.ts";
+import { operation } from "./operation.ts";
 
 export const payeesRouter = new Hono<AppEnv>();
 
@@ -20,8 +21,8 @@ const payeesQuery = z.strictObject({
   limit: z.string().optional(),
 });
 
-payeesRouter.get("/", (c) => {
-  const { query, limit: rawLimit } = payeesQuery.parse(c.req.query());
+operation(payeesRouter, "GET", "/", "list_payees",
+  "Find payee names by text. Limit is 1 to 1000.", payeesQuery, (c, { query, limit: rawLimit }) => {
   const limit = rawLimit === undefined ? DEFAULT_PAYEE_LIMIT : Number(rawLimit);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAYEE_LIMIT) {
     throw new DomainError(`limit must be an integer from 1 to ${MAX_PAYEE_LIMIT}`, 400, "invalid_limit");
@@ -76,7 +77,8 @@ function entrySuggestions(db: Db, today: string): EntrySuggestion[] {
   return out.slice(0, SUGGESTION_LIMIT);
 }
 
-payeesRouter.get("/suggestions", (c) => {
+operation(payeesRouter, "GET", "/suggestions", "entry_suggestions",
+  "Get frequent and recent expense suggestions.", null, (c) => {
   const db = c.get("db");
   return c.json({ suggestions: entrySuggestions(db, householdToday(db)) });
 });

@@ -9,7 +9,7 @@ import { monthContaining, monthWindow } from "../month.ts";
 import { type BudgetPlan, computeBudgetPlan } from "../repos/budget.ts";
 import { addDays, dayDiff } from "../time.ts";
 import { type BillView, listBills } from "./bills.ts";
-import { billLedger, type Occurrence, type PayeePayment, stepDue } from "./schedule.ts";
+import { billLedger, type Occurrence, stepDue } from "./schedule.ts";
 
 /** A bill is due soon from today through this many days ahead. */
 export const DUE_SOON_DAYS = 7;
@@ -26,6 +26,8 @@ export interface DueBill {
   /** Negative when overdue. */
   daysUntilDue: number;
   status: DueStatus;
+  canMarkPaid: boolean;
+  paymentOptions?: Occurrence["paymentOptions"];
   amountCents: number;
   /** The category envelope's Available this month; null for a bill with no category. */
   envelopeAvailableCents: number | null;
@@ -41,7 +43,7 @@ export interface PaidBill {
   transactionId: string;
   paidDate: string;
   paidAmountCents: number;
-  /** "linked": the row carries the bill's id. "payee": an unlinked row with the bill's account and payee. */
+  /** "linked": the row carries the bill's id. "payee": an unlinked row with the bill's account, payee and amount. */
   matchedBy: "linked" | "payee";
   accountName: string;
   categoryName: string | null;
@@ -69,6 +71,7 @@ export interface BillReminder {
  */
 export interface BillsTotals {
   committedCents: number;
+  unpaidCents: number;
   paidCents: number;
   overdueCents: number;
   dueSoonCents: number;
@@ -86,6 +89,7 @@ export interface BillsSummary {
   upcoming: DueBill[];
   /** Payments dated inside the month, oldest first. */
   paidThisMonth: PaidBill[];
+  otherBills: BillView[];
   /** Bills and card payments due from today through REMINDER_DAYS ahead, whatever the month. */
   reminders: BillReminder[];
 }
@@ -114,20 +118,21 @@ function statusOf(dueDate: string, today: string): DueStatus {
   return dayDiff(dueDate, today) <= DUE_SOON_DAYS ? "due_soon" : "upcoming";
 }
 
-/**
- * The month's bills, read without writing (beyond the plan's card payment envelopes).
- * The month's rows are its unpaid occurrences due inside it; the current month also carries every
- * earlier unpaid occurrence as overdue. A bill booked by hand without mark-paid still counts as paid
- * when its row carries the bill's account and payee (see `billLedger`). Coverage reads this month's
- * envelopes, so a reminder past the month's end is covered by what this month leaves over.
- */
-export function computeBillsSummary(db: Db, month: string, today: string, plan = computeBudgetPlan(db, month, today)): BillsSummary {
+export function computeBillsSummary(db: Db, month: string, today: string): BillsSummary {
+  return planAndBills(db, month, today).bills;
+}
+
+/** One schedule for both the plan and its reminders, including bills just beyond month end. */
+export function planAndBills(db: Db, month: string, today: string): { budget: BudgetPlan; bills: BillsSummary } {
   const startDay = salaryDay(db);
   const { startDate, endDate } = monthWindow(month, startDay);
   const isCurrent = month === monthContaining(today, startDay);
   const reminderEnd = addDays(today, REMINDER_DAYS - 1);
-  const views = new Map(listBills(db).map((view) => [view.id, view]));
-  const ledger = billLedger(db, endDate > reminderEnd ? endDate : reminderEnd);
+  const all = listBills(db);
+  const outgoing = all.filter((bill) => bill.active && bill.amountCents < 0);
+  const views = new Map(outgoing.map((bill) => [bill.id, bill]));
+  const ledger = billLedger(db, endDate > reminderEnd ? endDate : reminderEnd, today, outgoing);
+  const plan = computeBudgetPlan(db, month, today, ledger.open);
   const money = envelopes(plan);
 
   const dueRow = (o: Occurrence): DueBill => {
@@ -137,6 +142,8 @@ export function computeBillsSummary(db: Db, month: string, today: string, plan =
     return {
       bill,
       dueDate: o.dueDate,
+      canMarkPaid: o.canMarkPaid,
+      paymentOptions: o.paymentOptions,
       daysUntilDue: dayDiff(o.dueDate, today),
       status: statusOf(o.dueDate, today),
       amountCents,
@@ -152,34 +159,38 @@ export function computeBillsSummary(db: Db, month: string, today: string, plan =
   const later = ledger.open.filter((o) => !inMonth(o) && o.dueDate >= today && o.dueDate <= reminderEnd).map(dueRow);
   const dueSoon = due.filter((row) => row.status !== "upcoming");
   const upcoming = due.filter((row) => row.status === "upcoming");
-  const paidThisMonth = paidInWindow(db, views, ledger.payeePaid, startDate, endDate);
+  const paidThisMonth = paidInWindow(db, views, ledger.matches, startDate, endDate);
+  const shown = new Set([...due, ...paidThisMonth].map((row) => row.bill.id));
 
   const sum = (rows: { amountCents: number }[]) => rows.reduce((total, row) => total + row.amountCents, 0);
   const paidCents = paidThisMonth.reduce((total, row) => total + row.paidAmountCents, 0);
   const overdueCents = sum(dueSoon.filter((row) => row.status === "overdue"));
   const dueSoonCents = sum(dueSoon.filter((row) => row.status === "due_soon"));
   const upcomingCents = sum(upcoming);
+  const unpaidCents = overdueCents + dueSoonCents + upcomingCents;
 
-  return {
+  const bills: BillsSummary = {
     month,
     today,
     period: { startDate, endDate },
-    totals: { committedCents: paidCents + overdueCents + dueSoonCents + upcomingCents, paidCents, overdueCents, dueSoonCents, upcomingCents },
+    totals: { committedCents: paidCents + unpaidCents, unpaidCents, paidCents, overdueCents, dueSoonCents, upcomingCents },
     dueSoon,
     upcoming,
     paidThisMonth,
+    otherBills: all.filter((bill) => !shown.has(bill.id)),
     reminders: [
       ...[...due, ...later].filter((row) => row.dueDate >= today && row.dueDate <= reminderEnd).map(billReminder(today)),
       ...cardReminders(db, money, today, reminderEnd),
     ].sort((a, b) => a.remindDate.localeCompare(b.remindDate) || a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id)),
   };
+  return { budget: plan, bills };
 }
 
 /** Linked payments of active outgoing bills, and the unlinked rows `billLedger` matched by payee, dated inside the window. */
-function paidInWindow(db: Db, views: Map<string, BillView>, payeePaid: PayeePayment[], startDate: string, endDate: string): PaidBill[] {
-  const billIds = [...views.values()].filter((bill) => bill.active && bill.amountCents < 0).map((bill) => bill.id);
-  const byPayee = new Map(payeePaid.map((row) => [row.transaction.id, row.bill.id]));
-  if (billIds.length === 0) return [];
+function paidInWindow(db: Db, views: Map<string, BillView>, matches: Map<string, string[]>, startDate: string, endDate: string): PaidBill[] {
+  if (!views.size) return [];
+  const byPayee = new Map<string, string>();
+  for (const [billId, ids] of matches) for (const id of ids) byPayee.set(id, billId);
   return db.select({
     id: transactions.id,
     recurrenceId: transactions.recurrenceId,
@@ -193,7 +204,7 @@ function paidInWindow(db: Db, views: Map<string, BillView>, payeePaid: PayeePaym
     .where(and(
       gte(transactions.date, startDate),
       lte(transactions.date, endDate),
-      or(inArray(transactions.recurrenceId, billIds), inArray(transactions.id, [...byPayee.keys()])),
+      or(inArray(transactions.recurrenceId, [...views.keys()]), inArray(transactions.id, [...byPayee.keys()])),
     ))
     .orderBy(asc(transactions.date), asc(transactions.createdAt), asc(transactions.id))
     .all()

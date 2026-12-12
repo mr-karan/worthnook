@@ -8,7 +8,7 @@ import { settings } from "../db/schema.ts";
 import { readSettings, SETTINGS_ID } from "../ledger/settings.ts";
 import { recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
-import { readJson } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 // The currency is locked at first boot, so it is read-only here.
 const patchBody = z.strictObject({
@@ -25,11 +25,12 @@ const patchBody = z.strictObject({
 
 export const settingsRouter = new Hono<AppEnv>();
 
-settingsRouter.get("/", (c) => c.json(readSettings(c.get("db"))));
+operation(settingsRouter, "GET", "/", "get_settings",
+  "Read currency, minor digits, timezone and budget start day.", null, (c) => c.json(readSettings(c.get("db"))));
 
-settingsRouter.patch("/", async (c) => {
+operation(settingsRouter, "PATCH", "/", "update_settings",
+  "Set the timezone or the day the budget month starts.", patchBody, (c, body) => {
   const db = c.get("db");
-  const body = patchBody.parse(await readJson(c));
   recordCommand(db, (tx) => {
     tx.update(settings).set({ ...body, updatedAt: nowMs() }).where(eq(settings.id, SETTINGS_ID)).run();
   });

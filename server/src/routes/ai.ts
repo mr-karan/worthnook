@@ -10,7 +10,7 @@ import { accounts, categories, payeeCategories, transactions } from "../db/schem
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings } from "../ledger/settings.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
-import { readJson } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 const PAYEE_CONTEXT_LIMIT = 300;
 
@@ -34,9 +34,9 @@ function payeeMemory(db: Db): QuickEntryContext["payees"] {
 export const aiRouter = new Hono<AppEnv>();
 
 /** A draft for a person to review; nothing is written. */
-aiRouter.post("/parse", async (c) => {
+operation(aiRouter, "POST", "/parse", "parse_expense",
+  "Parse text into an unsaved expense draft using the configured model.", quickEntryRequest, async (c, body) => {
   const db = c.get("db");
-  const body = quickEntryRequest.parse(await readJson(c));
   const { currencyCode, minorDigits } = readSettings(db);
   const context: QuickEntryContext = {
     text: body.text,
@@ -61,8 +61,8 @@ aiRouter.post("/parse", async (c) => {
 });
 
 /** Read-only Q&A over the ledger as server-sent events: `tool`, `delta`, then one `done` or `error`. */
-aiRouter.post("/ask", async (c) => {
-  const { messages } = askRequest.parse(await readJson(c));
+operation(aiRouter, "POST", "/ask", "ask",
+  "Stream a read-only answer using the configured model.", askRequest, async (c, { messages }) => {
   const config = c.get("config");
   const events = runAsk({
     db: c.get("db"),

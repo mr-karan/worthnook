@@ -7,6 +7,7 @@ import { householdToday, readSettings } from "../ledger/settings.ts";
 import { computeOverview, computeOverviewComparison } from "../repos/overview.ts";
 import { overviewPeriod } from "../repos/overview_period.ts";
 import { ymdField } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 const overviewQuery = z.strictObject({
   asOf: ymdField.optional(),
@@ -16,9 +17,9 @@ const overviewQuery = z.strictObject({
 export const overviewRouter = new Hono<AppEnv>();
 
 /** spendingCents is gross minus refunds and incomeCents excludes refunds; /reports/* agree to the cent for the same window. */
-overviewRouter.get("/", (c) => {
+operation(overviewRouter, "GET", "/", "overview",
+  "Get spending, income and comparisons through a date.", overviewQuery, (c, { asOf: requested, period: kind }) => {
   const db = c.get("db");
-  const { asOf: requested, period: kind } = overviewQuery.parse(c.req.query());
   const today = householdToday(db);
   const asOf = requested ?? today;
   if (asOf > today) throw new DomainError("Overview actuals cannot use a future asOf date", 400, "invalid_period");

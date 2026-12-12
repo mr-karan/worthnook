@@ -1,14 +1,18 @@
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
+import { planAndBills } from "../bills/summary.ts";
+import { ACCOUNT_KINDS, accounts } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { householdToday, salaryDay } from "../ledger/settings.ts";
+import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
 import { monthContaining } from "../month.ts";
 import { AUTO_ASSIGN_STRATEGIES, applyAutoAssign, previewAutoAssign } from "../repos/auto_assign.ts";
 import { assignBudget, computeBudgetPlan, moveBudget } from "../repos/budget.ts";
 import { clearCategoryTarget, setCategoryTarget } from "../repos/budget_targets.ts";
-import { monthField, readJson, ymdField } from "./_fields.ts";
+import { monthField, ymdField } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 const planQuery = z.strictObject({ month: monthField.optional() });
 
@@ -20,19 +24,56 @@ const assignSchema = z.strictObject({
 
 export const budgetRouter = new Hono<AppEnv>();
 
-budgetRouter.get("/plan", (c) => {
+const identity = { id: z.string(), name: z.string() };
+const snapshot = z.strictObject({
+  today: ymdField, month: monthField, currencyCode: z.string(), minorDigits: z.int(),
+  period: z.strictObject({ startDate: ymdField, endDate: ymdField, elapsedDays: z.int(), totalDays: z.int() }),
+  readyToAssign: z.int().describe("Unassigned money in minor units. Category balances are separate."),
+  accounts: z.array(z.strictObject({ ...identity, kind: z.enum(ACCOUNT_KINDS) })),
+  categories: z.array(z.strictObject({
+    ...identity, group: z.string(), availableCents: z.int(), assignedCents: z.int(), isCreditCardPayment: z.boolean(),
+  })),
+  unpaidCents: z.int().nonnegative(),
+  bills: z.array(z.strictObject({
+    ...identity, accountId: z.string(), categoryId: z.string().nullable(), dueDate: ymdField,
+    amountCents: z.int().positive().describe("Amount due, as a positive cost."),
+    shortCents: z.int().nonnegative(), canMarkPaid: z.boolean(),
+  })),
+});
+
+operation(budgetRouter, "GET", "/snapshot", "budget_snapshot",
+  "Start here. Get currency, dates, account IDs, available money by category and unpaid bills without transaction history.", planQuery, (c, input) => {
   const db = c.get("db");
-  const { month: requested } = planQuery.parse(c.req.query());
+  const { currencyCode, minorDigits, salaryDay } = readSettings(db);
+  const today = householdToday(db);
+  const month = input.month ?? monthContaining(today, salaryDay);
+  const { budget, bills } = planAndBills(db, month, today);
+  return c.json({
+    today, month, currencyCode, minorDigits, period: budget.period, readyToAssign: budget.readyToAssign,
+    accounts: db.select({ id: accounts.id, name: accounts.name, kind: accounts.kind }).from(accounts)
+      .where(eq(accounts.archived, false)).orderBy(accounts.sortOrder, accounts.createdAt).all(),
+    categories: budget.groups.flatMap(group => group.categories.map(row => ({
+      id: row.categoryId, name: row.categoryName, group: group.groupName, availableCents: row.availableCents,
+      assignedCents: row.assignedCents, isCreditCardPayment: row.isCreditCardPayment,
+    }))),
+    unpaidCents: bills.totals.unpaidCents,
+    bills: [...bills.dueSoon, ...bills.upcoming].map(({ bill, dueDate, amountCents, shortCents, canMarkPaid }) =>
+      ({ id: bill.id, name: bill.name, categoryId: bill.categoryId, accountId: bill.accountId,
+        dueDate, amountCents, shortCents, canMarkPaid })),
+  } satisfies z.output<typeof snapshot>);
+}, { output: snapshot });
+
+operation(budgetRouter, "GET", "/plan", "budget_plan",
+  "Read assigned, spent and available amounts by category and money ready to assign.", planQuery, (c, { month: requested }) => {
+  const db = c.get("db");
   const today = householdToday(db);
   const month = requested ?? monthContaining(today, salaryDay(db));
   return c.json(computeBudgetPlan(db, month, today));
 });
 
-budgetRouter.post("/assign", async (c) => {
+operation(budgetRouter, "POST", "/assign", "assign_budget",
+  "Set the total assigned to a category for the month in minor units. This replaces the previous amount.", assignSchema, (c, { categoryId, month, assignedCents }) => {
   const db = c.get("db");
-  const { categoryId, month, assignedCents } = assignSchema.parse(
-    await readJson(c),
-  );
   assignBudget(db, { categoryId, month, assignedCents });
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
 });
@@ -45,11 +86,9 @@ const moveSchema = z.strictObject({
   amountCents: z.number().int().positive(),
 });
 
-budgetRouter.post("/move", async (c) => {
+operation(budgetRouter, "POST", "/move", "move_budget",
+  "Move positive minor units to a category. A null source uses Ready to Assign.", moveSchema, (c, { month, fromCategoryId, toCategoryId, amountCents }) => {
   const db = c.get("db");
-  const { month, fromCategoryId, toCategoryId, amountCents } = moveSchema.parse(
-    await readJson(c),
-  );
   if (fromCategoryId !== null && fromCategoryId === toCategoryId) {
     throw new DomainError("fromCategoryId and toCategoryId must differ", 400, "invalid_move");
   }
@@ -76,16 +115,16 @@ const targetSchema = z.discriminatedUnion("kind", [
 const targetBody = z.strictObject({ month: monthField, target: targetSchema });
 const targetDeleteQuery = z.strictObject({ month: monthField });
 
-budgetRouter.put("/targets/:categoryId", async (c) => {
+operation(budgetRouter, "PUT", "/targets/:categoryId", "set_target",
+  "Set a weekly, monthly or date-based goal for a category.", targetBody, (c, { month, target }) => {
   const db = c.get("db");
-  const { month, target } = targetBody.parse(await readJson(c));
   setCategoryTarget(db, c.req.param("categoryId"), target);
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
 });
 
-budgetRouter.delete("/targets/:categoryId", (c) => {
+operation(budgetRouter, "DELETE", "/targets/:categoryId", "clear_target",
+  "Remove a category goal and return the updated plan.", targetDeleteQuery, (c, { month }) => {
   const db = c.get("db");
-  const { month } = targetDeleteQuery.parse(c.req.query());
   clearCategoryTarget(db, c.req.param("categoryId"));
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
 });
@@ -100,17 +139,17 @@ const autoAssignBody = z.strictObject({
   strategy: strategyField,
   categoryIds: z.array(z.string().min(1)).min(1).optional(),
 });
-budgetRouter.get("/auto-assign", (c) => {
+operation(budgetRouter, "GET", "/auto-assign", "preview_auto_assign",
+  "Preview funding strategies for the month without assigning money.", autoAssignQuery, (c, { month, categoryId }) => {
   const db = c.get("db");
-  const { month, categoryId } = autoAssignQuery.parse(c.req.query());
   const today = householdToday(db);
   const strategies = previewAutoAssign(db, { month, today, categoryIds: categoryId === undefined ? undefined : [categoryId] });
   return c.json({ strategies });
 });
 
-budgetRouter.post("/auto-assign", async (c) => {
+operation(budgetRouter, "POST", "/auto-assign", "auto_assign",
+  "Apply a funding strategy after preview_auto_assign.", autoAssignBody, (c, { month, strategy, categoryIds }) => {
   const db = c.get("db");
-  const { month, strategy, categoryIds } = autoAssignBody.parse(await readJson(c));
   const today = householdToday(db);
   const changes = applyAutoAssign(db, { month, today, strategy, categoryIds });
   return c.json({ ...computeBudgetPlan(db, month, today), changes });

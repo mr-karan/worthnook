@@ -12,6 +12,7 @@ import { migrateAndLog } from "../src/db/migrate.ts";
 import * as schema from "../src/db/schema.ts";
 import { ensureLedgerSettings, householdToday, salaryDay } from "../src/ledger/settings.ts";
 import { monthContaining, monthWindow } from "../src/month.ts";
+import { saveCardEnvelope } from "../src/repos/budget.ts";
 import { periodFlows } from "../src/repos/overview.ts";
 import { anchorFor, stepDue } from "../src/bills/schedule.ts";
 import { addDays, addMonths } from "../src/time.ts";
@@ -235,6 +236,9 @@ db.transaction((tx) => {
     { id: ACCOUNT.coral, name: "ICICI Coral", kind: "credit_card", last4: "3391", openingBalanceCents: 0, statementDay: 28, paymentDueDay: 15, sortOrder: 2 },
     { id: ACCOUNT.cash, name: "Cash", kind: "cash", openingBalanceCents: rs(2_000), sortOrder: 3 },
   ]).run();
+  for (const account of tx.select().from(schema.accounts).all()) {
+    if (account.kind === "credit_card") saveCardEnvelope(tx, account);
+  }
   tx.insert(schema.categoryGroups).values([
     { id: GROUP.income, name: "Income", isIncome: true, sortOrder: 0 },
     { id: GROUP.bills, name: "Bills", sortOrder: 1 },

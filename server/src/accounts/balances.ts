@@ -1,4 +1,4 @@
-import { lte, sql } from "drizzle-orm";
+import { and, inArray, lte, sql } from "drizzle-orm";
 
 import type { DbOrTx } from "../repos/command.ts";
 import { transactions } from "../db/schema.ts";
@@ -7,12 +7,14 @@ import { transactions } from "../db/schema.ts";
 export function withBalances<T extends { id: string; openingBalanceCents: number }>(
   db: DbOrTx, rows: T[], throughDate?: string,
 ): Array<T & { balanceCents: number; clearedBalanceCents: number; unclearedBalanceCents: number }> {
+  if (rows.length === 0) return [];
   const activity = db.select({
     accountId: transactions.accountId,
     cents: sql<number>`COALESCE(SUM(${transactions.amountCents}), 0)`,
     clearedCents: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.cleared} = 1 THEN ${transactions.amountCents} END), 0)`,
   }).from(transactions)
-    .where(throughDate === undefined ? undefined : lte(transactions.date, throughDate))
+    .where(and(inArray(transactions.accountId, rows.map(row => row.id)),
+      throughDate === undefined ? undefined : lte(transactions.date, throughDate)))
     .groupBy(transactions.accountId)
     .all();
   const byAccount = new Map(activity.map((row) => [row.accountId, row]));

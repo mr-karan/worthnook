@@ -1,0 +1,206 @@
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
+import { expect, test, vi } from "vitest";
+import { createApp } from "./app.ts";
+import { migratedTestDb } from "./db/test_database.ts";
+import { chatJson } from "./llm/client.ts";
+
+import { send, testApp, testConfig } from "./test_support.ts";
+
+vi.mock("./llm/client.ts", async importOriginal => ({
+  ...(await importOriginal<typeof import("./llm/client.ts")>()), chatJson: vi.fn(),
+}));
+
+test("the published HTTP contract covers every mounted product route", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const { body, status } = await send(app, "GET", "/api/v1/openapi.json");
+  expect(status).toBe(200);
+  expect(body.openapi).toBe("3.1.0");
+  const operations = app.routes.filter(r => r.path.startsWith("/api/v1/") && r.method !== "ALL" &&
+    !r.path.includes("*") && !["/api/v1/mcp", "/api/v1/mcp/read-only", "/api/v1/openapi.json"].includes(r.path));
+  for (const { method, path } of operations) {
+    expect(body.paths[path.replace(/:(\w+)/g, "{$1}")]?.[method.toLowerCase()]?.operationId, method + " " + path).toBeTruthy();
+  }
+  const post = body.paths["/api/v1/transactions"].post;
+  expect(post.requestBody.content["application/json"].schema.required).toEqual(["accountId", "amountCents", "date"]);
+  expect(post.responses["201"]).toBeTruthy();
+  expect(body.paths["/api/v1/budget/assign"].post.operationId).toBe("assign_budget");
+});
+
+async function connect(app: ReturnType<typeof createApp>, suffix = "") {
+  const { body, headers } = await send(app, "POST", "/api/v1/auth/setup", { username: "owner", password: "local fixture password" });
+  const url = new URL("http://localhost/api/v1/mcp" + suffix);
+  const owner = { authorization: "Bearer " + body.token };
+  let auth = owner;
+  if (suffix) {
+    const login = await send(app, "POST", "/api/v1/auth/login", {
+      username: "owner", password: "local fixture password", scope: "read-only",
+    });
+    expect(login.status).toBe(200);
+    expect(login.headers.get("set-cookie")).toBeNull();
+    auth = { authorization: "Bearer " + login.body.token };
+    expect((await send(app, "POST", url.pathname, {}, owner)).status).toBe(403);
+  }
+  expect((await send(app, "POST", url.pathname, {})).status).toBe(401);
+  expect((await send(app, "POST", url.pathname, {}, { cookie: headers.get("set-cookie")! })).status).toBe(401);
+  for (const method of ["GET", "DELETE"]) {
+    const response = await app.request(url, { method, headers: auth });
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("POST");
+  }
+  const client = new Client({ name: "contract-test", version: "1" });
+  const transport = new StreamableHTTPClientTransport(url, {
+    requestInit: { headers: auth }, fetch: async (input, init) => app.request(new Request(String(input), init)),
+  });
+  await client.connect(transport);
+  return { client, auth, owner };
+}
+
+test("every ledger tool works through the same authenticated HTTP contract", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const { client, auth } = await connect(app);
+  try {
+    const { tools } = await client.listTools();
+    const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
+    const expected = Object.entries<Record<string, { operationId: string }>>(spec.paths)
+      .filter(([path]) => !path.includes("/auth/") && !path.includes("/ai/") && !path.endsWith("/health"))
+      .flatMap(([, methods]) => Object.values(methods).map(op => op.operationId));
+    expect(tools.map(tool => tool.name).sort()).toEqual(expected.sort());
+    const resultSchema = spec.paths["/api/v1/budget/snapshot"].get.responses["200"].content["application/json"].schema;
+    expect(resultSchema.properties.bills.items.required).toContain("categoryId");
+    expect(tools.find(t => t.name === "budget_snapshot")?.outputSchema?.required).toEqual(resultSchema.required);
+    expect(tools.find(t => t.name === "delete_account")?.annotations?.destructiveHint).toBe(true);
+    const remaining = new Set(expected);
+    async function call(name: string, args: Record<string, unknown> = {}, error = false) {
+      const result = await client.callTool({ name, arguments: args });
+      expect(Boolean(result.isError), name + " " + JSON.stringify(result.content).slice(0, 200)).toBe(error);
+      if (!error) remaining.delete(name);
+      return result.structuredContent;
+    }
+    const read = async (path: string) => (await send(app, "GET", "/api/v1/" + path, undefined, auth)).body;
+    const { today, month } = await read("bootstrap");
+    await call("create_account", { body: { name: "Bank", openingBalanceCents: 1000000 } });
+    await call("create_account", { body: { name: "Card", kind: "credit_card" } });
+    const { accounts } = await read("accounts");
+    const accountId = accounts.find((a: { name: string }) => a.name === "Bank").id;
+    const card = accounts.find((a: { name: string }) => a.name === "Card").id;
+    await call("update_account", { id: accountId, body: { name: "Current account" } });
+    await call("create_category_group", { body: { name: "Expenses" } });
+    const groupId = (await read("category-groups")).groups[0].id;
+    await call("update_category_group", { id: groupId, body: { name: "Bills" } });
+    await call("create_category", { body: { name: "Phone", groupId } });
+    const categoryId = (await read("categories")).categories.find((c: { name: string }) => c.name === "Phone").id;
+    await call("update_category", { id: categoryId, body: { name: "Phone and internet" } });
+    await call("assign_budget", { body: { month, categoryId, assignedCents: 80000 } });
+    await call("move_budget", { body: { month, fromCategoryId: null, toCategoryId: categoryId, amountCents: 1200 } });
+    await call("set_target", { categoryId, body: { month, target: { kind: "monthly", behavior: "refill", amountCents: 85000, dueDay: 12 } } });
+    await call("preview_auto_assign", { month });
+    await call("auto_assign", { body: { month, strategy: "underfunded", categoryIds: [categoryId] } });
+
+    await call("create_bill", { body: { accountId, categoryId, name: "Mobile", amountCents: -64900, nextDueDate: today, cadence: "monthly" } });
+    const { id } = (await read("bills")).bills[0];
+    await call("update_bill", { id, body: { autopay: true } });
+    const payment = { id: crypto.randomUUID(), accountId, categoryId, date: today, amountCents: -69900, payeeName: "Mobile" };
+    await call("create_transaction", { body: { ...payment, extra: true } }, true);
+    await call("create_transaction", { body: payment });
+    await call("create_transaction", { body: payment }, true);
+    await call("update_transaction", { id: payment.id, body: { notes: "Telephone" } });
+    expect(await call("bills_summary", { month })).toMatchObject({ dueSoon: [{ paymentOptions: [{ id: payment.id }] }] });
+    await call("mark_bill_paid", { id, body: {} }, true);
+    const link = { id, body: { transactionId: payment.id, dueDate: today } };
+    await call("mark_bill_paid", link);
+    await call("mark_bill_paid", link);
+    expect(await call("get_transaction", { id: payment.id })).toMatchObject({ transaction: { recurrenceId: id } });
+    expect(await call("get_account", { id: accountId })).toMatchObject({ account: { balanceCents: 930100 } });
+    expect(await call("search_transactions", { accountId: [accountId, card] })).toMatchObject({ transactions: [payment] });
+    const transfer = crypto.randomUUID();
+    await call("create_transaction", { body: { id: transfer, date: today, accountId, payeeName: "Repayment", amountCents: -10000 } });
+    await call("convert_to_transfer", { id: transfer, body: { counterpartAccountId: card } });
+    await call("update_settings", { body: { salaryDay: 1 } });
+    await call("period_report", { startDate: today, endDate: today });
+    await call("spending_breakdown", { accountId: [accountId, card], categoryId: [categoryId] });
+    for (const t of tools) if (t.annotations?.readOnlyHint && remaining.has(t.name)) await call(t.name);
+
+    await call("clear_target", { categoryId, month });
+    await call("delete_bill", { id });
+    await call("delete_transaction", { id: transfer });
+    await call("delete_transaction", { id: payment.id });
+    await call("delete_category", { id: categoryId });
+    await call("delete_category_group", { id: groupId });
+    await call("delete_account", { id: card });
+    await call("delete_account", { id: accountId });
+    expect((await read("accounts")).accounts).toEqual([]);
+    expect([...remaining]).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+
+test("optional AI tools return a draft and answer without writing", async () => {
+  vi.mocked(chatJson).mockResolvedValueOnce({ amount_minor: 34000, payee: "Market", confidence: 0.9 });
+  const askModel = new MockLanguageModelV4({ doStream: async () => ({
+    stream: convertArrayToReadableStream([
+      { type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "No spending." }, { type: "text-end", id: "t" },
+      { type: "finish", finishReason: { unified: "stop", raw: "stop" },
+        usage: { inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 5, text: 5, reasoning: 0 } } },
+    ]),
+  }) });
+  const app = createApp({ db: migratedTestDb(), config: testConfig({ requireAuth: true, ai: { enabled: true } }), askModel });
+  const { client, auth } = await connect(app);
+  try {
+    const draft = await client.callTool({ name: "parse_expense", arguments: { body: { text: "Market 340" } } });
+    expect(draft.structuredContent).toMatchObject({ amountCents: 34000 });
+    const answer = await client.callTool({ name: "ask", arguments: { body: { messages: [{ role: "user", content: "How much?" }] } } });
+    expect(answer.structuredContent).toMatchObject({ events: [{ type: "delta", text: "No spending." }, { type: "done" }] });
+    expect((await send(app, "GET", "/api/v1/transactions/search", undefined, auth)).body.transactions).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+
+test("read-only MCP exposes a compact live snapshot, resources and prompts without write tools", async () => {
+  const { app, db } = testApp({ requireAuth: true, ai: { enabled: true } });
+  const { client, auth, owner } = await connect(app, "/read-only");
+  try {
+    const { tools } = await client.listTools();
+    expect(tools.every(tool => tool.annotations?.readOnlyHint && !tool.annotations?.openWorldHint)).toBe(true);
+    expect(tools.some(tool => tool.name === "create_account")).toBe(false);
+    await expect(client.callTool({ name: "create_account", arguments: { body: { name: "Unwanted" } } })).rejects.toThrow("not found");
+    const uri = "worthnook://budget/current";
+    expect((await client.listResources()).resources.map(r => r.uri)).toContain(uri);
+    expect((await client.getPrompt({ name: "review_budget" })).messages[0]?.role).toBe("user");
+    const before = await client.callTool({ name: "budget_snapshot", arguments: {} });
+    expect(before.structuredContent).toMatchObject({ accounts: [], readyToAssign: 0 });
+    const card = { name: "Card", kind: "credit_card" };
+    expect((await send(app, "POST", "/api/v1/accounts", card, owner)).status).toBe(201);
+    const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
+    for (const [path, methods] of Object.entries<object>(spec.paths)) {
+      for (const method of Object.keys(methods)) {
+        if (method === "get" || path === "/api/v1/auth/logout") continue;
+        const response = await app.request(path.replace(/\{\w+\}/g, "sample"), { method: method.toUpperCase(), headers: auth });
+        expect(response.status, method + " " + path).toBe(403);
+      }
+    }
+    expect((await send(app, "POST", "/api/v1/mcp", {}, auth)).status).toBe(403);
+    expect((await send(app, "GET", "/api/v1/auth/me", undefined, auth)).status).toBe(403);
+    expect((await send(app, "GET", "/api/v1/accounts", undefined, auth)).status).toBe(200);
+    const changes = () => db.$client.query("SELECT total_changes() AS n").get();
+    const start = changes();
+    const [snapshot] = (await client.readResource({ uri })).contents;
+    expect(snapshot && "text" in snapshot && JSON.parse(snapshot.text)).toMatchObject({ accounts: [{ name: "Card" }] });
+    expect(changes()).toEqual(start);
+    expect((await send(app, "POST", "/api/v1/auth/logout", undefined, auth)).status).toBe(200);
+    expect((await send(app, "GET", "/api/v1/accounts", undefined, auth)).status).toBe(401);
+    expect((await send(app, "GET", "/api/v1/accounts", undefined, owner)).status).toBe(200);
+  } finally {
+    await client.close();
+  }
+});
+
+test("calendar windows end at the requested day and budget navigation stays within four-digit years", async () => {
+  const { app } = testApp();
+  const last = await send(app, "GET", "/api/v1/reports/period?startDate=9999-12-30&endDate=9999-12-31");
+  expect(last.body.days.map((day: { date: string }) => day.date)).toEqual(["9999-12-30", "9999-12-31"]);
+  expect((await send(app, "GET", "/api/v1/budget/plan?month=9999-12")).status).toBe(400);
+  expect((await send(app, "GET", "/api/v1/month?month=0001-01")).status).toBe(400);
+});

@@ -23,7 +23,7 @@ import {
 } from "../auth/sessions.ts";
 import { DomainError } from "../errors.ts";
 import { readSettings } from "../ledger/settings.ts";
-import { readJson } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 export const authRouter = new Hono<AppEnv>();
 
@@ -35,13 +35,15 @@ const setupBody = z.strictObject({
 const loginBody = z.strictObject({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(PASSWORD_MAX_CHARS),
+  scope: z.enum(["owner", "read-only"]).default("owner"),
 });
 const passwordBody = z.strictObject({
   currentPassword: z.string().min(1).max(PASSWORD_MAX_CHARS),
   newPassword: passwordField,
 });
 
-authRouter.get("/status", (c) => {
+operation(authRouter, "GET", "/status", "auth_status",
+  "Check setup, login status and display settings.", null, (c) => {
   const db = c.get("db");
   const config = c.get("config");
   const owner = readOwner(db);
@@ -60,35 +62,36 @@ authRouter.get("/status", (c) => {
   });
 });
 
-authRouter.post("/setup", async (c) => {
+operation(authRouter, "POST", "/setup", "setup_owner",
+  "Claim a new instance and return the first session.", setupBody, async (c, body) => {
   const db = c.get("db");
-  const body = setupBody.parse(await readJson(c));
   const user = await claimOwner(db, { username: body.username, name: body.name ?? body.username, password: body.password });
   const session = createSession(db, c.req.header("user-agent"));
   setSessionCookie(c, session);
   return c.json({ token: session.token, user }, 201);
 });
 
-authRouter.post("/login", async (c) => {
+operation(authRouter, "POST", "/login", "login",
+  "Sign in for a token. Read-only sessions are Bearer only. Owner sessions also set a cookie.", loginBody, async (c, body) => {
   const db = c.get("db");
-  const body = loginBody.parse(await readJson(c));
   const user = await verifyLogin(db, body.username, body.password);
   if (!user) throw new DomainError("Wrong username or password.", 401, "invalid_credentials");
-  const session = createSession(db, c.req.header("user-agent"));
-  setSessionCookie(c, session);
+  const session = createSession(db, c.req.header("user-agent"), body.scope);
+  if (body.scope === "owner") setSessionCookie(c, session);
   return c.json({ token: session.token, user });
 });
 
-authRouter.post("/logout", (c) => {
+operation(authRouter, "POST", "/logout", "logout",
+  "End this session.", null, (c) => {
   const credential = requestCredential(c);
   if (credential) deleteSessionByToken(c.get("db"), credential.token);
   clearSessionCookie(c);
   return c.json({ ok: true });
 });
 
-authRouter.post("/password", async (c) => {
+operation(authRouter, "POST", "/password", "change_password",
+  "Change the owner password and revoke other sessions.", passwordBody, async (c, body) => {
   const db = c.get("db");
-  const body = passwordBody.parse(await readJson(c));
   if (!(await verifyOwnerPassword(db, body.currentPassword))) {
     throw new DomainError("The current password is wrong.", 403, "invalid_credentials");
   }
@@ -97,7 +100,8 @@ authRouter.post("/password", async (c) => {
   return c.json({ ok: true });
 });
 
-authRouter.get("/me", (c) => {
+operation(authRouter, "GET", "/me", "get_owner",
+  "Read the signed-in owner.", null, (c) => {
   const owner = readOwner(c.get("db"));
   if (!owner) throw new DomainError("This server has no owner yet.", 404, "setup_required");
   return c.json(owner);

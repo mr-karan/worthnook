@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -9,16 +9,17 @@ import type { Db } from "../db/index.ts";
 import {
   ACCOUNT_KINDS,
   accounts,
-  budgets,
   categories,
-  categoryTargets,
-  payeeCategories,
   recurrences,
   transactions,
 } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
+import { saveCardEnvelope } from "../repos/budget.ts";
+import { hasBudgetHistory, removeCategory } from "../repos/categories.ts";
 import { newId, recordCommand } from "../repos/command.ts";
-import { createdJson, moneyField, nameField, readJson } from "./_fields.ts";
+import { nowMs } from "../time.ts";
+import { createdJson, moneyField, nameField } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 // 31 means the last day of a shorter month.
 const billingDayField = z.number().int().min(1).max(31).nullable();
@@ -55,17 +56,19 @@ function accountWithBalance(db: Db, id: string) {
 
 export const accountsRouter = new Hono<AppEnv>();
 
-accountsRouter.get("/", (c) => {
+operation(accountsRouter, "GET", "/", "list_accounts",
+  "List accounts and current balances, including archived accounts.", null, (c) => {
   const db = c.get("db");
   const rows = db.select().from(accounts).orderBy(accounts.sortOrder, accounts.createdAt).all();
   return c.json({ accounts: withBalances(db, rows) });
 });
 
-accountsRouter.get("/:id", (c) => c.json({ account: accountWithBalance(c.get("db"), c.req.param("id")) }));
+operation(accountsRouter, "GET", "/:id", "get_account",
+  "Read one account with its current balance.", null, (c) => c.json({ account: accountWithBalance(c.get("db"), c.req.param("id")) }));
 
-accountsRouter.post("/", async (c) => {
+operation(accountsRouter, "POST", "/", "create_account",
+  "Create a cash, bank or credit card account. Opening balance uses signed minor units.", createSchema, (c, parsed) => {
   const db = c.get("db");
-  const parsed = createSchema.parse(await readJson(c));
   const id = newId();
   recordCommand(db, (tx) => {
     tx.insert(accounts).values({
@@ -75,36 +78,50 @@ accountsRouter.post("/", async (c) => {
       statementDay: parsed.statementDay ?? null,
       paymentDueDay: parsed.paymentDueDay ?? null,
     }).run();
+    if (parsed.kind === "credit_card") saveCardEnvelope(tx, { ...parsed, id });
   });
   return createdJson(c, `/api/v1/accounts/${id}`, { account: accountWithBalance(db, id) });
 });
 
-accountsRouter.patch("/:id", async (c) => {
+operation(accountsRouter, "PATCH", "/:id", "update_account",
+  "Edit an account or archive it without removing transactions.", patchSchema, (c, partial) => {
   const db = c.get("db");
   const id = c.req.param("id");
-  const partial = patchSchema.parse(await readJson(c));
-  accountWithBalance(db, id);
   recordCommand(db, (tx) => {
-    if (Object.keys(partial).length > 0) tx.update(accounts).set(partial).where(eq(accounts.id, id)).run();
+    const existing = tx.select().from(accounts).where(eq(accounts.id, id)).get();
+    if (!existing) throw new DomainError("Account not found", 404, "account_not_found");
+    if (!Object.keys(partial).length) return;
+    const next = { ...existing, ...partial };
+    if (existing.kind === "credit_card" && next.kind !== "credit_card") {
+      const envelopeId = canonicalCreditCardPaymentCategoryId(id);
+      const used = tx.select({ id: transactions.id }).from(transactions)
+        .where(or(eq(transactions.accountId, id), eq(transactions.categoryId, envelopeId))).get()
+        || tx.select({ id: recurrences.id }).from(recurrences).where(eq(recurrences.categoryId, envelopeId)).get()
+        || hasBudgetHistory(tx, eq(categories.id, envelopeId));
+      if (used) throw new DomainError("Archive this card to preserve its payment history.", 409, "card_payment_history");
+      removeCategory(tx, envelopeId);
+    }
+    tx.update(accounts).set(partial).where(eq(accounts.id, id)).run();
+    if (next.kind === "credit_card") saveCardEnvelope(tx, next);
   });
   return c.json({ account: accountWithBalance(db, id) });
 });
 
 /** Removes the account's rows, the other leg of each of its transfers, its bills and, for a card, its payment envelope. */
-accountsRouter.delete("/:id", (c) => {
+operation(accountsRouter, "DELETE", "/:id", "delete_account",
+  "Permanently delete an account, its transactions, transfer counterparts and linked bills.", null, (c) => {
   const db = c.get("db");
   const id = c.req.param("id");
-  accountWithBalance(db, id);
-  const ownGroups = db.select({ transferGroupId: transactions.transferGroupId }).from(transactions)
-    .where(and(eq(transactions.accountId, id), isNotNull(transactions.transferGroupId)));
+  if (!db.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, id)).get()) {
+    throw new DomainError("Account not found", 404, "account_not_found");
+  }
   const paymentCategoryId = canonicalCreditCardPaymentCategoryId(id);
   recordCommand(db, (tx) => {
-    tx.delete(transactions).where(or(eq(transactions.accountId, id), inArray(transactions.transferGroupId, ownGroups))).run();
+    tx.delete(transactions).where(or(eq(transactions.accountId, id), eq(transactions.transferAccountId, id))).run();
+    const ownedBills = tx.select({ id: recurrences.id }).from(recurrences).where(eq(recurrences.accountId, id));
+    tx.update(transactions).set({ recurrenceId: null, updatedAt: nowMs() }).where(inArray(transactions.recurrenceId, ownedBills)).run();
     tx.delete(recurrences).where(eq(recurrences.accountId, id)).run();
-    tx.delete(budgets).where(eq(budgets.categoryId, paymentCategoryId)).run();
-    tx.delete(categoryTargets).where(eq(categoryTargets.categoryId, paymentCategoryId)).run();
-    tx.delete(payeeCategories).where(eq(payeeCategories.categoryId, paymentCategoryId)).run();
-    tx.delete(categories).where(eq(categories.id, paymentCategoryId)).run();
+    removeCategory(tx, paymentCategoryId);
     tx.delete(accounts).where(eq(accounts.id, id)).run();
   });
   return c.json({ deleted: true, id });

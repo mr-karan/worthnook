@@ -47,11 +47,11 @@ test("open occurrences run from nextDueDate through the horizon; paused and inco
     { id: "paused", name: "Paused", accountId: "bank", amountCents: -100, cadence: "monthly", nextDueDate: "2026-03-05", active: false },
     { id: "salary", name: "Salary", accountId: "bank", amountCents: 100, cadence: "monthly", nextDueDate: "2026-03-01" },
   ]).run();
-  expect(billLedger(db, "2026-03-20").open.map((o) => `${o.bill.id}:${o.dueDate}`))
+  expect(billLedger(db, "2026-03-20", "2026-03-20").open.map((o) => `${o.bill.id}:${o.dueDate}`))
     .toEqual(["gym:2026-03-02", "gym:2026-03-09", "gym:2026-03-16"]);
 });
 
-test("an unlinked row with the bill's account and payee settles the oldest unpaid occurrence", () => {
+test("an unlinked row with the bill's account, payee and amount settles the oldest unpaid occurrence", () => {
   const db = ledgerDb();
   db.insert(schema.recurrences).values({
     id: "act", name: "ACT", payeeName: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00,
@@ -59,26 +59,50 @@ test("an unlinked row with the bill's account and payee settles the oldest unpai
   }).run();
   row(db, { id: "before-cycle", date: "2026-02-10" });
   row(db, { id: "paid", date: "2026-03-08", payeeName: "  act   FIBERNET " });
-  row(db, { id: "same-cycle", date: "2026-03-09" });
   row(db, { id: "other-account", date: "2026-03-09", accountId: "card" });
   row(db, { id: "refund", date: "2026-03-09", amountCents: 1_085_00 });
   row(db, { id: "linked", date: "2026-03-09" });
   db.insert(schema.recurrences).values({ id: "other", name: "Other", accountId: "bank", amountCents: -1, cadence: "yearly", nextDueDate: "2027-01-01" }).run();
   db.update(schema.transactions).set({ recurrenceId: "other" }).where(eq(schema.transactions.id, "linked")).run();
 
-  const ledger = billLedger(db, "2026-04-30");
-  expect(ledger.payeePaid.map((p) => [p.transaction.id, p.dueDate])).toEqual([["paid", "2026-03-10"]]);
+  const ledger = billLedger(db, "2026-04-30", "2026-03-10");
+  expect(ledger.matches.get("act")).toEqual(["paid"]);
   expect(ledger.open.filter((o) => o.bill.id === "act").map((o) => o.dueDate)).toEqual(["2026-04-10"]);
+
+  row(db, { id: "same-cycle", date: "2026-03-09" });
+  const ambiguous = billLedger(db, "2026-04-30", "2026-03-10");
+  expect(ambiguous.matches.size).toBe(0);
+  expect(ambiguous.open[0]?.paymentOptions?.map(p => p.id)).toEqual(["paid", "same-cycle"]);
+  expect(ambiguous.open[1]?.paymentOptions).toBeUndefined();
 });
 
-test("a row settles only one bill when two share an account and payee", () => {
+test("a payment matching two identical subscriptions settles neither", () => {
   const db = ledgerDb();
   db.insert(schema.recurrences).values([
-    { id: "a", name: "A", payeeName: "ACT Fibernet", accountId: "bank", amountCents: -1, cadence: "monthly", nextDueDate: "2026-03-10" },
-    { id: "b", name: "B", payeeName: "ACT Fibernet", accountId: "bank", amountCents: -1, cadence: "monthly", nextDueDate: "2026-03-12" },
+    { id: "a", name: "A", payeeName: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-03-10" },
+    { id: "b", name: "B", payeeName: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-03-12" },
   ]).run();
   row(db, { id: "paid", date: "2026-03-01" });
-  const ledger = billLedger(db, "2026-03-31");
-  expect(ledger.payeePaid.map((p) => p.bill.id)).toEqual(["a"]);
-  expect(ledger.open.map((o) => o.bill.id)).toEqual(["b"]);
+  const ledger = billLedger(db, "2026-03-31", "2026-03-31");
+  expect(ledger.matches.size).toBe(0);
+  expect(ledger.open.map((o) => o.bill.id)).toEqual(["a", "b"]);
+});
+
+test.each([
+  ["weekly", "2026-02-07", "2026-02-08"],
+  ["monthly", "2026-02-28", "2026-03-01"],
+  ["quarterly", "2026-04-30", "2026-05-01"],
+  ["yearly", "2027-01-31", "2027-02-01"],
+] as const)("late %s payments on either side of a cycle end settle two dates, a tie settles neither", (cadence, end, after) => {
+  const db = ledgerDb();
+  db.insert(schema.recurrences).values({
+    id: "act", name: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00,
+    cadence, nextDueDate: "2026-01-31", anchorDay: cadence === "weekly" ? null : 31,
+  }).run();
+  row(db, { id: "first", date: end });
+  row(db, { id: "second", date: after });
+  const matches = () => billLedger(db, after, after).matches.get("act");
+  expect(matches()).toEqual(["first", "second"]);
+  db.update(schema.transactions).set({ date: end }).where(eq(schema.transactions.id, "second")).run();
+  expect(matches()).toBeUndefined();
 });

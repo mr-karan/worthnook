@@ -30,6 +30,9 @@ export function patchTransaction(db: Db, id: string, patch: TransactionPatch): T
       throw new DomainError("Payee name cannot be empty", 400, "invalid_payee");
     }
     const next: Transaction = { ...existing, ...patch, updatedAt: nowMs() };
+    if (existing.recurrenceId && Math.sign(next.amountCents) !== Math.sign(existing.amountCents)) {
+      throw new DomainError("A bill payment cannot change direction. Log a refund separately.", 409, "payment_direction");
+    }
     if (existing.transferGroupId) {
       if (next.accountId !== existing.accountId || next.categoryId !== null) {
         throw new DomainError(
@@ -59,6 +62,7 @@ export function createTransaction(db: DbOrTx, row: NewTransaction): Transaction 
       learnPayeeCategory(tx, inserted.payeeName, inserted.categoryId);
       return inserted;
     }
+    if (inserted.recurrenceId) return inserted;
     // An uncategorised card-bill payment is a transfer, not spending.
     const converted = autoConvertIfUnambiguousInCommand(tx, inserted.id);
     return converted?.ok ? converted.primary : inserted;

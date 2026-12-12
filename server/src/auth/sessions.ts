@@ -12,6 +12,8 @@ import { newId } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 
 export const SESSION_COOKIE = "worthnook_session";
+export const REVIEW_ENDPOINT = "/api/v1/mcp/read-only";
+const READ_ONLY_PREFIX = "read.";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // A rolling session writes at most once a day, not on every read.
 const ROLL_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -26,8 +28,9 @@ export interface IssuedSession {
   expiresAt: number;
 }
 
-export function createSession(db: DbOrTx, userAgent: string | undefined): IssuedSession {
-  const token = randomBytes(32).toString("base64url");
+export function createSession(db: DbOrTx, userAgent: string | undefined, scope: "owner" | "read-only" = "owner"): IssuedSession {
+  // The full token, including its scope, is hashed. Existing base64url tokens never contain a dot.
+  const token = (scope === "read-only" ? READ_ONLY_PREFIX : "") + randomBytes(32).toString("base64url");
   const id = newId();
   const at = nowMs();
   const expiresAt = at + SESSION_TTL_MS;
@@ -92,7 +95,8 @@ export function clearSessionCookie(c: Context<AppEnv>): void {
   deleteCookie(c, SESSION_COOKIE, { path: "/", secure: isHttps(c) });
 }
 
-const PUBLIC_API_PATHS = new Set([
+export const PUBLIC_API_PATHS = new Set([
+  "/api/v1/openapi.json",
   "/api/v1/health",
   "/api/v1/auth/status",
   "/api/v1/auth/setup",
@@ -122,6 +126,15 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
     const credential = requestCredential(c);
     if (credential) {
       const session = resolveSession(c.get("db"), credential.token);
+      if (session && credential.token.startsWith(READ_ONLY_PREFIX)) {
+        const read = SAFE_METHODS.has(c.req.method) && !path.startsWith("/api/v1/auth/");
+        const logout = path === "/api/v1/auth/logout" && c.req.method === "POST";
+        if (credential.via !== "bearer" || !(read || logout || path === REVIEW_ENDPOINT)) {
+          return jsonError(c, 403, "read_only", "This token can only read ledger data.");
+        }
+      } else if (session && credential.via === "bearer" && path === REVIEW_ENDPOINT) {
+        return jsonError(c, 403, "review_token_required", "Sign in with read-only scope to use this connection.");
+      }
       if (session && credential.via === "cookie" && crossSiteWrite(c)) {
         return jsonError(c, 403, "cross_site_request", "This request came from another site.");
       }

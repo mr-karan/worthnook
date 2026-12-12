@@ -45,3 +45,13 @@ test("deleting a category uncategorises its rows and bills and drops its budgets
   expect(db.select().from(schema.payeeCategories).all()).toEqual([]);
   expect((await send(app, "DELETE", `/api/v1/categories/${category.id}`)).status).toBe(404);
 });
+
+test("an existing assignment cannot disappear by moving a category or switching its group to income", async () => {
+  const { app, group, category } = await seed();
+  const income = (await send(app, "POST", "/api/v1/category-groups", { name: "Income", isIncome: true })).body.group;
+  expect((await send(app, "POST", "/api/v1/budget/assign", {
+    categoryId: category.id, month: "2026-09", assignedCents: 500,
+  })).status).toBe(200);
+  expect((await send(app, "PATCH", "/api/v1/category-groups/" + group.id, { isIncome: true })).status).toBe(409);
+  expect((await send(app, "PATCH", "/api/v1/categories/" + category.id, { groupId: income.id })).status).toBe(409);
+});

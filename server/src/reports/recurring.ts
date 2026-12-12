@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-or
 
 import type { Db } from "../db/index.ts";
 import { accounts, type Recurrence, type RecurrenceCadence, recurrences, transactions } from "../db/schema.ts";
-import { CADENCE_MONTHS, type Cadence, stepDue } from "../bills/schedule.ts";
+import { billLedger, CADENCE_MONTHS, type Cadence, stepDue } from "../bills/schedule.ts";
 import { addDays, addMonths, todayInTimezone } from "../time.ts";
 import { activityMetricPredicate } from "../transactions/activity_metrics.ts";
 
@@ -64,22 +64,13 @@ function upcomingOccurrences(db: Db, rows: Recurrence[], asOf: string): Upcoming
   const names = new Map(db.select({ id: accounts.id, name: accounts.name }).from(accounts).all()
     .map((row) => [row.id, row.name]));
   const horizonEnd = addDays(asOf, UPCOMING_DAYS - 1);
-  const result: UpcomingOccurrence[] = [];
-  for (const row of rows) {
-    const schedule = scheduleOf(row);
-    // Bounds a weekly cadence saved decades ago.
-    let date = row.nextDueDate;
-    for (let step = 0; step < 20_000 && date <= horizonEnd; step++) {
-      if (date >= asOf) {
-        result.push({
-          recurrenceId: row.id, date, payeeName: row.payeeName, amountCents: row.amountCents,
-          accountId: row.accountId, accountName: names.get(row.accountId) ?? "Unknown account",
-          categoryId: row.categoryId, notes: row.notes, cadence: schedule.cadence,
-        });
-      }
-      date = stepDue(schedule, row.nextDueDate, step + 1);
-    }
-  }
+  const result = billLedger(db, horizonEnd, asOf, rows).open
+    .filter(({ dueDate }) => dueDate >= asOf)
+    .map(({ bill, dueDate }) => ({
+      recurrenceId: bill.id, date: dueDate, payeeName: bill.payeeName, amountCents: bill.amountCents,
+      accountId: bill.accountId, accountName: names.get(bill.accountId) ?? "Unknown account",
+      categoryId: bill.categoryId, notes: bill.notes, cadence: bill.cadence,
+    }));
   // The id keeps same-day order stable.
   return result.sort((a, b) => a.date.localeCompare(b.date)
     || (a.payeeName ?? "").localeCompare(b.payeeName ?? "") || a.recurrenceId.localeCompare(b.recurrenceId));

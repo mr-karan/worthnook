@@ -1,45 +1,84 @@
-# Worthnook server
+# Worthnook HTTP API and MCP
 
-Hono + Drizzle + SQLite (`bun:sqlite`) API server and static web host for Worthnook.
+[Start the server](../README.md#run-it-yourself) and finish owner setup first. For a disposable ledger, `just dev` prints a sample login. The server hosts the browser app at `/app/` and the API at `/api/v1`.
 
-## Running locally
+## Read your plan
 
-```bash
-cd server
-bun install
-bun run db:migrate
-bun run dev
+Use a local address or HTTPS. This example uses Python 3 to prompt for credentials and curl and jq to read the budget. It keeps the password out of shell history.
+
+```sh
+export API=http://127.0.0.1:8787/api/v1
+export WORTHNOOK_SCOPE=read-only
+WORTHNOOK_TOKEN=$(python3 - <<'PY'
+import getpass, json, os, urllib.request
+credentials = {"scope": os.environ["WORTHNOOK_SCOPE"], "username": getpass.getpass("Username: "), "password": getpass.getpass()}
+request = urllib.request.Request(os.environ["API"] + "/auth/login",
+    data=json.dumps(credentials).encode(), headers={"Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(request))["token"])
+PY
+)
+export WORTHNOOK_TOKEN
+worthnook() {
+  printf 'Authorization: Bearer %s\n' "$WORTHNOOK_TOKEN" | curl -sS --fail-with-body -H @- "$@"
+}
+worthnook "$API/budget/plan" | jq '{month, readyToAssign}'
 ```
 
-Or run the API and Vite web app together from the repository root with `just dev`.
+The example requests read-only access. For purchases or other changes, sign in again with `WORTHNOOK_SCOPE=owner`. Keep either token private. It expires after 30 days with rolling renewal. Browser sessions use an HttpOnly cookie. Sign in separately for each integration so you can end that session independently.
+
+## Log a purchase
+
+Use an owner session. Get an account ID with `worthnook "$API/accounts" | jq '.accounts[] | {id, name}'`. The following example writes a ₹340 expense on an INR ledger. Replace the account ID first.
+
+```sh
+ACCOUNT_ID=replace-me
+TODAY=$(worthnook "$API/bootstrap" | jq -r .today)
+ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
+worthnook "$API/transactions" --json "$(jq -n --arg id "$ID" --arg accountId "$ACCOUNT_ID" --arg date "$TODAY" \
+  '{id:$id, accountId:$accountId, date:$date, payeeName:"Swiggy", amountCents:-34000}')"
+worthnook "$API/transactions/$ID" | jq .transaction
+```
+
+- Use integer minor units. Read `GET /settings` for currency and minor digits. Expenses are negative, refunds and income are positive. Dates use `YYYY-MM-DD`. A budget month uses `YYYY-MM`.
+- Pass a fresh UUID for each new transaction. If the reply is lost, fetch that ID. Reusing it returns 409 without making a second purchase or transfer. Other create operations may duplicate if retried blindly.
+- Errors carry `code` and `error`. Check `issues` on validation failures. Unknown fields return 400, stale payments return 409 and an invalid ledger change rolls back with 422.
+
+## Find an operation
+
+Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) from your instance. It describes the routes, authentication, request fields and status codes. The budget snapshot has a full response schema. Other responses use broad JSON types. See the [sample launch response](../ios/WorthnookKit/Tests/WorthnookKitTests/Fixtures/bootstrap.json) and [route tests](src/routes/).
+
+| Task | Request relative to `/api/v1` |
+| --- | --- |
+| Find accounts, category balances and unpaid bills | `GET /budget/snapshot`. Match each bill’s `categoryId` to the category’s `id`. The amount due is positive. |
+| Search a register | `GET /transactions/search?query=Swiggy&limit=20`. Repeat `accountId` for multiple accounts and pass `nextCursor` as `cursor` for the next page. |
+| Transfer money | `POST /transactions` with a negative amount on the source account and a destination `transferAccountId`. Both legs save together. |
+| Set an assignment | `POST /budget/assign` with `month`, `categoryId` and the **total** `assignedCents` |
+| Preview a funding strategy | `GET /budget/auto-assign?month=2026-12` before `POST /budget/auto-assign` |
+| Settle a bill | `GET /bills/summary`, then `POST /bills/{id}/mark-paid` for the row with `canMarkPaid`. Send its `dueDate` with an existing `paymentOptions` ID as `transactionId`, or a new UUID as `id` to book a payment. Repeat the same body after a lost reply. |
+| Check a period | `GET /reports/period?startDate=2026-12-01&endDate=2026-12-12` |
+
+## Connect an agent
+
+See [MCP setup, permissions and examples](MCP.md). To end this session, revoke it before clearing the environment variable.
+
+```sh
+worthnook -X POST "$API/auth/logout"
+unset WORTHNOOK_TOKEN
+```
+
+## Backups
+
+Compose stores `/data/worthnook.db` and keeps 14 automatic backups by default, one every 24 hours. Copy a complete backup generation, including its manifest, to separate storage. Test restoration into an empty location.
+
+```sh
+docker compose exec worthnook bun run db:backup -- --output-dir /data/backups
+docker compose cp worthnook:/data/backups ./worthnook-backups
+```
+
+For a local restore test with Bun installed, run `just db-restore /absolute/path/to/generation /absolute/path/to/new.db` from the repository root. Never point a restore test at the live file.
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Key variables:
+See [the environment template](.env.example) and [loader](src/config.ts). The server applies its database migrations on startup. Keep the server private, use TLS for remote clients and leave authentication enabled. To recover access on your own host run `docker compose exec worthnook bun run user:passwd`.
 
-- `WORTHNOOK_DATA_DIR` / `WORTHNOOK_DB_PATH`: SQLite ledger and backup directory.
-- `WORTHNOOK_DEFAULT_CURRENCY`: 3-letter ISO currency code locked at first boot (default `INR`).
-- `WORTHNOOK_TIMEZONE`: initial IANA timezone seeded on first boot (editable later in Settings).
-- `WORTHNOOK_REQUIRE_AUTH`: defaults to `true` on non-loopback hosts.
-- `WORTHNOOK_MODEL_API_KEY`: enables `/api/v1/ai/parse` and `/api/v1/ai/ask` (optional `WORTHNOOK_MODEL_BASE_URL`, `WORTHNOOK_MODEL_ID`, `WORTHNOOK_PARSE_MODEL`, `WORTHNOOK_ASK_MODEL`).
-
-## Authentication
-
-Single-user owner login. Open `/app/` (or `POST /api/v1/auth/setup`) on an empty database to claim the instance.
-
-- Web browsers authenticate with an `HttpOnly` session cookie (`worthnook_session`), protected by same-origin checks on state-changing requests.
-- Native clients (iOS) authenticate with `Authorization: Bearer <token>` returned by `/api/v1/auth/login` or `/api/v1/auth/setup`.
-- Password recovery on the host: `bun run user:passwd` (or `docker exec -i worthnook bun run user:passwd`).
-
-## Main API routes
-
-- `GET /api/v1/health`
-- `GET/POST /api/v1/auth/*` (`status`, `setup`, `login`, `logout`, `password`, `me`)
-- `GET /api/v1/bootstrap?month=YYYY-MM`
-- `GET/PATCH /api/v1/settings`
-- `CRUD /api/v1/accounts`, `/api/v1/category-groups`, `/api/v1/categories`
-- `CRUD /api/v1/transactions`, `GET /api/v1/transactions/search`, `POST /api/v1/transactions/transfer`
-- `GET /api/v1/budget/plan`, `PUT /api/v1/budget/assign`, `POST /api/v1/budget/move`, `POST /api/v1/budget/auto-assign`, `PUT/DELETE /api/v1/budget/targets/:categoryId`
-- `CRUD /api/v1/bills`, `GET /api/v1/bills/summary`, `POST /api/v1/bills/:id/mark-paid`
-- `GET /api/v1/overview`, `/api/v1/reports/*`, `/api/v1/month`, `/api/v1/payees`
-- `POST /api/v1/ai/parse`, `POST /api/v1/ai/ask`
+AI is optional. Configure `WORTHNOOK_MODEL_API_KEY` through your secret manager. Check `WORTHNOOK_MODEL_BASE_URL`, `WORTHNOOK_PARSE_MODEL` and `WORTHNOOK_ASK_MODEL` before sending any ledger data. Ask streams `tool`, `delta`, `done` or `error` events and cannot write.

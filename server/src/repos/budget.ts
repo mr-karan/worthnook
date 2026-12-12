@@ -14,11 +14,11 @@ import {
   canonicalCreditCardPaymentCategoryId,
   canonicalCreditCardPaymentsGroupId,
 } from "../canonical_ids.ts";
-import { billLedger } from "../bills/schedule.ts";
+import { billLedger, type Occurrence } from "../bills/schedule.ts";
 import { isOrdinaryFlow } from "../transactions/predicates.ts";
 import { type DbOrTx, recordCommand } from "./command.ts";
 import { householdMonth, monthContaining, monthKeySql, monthWindow } from "../month.ts";
-import { addMonths } from "../time.ts";
+import { addMonths, monthsBetween } from "../time.ts";
 import { type CardSpend, type MonthMap, rollEnvelopes } from "../budget/rollover.ts";
 import { spendProgress, type SpendProgress } from "../budget/spend.ts";
 import { salaryDay } from "../ledger/settings.ts";
@@ -104,56 +104,14 @@ const CCPAY_GROUP_NAME = "Credit card payments";
 // Sorts the payments group after the user's own groups.
 const CCPAY_GROUP_SORT_ORDER = 1_000_000;
 
-// Budgeted card spending moves into the card's payment envelope; idempotent because the id derives from the account.
-function ensureCreditCardPaymentCategories(db: Db, cards: { id: string; name: string; sortOrder: number }[]): void {
-  if (cards.length === 0) return;
-
+/** A payment envelope belongs to its card. Only write it inside a ledger command. */
+export function saveCardEnvelope(tx: DbOrTx, card: Pick<PlanAccountRow, "id" | "name" | "sortOrder">) {
   const groupId = canonicalCreditCardPaymentsGroupId();
-  const catIds = cards.map((c) => canonicalCreditCardPaymentCategoryId(c.id));
-
-  const groupExists =
-    db
-      .select({ id: categoryGroups.id })
-      .from(categoryGroups)
-      .where(eq(categoryGroups.id, groupId))
-      .get() !== undefined;
-  const existingCats = new Set(
-    db
-      .select({ id: categories.id })
-      .from(categories)
-      .where(inArray(categories.id, catIds))
-      .all()
-      .map((r) => r.id),
-  );
-  const missing = cards.filter(
-    (c) => !existingCats.has(canonicalCreditCardPaymentCategoryId(c.id)),
-  );
-  if (groupExists && missing.length === 0) return;
-
-  recordCommand(db, (tx) => {
-    if (!groupExists) {
-      const groupRow = {
-        id: groupId,
-        name: CCPAY_GROUP_NAME,
-        isIncome: false,
-        sortOrder: CCPAY_GROUP_SORT_ORDER,
-      };
-      tx.insert(categoryGroups).values(groupRow).onConflictDoNothing().run();
-    }
-    for (const card of missing) {
-      const catId = canonicalCreditCardPaymentCategoryId(card.id);
-      const catRow = {
-        id: catId,
-        name: card.name,
-        groupId,
-        color: null,
-        icon: null,
-        hidden: false,
-        sortOrder: card.sortOrder,
-      };
-      tx.insert(categories).values(catRow).onConflictDoNothing().run();
-    }
-  });
+  tx.insert(categoryGroups).values({ id: groupId, name: CCPAY_GROUP_NAME, sortOrder: CCPAY_GROUP_SORT_ORDER })
+    .onConflictDoNothing().run();
+  const fields = { name: card.name, sortOrder: card.sortOrder, groupId };
+  tx.insert(categories).values({ id: canonicalCreditCardPaymentCategoryId(card.id), ...fields })
+    .onConflictDoUpdate({ target: categories.id, set: fields }).run();
 }
 
 /** cardAccountId null groups every non-card account together. */
@@ -240,9 +198,21 @@ function rollPlanEnvelopes(db: Db, month: string, accountRows: PlanAccountRow[])
     .orderBy(categoryGroups.sortOrder, categories.sortOrder)
     .all();
 
+  // Older ledgers may have a card without a persisted envelope. A read must not create one.
+  const categoryById = new Map(catRows.map(row => [row.categoryId, row]));
+  const paymentCategories = new Map<string, string>();
+  for (const card of cardRows) {
+    const categoryId = canonicalCreditCardPaymentCategoryId(card.id);
+    const row = categoryById.get(categoryId);
+    if (!row && card.archived) continue;
+    paymentCategories.set(categoryId, card.id);
+    if (row) row.categoryName = card.name;
+    else catRows.push({ categoryId, categoryName: card.name, groupId: canonicalCreditCardPaymentsGroupId(),
+      groupName: CCPAY_GROUP_NAME, groupSort: CCPAY_GROUP_SORT_ORDER, catSort: card.sortOrder });
+  }
+
   // The rollover walks month by month because a negative balance resets instead of summing forward.
-  const months: string[] = [];
-  for (let m = budgetStartMonth; m <= month; m = addMonths(m, 1)) months.push(m);
+  const months = Array.from({ length: monthsBetween(budgetStartMonth, month) + 1 }, (_, i) => addMonths(budgetStartMonth, i));
   const isCard = sql`${accounts.kind} = 'credit_card'`;
 
   const addTo = (map: Map<string, MonthMap>, key: string, m: string, cents: number) => {
@@ -286,14 +256,10 @@ function rollPlanEnvelopes(db: Db, month: string, accountRows: PlanAccountRow[])
     }
   }
 
-  const paymentCategories = new Map(
-    cardRows.map((r) => [canonicalCreditCardPaymentCategoryId(r.id), r.id]),
-  );
-  const planCategoryIds = new Set(catRows.map((r) => r.categoryId));
   const rolled = rollEnvelopes({
     months,
     categoryIds: catRows.map((r) => r.categoryId).filter((id) => !paymentCategories.has(id)),
-    paymentCategories: new Map([...paymentCategories].filter(([id]) => planCategoryIds.has(id))),
+    paymentCategories,
     assigned, activity, cashSpend, cardSpend, payments,
   });
   return { rolled, catRows, paymentCategories, budgetCashRows, isCard, startDay, startDate, endDate };
@@ -304,9 +270,9 @@ export function computeBudgetPlan(
   db: Db,
   month: string,
   today: string,
+  openBills?: Occurrence[],
 ): BudgetPlan {
   const accountRows = planAccountRows(db);
-  ensureCreditCardPaymentCategories(db, accountRows.filter((r) => r.kind === "credit_card" && !r.archived));
   const { rolled, catRows, paymentCategories, budgetCashRows, isCard, startDay, startDate, endDate } = rollPlanEnvelopes(db, month, accountRows);
 
   // Card debt is not cash: the budgeted part sits in the payment envelope, the rest is debt the plan does not hold.
@@ -325,8 +291,8 @@ export function computeBudgetPlan(
   const currentMonth = monthContaining(today, startDay);
   const upcomingFrom = month === currentMonth && today > startDate ? today : startDate;
   const upcomingByCat = new Map<string, number>();
-  for (const { bill, dueDate } of billLedger(db, endDate).open) {
-    if (dueDate < upcomingFrom || bill.categoryId === null) continue;
+  for (const { bill, dueDate } of openBills ?? billLedger(db, endDate, today).open) {
+    if (dueDate < upcomingFrom || dueDate > endDate || bill.categoryId === null) continue;
     upcomingByCat.set(bill.categoryId, (upcomingByCat.get(bill.categoryId) ?? 0) - bill.amountCents);
   }
 
@@ -434,6 +400,7 @@ export function assignBudget(
 ): Budget {
   const row = { categoryId: args.categoryId, month: args.month, assignedCents: args.assignedCents };
   recordCommand(db, (tx) => {
+    requireEnvelope(tx, row.categoryId);
     tx.insert(budgets).values(row)
       .onConflictDoUpdate({ target: [budgets.categoryId, budgets.month], set: { assignedCents: row.assignedCents } })
       .run();
@@ -442,15 +409,17 @@ export function assignBudget(
 }
 
 // Income categories are funded by inflow into Ready to Assign, so money cannot move into or out of them.
-export function isEnvelopeCategory(tx: DbOrTx, catId: string): boolean {
-  return (
-    tx
-      .select({ id: categories.id })
-      .from(categories)
-      .innerJoin(categoryGroups, eq(categories.groupId, categoryGroups.id))
-      .where(and(eq(categories.id, catId), eq(categoryGroups.isIncome, false)))
-      .get() !== undefined
-  );
+export function requireEnvelope(tx: DbOrTx, categoryId: string): void {
+  const row = tx.select({ income: categoryGroups.isIncome }).from(categories)
+    .innerJoin(categoryGroups, eq(categories.groupId, categoryGroups.id))
+    .where(eq(categories.id, categoryId)).get();
+  if (row && !row.income) return;
+  if (!row) {
+    const card = tx.select().from(accounts).where(eq(accounts.kind, "credit_card")).all()
+      .find(account => canonicalCreditCardPaymentCategoryId(account.id) === categoryId);
+    if (card) return saveCardEnvelope(tx, card);
+  }
+  throw new CategoryNotFoundError(categoryId);
 }
 
 // Must run inside recordCommand so a multi-row move is atomic.
@@ -488,9 +457,7 @@ export function moveBudget(
     let from: Budget | null = null;
 
     if (args.fromCategoryId !== null) {
-      if (!isEnvelopeCategory(tx, args.fromCategoryId)) {
-        throw new CategoryNotFoundError(args.fromCategoryId);
-      }
+      requireEnvelope(tx, args.fromCategoryId);
       from = adjustBudgetRow(
         tx,
         args.fromCategoryId,
@@ -500,9 +467,7 @@ export function moveBudget(
     }
 
     // Validated after the source moved so a bad destination rolls both back.
-    if (!isEnvelopeCategory(tx, args.toCategoryId)) {
-      throw new CategoryNotFoundError(args.toCategoryId);
-    }
+    requireEnvelope(tx, args.toCategoryId);
     const to = adjustBudgetRow(
       tx,
       args.toCategoryId,

@@ -11,6 +11,9 @@ import type { AppConfig } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import { DomainError, jsonError, normalizeErrorBody } from "./errors.ts";
 import { LlmHttpError } from "./llm/client.ts";
+import { mountMcp } from "./mcp.ts";
+import { openApi } from "./openapi.ts";
+import { operations } from "./routes/operation.ts";
 import { log } from "./log.ts";
 import { rateLimit } from "./middleware/rate_limit.ts";
 import { requestLog } from "./middleware/request_log.ts";
@@ -123,6 +126,10 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/overview", overviewRouter);
   app.route("/api/v1/month", monthRouter);
   app.route("/api/v1/ai", aiRouter);
+  const api = operations(app);
+  let spec: ReturnType<typeof openApi> | undefined;
+  app.get("/api/v1/openapi.json", c => c.json(spec ??= openApi(api, config.version)));
+  mountMcp(app, api, config);
   // Mounted last so it never shadows /api/v1/*.
   app.route("/", webRouter);
 

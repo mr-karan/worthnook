@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { AppEnv } from "../app.ts";
 import { accounts, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { newId, recordCommand } from "../repos/command.ts";
+import { newId } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { cardPaymentHint, convertToTransfer } from "../transactions/card_payments.ts";
 import {
@@ -16,9 +16,11 @@ import {
 } from "../transactions/mutations.ts";
 import { searchTransactions, type TransactionSearchParams } from "../transactions/search.ts";
 import { createTransferPair } from "../transactions/transfers.ts";
-import { createdJson, moneyField, nameField, readJson, textField, transactionDateField } from "./_fields.ts";
+import { createdJson, list, moneyField, nameField, textField, transactionDateField } from "./_fields.ts";
+import { operation } from "./operation.ts";
 
 const createSchema = z.strictObject({
+  id: z.uuid().optional().describe("Reuse this UUID on retry. On conflict, fetch that transaction to verify the result."),
   accountId: z.string().min(1),
   categoryId: z.string().min(1).nullable().optional(),
   payeeName: nameField.nullable().optional(),
@@ -30,7 +32,6 @@ const createSchema = z.strictObject({
   cleared: z.boolean().default(true),
   // Set for a transfer: the server writes the mirrored leg on this account.
   transferAccountId: z.string().min(1).nullable().optional(),
-  recurrenceId: z.string().min(1).nullable().optional(),
 });
 
 // PATCH must not inherit POST defaults: an unrelated edit would rewrite cleared.
@@ -73,30 +74,24 @@ const convertSchema = z.strictObject({
   counterpartTransactionId: z.string().min(1).optional(),
 });
 
-function searchParamsFromUrl(url: string): TransactionSearchParams {
-  const params = new URL(url).searchParams;
+function searchParams(input: z.output<typeof searchQuerySchema>): TransactionSearchParams {
+  const { accountId, categoryId, filterPayee, filterStatus, filterType, excludeCategoryId, ...rest } = input;
   return {
-    ...Object.fromEntries(params),
-    accountIds: params.getAll("accountId"),
-    categoryIds: params.getAll("categoryId"),
-    filterPayeeNames: params.getAll("filterPayee"),
-    filterStatuses: params.getAll("filterStatus"),
-    filterTypes: params.getAll("filterType"),
-    excludeCategoryIds: params.getAll("excludeCategoryId"),
+    ...rest, accountIds: list(accountId), categoryIds: list(categoryId), filterPayeeNames: list(filterPayee),
+    filterStatuses: list(filterStatus), filterTypes: list(filterType), excludeCategoryIds: list(excludeCategoryId),
   };
 }
 
 export const transactionsRouter = new Hono<AppEnv>();
 
 // Registered before /:id so "search" is never read as an id.
-transactionsRouter.get("/search", (c) => {
-  searchQuerySchema.parse(Object.fromEntries(
-    Object.entries(c.req.queries()).map(([key, values]) => [key, values.length === 1 ? values[0] : values]),
-  ));
-  return c.json(searchTransactions(c.get("db"), searchParamsFromUrl(c.req.url)));
+operation(transactionsRouter, "GET", "/search", "search_transactions",
+  "Search transactions and totals. Repeat filters to select multiple values. Pass the returned cursor for the next page.", searchQuerySchema, (c, input) => {
+  return c.json(searchTransactions(c.get("db"), searchParams(input)));
 });
 
-transactionsRouter.get("/:id", (c) => {
+operation(transactionsRouter, "GET", "/:id", "get_transaction",
+  "Read a transaction and possible card payment match.", null, (c) => {
   const db = c.get("db");
   const id = c.req.param("id");
   const row = db.select().from(transactions).where(eq(transactions.id, id)).get();
@@ -104,12 +99,15 @@ transactionsRouter.get("/:id", (c) => {
   return c.json({ transaction: row, cardPayment: cardPaymentHint(db, row) });
 });
 
-transactionsRouter.post("/", async (c) => {
+operation(transactionsRouter, "POST", "/", "create_transaction",
+  "Log signed minor units (negative for spending). Set transferAccountId to create both transfer legs. Reuse the same id on retries.", createSchema, (c, parsed) => {
   const db = c.get("db");
-  const parsed = createSchema.parse(await readJson(c));
+  if (parsed.id && db.select({ id: transactions.id }).from(transactions).where(eq(transactions.id, parsed.id)).get()) {
+    throw new DomainError("Transaction ID already exists. Read it before retrying.", 409, "transaction_id_conflict");
+  }
   const at = nowMs();
   const row = {
-    id: newId(),
+    id: parsed.id ?? newId(),
     accountId: parsed.accountId,
     categoryId: parsed.categoryId ?? null,
     payeeName: parsed.payeeName ?? null,
@@ -118,9 +116,8 @@ transactionsRouter.post("/", async (c) => {
     occurredAt: parsed.occurredAt ?? null,
     notes: parsed.notes ?? null,
     cleared: parsed.cleared,
-    origin: parsed.recurrenceId ? "recurrence" as const : "manual" as const,
+    origin: "manual" as const,
     transferAccountId: parsed.transferAccountId ?? null,
-    recurrenceId: parsed.recurrenceId ?? null,
     createdAt: at,
     updatedAt: at,
   };
@@ -133,7 +130,7 @@ transactionsRouter.post("/", async (c) => {
     if (found.length !== 2) {
       throw new DomainError("accountId and transferAccountId must reference existing accounts", 400, "invalid_transfer");
     }
-    const { primary } = recordCommand(db, (tx) => createTransferPair(tx, row));
+    const { primary } = createTransferPair(db, row);
     const stored = db.select().from(transactions).where(eq(transactions.id, primary.id)).get();
     return createdJson(c, `/api/v1/transactions/${primary.id}`, { transaction: stored });
   }
@@ -142,20 +139,21 @@ transactionsRouter.post("/", async (c) => {
   return createdJson(c, `/api/v1/transactions/${created.id}`, { transaction: created });
 });
 
-transactionsRouter.patch("/:id", async (c) => {
-  const patch = patchSchema.parse(await readJson(c));
+operation(transactionsRouter, "PATCH", "/:id", "update_transaction",
+  "Edit only the supplied transaction fields. Null clears an optional field.", patchSchema, (c, patch) => {
   return c.json({ transaction: patchTransaction(c.get("db"), c.req.param("id"), patch) });
 });
 
-transactionsRouter.delete("/:id", (c) => {
+operation(transactionsRouter, "DELETE", "/:id", "delete_transaction",
+  "Delete a transaction and its opposite leg for transfers.", null, (c) => {
   const id = c.req.param("id");
   const removed = deleteTransaction(c.get("db"), id);
   return c.json({ deleted: true, id, removedIds: removed.map((row) => row.id) });
 });
 
 // A person says the row is a card payment: link the one opposite leg, else synthesise the other leg uncleared.
-transactionsRouter.post("/:id/convert-to-transfer", async (c) => {
-  const parsed = convertSchema.parse(await readJson(c));
+operation(transactionsRouter, "POST", "/:id/convert-to-transfer", "convert_to_transfer",
+  "Convert a purchase to a transfer. Link an existing counterpart or create its other leg.", convertSchema, (c, parsed) => {
   const result = convertToTransfer(c.get("db"), c.req.param("id"), parsed.counterpartAccountId,
     { counterpartTransactionId: parsed.counterpartTransactionId });
   if (!result.ok) {

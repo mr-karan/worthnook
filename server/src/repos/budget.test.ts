@@ -640,7 +640,7 @@ test("existing card debt does not reduce Ready to Assign", () => {
   expect(computeBudgetPlan(db, "2026-07", TEST_TODAY).readyToAssign).toBe(3_00_000_00);
 });
 
-test("lazy payment-category creation is idempotent: two computations, one category", () => {
+test("a legacy card can be read without writes and its first assignment creates exactly one envelope", () => {
   const db = makeDb();
   addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
   addAccount(db, "icici", { kind: "credit_card" });
@@ -652,6 +652,8 @@ test("lazy payment-category creation is idempotent: two computations, one catego
 
   const catId = ccpay("icici");
   const groupId = canonicalCreditCardPaymentsGroupId();
+  expect(db.select().from(schema.categories).where(eq(schema.categories.id, catId)).get()).toBeUndefined();
+  assignBudget(db, { month: "2026-06", categoryId: catId, assignedCents: 100 });
   const rows = db.select().from(schema.categories).where(eq(schema.categories.id, catId)).all();
   expect(rows).toHaveLength(1);
   expect(rows[0]!.groupId).toBe(groupId);
@@ -686,4 +688,12 @@ test("moveBudget covers a red payment envelope (overspend routed through a card)
   const payAfter = findCat(after, ccpay("icici"))!;
   expect(payAfter.availableCents).toBe(0);
   expect(findCat(after, "fuel")!.assignedCents).toBe(100_00 - 50_00);
+});
+
+test("assignments to income categories cannot hide money outside the plan", () => {
+  const db = makeDb();
+  addGroup(db, "income", { isIncome: true });
+  addCategory(db, "salary", "income");
+  expect(() => assignBudget(db, { categoryId: "salary", month: "2026-12", assignedCents: 500 })).toThrow();
+  expect(db.select().from(schema.budgets).all()).toEqual([]);
 });

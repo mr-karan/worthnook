@@ -276,3 +276,37 @@ describe("GET /api/v1/transactions/search", () => {
     expect(((await response.json()) as { error: string }).error).toContain(error);
   });
 });
+
+test("register figures match metric searches over the whole filtered result, even on a one-row page", async () => {
+  const { app, db } = makeApp();
+  db.insert(schema.accounts).values([{ id: "bank", name: "Bank" }, { id: "card", name: "Card", kind: "credit_card" }]).run();
+  db.insert(schema.categoryGroups).values([{ id: "g", name: "Costs" }, { id: "i", name: "Income", isIncome: true }]).run();
+  db.insert(schema.categories).values([{ id: "food", name: "Food", groupId: "g" }, { id: "salary", name: "Salary", groupId: "i" }]).run();
+  const shared = { date: "2026-07-15", accountId: "bank", payeeName: "Included" };
+  db.insert(schema.transactions).values([
+    { ...shared, id: "purchase", categoryId: "food", amountCents: -1000 },
+    { ...shared, id: "refund", categoryId: "food", amountCents: 200 },
+    { ...shared, id: "salary", categoryId: "salary", amountCents: 2000 },
+    { ...shared, id: "reversal", categoryId: "salary", amountCents: -100 },
+    { ...shared, id: "transfer", amountCents: -500, transferAccountId: "card", transferGroupId: "pair" },
+    { ...shared, id: "card-in", accountId: "card", amountCents: 500, transferAccountId: "bank", transferGroupId: "pair" },
+    { ...shared, id: "wrong-name", payeeName: "Excluded", amountCents: 300 },
+  ]).run();
+  const read = async (params: Record<string, string>) => {
+    const response = await search(app, { startDate: shared.date, endDate: shared.date, totals: "register", limit: "1", ...params });
+    expect(response.status).toBe(200);
+    return (await response.json() as { totals: Record<string, number> }).totals;
+  };
+  expect(await read({ query: "Included" })).toMatchObject({
+    entryCount: 6, incomeCents: 1900, spendingCents: 800, refundsCents: 200, incomeAfterSpendingCents: 1100,
+  });
+  const cases: Record<string, string>[] = [
+    {}, { accountId: "bank" }, { query: "absent" }, { filterFlow: "in" }, { categoryId: "food" }, { filterType: "transfer" },
+  ];
+  for (const filters of cases) {
+    const totals = await read(filters);
+    for (const metric of ["income", "spending", "refunds"]) {
+      expect(totals[`${metric}Cents`]).toBe((await read({ ...filters, metric })).metricCents);
+    }
+  }
+});

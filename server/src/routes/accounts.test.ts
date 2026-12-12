@@ -70,3 +70,42 @@ test("deleting an account removes its rows, the other leg of its transfers, its 
   expect(db.select().from(schema.categories).all().map((c) => c.id)).not.toContain(paymentId);
   expect((await send(app, "DELETE", `/api/v1/accounts/${card}`)).status).toBe(404);
 });
+
+test("a card owns one payment category immediately and renaming it keeps the category in sync", async () => {
+  const { app, db } = testApp();
+  const card = (await send(app, "POST", "/api/v1/accounts", { name: "Card", kind: "credit_card" })).body.account;
+  const id = canonicalCreditCardPaymentCategoryId(card.id);
+  const category = () => db.select().from(schema.categories).all().find(row => row.id === id);
+  expect(category()?.name).toBe("Card");
+  await send(app, "PATCH", "/api/v1/accounts/" + card.id, { name: "Travel" });
+  expect(category()?.name).toBe("Travel");
+  expect((await send(app, "DELETE", "/api/v1/categories/" + id)).status).toBe(409);
+  expect(category()?.name).toBe("Travel");
+});
+
+test("removing a bill account leaves payments booked on another account intact", async () => {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values([{ id: "a", name: "Savings" }, { id: "b", name: "Cash" }]).run();
+  const bill = (await send(app, "POST", "/api/v1/bills", {
+    name: "Power", accountId: "a", amountCents: -1000, cadence: "monthly", nextDueDate: "2026-12-12",
+  })).body.bill;
+  expect((await send(app, "POST", "/api/v1/bills/" + bill.id + "/mark-paid", { accountId: "b" })).status).toBe(201);
+  expect((await send(app, "DELETE", "/api/v1/accounts/a")).status).toBe(200);
+  expect(db.select().from(schema.transactions).all()).toMatchObject([{ accountId: "b", amountCents: -1000, recurrenceId: null }]);
+});
+
+test("removing a card keeps other accounts’ rows and bills that referenced its payment category", async () => {
+  const { app, db } = testApp();
+  const bank = (await send(app, "POST", "/api/v1/accounts", { name: "Bank" })).body.account.id;
+  const card = (await send(app, "POST", "/api/v1/accounts", { name: "Card", kind: "credit_card" })).body.account.id;
+  const categoryId = canonicalCreditCardPaymentCategoryId(card);
+  const row = { accountId: bank, categoryId, amountCents: -2500 };
+  expect((await send(app, "POST", "/api/v1/transactions", { ...row, date: "2026-09-03" })).status).toBe(201);
+  expect((await send(app, "POST", "/api/v1/bills", {
+    ...row, name: "Monthly charge", cadence: "monthly", nextDueDate: "2026-10-03",
+  })).status).toBe(201);
+  expect((await send(app, "PATCH", "/api/v1/accounts/" + card, { kind: "checking" })).status).toBe(409);
+  expect((await send(app, "DELETE", "/api/v1/accounts/" + card)).status).toBe(200);
+  expect(db.select().from(schema.transactions).all()).toMatchObject([{ ...row, categoryId: null }]);
+  expect(db.select().from(schema.recurrences).all()).toMatchObject([{ ...row, categoryId: null }]);
+});

@@ -166,3 +166,11 @@ test("asOf is validated and the query is strict", async () => {
   expect(empty).toMatchObject({ asOf: AS_OF, upcoming: [], flags: [] });
   expect(empty.monthly.every((row) => row.actualCents === 0 && row.committedCents === 0)).toBe(true);
 });
+
+test("upcoming agrees with Bills after a manual payment and ignores future purchases", async () => {
+  const { app, db } = makeApp();
+  schedule(db, { id: "gym", payeeName: "Gym", amountCents: -500_00, nextDueDate: "2026-10-05" });
+  charge(db, "gym-sep", "2026-09-28", -500_00, { payeeName: "GYM" });
+  expect((await report(app, "2026-09-27")).upcoming).toHaveLength(1);
+  expect((await report(app)).upcoming).toEqual([]);
+});
