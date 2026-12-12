@@ -2,7 +2,7 @@
 
 Use Plan to check what you can spend, Activity to review purchases and Bills
 to see what still needs paying. The app runs at `/app/` on the [Worthnook
-server](../README.md). One owner signs in with a browser session. Every write
+server](../README.md). Sign in with a browser session. Every write
 needs a server response. Nothing queues offline.
 
 ## Run locally

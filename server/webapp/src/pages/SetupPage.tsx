@@ -203,7 +203,7 @@ export function SetupPage() {
           <CardTitle>
             <h1 className="display-title text-3xl">Set up Worthnook</h1>
           </CardTitle>
-          <CardDescription>Create the one login that owns this server. Your ledger lives in its SQLite file.</CardDescription>
+          <CardDescription>Create the owner login for this server.</CardDescription>
         </CardHeader>
         <CardContent>{body}</CardContent>
       </Card>

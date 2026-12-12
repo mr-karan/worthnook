@@ -1,4 +1,4 @@
-# Worthnook single-user self-hosted setup.
+# Self-host Worthnook with Docker Compose.
 # Run `docker compose up -d` and open http://localhost:8787 (or expose over Tailscale Serve).
 services:
   worthnook:

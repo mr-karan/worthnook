@@ -20,5 +20,5 @@ These are brand colors. Product tokens own UI state and contrast.
 The [iPhone app](../ios/) is built and installed through Xcode for now.
 
 Worthnook is an open-source personal budgeting app you host yourself.
-One owner uses the same ledger on web, iPhone, HTTP and MCP. Saving requires
+The web app, iPhone app, HTTP API and MCP share a ledger. Saving requires
 the server. The [demo](https://demo.worthnook.app/app/login) contains sample data.

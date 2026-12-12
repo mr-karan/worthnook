@@ -1,6 +1,6 @@
 # Worthnook agent guide
 
-Help one person log a purchase once, see what is available in each category and know which bills still need paying. The daily workflow must work with AI off.
+Help people log a purchase once, see what is available in each category and know which bills still need paying. The daily workflow must work with AI off.
 
 Read [README.md](README.md) for components and checks. Edit this file, the target of the `CLAUDE.md` symlink.
 

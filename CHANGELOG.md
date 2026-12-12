@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-This version is for fresh, single-owner installations. The database baseline differs from earlier releases. Back up older installations and keep them separate.
+Start with a fresh installation. The database baseline differs from earlier releases. Back up older installations and keep them separate.
 
 - Plan, Bills, reminders and the recurring report share the same payment schedule. Only unambiguous exact charges match automatically. Link a variable charge explicitly and settle missed dates oldest first.
 - The web app shows the selected period’s spending and activity together. Plan supports an empty category group and puts user categories first.

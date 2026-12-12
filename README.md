@@ -2,7 +2,7 @@
 
 # Worthnook
 
-A self-hosted envelope budget for one person. Set aside rent and bills, log a purchase, and see what’s left in each category. Use the web app, native iPhone app, HTTP API or an MCP client against the same SQLite ledger.
+Worthnook is a self-hosted envelope budgeting app. Set aside rent and bills, log a purchase, and see what’s left in each category. Use the web app, native iPhone app, HTTP API or an MCP client against the same SQLite ledger.
 
 [Try the demo with sample data](https://demo.worthnook.app/app/login) · [Run it yourself](#run-it-yourself) · [HTTP API](server/README.md) · [MCP](server/MCP.md) · [Contribute](CONTRIBUTING.md)
 

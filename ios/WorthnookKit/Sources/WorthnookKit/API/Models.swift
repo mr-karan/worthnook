@@ -46,7 +46,6 @@ extension KeyedEncodingContainer {
 
 public struct Health: Codable, Sendable { public let status: String; public let version: String; public let revision: String; public let db: Bool }
 
-/// The one person this server belongs to.
 public struct Owner: Codable, Sendable, Hashable, Identifiable {
     public let id: String
     public let username: String
