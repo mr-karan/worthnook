@@ -34,7 +34,7 @@ dev: _dev-db
     (cd server/webapp && WORTHNOOK_API_URL=http://127.0.0.1:{{api_port}} bunx vite --port {{web_port}} --strictPort) &
     wait
 
-# Wipe the dev ledger and seed 12 months of realistic single-user INR data (dev / devpassword).
+# Wipe the dev ledger and seed 12 months of sample INR data. The login is printed by just dev.
 dev-seed:
     mkdir -p "{{dev_dir}}"
     cd server && {{dev_env}} bun run db:seed -- --force --dev-passwords

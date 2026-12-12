@@ -36,7 +36,6 @@ body:
         - ios
         - server
         - server/webapp
-        - cli
         - mcp
         - website
     validations:
@@ -58,6 +57,6 @@ body:
     id: version
     attributes:
       label: Version
-      description: Server version and revision from /api/v1/health, or the checkout commit for an iPhone, CLI, MCP, or website issue.
+      description: Server version and revision from /api/v1/health, or the checkout commit for an iPhone, MCP, or website issue.
     validations:
       required: true

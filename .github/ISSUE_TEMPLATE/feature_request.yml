@@ -25,7 +25,6 @@ body:
         - ios
         - server
         - server/webapp
-        - cli
         - mcp
         - website
     validations:

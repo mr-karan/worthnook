@@ -19,12 +19,6 @@ of at least one-sixth of the mark's width. At small sizes, omit the wordmark.
 These are brand colors. Product tokens own UI state and contrast.
 The [iPhone app](../ios/) is built and installed through Xcode for now.
 
-Describe Worthnook as a self-hosted household budget: a plan, captured
-spending and a private ledger on your own server. Each person has a login, and
-every decision records who made it. Do not call it local-first: clients cannot write ledger entries
-without the server.
-
-The [public site](https://worthnook.app/) uses the mark for its landing and
-[docs](https://worthnook.app/docs/). The [demo](https://demo.worthnook.app/app/login)
-contains fake data and resets on a schedule. The web app on a self-hosted
-server remains at `/app/`.
+Worthnook is an open-source personal budgeting app you host yourself.
+One owner uses the same ledger on web, iPhone, HTTP and MCP. Saving requires
+the server. The [demo](https://demo.worthnook.app/app/login) contains sample data.

@@ -2,56 +2,14 @@
 
 ## [Unreleased]
 
-### Added
+This version is for fresh, single-owner installations. The database baseline differs from earlier releases. Back up older installations and keep them separate.
 
-- Upload a statement. The web app (`/app/import`) and the iPhone app read one
-  PDF, CSV or XLSX file for one account with the configured model. The server
-  checks every row against the file's text, refuses a row it cannot find
-  there, and keeps nothing. A person selects the rows to book.
-- Voice notes in iPhone **Log**. The server sends the recording to a
-  speech-to-text provider (`WORTHNOOK_TRANSCRIBE_API_KEY`) and keeps neither
-  the audio nor the text.
-- The web assistant panel (Cmd+J or Ctrl+J). It answers from the ledger and
-  asks for approval before each write. The server stores no conversation.
-- Category targets, **Auto-Assign** and envelope overspending rules in **Plan**,
-  and **Where you stand** on **Overview**.
-- Tracking accounts for assets and debts, updated by hand, and
-  `GET /api/v1/net-position`.
-- The price a merchant showed abroad (`originalAmountCents` and
-  `originalCurrency`) as an annotation on an entry.
-- The iPhone app opens on **Home**, with **Plan** and **Activity** tabs. **Log**
-  stays above the tabs, and **Review** opens as a sheet. The receipt scanner
-  reads a paper receipt with the camera.
-
-### Changed
-
-- **Log expense** in the web app opens on one line of text when AI is on.
-- One `docker-compose.yml` runs the published image. The image no longer
-  serves documentation.
-- Worthnook is licensed under AGPL-3.0-only as a whole: server, web client,
-  iPhone app, CLI, MCP adapter and website.
-
-- **Breaking:** the database schema starts again from one baseline
-  migration. A database from an earlier release cannot be upgraded; install
-  fresh. The `WORTHNOOK_PROFILES` import, users without a username and
-  `db:check-sms-refs` are gone. There is no payee
-  record: a payee is the name an entry uses, and `payeeId` is gone from the
-  API. Tags have no archive and categories no parent. The account owner field
-  is `ownerUserId`. Every user has a username.
-- Create the first admin directly in the browser on a fresh install. No private
-  setup link, claim file, or terminal command is needed. Registration closes
-  as soon as any user exists.
-- Open a household instance directly into setup, login, or Overview. The web
-  app no longer shows a marketing homepage or documentation footer. Login
-  explains household accounts and keeps host recovery commands in the guide.
-
-### Removed
-
-- **Breaking:** `WORTHNOOK_HTTP_API_KEY`, the deprecated owner key. The server
-  no longer reads it, so a client that sends it gets 401. Give each client its
-  own API key under **Settings > API keys** or with `bun run user:key`. A
-  leftover variable in an env file is ignored. `just dev` now makes a
-  read-write key for the `dev` user in `data/dev/api-key`.
+- Plan, Bills, reminders and the recurring report share the same payment schedule. Only unambiguous exact charges match automatically. Link a variable charge explicitly and settle missed dates oldest first.
+- The web app shows the selected period’s spending and activity together. Plan supports an empty category group and puts user categories first.
+- iPhone supports editable drafts from a receipt photo, nearby merchant or dictation.
+- The server publishes OpenAPI and [MCP](server/MCP.md). Scripts can supply a transaction UUID to prevent duplicate bookings. Use the bill payment endpoint to link a transaction. The transaction creation endpoint no longer accepts a raw recurrence ID.
+- Web and native clients use owner sessions. The built-in assistant answers read-only questions. External MCP clients can change the ledger through the full endpoint.
+- Docker Compose builds the checkout. The [self-hosting guide](README.md#run-it-yourself) covers initial setup.
 
 ## [0.2.0] - 2026-10-12
 
@@ -113,7 +71,7 @@
 - The stdio MCP adapter accepts only a server of its own version. Update the
   adapter with the server.
 - An install that never stored a salary day starts its month on the 1st. See
-  the [upgrade guide](website/docs/docs/upgrades.md).
+  the upgrade guide shipped with that release.
 
 ## [0.1.0] - 2026-10-07
 
@@ -183,6 +141,6 @@ First public release of Worthnook, a self-hosted household expense tracker.
   platform. Deployment instructions require an exact-image backup rehearsal.
 - Compose now publishes port 8787 on loopback only. Existing LAN phones and
   remote proxies need a private-interface override before upgrading. See the
-  [upgrade guide](website/docs/docs/upgrades.md).
+  upgrade guide shipped with that release.
 - Removed unused screenshot crops, iPhone image assets and the obsolete Node
   version file.

@@ -9,7 +9,6 @@
 - [ ] ios
 - [ ] server
 - [ ] server/webapp
-- [ ] cli
 - [ ] mcp
 - [ ] website
 
@@ -21,9 +20,9 @@
 | --- | --- |
 | TypeScript packages and design tokens | `just check` |
 | iPhone app and extensions | `just ios-build` |
-| Swift package and iPhone UI | `just ios-test` |
-| Isolated iPhone UI suite | `just ios-uitest` |
-| Public site and docs | `just docs-build` |
+| Swift package and live API | `just ios-test` and `just ios-integration` |
+| Isolated iPhone UI suite | `ios/scripts/run-uitest.sh` |
+| Landing page | Check the sample budget on phone and desktop |
 
 ## DCO
 
