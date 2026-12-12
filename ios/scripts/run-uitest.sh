@@ -32,6 +32,10 @@ if [[ -z "$simulator" ]]; then
 fi
 xcrun simctl boot "$simulator" 2>/dev/null || true
 xcrun simctl bootstatus "$simulator" -b
+if [[ "${WORTHNOOK_TEST_CAPTURE:-0}" == 1 ]]; then
+    xcrun simctl addmedia "$simulator" "$root/ios/scripts/sample-receipt.png"
+    export TEST_RUNNER_WORTHNOOK_RECEIPT_FIXTURE=1
+fi
 (cd "$root/server" && WORTHNOOK_DB_PATH="$database" bun run db:seed -- --dev-passwords)
 (cd "$root/server" && exec env WORTHNOOK_DB_PATH="$database" WORTHNOOK_PORT="$port" WORTHNOOK_BACKUP_DIR="$workdir/backups" WORTHNOOK_REQUIRE_AUTH=1 bun src/index.ts) &
 server_pid=$!

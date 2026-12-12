@@ -138,6 +138,7 @@ struct BillEditorSheet: View {
 
     private func save() async {
         guard let draft else { return }
+        guard !saving else { return }
         saving = true
         error = nil
         defer { saving = false }
@@ -152,6 +153,7 @@ struct BillEditorSheet: View {
 
     private func delete() async {
         guard let bill else { return }
+        guard !saving else { return }
         saving = true
         defer { saving = false }
         do {

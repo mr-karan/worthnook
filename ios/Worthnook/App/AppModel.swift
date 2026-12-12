@@ -20,6 +20,8 @@ import WorthnookKit
     private(set) var phase: Phase = .signedOut(nil)
     private(set) var client: APIClient
     private(set) var launch: LoadState<Bootstrap> = .loading
+    private(set) var launchRevision = 0
+    @ObservationIgnored private var refreshID = 0
     /// Bumped after every write so screens with their own reads (Activity, Plan's other months) reload.
     private(set) var revision = 0
     private(set) var lastServer: ServerOrigin?
@@ -38,7 +40,7 @@ import WorthnookKit
         return session
     }
     var bootstrap: Bootstrap? { launch.value }
-    var money: MoneyFormatter { bootstrap?.money ?? MoneyFormatter(currencyCode: "INR", minorDigits: 2) }
+    private(set) var money = MoneyFormatter(currencyCode: "INR", minorDigits: 2)
     var timezone: String { bootstrap?.settings.timezone ?? "UTC" }
     var aiEnabled: Bool { bootstrap?.aiEnabled == true }
     var accounts: [Account] { bootstrap?.accounts ?? [] }
@@ -149,13 +151,23 @@ import WorthnookKit
     /// Paints the cached bootstrap first, then the server's; reschedules reminders from what arrives.
     func refresh() async {
         guard case .signedIn(let session) = phase else { return }
+        refreshID += 1
+        let id = refreshID
         let client = client
-        await CachedLoader(client: client).load(path: "bootstrap", refresh: { try await client.bootstrap() }) { [weak self] state in
-            guard let self, self.phase == .signedIn(session) else { return }
+        await CachedLoader(client: client).load(path: "bootstrap", showCached: bootstrap == nil,
+                                                 refresh: { try await client.bootstrap() }) { [weak self] state in
+            guard let self, self.phase == .signedIn(session), self.refreshID == id else { return }
+            if case .loading = state { return }
             self.launch = self.launch.replaced(by: state)
+            if let settings = self.bootstrap?.settings,
+               settings.currencyCode != self.money.currencyCode || settings.minorDigits != self.money.minorDigits {
+                self.money = MoneyFormatter(currencyCode: settings.currencyCode, minorDigits: settings.minorDigits)
+            }
+            self.launchRevision += 1
         }
-        guard phase == .signedIn(session), let launch = bootstrap else { return }
+        guard !Task.isCancelled, id == refreshID, phase == .signedIn(session), let launch = bootstrap else { return }
         await rescheduleReminders(launch)
+        guard id == refreshID, phase == .signedIn(session) else { return }
         await index(launch.budget)
     }
 

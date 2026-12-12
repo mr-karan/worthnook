@@ -6,6 +6,7 @@ import WorthnookKit
 struct LogRequest: Identifiable {
     let id = UUID()
     var text = ""
+    var capture: CaptureMode?
 }
 
 enum AppTab: Hashable {
@@ -102,10 +103,10 @@ struct WorthnookApp: App {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            LogAccessory { logRequest = LogRequest() }
+            LogAccessory { logRequest = LogRequest(capture: $0) }
         }
         .sheet(item: $logRequest) { request in
-            LogSheet(initialText: request.text)
+            LogSheet(initialText: request.text, capture: request.capture)
         }
         .id(app.session?.generation)
     }

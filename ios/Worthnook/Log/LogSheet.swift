@@ -1,130 +1,168 @@
+import PhotosUI
 import SwiftUI
 import WorthnookKit
 
-/// Quick Log: type a sentence, the server reads it into a draft, a person checks it and saves.
-/// With AI off on the server the form is the whole sheet; nothing is written until Save.
 struct LogSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let initialText: String
+    let capture: CaptureMode?
     @State private var sentence = ""
     @State private var fields = TransactionFields()
     @State private var draft: QuickEntryDraft?
-    @State private var showsForm = false
+    @State private var sheet: CaptureMode?
+    @State private var choosePhoto = false
+    @State private var photo: PhotosPickerItem?
     @State private var reading = false
     @State private var saving = false
     @State private var error: String?
     @State private var savedFeedback = 0
     @FocusState private var sentenceFocused: Bool
 
-    init(initialText: String = "") { self.initialText = initialText }
+    init(initialText: String = "", capture: CaptureMode? = nil) {
+        self.initialText = initialText
+        self.capture = capture
+    }
+
+    private var canRead: Bool { !reading && !saving && !sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canSave: Bool { !saving && !reading && fields.input(app.money) != nil }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.group) {
-                    if app.aiEnabled {
-                        compose
-                    } else {
-                        Label("AI is off on this server, so fill in the form. The owner can turn it on with a model key.",
-                              systemImage: "sparkles.slash")
-                            .font(Theme.Typography.helper)
-                            .foregroundStyle(Tokens.mutedForeground)
-                            .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
+                    if fields.flow != .transfer {
+                        captureButtons
+                        if app.aiEnabled || !sentence.isEmpty { compose }
                     }
-                    if reading { DraftPlaceholder().transition(.opacity) }
-                    if showsForm || !app.aiEnabled {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-                            if draft?.amountGrounding == "ungrounded" {
-                                Label("The amount is not written in your sentence. Check it.", systemImage: "exclamationmark.triangle")
-                                    .font(Theme.Typography.helper)
-                                    .foregroundStyle(Tokens.warning)
-                            }
-                            CardSurface {
-                                TransactionForm(fields: $fields, confidence: draft?.confidenceLevel,
-                                                categoryHint: categoryHint, payeeHint: payeeHint)
-                            }
-                        }
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                    }
+                    if reading { WorkingLine(text: photo == nil ? "Reading entry…" : "Reading receipt…") }
                     if let error {
                         Text(error).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.destructive)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("log.error")
                     }
-                    if app.aiEnabled && !showsForm && !reading {
-                        Button("Fill in the form instead") { withAnimation { showsForm = true } }
-                            .font(Theme.Typography.rowSubtitle)
-                            .accessibilityIdentifier("log.manual")
+                    if draft?.amountGrounding == "ungrounded" {
+                        Label("Check the amount. It wasn’t in your sentence.", systemImage: "exclamationmark.triangle")
+                            .font(Theme.Typography.helper).foregroundStyle(Tokens.warning)
                     }
+                    TransactionForm(fields: $fields, confidence: draft?.confidenceLevel,
+                                    categoryHint: categoryHint, payeeHint: payeeHint)
                 }
                 .padding(Theme.Spacing.gutter)
-                .animation(reduceMotion ? nil : .snappy, value: showsForm)
-                .animation(reduceMotion ? nil : .snappy, value: reading)
+                .disabled(reading || saving)
             }
             .scrollDismissesKeyboard(.interactively)
             .background { DesignBackdrop() }
             .navigationTitle("Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() }.disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }
-                        .disabled(!canSave)
-                        .accessibilityIdentifier("log.save")
+                    Button { Task { await save() } } label: {
+                        if saving { ProgressView() } else { Text("Save") }
+                    }
+                    .disabled(!canSave)
+                    .accessibilityIdentifier("log.save")
                 }
             }
             .sensoryFeedback(.success, trigger: savedFeedback)
         }
+        .interactiveDismissDisabled(saving)
         .presentationDragIndicator(.visible)
-        .onAppear {
+        .photosPicker(isPresented: $choosePhoto, selection: $photo, matching: .images)
+        .sheet(item: $sheet) { mode in
+            if mode == .voice {
+                VoiceCapture { phrase in
+                    if let suggestion = ExpenseSuggestion(phrase: phrase, money: app.money) {
+                        apply(suggestion)
+                    } else {
+                        sentence = phrase
+                        error = "Check the words, then tap the arrow to fill in the form."
+                    }
+                }
+            } else {
+                NearbyPayees { fields.payee = $0; error = nil }
+            }
+        }
+        .task(id: photo) { if let photo { await scan(photo) } }
+        .task {
+            guard fields.date == nil else { return }
             fields = TransactionFields(today: app.today, accountID: app.accounts.first?.id ?? "")
             sentence = initialText
-            if app.aiEnabled && !initialText.isEmpty { Task { await read() } }
-            else if app.aiEnabled { sentenceFocused = true }
+            if capture == .receipt { choosePhoto = true }
+            else if let capture { sheet = capture }
+            else if !initialText.isEmpty { await read() }
         }
+    }
+
+    private var captureButtons: some View {
+        HStack(spacing: Theme.Spacing.grid * 2) {
+            Button { choosePhoto = true } label: { captureLabel("Receipt", "photo") }
+                .accessibilityIdentifier("capture.receipt")
+            Button { sheet = .nearby } label: { captureLabel("Nearby", "location") }
+                .accessibilityIdentifier("capture.nearby")
+            Button { sheet = .voice } label: { captureLabel("Voice", "waveform") }
+                .accessibilityIdentifier("capture.voice")
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func captureLabel(_ title: String, _ symbol: String) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: symbol).font(.body.weight(.medium)).accessibilityHidden(true)
+            Text(title).font(.caption.weight(.medium))
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(.vertical, 8)
+        .foregroundStyle(Tokens.primary)
+        .background(Tokens.moneyInSoft, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var compose: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-            HStack(alignment: .bottom, spacing: Theme.Spacing.cardInner) {
-                TextField("450 swiggy dinner on HDFC card", text: $sentence, axis: .vertical)
-                    .font(Theme.Typography.bodyCopy)
-                    .lineLimit(1...4)
-                    .focused($sentenceFocused)
-                    .submitLabel(.go)
-                    .onSubmit { Task { await read() } }
-                    .accessibilityIdentifier("log.sentence")
-                Button { Task { await read() } } label: {
-                    Image(systemName: "arrow.up")
-                        .font(Theme.Typography.symbol.weight(.semibold))
-                        .foregroundStyle(Tokens.primaryForeground)
-                        .frame(width: 36, height: 36)
-                        .background(canRead ? Tokens.primary : Tokens.muted, in: Circle())
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .buttonStyle(.plain)
+        HStack {
+            TextField("450 at Swiggy for dinner", text: $sentence, axis: .vertical)
+                .lineLimit(1...4)
+                .focused($sentenceFocused)
+                .submitLabel(.go)
+                .onSubmit { Task { await read() } }
+                .accessibilityIdentifier("log.sentence")
+            Button("Fill in the form", systemImage: "arrow.up") { Task { await read() } }
+                .buttonStyle(.glassProminent)
+                .labelStyle(.iconOnly)
                 .disabled(!canRead)
-                .accessibilityLabel("Read the sentence")
                 .accessibilityIdentifier("log.read")
+        }
+        .padding(.leading, Theme.Spacing.gutter)
+        .padding(.trailing, Theme.Spacing.grid)
+        .padding(.vertical, Theme.Spacing.grid)
+        .background(Tokens.muted, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func scan(_ item: PhotosPickerItem) async {
+        reading = true
+        error = nil
+        defer { photo = nil; reading = false }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else { throw CocoaError(.fileReadUnknown) }
+            guard let suggestion = try await ExpenseSuggestion.scan(data, money: app.money) else {
+                error = "Couldn’t find a single total. Enter the amount below."
+                return
             }
-            .padding(.leading, Theme.Spacing.gutter)
-            .padding(.trailing, Theme.Spacing.grid)
-            .padding(.vertical, Theme.Spacing.grid)
-            .chromeSurface(RoundedRectangle(cornerRadius: 26, style: .continuous))
-            if reading { WorkingLine(text: "Reading your sentence…") }
-            else if draft == nil {
-                Text("Amount, payee, account and category in your own words. You check the draft before it is saved.")
-                    .font(Theme.Typography.helper)
-                    .foregroundStyle(Tokens.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            apply(suggestion)
+        } catch {
+            self.error = "Couldn’t read that photo. Try a clear photo of the receipt."
         }
     }
 
-    private var canRead: Bool { !reading && !sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    private var canSave: Bool { !saving && !reading && fields.input(app.money) != nil && (showsForm || !app.aiEnabled) }
+    private func apply(_ suggestion: ExpenseSuggestion) {
+        draft = nil
+        error = nil
+        sentence = ""
+        fields.amount = app.money.editableMajor(suggestion.amountCents)
+        if let payee = suggestion.payee { fields.payee = payee }
+        fields.flow = .expense
+    }
+
     private var categoryHint: String? {
         guard let draft, let id = draft.categoryId, id == fields.categoryID else { return nil }
         return draft.categorySource?.label
@@ -136,6 +174,14 @@ struct LogSheet: View {
 
     private func read() async {
         guard canRead else { return }
+        guard app.aiEnabled else {
+            if let suggestion = ExpenseSuggestion(phrase: sentence, money: app.money) {
+                apply(suggestion)
+            } else {
+                error = "Use one amount and a payee, like Coffee 150."
+            }
+            return
+        }
         reading = true
         error = nil
         sentenceFocused = false
@@ -144,10 +190,9 @@ struct LogSheet: View {
             let parsed = try await app.client.parse(sentence.trimmingCharacters(in: .whitespacesAndNewlines), today: app.today)
             draft = parsed
             apply(parsed)
-            withAnimation { showsForm = true }
+            sentence = ""
         } catch {
             self.error = AppModel.message(for: error) + " Fill in the form instead."
-            withAnimation { showsForm = true }
         }
     }
 
@@ -164,7 +209,7 @@ struct LogSheet: View {
     }
 
     private func save() async {
-        guard let input = fields.input(app.money) else { return }
+        guard canSave, let input = fields.input(app.money) else { return }
         saving = true
         error = nil
         defer { saving = false }

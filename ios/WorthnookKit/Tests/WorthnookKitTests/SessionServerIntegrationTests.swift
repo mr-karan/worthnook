@@ -29,12 +29,26 @@ struct SessionServerIntegrationTests {
         var query = SearchQuery()
         query.query = "Kit integration"
         #expect(try await client.search(query).transactions.map(\.id) == [created.id])
+        let variable = try await client.createBill(BillDraft(name: "Kit integration", accountId: account.id,
+                                                             amountCents: -1_200, nextDueDate: launch.today))
+        let bills = try await client.bootstrap().bills
+        let due = try #require(bills.dueSoon.first { $0.bill.id == variable.id })
+        #expect(due.paymentOptions?.map(\.id) == [created.id])
+        #expect(due.paymentOptions?.first?.amountCents == -1_234)
+        for _ in 0..<2 {
+            let linked = try await client.linkBillPayment(variable.id, dueDate: due.dueDate, transactionId: created.id)
+            #expect(linked.transaction.id == created.id)
+        }
+        let after = try await client.bootstrap().bills
+        #expect(after.paidThisMonth.filter { $0.bill.id == variable.id }.map(\.paidAmountCents) == [1_234])
+        #expect(try await client.search(query).transactions.map(\.id) == [created.id])
+        try await client.deleteBill(variable.id)
         try await client.deleteTransaction(created.id)
 
         let bill = try await client.createBill(BillDraft(name: "Kit bill", accountId: account.id, amountCents: -500, nextDueDate: launch.today))
         let key = UUID()
-        let first = try await client.markBillPaid(bill.id, retryKey: key)
-        let retry = try await client.markBillPaid(bill.id, retryKey: key)
+        let first = try await client.markBillPaid(bill.id, dueDate: bill.nextDueDate, retryKey: key)
+        let retry = try await client.markBillPaid(bill.id, dueDate: bill.nextDueDate, retryKey: key)
         #expect(first.transaction.id == retry.transaction.id, "A resent retry key books one payment")
         try await client.deleteTransaction(first.transaction.id)
         try await client.deleteBill(bill.id)

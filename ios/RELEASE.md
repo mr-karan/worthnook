@@ -1,49 +1,40 @@
-# Shipping the iPhone app to TestFlight and the App Store
+# Run Worthnook on iPhone
 
-Status: blocked on step 1. The project signs with the free Personal Team
-`W5U4AARFF7`, which can install from Xcode but cannot upload a build.
+The SwiftUI app, widget and share extension target iOS 26. The shared Swift package has no external dependencies. Use Xcode 26 or later and install an iOS Simulator runtime.
 
-Bundle IDs: `dev.mrkaran.worthnook` (app), `.widgets`, `.share`. App Group:
-`group.dev.mrkaran.worthnook`.
+## Try the app with sample data
 
-## Steps for the account owner
+From the repository root, install the [server dependencies](../server/README.md) and run the simulator test.
 
-1. **Join the Apple Developer Program.** developer.apple.com/account, then
-   Membership details. If it offers Enroll, enroll as an Individual
-   ($99 a year, two-factor authentication, identity check). Approval usually
-   takes a day or two.
-2. **Accept the agreements.** App Store Connect, Business: accept the Free
-   Apps agreement. Paid Apps is not needed.
-3. **Add the account to Xcode.** Xcode, Settings, Accounts: add the Apple ID
-   and check that the paid team appears.
-4. **Note the Team ID.** The 10 characters on the Membership page. It is not
-   a secret.
-5. **Create the app record.** App Store Connect, Apps, New App: platform iOS,
-   name (use "Worthnook Budget" if "Worthnook" is taken), primary language
-   English, bundle ID `dev.mrkaran.worthnook`, any SKU.
+```sh
+ios/scripts/run-uitest.sh
+```
 
-## Steps an agent can do once it has the Team ID
+This starts a temporary server on port 18999 and uses the WorthnookShell simulator. It signs in, logs an expense, checks Activity, pays a bill and relaunches the app. The server and its disposable ledger go away when the test exits.
 
-1. Replace `W5U4AARFF7` with the new Team ID on every target in
-   `ios/Worthnook.xcodeproj/project.pbxproj`, keeping automatic signing, so
-   Xcode registers the bundle IDs and the App Group.
-2. Bump `CURRENT_PROJECT_VERSION`, archive the `Worthnook` scheme for
-   `generic/platform=iOS`, and upload with Xcode Organizer or
-   `xcodebuild -exportArchive` (method `app-store-connect`).
-3. In TestFlight, add the build to an internal group with the owner's Apple
-   ID. Internal testing needs no Beta App Review.
+For the capture test, run `WORTHNOOK_TEST_CAPTURE=1 ios/scripts/run-uitest.sh` on the dedicated simulator. It adds a fictional café receipt to Photos, checks the ₹252 draft and cancels Nearby and Voice without losing the amount. The test declines any location or microphone prompt.
 
-## Before external TestFlight or App Store review
+For interactive use, open [Worthnook.xcodeproj](Worthnook.xcodeproj) and run the Worthnook scheme. Enter your own server’s URL and sign in with the owner account. A physical iPhone needs a reachable server. Release builds expect HTTPS.
 
-- Fill in App Privacy in App Store Connect. The app collects nothing for the
-  developer; it talks only to the server the person enters. The privacy
-  manifests (`PrivacyInfo.xcprivacy` per binary) declare UserDefaults and
-  file timestamp reads.
-- Export compliance is declared in `Worthnook-Release-Info.plist`
-  (`ITSAppUsesNonExemptEncryption = NO`, HTTPS only).
-- Review needs a server to sign in to: give the demo server
-  (`https://demo.worthnook.app`) and its demo login in the review notes.
-- Screenshots at 6.9" and 6.5", plus a support URL
-  (`https://worthnook.app/docs/iphone/`) and a privacy policy URL.
-- Update the lines that say the app is Xcode install only:
-  `AGENTS.md` (Components table) and `website/content/docs/iphone.mdx`.
+| Check | Command |
+| --- | --- |
+| Swift package tests | `just ios-test` |
+| App and extension builds | `just ios-build` |
+| Server integration with a fresh ledger | `just ios-integration` |
+
+## What leaves the phone
+
+- **Receipt** reads a selected photo using Apple Vision. Check the suggested total and payee. An unclear total leaves the form for you to complete.
+- **Nearby** asks for location when tapped and searches Apple Maps. Picking a name fills the payee. No coordinates go into the ledger.
+- **Voice** records up to 15 seconds, transcribes locally and discards the recording. A language download may be needed. Try “150 at Blue Tokai”.
+- **Save** sends the reviewed fields to the configured server. Quick Log text can also go to that server’s model when AI is enabled. Photos and recordings stay out of that request.
+
+Verify these flows on a physical iPhone before release, including refusal of location and microphone access, app lock, sharing, widgets and reminder delivery.
+
+## Signing and distribution
+
+For your own build, set the signing team for all targets. Forks need matching bundle identifiers, App Group and Keychain group across the project, entitlements, property lists and [AppGroup.swift](WorthnookKit/Sources/WorthnookKit/AppGroup.swift). Check references with `rg 'dev\.mrkaran\.worthnook' ios`.
+
+TestFlight and App Store distribution require an Apple Developer Program membership. Bump the build number across targets, archive the Worthnook scheme for a device and validate it in Xcode Organizer. Follow [Apple’s distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases) for upload and beta testing.
+
+Before external review, verify the privacy manifests and export compliance, provide support and privacy URLs, and use a separate demo server with synthetic data for review.

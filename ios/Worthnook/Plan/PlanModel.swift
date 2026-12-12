@@ -5,8 +5,7 @@ import WorthnookKit
 /// Every write returns the server's refreshed plan, which replaces this one whole; nothing is projected on the phone.
 @MainActor @Observable final class PlanModel {
     private(set) var state: LoadState<BudgetPlan> = .loading
-    private(set) var preview: AutoAssignPreview?
-    private var previewMonth: String?
+    @ObservationIgnored private var loadID = 0
     private(set) var writing = false
     private(set) var writeCount = 0
     var error: String?
@@ -14,20 +13,34 @@ import WorthnookKit
 
     var plan: BudgetPlan? { state.value }
 
-    func load(_ client: APIClient) async {
-        let month = requestedMonth
+    func load(_ app: AppModel) async {
+        loadID += 1
+        guard let month = requestedMonth, month != app.bootstrap?.month else {
+            switch app.launch {
+            case .loading: state = .loading
+            case .failed(let error): state = .failed(error)
+            case .loaded(let launch, let at, let stale): state = .loaded(launch.budget, fetchedAt: at, stale: stale)
+            }
+            return
+        }
+        let client = app.client
+        let id = loadID
         await CachedLoader(client: client).load(
-            path: "budget/plan", query: month.map { [URLQueryItem(name: "month", value: $0)] } ?? [],
+            path: "budget/plan", query: [URLQueryItem(name: "month", value: month)], showCached: plan == nil,
             refresh: { try await client.budgetPlan(month: month) }
         ) { [weak self] next in
-            guard let self else { return }
+            guard let self, self.loadID == id, self.requestedMonth == month else { return }
             self.state = self.state.replaced(by: next)
         }
-        await loadPreview(client)
+    }
+
+    func reload(_ app: AppModel) async {
+        if requestedMonth == nil || requestedMonth == app.bootstrap?.month { await app.refresh() }
+        else { await load(app) }
     }
 
     func step(by months: Int) {
-        guard let month = plan?.month, let next = BudgetMonth.adding(months, to: month) else { return }
+        guard !writing, let month = plan?.month, let next = BudgetMonth.adding(months, to: month) else { return }
         requestedMonth = next
         // Another month's figures never stand in for this one's while it loads.
         state = .loading
@@ -40,22 +53,13 @@ import WorthnookKit
         defer { writing = false }
         do {
             let fresh = try await action(client)
-            state = .loaded(fresh, fetchedAt: Date(), stale: false)
+            loadID += 1
+            if plan?.month == fresh.month { state = .loaded(fresh, fetchedAt: Date(), stale: false) }
             writeCount += 1
-            await loadPreview(client)
             return true
         } catch {
             self.error = AppModel.message(for: error)
             return false
         }
-    }
-
-    private func loadPreview(_ client: APIClient) async {
-        guard let month = plan?.month else { preview = nil; return }
-        if previewMonth != month { preview = nil }
-        let value = try? await client.autoAssignPreview(month: month)
-        guard plan?.month == month else { return }
-        preview = value
-        previewMonth = month
     }
 }

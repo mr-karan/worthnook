@@ -38,6 +38,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Find nearby merchants with Apple Maps so you can pick a payee. Your location is never saved with a transaction.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate an amount and payee for a transaction. Your voice is transcribed on this device.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock Worthnook.</string>
 	<key>UIBackgroundModes</key>

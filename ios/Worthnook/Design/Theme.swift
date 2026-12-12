@@ -305,8 +305,9 @@ struct KindIcon: View {
         let symbol = Self.symbol(for: kind)
         Image(systemName: symbol)
             .font(Theme.Typography.symbol)
-            .foregroundStyle(Tokens.mutedForeground)
-            .frame(width: 24, height: 24)
+            .foregroundStyle(Tokens.primary)
+            .frame(width: 36, height: 36)
+            .background(Tokens.moneyInSoft, in: .circle)
             .accessibilityLabel(kind.replacingOccurrences(of: "_", with: " "))
     }
 
@@ -334,8 +335,9 @@ struct CategoryIcon: View {
     var body: some View {
         Image(systemName: Self.symbol(for: name))
             .font(Theme.Typography.symbol)
-            .foregroundStyle(Tokens.mutedForeground)
-            .frame(width: 24, height: 24)
+            .foregroundStyle(Tokens.primary)
+            .frame(width: 36, height: 36)
+            .background(Tokens.moneyInSoft, in: .circle)
             .accessibilityHidden(true)
     }
 

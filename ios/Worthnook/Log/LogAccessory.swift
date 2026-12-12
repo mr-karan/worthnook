@@ -1,33 +1,38 @@
 import SwiftUI
 import WorthnookKit
 
-/// The floating Liquid Glass capsule above the tab bar: one tap opens Quick Log.
+enum CaptureMode: String, Identifiable {
+    case receipt, voice, nearby
+    var id: Self { self }
+}
+
 struct LogAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    let log: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let log: (CaptureMode?) -> Void
 
     var body: some View {
-        Button(action: log) {
-            HStack(spacing: Theme.Spacing.grid * 2) {
-                Image(systemName: "plus").accessibilityHidden(true)
-                Text(placement == .inline ? "Log" : "Log a transaction")
-                    .foregroundStyle(Tokens.mutedForeground)
-                Spacer(minLength: 0)
-                if placement != .inline {
-                    Text("450 swiggy dinner")
-                        .font(Theme.Typography.helper)
-                        .foregroundStyle(Tokens.mutedForeground.opacity(0.7))
-                        .lineLimit(1)
-                        .accessibilityHidden(true)
-                }
+        HStack(spacing: 0) {
+            Button { log(nil) } label: {
+                Label(placement == .inline ? "Log" : "New transaction", systemImage: "plus.circle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(Theme.Typography.bodyEmphasis)
+                    .foregroundStyle(Tokens.primary)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .font(Theme.Typography.bodyCopy)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            .accessibilityIdentifier("log.accessory")
+            if placement != .inline && !typeSize.isAccessibilitySize {
+                Button { log(.receipt) } label: { Image(systemName: "photo").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Read a receipt")
+                    .accessibilityIdentifier("log.receipt")
+                Button { log(.voice) } label: { Image(systemName: "waveform").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Dictate a transaction")
+                    .accessibilityIdentifier("log.voice")
+            }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, Theme.Spacing.cardInner)
-        .accessibilityLabel("Log a transaction")
-        .accessibilityIdentifier("log.accessory")
+        .padding(.leading, Theme.Spacing.gutter)
+        .padding(.trailing, Theme.Spacing.grid)
     }
 }

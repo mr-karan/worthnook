@@ -33,7 +33,8 @@ import Testing
     #expect(summary.paidThisMonth.map(\.bill.name) == ["Gym"])
     #expect(summary.paidThisMonth.first?.matchedBy == .linked)
     let totals = summary.totals
-    #expect(totals.committedCents == totals.paidCents + totals.overdueCents + totals.dueSoonCents + totals.upcomingCents)
+    #expect(totals.committedCents == totals.paidCents + totals.unpaidCents)
+    #expect(totals.unpaidCents == totals.overdueCents + totals.dueSoonCents + totals.upcomingCents)
     #expect(summary.reminders.map(\.title) == ["Netflix", "Rent"])
     #expect(summary.reminders.allSatisfy { $0.remindDate <= $0.dueDate })
 }

@@ -34,11 +34,11 @@ public struct CachedLoader: Sendable {
     let client: APIClient
     public init(client: APIClient) { self.client = client }
 
-    public func load<T: Decodable & Sendable>(path: String, query: [URLQueryItem] = [],
+    public func load<T: Decodable & Sendable>(path: String, query: [URLQueryItem] = [], showCached: Bool = true,
                                      refresh: @escaping @Sendable () async throws -> T,
                                      update: @escaping @MainActor (LoadState<T>) -> Void) async {
         guard !Task.isCancelled else { return }
-        let old = await client.cached(T.self, path: path, query: query)
+        let old = showCached ? await client.cached(T.self, path: path, query: query) : nil
         guard !Task.isCancelled else { return }
         if let old { await update(.loaded(old.value, fetchedAt: old.fetchedAt, stale: false)) }
         else { await update(.loading) }

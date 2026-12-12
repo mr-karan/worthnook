@@ -175,13 +175,10 @@ public struct AutoAssignPreview: Codable, Sendable, Hashable {
 
 public enum BudgetMonth {
     public static func adding(_ months: Int, to month: String) -> String? {
-        let parts = month.split(separator: "-")
-        guard parts.count == 2, parts[0].count == 4, parts[1].count == 2,
-              let year = Int(parts[0]), let number = Int(parts[1]), (1...12).contains(number) else { return nil }
-        let index = year * 12 + (number - 1) + months
-        let (newYear, newMonth) = (index.quotientAndRemainder(dividingBy: 12))
-        guard newYear > 0 else { return nil }
-        return String(format: "%04d-%02d", newYear, newMonth + 1)
+        guard LedgerDate(rawValue: "\(month)-01") != nil, let year = Int(month.prefix(4)), let number = Int(month.suffix(2)) else { return nil }
+        let (index, overflow) = (year * 12 + number - 1).addingReportingOverflow(months)
+        guard !overflow, (12..<(10_000 * 12)).contains(index) else { return nil }
+        return String(format: "%04d-%02d", index / 12, index % 12 + 1)
     }
 
     public static func title(_ month: String) -> String {

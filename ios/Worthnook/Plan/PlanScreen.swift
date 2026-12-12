@@ -28,11 +28,11 @@ struct PlanSheetRoute: Identifiable, Hashable {
 }
 
 struct PlanScreen: View {
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     @Binding var openCategory: String?
     @State private var model = PlanModel()
     @State private var filter: PlanFilter = .all
+    @State private var query = ""
     @State private var route: PlanSheetRoute?
     @State private var showingSettings = false
     @State private var showingAccounts = false
@@ -58,11 +58,8 @@ struct PlanScreen: View {
                 .alert("Plan not changed", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
                     Button("OK", role: .cancel) { model.error = nil }
                 } message: { Text(model.error ?? "") }
-                .task(id: LoadKey(month: model.requestedMonth, revision: app.revision)) { await model.load(app.client) }
-                .refreshable { await model.load(app.client) }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await model.load(app.client) } }
-                }
+                .task(id: LoadKey(month: model.requestedMonth, revision: app.launchRevision)) { await model.load(app) }
+                .refreshable { await model.reload(app) }
                 // A plan write changes Ready to Assign and bill coverage, which bootstrap carries for the other tabs.
                 .onChange(of: model.writeCount) { Task { await app.refresh() } }
                 .sensoryFeedback(.selection, trigger: monthHaptic)
@@ -97,11 +94,11 @@ struct PlanScreen: View {
                 // Only a network fault is "can't reach"; anything else says what went wrong.
                 if failure == .unreachable {
                     UnreachableState(host: app.serverHost,
-                                     retry: { Task { await model.load(app.client) } },
+                                     retry: { Task { await model.reload(app) } },
                                      changeServer: { showingSettings = true })
                 } else {
                     EmptyStateView(symbol: "exclamationmark.triangle", title: failure.message,
-                                   action: { Task { await model.load(app.client) } })
+                                   action: { Task { await model.reload(app) } })
                 }
             }
         case .loaded(let plan, _, _):
@@ -111,10 +108,18 @@ struct PlanScreen: View {
 
     private func planList(_ plan: BudgetPlan) -> some View {
         let groups = plan.groups.compactMap { group -> (BudgetGroupPlan, [BudgetCategoryPlan])? in
-            let rows = group.categories.filter(filter.includes)
+            let rows = group.categories.filter { category in
+                filter.includes(category) && (query.isEmpty || category.categoryName.localizedCaseInsensitiveContains(query)
+                                               || group.groupName.localizedCaseInsensitiveContains(query))
+            }
             return rows.isEmpty ? nil : (group, rows)
         }
         return List {
+            if query.isEmpty {
+                ReadyToAssignCapsule(plan: plan, model: model)
+                    .ledgerListRow()
+                    .listRowSeparator(.hidden)
+            }
             if let fetchedAt = model.state.staleAt {
                 StaleBanner(fetchedAt: fetchedAt)
                     .listRowBackground(Color.clear)
@@ -126,8 +131,8 @@ struct PlanScreen: View {
                                action: { adding = CategoryEditorRoute(kind: .group) }, actionTitle: "Add a group")
                     .listRowBackground(Tokens.background)
             } else if groups.isEmpty {
-                EmptyStateView(symbol: filter == .overspent ? "checkmark.circle" : "target",
-                               title: filter == .overspent ? "No category is overspent." : "No target needs money.")
+                EmptyStateView(symbol: "magnifyingglass", title: "No matching categories",
+                               action: { filter = .all; query = "" }, actionTitle: "Show all")
                     .listRowBackground(Tokens.background)
             }
             ForEach(groups, id: \.0.groupId) { group, rows in
@@ -149,7 +154,7 @@ struct PlanScreen: View {
                             }
                     }
                 } header: {
-                    ListSectionHeader(title: group.groupName, detail: app.money.formatSigned(group.totals.availableCents))
+                    ListSectionHeader(title: group.groupName, detail: rows.count == group.categories.count ? app.money.formatSigned(group.totals.availableCents) : nil)
                         .contextMenu {
                             // The server owns the card payment group: it holds one envelope per card.
                             if !group.categories.allSatisfy(\.isCreditCardPayment) {
@@ -161,7 +166,7 @@ struct PlanScreen: View {
                         }
                 }
             }
-            if filter == .all {
+            if filter == .all && query.isEmpty {
                 Section {
                     LabeledContent("Targets need this month", value: app.money.format(plan.targetsNeededCents))
                     LabeledContent("Still to assign for targets", value: app.money.format(plan.underfundedCents))
@@ -174,45 +179,43 @@ struct PlanScreen: View {
         .listStyle(.plain)
         .listRowSeparatorTint(Tokens.border)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectHidden(true, for: .top)
         // A new filter is a new list from the top, so rows never slide or reflow under the finger.
         .id(filter)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-            if let plan = model.plan {
-                ReadyToAssignCapsule(plan: plan, model: model)
-            }
+    @ViewBuilder private var header: some View {
+        if let plan = model.plan {
+            let categories = plan.groups.flatMap(\.categories)
             HStack(spacing: Theme.Spacing.grid * 2) {
-                ForEach(PlanFilter.allCases) { option in
-                    filterChip(option)
+                Image(systemName: "magnifyingglass").foregroundStyle(Tokens.mutedForeground)
+                TextField("Find a category", text: $query)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("plan.search")
+                if !query.isEmpty {
+                    Button("Clear", systemImage: "xmark.circle.fill") { query = "" }
+                        .labelStyle(.iconOnly)
                 }
-                Spacer(minLength: 0)
+                Menu {
+                    Picker("Categories", selection: $filter) {
+                        ForEach(PlanFilter.allCases) { option in
+                            Text(option.title(categories.filter(option.includes).count)).tag(option)
+                        }
+                    }
+                } label: {
+                    Label(filter == .all ? "All" : filter.title(categories.filter(filter.includes).count),
+                          systemImage: filter == .all ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                        .font(Theme.Typography.rowSubtitle)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("plan.filter")
             }
-            // The chips' 44 pt targets reach into the spacing around them, so the header keeps its height.
-            .padding(.vertical, -6.5)
-            // The pills are unlabelled figures, so the list says once what they are.
-            HStack {
-                Eyebrow("Category")
-                Spacer(minLength: Theme.Spacing.grid)
-                Eyebrow("Left to spend")
-            }
-            .accessibilityHidden(true)
+            .padding(.horizontal, Theme.Spacing.gutter)
+            .padding(.top, Theme.Spacing.grid)
+            .background(Tokens.background)
+            .overlay(alignment: .bottom) { Rule() }
         }
-        .padding(.horizontal, Theme.Spacing.gutter)
-        .padding(.bottom, Theme.Spacing.cardInner)
-        .background(Tokens.background)
-        .overlay(alignment: .bottom) { Rule() }
-    }
-
-    private func filterChip(_ option: PlanFilter) -> some View {
-        let count = model.plan.map { plan in plan.groups.flatMap(\.categories).filter(option.includes).count }
-        let title = count.map(option.title) ?? PlanFilter.all.title(0)
-        let selected = filter == option
-        return Chip(title: title, selected: selected) { filter = option }
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("plan.filter.\(option.rawValue)")
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -233,9 +236,9 @@ struct PlanScreen: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Previous month", systemImage: "chevron.left") { model.step(by: -1); monthHaptic += 1 }
-                .disabled(model.plan == nil)
+                .disabled(model.plan == nil || model.writing)
             Button("Next month", systemImage: "chevron.right") { model.step(by: 1); monthHaptic += 1 }
-                .disabled(model.plan == nil)
+                .disabled(model.plan == nil || model.writing)
         }
     }
 }
@@ -245,6 +248,7 @@ private struct ReadyToAssignCapsule: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let plan: BudgetPlan
     let model: PlanModel
+    @State private var choosing = false
 
     /// Over-assigned money is a status, so it takes the soft over fill; otherwise the lead figure sits in the teal panel.
     private var over: Bool { plan.readyToAssign < 0 }
@@ -253,7 +257,7 @@ private struct ReadyToAssignCapsule: View {
         // From XL text the pill would squeeze the words into a narrow column, so it moves under them.
         let layout = typeSize >= .xLarge
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.cardInner))
-            : AnyLayout(HStackLayout(alignment: .bottom, spacing: Theme.Spacing.cardInner))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Theme.Spacing.cardInner))
         layout {
             VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
                 Eyebrow(plan.readyToAssign < 0 ? "Assigned more than you have"
@@ -262,37 +266,21 @@ private struct ReadyToAssignCapsule: View {
                 MoneyFigure(minor: plan.readyToAssign, size: .header, signed: true,
                             tint: over ? Tokens.destructive : Tokens.panelForeground,
                             minorTint: over ? Tokens.mutedForeground : Tokens.panelMuted)
-                Text(plan.readyToAssign < 0 ? "Take money back from a category to cover it."
-                     : plan.readyToAssign == 0 ? "Every category has the money you gave it."
-                     : "Money with no job yet. Give it to the categories below.")
-                    .font(Theme.Typography.rowSubtitle)
-                    .foregroundStyle(over ? Tokens.mutedForeground : Tokens.panelMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("plan.readyToAssign")
             if typeSize < .xLarge { Spacer(minLength: Theme.Spacing.grid) }
-            autoAssignMenu
+            assignButton
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.gutter)
         .background(over ? Tokens.moneyOutSoft : Tokens.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    private var autoAssignMenu: some View {
-        Menu {
-            Section("Change this month's plan") {
-                strategyButton(.underfunded)
-            }
-            Section {
-                ForEach([AutoAssignStrategy.assignedLastMonth, .spentLastMonth, .averageAssigned, .averageSpent], id: \.self, content: strategyButton)
-            }
-            Section {
-                ForEach([AutoAssignStrategy.resetAvailable, .resetAssigned], id: \.self, content: strategyButton)
-            }
-        } label: {
-            // A pill in the panel's own ink, as the web draws its panel action.
-            Label("Auto-Assign", systemImage: "bolt")
+    private var assignButton: some View {
+        Button { choosing = true } label: {
+            Label("Assign", systemImage: "bolt.fill")
+                .labelStyle(.titleAndIcon)
                 .font(Theme.Typography.bodyEmphasis)
                 .lineLimit(1)
                 .fixedSize()
@@ -301,20 +289,59 @@ private struct ReadyToAssignCapsule: View {
                 .frame(minHeight: 44)
                 .background(over ? Tokens.card : Tokens.panelForeground, in: Capsule())
         }
+        .buttonStyle(.plain)
         .disabled(model.writing)
         .accessibilityIdentifier("plan.autoAssign")
-    }
-
-    private func strategyButton(_ strategy: AutoAssignStrategy) -> some View {
-        let delta = model.preview?.deltaCents(for: strategy)
-        return Button {
-            let month = plan.month
-            Task { await model.write(app.client) { try await $0.autoAssign(month: month, strategy: strategy) } }
-        } label: {
-            Text(PlanWording.strategyLabel(strategy))
-            Text(delta.map(app.money.formatSigned) ?? "Loading preview")
+        .sheet(isPresented: $choosing) {
+            AssignSheet(model: model, month: plan.month)
         }
-        .disabled(delta == nil || delta == 0)
+    }
+}
+
+private struct AssignSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var preview: AutoAssignPreview?
+    let model: PlanModel
+    let month: String
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let preview {
+                    List {
+                        Section("Change in assigned money") {
+                            ForEach(AutoAssignStrategy.allCases, id: \.self) { strategy in
+                                if let delta = preview.deltaCents(for: strategy) {
+                                    Button {
+                                        dismiss()
+                                        Task { await model.write(app.client) { try await $0.autoAssign(month: month, strategy: strategy) } }
+                                    } label: {
+                                        LabeledContent(PlanWording.strategyLabel(strategy), value: app.money.formatSigned(delta))
+                                    }
+                                    .disabled(delta == 0 || model.writing)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    ProgressView("Checking assignments…")
+                }
+            }
+            .navigationTitle("Assign · \(BudgetMonth.title(month))")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
+            .task(id: month) {
+                do {
+                    let next = try await app.client.autoAssignPreview(month: month)
+                    if !Task.isCancelled { preview = next }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    dismiss()
+                    model.error = AppModel.message(for: error)
+                }
+            }
+        }
     }
 }
 
@@ -336,25 +363,20 @@ private struct PlanRow: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.grid))
                 : AnyLayout(HStackLayout(spacing: Theme.Spacing.cardInner))
             layout {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: Theme.Spacing.grid) {
-                        if category.isCreditCardPayment {
-                            Image(systemName: "creditcard").foregroundStyle(Tokens.mutedForeground)
-                                .accessibilityLabel("Card payment")
-                        }
-                        Text(category.categoryName).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
-                    }
+                if !typeSize.isAccessibilitySize { CategoryIcon(name: category.isCreditCardPayment ? "card" : category.categoryName) }
+                VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
+                    Text(category.categoryName).font(Theme.Typography.rowTitle).foregroundStyle(Tokens.foreground)
                     if let subtitle {
                         Text(subtitle).font(Theme.Typography.rowSubtitle).foregroundStyle(Tokens.mutedForeground)
                     }
+                    SpendBar(spend: category.spend)
                 }
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 AvailablePill(category: category)
             }
             .frame(minHeight: Theme.Spacing.rowMinHeight)
-            .padding(.bottom, (category.spend?.state ?? SpendProgress.State.none) == SpendProgress.State.none ? 0 : Theme.Spacing.grid)
-            .overlay(alignment: .bottom) { SpendBar(spend: category.spend) }
+
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -3,7 +3,8 @@ import Foundation
 public struct MoneyFormatter: Sendable {
     public let currencyCode: String
     public let minorDigits: Int
-    private let symbol: String
+    public let symbol: String
+    private let formatter: NumberFormatter
     public init(currencyCode: String, minorDigits: Int) {
         self.currencyCode = currencyCode.uppercased()
         self.minorDigits = minorDigits
@@ -11,17 +12,14 @@ public struct MoneyFormatter: Sendable {
         formatter.numberStyle = .currency
         formatter.locale = Locale(identifier: self.currencyCode == "INR" ? "en_IN" : "en_US")
         formatter.currencyCode = self.currencyCode
+        formatter.minimumFractionDigits = minorDigits
+        formatter.maximumFractionDigits = minorDigits
         self.symbol = formatter.currencySymbol
+        self.formatter = formatter
     }
     private var scale: Double { pow(10, Double(minorDigits)) }
     private func currency(_ amount: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.locale = Locale(identifier: currencyCode == "INR" ? "en_IN" : "en_US")
-        formatter.currencyCode = currencyCode
-        formatter.minimumFractionDigits = minorDigits
-        formatter.maximumFractionDigits = minorDigits
-        return formatter.string(from: NSNumber(value: amount)) ?? "\(symbol)\(amount)"
+        formatter.string(from: NSNumber(value: amount)) ?? "\(symbol)\(amount)"
     }
     public func minorUnits(fromMajor text: String) -> Int? {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)

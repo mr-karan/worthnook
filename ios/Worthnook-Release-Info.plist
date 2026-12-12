@@ -13,6 +13,10 @@
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>UILaunchScreen</key><dict/>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Find nearby merchants with Apple Maps so you can pick a payee. Your location is never saved with a transaction.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Dictate an amount and payee for a transaction. Your voice is transcribed on this device.</string>
 <key>NSFaceIDUsageDescription</key><string>Unlock Worthnook.</string>
 <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>worthnook</string></array></dict></array>
 <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>dev.mrkaran.worthnook.bill-refresh</string></array>

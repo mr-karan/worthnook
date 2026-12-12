@@ -81,6 +81,7 @@ struct TransactionEditorSheet: View {
 
     private func save() async {
         guard let patch else { return }
+        guard !saving else { return }
         saving = true
         error = nil
         defer { saving = false }
@@ -94,6 +95,7 @@ struct TransactionEditorSheet: View {
     }
 
     private func delete() async {
+        guard !saving else { return }
         saving = true
         defer { saving = false }
         do {

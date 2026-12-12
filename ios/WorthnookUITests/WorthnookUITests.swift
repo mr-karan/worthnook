@@ -17,31 +17,84 @@ final class WorthnookUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["plan.readyToAssign"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["log.accessory"].exists, "Log floats above every tab")
 
+        let currentMonth = app.navigationBars.firstMatch.identifier
+        app.buttons["Previous month"].tap()
+        XCTAssertTrue(app.navigationBars[currentMonth].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["plan.readyToAssign"].waitForExistence(timeout: 10))
+        app.buttons["Next month"].tap()
+        XCTAssertTrue(app.navigationBars[currentMonth].waitForExistence(timeout: 10))
+        app.buttons["plan.autoAssign"].tap()
+        let preview = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Assigned last month")).firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        attach(app, name: "Assign preview")
+        app.buttons["Cancel"].tap()
+        let categorySearch = app.textFields["plan.search"]
+        categorySearch.tap()
+        categorySearch.typeText("Internet")
+        XCTAssertTrue(app.buttons["plan.row.Internet & phone"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["plan.row.Rent"].exists)
+        app.buttons["Clear"].tap()
+        XCTAssertTrue(app.buttons["plan.row.Rent"].waitForExistence(timeout: 5))
+
         // Quick Log by hand: the seeded server runs without a model, so the form is the whole sheet.
         app.buttons["log.accessory"].tap()
         XCTAssertTrue(app.navigationBars["Log"].waitForExistence(timeout: 10))
         let amount = app.textFields["form.amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        for id in ["capture.receipt", "capture.nearby", "capture.voice"] {
+            XCTAssertTrue(app.buttons[id].isHittable)
+        }
         amount.tap()
-        amount.typeText("123")
+        amount.typeText("340")
         let payee = app.textFields["form.payee"]
         payee.tap()
-        payee.typeText("UI smoke test")
+        payee.typeText("Swiggy")
+        app.buttons["Done"].tap()
+        app.buttons["form.category"].tap()
+        app.buttons["Eating out"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["log.save"].isEnabled)
         attach(app, name: "Log")
         app.buttons["log.save"].tap()
         XCTAssertTrue(app.buttons["log.accessory"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.navigationBars["Log"].exists, "Save closes Log")
 
         app.tabBars.buttons["Activity"].tap()
-        let logged = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "UI smoke test")).firstMatch
+        let logged = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS %@", "Swiggy", "340.00")).firstMatch
         XCTAssertTrue(logged.waitForExistence(timeout: 15), "The new row is in Activity")
 
         app.tabBars.buttons["Bills"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["bills.committed"].waitForExistence(timeout: 15))
+        let unpaid = app.descendants(matching: .any)["bills.unpaid"]
+        XCTAssertTrue(unpaid.waitForExistence(timeout: 15))
         let markPaid = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "bills.markPaid.")).firstMatch
         if markPaid.waitForExistence(timeout: 5) {
+            let before = unpaid.label
             markPaid.tap()
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: unpaid)
+            await fulfillment(of: [changed], timeout: 10)
             attach(app, name: "Bills after Mark paid")
+        }
+
+        // The seeded electricity bill falls outside the current month in its last five days.
+        let bescom = app.buttons["bills.markPaid.Bescom"]
+        if bescom.exists {
+            app.buttons["log.accessory"].tap()
+            XCTAssertTrue(amount.waitForExistence(timeout: 5))
+            amount.tap()
+            amount.typeText("1875")
+            payee.tap()
+            payee.typeText("BESCOM")
+            app.buttons["log.save"].tap()
+            XCTAssertTrue(bescom.waitForExistence(timeout: 10))
+            let previous = unpaid.label
+            bescom.tap()
+            let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Link ")).firstMatch
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            XCTAssertTrue(link.label.contains("1,875.00"))
+            XCTAssertEqual(unpaid.label, previous)
+            attach(app, name: "Link payment")
+            link.tap()
+            XCTAssertTrue(bescom.waitForNonExistence(timeout: 10))
+            XCTAssertNotEqual(unpaid.label, previous)
         }
 
         app.tabBars.buttons["Plan"].tap()
@@ -59,4 +112,41 @@ final class WorthnookUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Plan"].waitForExistence(timeout: 12), "A relaunch keeps the session")
     }
+
+    #if targetEnvironment(simulator)
+    @MainActor
+    func testReceiptAndCaptureCancellation() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["WORTHNOOK_RECEIPT_FIXTURE"] == "1")
+        let app = XCUIApplication()
+        signInSeededServer(app, base: serverURL())
+        app.buttons["log.accessory"].tap()
+        app.buttons["capture.receipt"].tap()
+        let receipt = app.images.matching(NSPredicate(format: "label BEGINSWITH[c] 'Photo,'")).firstMatch
+        guard receipt.waitForExistence(timeout: 12) else {
+            attach(app, name: "Picker failure")
+            XCTFail("Receipt missing from Photos")
+            return
+        }
+        attach(app, name: "Sample receipt in Photos")
+        receipt.tap()
+        let amount = app.textFields["form.amount"]
+        let parsed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "252"), object: amount)
+        XCTAssertEqual(XCTWaiter.wait(for: [parsed], timeout: 15), .completed)
+        attach(app, name: "Receipt draft")
+        for (id, title) in [("nearby", "Choose payee"), ("voice", "Voice entry")] {
+            app.buttons["capture." + id].tap()
+            let bar = app.navigationBars[title]
+            XCTAssertTrue(bar.waitForExistence(timeout: 6))
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let deny = springboard.alerts.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'allow' AND label BEGINSWITH[c] 'don'")).firstMatch
+            if deny.waitForExistence(timeout: 3) { deny.tap() }
+            attach(app, name: title)
+            bar.buttons["Cancel"].tap()
+            XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+            XCTAssertTrue((amount.value as? String)?.hasPrefix("252") == true)
+        }
+        app.navigationBars["Log"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["log.accessory"].waitForExistence(timeout: 5))
+    }
+    #endif
 }

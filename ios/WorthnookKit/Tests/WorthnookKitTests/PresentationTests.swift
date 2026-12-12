@@ -67,3 +67,10 @@ import Testing
     }
     guard case .loading = LoadState<String>.loading.replaced(by: .loading) else { Issue.record("An empty screen should load"); return }
 }
+
+@Test func aPlanOnlyUsesFourDigitCalendarYears() {
+    #expect(BudgetMonth.adding(1, to: "9999-12") == nil)
+    #expect(BudgetMonth.adding(-1, to: "0001-01") == nil)
+    #expect(BudgetMonth.adding(1, to: "2025--12") == nil)
+    #expect(BudgetMonth.adding(1, to: "2025-12") == "2026-01")
+}

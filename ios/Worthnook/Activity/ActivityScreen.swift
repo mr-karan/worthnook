@@ -12,21 +12,31 @@ struct ActivityScreen: View {
     @State private var filter: ActivityFilter = .all
     @State private var rows: [WorthnookKit.Transaction] = []
     @State private var nextCursor: String?
+    @State private var loadedKey: LoadKey?
+    @State private var revision = 0
+    @State private var deleteError: String?
     @State private var state: LoadState<Bool> = .loading
     @State private var editing: WorthnookKit.Transaction?
     @State private var showingSettings = false
 
     private struct LoadKey: Hashable { let query: String; let filter: ActivityFilter; let revision: Int }
 
+    private var key: LoadKey { LoadKey(query: query, filter: filter, revision: app.revision) }
+
     var body: some View {
         NavigationStack {
             list
                 .background { DesignBackdrop() }
                 .navigationTitle("Activity")
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $query, prompt: "Payee or note")
                 .safeAreaBar(edge: .top) { filterBar }
-                .task(id: LoadKey(query: query, filter: filter, revision: app.revision)) {
+                .task(id: key) {
+                    if loadedKey?.query != query || loadedKey?.filter != filter {
+                        rows = []
+                        nextCursor = nil
+                        state = .loading
+                    }
                     // Typing settles before the server is asked.
                     if !query.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
                     guard !Task.isCancelled else { return }
@@ -36,6 +46,9 @@ struct ActivityScreen: View {
                     await app.refresh()
                     await load(reset: true)
                 }
+                .alert("Transaction not deleted", isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {
+                    Button("OK", role: .cancel) { deleteError = nil }
+                } message: { Text(deleteError ?? "") }
                 .sheet(item: $editing) { row in TransactionEditorSheet(row: row, money: app.money) }
                 .sheet(isPresented: $showingSettings) { SettingsScreen() }
         }
@@ -85,11 +98,13 @@ struct ActivityScreen: View {
                         ListSectionHeader(title: HumanDate.label(day.date, today: app.today, timezone: app.timezone))
                     }
                 }
-                if nextCursor != nil {
+                if let failure = state.failure {
+                    Button("\(failure.message) Retry") { Task { await load(reset: nextCursor == nil) } }
+                } else if let nextCursor {
                     ProgressView()
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
-                        .task { await load(reset: false) }
+                        .task(id: nextCursor) { await load(reset: false) }
                 }
             }
             .listStyle(.plain)
@@ -99,31 +114,46 @@ struct ActivityScreen: View {
     }
 
     private var filterBar: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.Spacing.grid * 2) {
-                Chip(title: "All", selected: filter == .all) { filter = .all }
-                Chip(title: "Uncategorized", selected: filter == .uncategorised) { filter = .uncategorised }
-                    .accessibilityIdentifier("activity.filter.uncategorized")
-                ForEach(app.accounts) { account in
-                    Chip(title: account.name, selected: filter == .account(account.id)) { filter = .account(account.id) }
+        HStack {
+            Menu {
+                Picker("Show", selection: $filter) {
+                    Text("All accounts").tag(ActivityFilter.all)
+                    Text("Uncategorized").tag(ActivityFilter.uncategorised)
+                    Section("Accounts") {
+                        ForEach(app.accounts) { account in
+                            Label(account.name, systemImage: account.kind.symbol).tag(ActivityFilter.account(account.id))
+                        }
+                    }
                 }
+            } label: {
+                Label(filterTitle, systemImage: "line.3.horizontal.decrease.circle")
+                    .font(Theme.Typography.bodyEmphasis)
+                    .frame(minHeight: 44)
             }
-            .padding(.horizontal, Theme.Spacing.gutter)
+            .accessibilityIdentifier("activity.filter")
+            Spacer()
+            if filter != .all { Button("Clear") { filter = .all } }
         }
-        .scrollIndicators(.hidden)
-        .padding(.vertical, -6.5)
-        .padding(.bottom, Theme.Spacing.grid * 2)
+        .padding(.horizontal, Theme.Spacing.gutter)
         .background(Tokens.background)
         .sensoryFeedback(.selection, trigger: filter)
     }
 
-    private struct Day { let date: LedgerDate; let rows: [WorthnookKit.Transaction] }
+    private var filterTitle: String {
+        switch filter {
+        case .all: "All accounts"
+        case .uncategorised: "Uncategorized"
+        case .account(let id): app.accounts.first { $0.id == id }?.name ?? "Choose account"
+        }
+    }
+
+    private struct Day { let date: LedgerDate; var rows: [WorthnookKit.Transaction] }
 
     /// The server's order is newest first; consecutive rows of one date form a section.
     private var days: [Day] {
         var result: [Day] = []
         for row in rows {
-            if let last = result.last, last.date == row.date { result[result.count - 1] = Day(date: last.date, rows: last.rows + [row]) }
+            if result.last?.date == row.date { result[result.count - 1].rows.append(row) }
             else { result.append(Day(date: row.date, rows: [row])) }
         }
         return result
@@ -140,19 +170,26 @@ struct ActivityScreen: View {
         case .uncategorised: search.uncategorised = true
         case .account(let id): search.accountIds = [id]
         }
-        if !reset {
-            guard let nextCursor else { return }
+        if reset {
+            revision += 1
+            nextCursor = nil
+            if rows.isEmpty { state = .loading }
+        } else {
+            guard let nextCursor, loadedKey == key else { return }
             search.cursor = nextCursor
-        } else if rows.isEmpty {
-            state = .loading
         }
+        let expected = key
+        let request = revision
         do {
             let page = try await app.client.search(search)
-            rows = reset ? page.transactions : rows + page.transactions
+            guard !Task.isCancelled, expected == key, revision == request, search.cursor == nextCursor else { return }
+            loadedKey = expected
+            if reset { rows = page.transactions } else { rows.append(contentsOf: page.transactions) }
             nextCursor = page.nextCursor
             state = .loaded(true, fetchedAt: Date(), stale: false)
         } catch is CancellationError {
         } catch {
+            guard !Task.isCancelled, expected == key, revision == request else { return }
             state = .failed((error as? APIError) ?? .unreachable)
         }
     }
@@ -163,7 +200,7 @@ struct ActivityScreen: View {
             rows.removeAll { $0.id == row.id || ($0.transferGroupId != nil && $0.transferGroupId == row.transferGroupId) }
             await app.changed()
         } catch {
-            state = .failed((error as? APIError) ?? .unreachable)
+            deleteError = AppModel.message(for: error)
         }
     }
 }

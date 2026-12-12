@@ -146,6 +146,7 @@ struct CategoryEditorSheet: View {
     }
 
     private func write(_ action: () async throws -> Void) async {
+        guard !saving else { return }
         saving = true
         error = nil
         defer { saving = false }

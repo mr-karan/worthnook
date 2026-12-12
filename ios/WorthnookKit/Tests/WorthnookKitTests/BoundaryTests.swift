@@ -74,7 +74,7 @@ import Testing
         (TransactionInput(accountId: "a", amountCents: -45, date: date, transferAccountId: "b"), ["accountId", "amountCents", "date", "transferAccountId"]),
         (TransactionPatch(), []),
         (QuickEntryBody(text: "450 swiggy", today: nil), ["text"]),
-        (MarkPaidBody(id: "retry", date: nil), ["id"]),
+        (MarkPaidBody(id: "retry", dueDate: date, date: nil), ["id", "dueDate"]),
         (SettingsPatch(salaryDay: 25), ["salaryDay"]),
         (CategoryPatch(hidden: true), ["hidden"]),
         (AccountDraft(name: "Cash", kind: .cash), ["name", "kind", "last4", "openingBalanceCents", "statementDay", "paymentDueDay", "archived"]),

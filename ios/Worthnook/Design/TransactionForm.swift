@@ -109,22 +109,18 @@ struct TransactionForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.cardInner) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                HStack {
-                    Text("Amount · \(app.money.currencyCode)")
-                        .font(Theme.Typography.rowSubtitle)
-                        .foregroundStyle(Tokens.mutedForeground)
-                    Spacer()
-                    if let confidence { ConfidencePill(level: confidence) }
-                }
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.grid * 2) {
+                Text(app.money.symbol).font(.title2.weight(.medium)).foregroundStyle(Tokens.mutedForeground)
                 TextField("0", text: $fields.amount)
-                    .font(.system(.largeTitle, weight: .light))
+                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .keyboardType(app.money.minorDigits > 0 ? .decimalPad : .numberPad)
                     .focused($focusedField, equals: .amount)
-                    .frame(minHeight: 52)
+                    .frame(minHeight: 60)
                     .accessibilityIdentifier("form.amount")
                     .accessibilityLabel("Amount in \(app.money.currencyCode)")
+                if let confidence { ConfidencePill(level: confidence) }
+                else { Eyebrow(app.money.currencyCode) }
             }
             if !fields.amount.isEmpty && fields.signedCents(app.money) == nil {
                 Text("Enter a positive amount in \(app.money.currencyCode).")
@@ -169,7 +165,7 @@ struct TransactionForm: View {
                                 if !members.isEmpty {
                                     Section(group.name) {
                                         ForEach(members) { category in
-                                            Label(category.name, systemImage: CategoryIcon.symbol(for: category.name)).tag(category.id)
+                                            Text(category.name).tag(category.id)
                                         }
                                     }
                                 }
@@ -214,7 +210,7 @@ struct TransactionForm: View {
         Picker(title, selection: selection) {
             Text("Choose account").tag("")
             ForEach(app.accounts) { account in
-                Label(account.name, systemImage: account.kind.symbol).tag(account.id)
+                Text(account.name).tag(account.id)
             }
         }
         .labelsHidden()

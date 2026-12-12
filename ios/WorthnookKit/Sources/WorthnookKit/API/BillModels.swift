@@ -38,6 +38,12 @@ public struct Bill: Codable, Sendable, Identifiable, Hashable {
 
 public enum DueStatus: String, Codable, Sendable, Hashable { case overdue, dueSoon = "due_soon", upcoming }
 
+public struct PaymentOption: Codable, Sendable, Identifiable, Hashable {
+    public let id: String
+    public let date: LedgerDate
+    public let amountCents: Int
+}
+
 /// One unpaid occurrence; `amountCents` here is a non-negative magnitude.
 public struct DueBill: Codable, Sendable, Identifiable, Hashable {
     public let bill: Bill
@@ -45,6 +51,8 @@ public struct DueBill: Codable, Sendable, Identifiable, Hashable {
     /// Negative when overdue.
     public let daysUntilDue: Int
     public let status: DueStatus
+    public let canMarkPaid: Bool
+    public let paymentOptions: [PaymentOption]?
     public let amountCents: Int
     public let envelopeAvailableCents: Int?
     public let categoryName: String?
@@ -84,6 +92,7 @@ public struct BillReminder: Codable, Sendable, Identifiable, Hashable {
 
 public struct BillsTotals: Codable, Sendable, Hashable {
     public let committedCents: Int
+    public let unpaidCents: Int
     public let paidCents: Int
     public let overdueCents: Int
     public let dueSoonCents: Int
@@ -100,6 +109,7 @@ public struct BillsSummary: Codable, Sendable, Hashable {
     public let dueSoon: [DueBill]
     public let upcoming: [DueBill]
     public let paidThisMonth: [PaidBill]
+    public let otherBills: [Bill]
     /// Bills and card payments due within 30 days, whatever the month.
     public let reminders: [BillReminder]
 }
@@ -153,7 +163,7 @@ public struct BillDraft: Encodable, Sendable {
 }
 
 /// `id` is the retry key: resending it returns the payment it already booked instead of a second one.
-struct MarkPaidBody: Encodable, Sendable { let id: String; let date: LedgerDate? }
+struct MarkPaidBody: Encodable, Sendable { let id: String; let dueDate: LedgerDate; let date: LedgerDate? }
 
 public struct MarkPaidResult: Codable, Sendable { public let bill: Bill; public let transaction: Transaction }
 

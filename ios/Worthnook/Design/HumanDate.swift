@@ -7,6 +7,12 @@ enum HumanDate {
     private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
+    static func monthLabel(_ date: LedgerDate) -> String {
+        let value = date.rawValue.dropFirst(5).prefix(2)
+        guard let number = Int(value), (1...12).contains(number) else { return String(value) }
+        return months[number - 1]
+    }
+
     static func label(_ date: LedgerDate, today: LedgerDate?, timezone: String) -> String {
         guard let calendar = calendar(timezone), let day = civilDate(date, calendar: calendar),
               let reference = today.flatMap({ civilDate($0, calendar: calendar) }) else {

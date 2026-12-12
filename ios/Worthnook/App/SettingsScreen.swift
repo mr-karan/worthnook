@@ -221,6 +221,7 @@ private struct PasswordScreen: View {
     }
 
     private func save() async {
+        guard !saving else { return }
         saving = true
         error = nil
         defer { saving = false }

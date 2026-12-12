@@ -32,7 +32,7 @@ public enum APIError: Error, Sendable, Equatable {
         let message = envelope?.error ?? "The server answered HTTP \(status)."
         switch (envelope?.code, status) {
         case ("rate_limited", _), (_, 429): return .rateLimited(retryAfter: retryAfter.flatMap(Int.init))
-        case ("unavailable", _), (_, 503): return .aiUnavailable
+        case ("unavailable", 503): return .aiUnavailable
         case ("unauthorized", _), (_, 401): return .signedOut
         case (_, 400), (_, 422): return .validation(message, envelope?.issues ?? [])
         case (_, 404): return .notFound(message)
@@ -65,6 +65,7 @@ public actor APIClient {
     }
     let binding: Binding?
     let transport: URLSession
+    private var ledgerRevision = 0
     private let onEnded: @Sendable (Session) -> Void
     public nonisolated let session: Session?
 
@@ -123,6 +124,7 @@ public actor APIClient {
     private func send<T: Decodable & Sendable>(_ method: String = "GET", _ path: String, query: [URLQueryItem] = [],
                                                body: (any Encodable & Sendable)? = nil) async throws -> T {
         guard let binding else { throw APIError.signedOut }
+        let revision = ledgerRevision
         let request = try authorizedRequest(method, path, query: query, body: body)
         let (data, http) = try await transport.exchange(request)
         if http.statusCode == 401 { throw endSession() }
@@ -130,15 +132,18 @@ public actor APIClient {
         guard (200..<300).contains(http.statusCode) else {
             throw APIError.map(status: http.statusCode, data: data, retryAfter: http.value(forHTTPHeaderField: "Retry-After"))
         }
-        let decoded = try Self.decode(T.self, from: data)
-        if method == "GET" {
-            try? await binding.cache.store(data, method: method, path: path, query: query)
-        } else {
-            // The server committed the write; every cached read may now be wrong, so none is shown again.
+        if method != "GET" && path != "ai/parse" {
+            // A successful write commits even when this app cannot decode the new response.
+            ledgerRevision += 1
             try? await binding.cache.invalidateAll()
             #if canImport(WidgetKit)
             WidgetCenter.shared.reloadAllTimelines()
             #endif
+        }
+        let decoded = try Self.decode(T.self, from: data)
+        // Only these views read from disk. An older response must not undo a write's invalidation.
+        if method == "GET", ledgerRevision == revision, ["bootstrap", "budget/plan", "accounts"].contains(path) {
+            try? await binding.cache.store(data, path: path, query: query)
         }
         return decoded
     }
@@ -250,8 +255,13 @@ public actor APIClient {
     /// Payments already booked keep their rows; they only lose the link.
     public func deleteBill(_ id: String) async throws { let _: Deleted = try await send("DELETE", "bills/\(id)") }
     /// Books the bill's payment and steps its due date. Resend the same `retryKey` after a lost answer: the server returns the first payment.
-    public func markBillPaid(_ id: String, retryKey: UUID, date: LedgerDate? = nil) async throws -> MarkPaidResult {
-        try await send("POST", "bills/\(id)/mark-paid", body: MarkPaidBody(id: retryKey.uuidString.lowercased(), date: date))
+    public func markBillPaid(_ id: String, dueDate: LedgerDate, retryKey: UUID, date: LedgerDate? = nil) async throws -> MarkPaidResult {
+        try await send("POST", "bills/\(id)/mark-paid", body: MarkPaidBody(id: retryKey.uuidString.lowercased(), dueDate: dueDate, date: date))
+    }
+
+    public func linkBillPayment(_ id: String, dueDate: LedgerDate, transactionId: String) async throws -> MarkPaidResult {
+        struct Link: Encodable { let transactionId: String; let dueDate: LedgerDate }
+        return try await send("POST", "bills/\(id)/mark-paid", body: Link(transactionId: transactionId, dueDate: dueDate))
     }
 
     // MARK: AI

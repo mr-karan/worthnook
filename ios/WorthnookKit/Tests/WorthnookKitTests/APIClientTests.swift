@@ -93,11 +93,12 @@ private func json(_ data: Data?) -> [String: Any] {
     _ = try await client.bootstrap()
     #expect(await client.cached(Bootstrap.self, path: "bootstrap") != nil)
     let key = UUID()
-    let paid = try await client.markBillPaid("bill-1", retryKey: key)
+    let paid = try await client.markBillPaid("bill-1", dueDate: LedgerDate(rawValue: "2026-12-08")!, retryKey: key)
     #expect(paid.transaction.recurrenceId == paid.bill.id)
     let write = try #require(server.requests.last)
     #expect(write.url.path == "/api/v1/bills/bill-1/mark-paid")
     #expect(json(write.body)["id"] as? String == key.uuidString.lowercased())
+    #expect(json(write.body)["dueDate"] as? String == "2026-12-08")
     #expect(await client.cached(Bootstrap.self, path: "bootstrap") == nil)
 }
 
@@ -139,4 +140,47 @@ private func json(_ data: Data?) -> [String: Any] {
     server.routeAll { _ in .offline }
     let test = try TestGroup()
     await #expect(throws: SignInError.unreachable) { try await test.signIn(server) }
+}
+
+@Test func searchAndDraftsLeaveOnlyTheColdLaunchCached() async throws {
+    let server = StubServer()
+    server.route { request in
+        switch request.url.path {
+        case "/api/v1/bootstrap": StubServer.fixtureReply("bootstrap")
+        case "/api/v1/transactions/search": StubServer.fixtureReply("search")
+        case "/api/v1/ai/parse":
+            StubServer.json(#"{"amountCents":15000,"isIncome":false,"date":"2026-12-06","confidence":0.9,"confidenceLevel":"high","amountGrounding":"grounded"}"#)
+        default: StubServer.json("{}", status: 404)
+        }
+    }
+    let test = try TestGroup()
+    let client = test.client(try await test.signIn(server))
+    _ = try await client.bootstrap()
+    var query = SearchQuery()
+    query.query = "coffee"
+    _ = try await client.search(query)
+    let result = await client.cached(SearchPage.self, path: "transactions/search", query: query.parameters)
+    #expect(result == nil, "No screen reads transaction searches from disk")
+    _ = try await client.parse("Coffee 150")
+    let cached = await client.cached(Bootstrap.self, path: "bootstrap")
+    #expect(cached != nil, "An unsaved Quick Log draft leaves the ledger untouched")
+}
+
+@Test func unavailableLedgerIsNotAnAISetupError() {
+    #expect(APIError.map(status: 503, data: Data(#"{"error":"Maintenance"}"#.utf8)) == .server("Maintenance", status: 503))
+}
+
+@Test func aCommittedWriteWithANewerResponseShapeStillInvalidatesOlderFigures() async throws {
+    let server = StubServer()
+    server.route { request in
+        request.method == "GET" ? StubServer.fixtureReply("bootstrap") : StubServer.json("{}", status: 201)
+    }
+    let test = try TestGroup()
+    let client = test.client(try await test.signIn(server))
+    let launch = try await client.bootstrap()
+    await #expect(throws: APIError.incompatibleResponse) {
+        try await client.markBillPaid("bill", dueDate: launch.today, retryKey: UUID())
+    }
+    let cached = await client.cached(Bootstrap.self, path: "bootstrap")
+    #expect(cached == nil)
 }

@@ -2,7 +2,7 @@
 import AppIntents
 import Foundation
 
-/// Carries the name only; every figure is read from `/budget/plan` when it is asked for.
+/// Search suggestions need only names. The intent fetches live figures when it runs.
 public struct CategoryEntity: AppEntity, IndexedEntity, Hashable {
     public static var typeDisplayRepresentation: TypeDisplayRepresentation { "Category" }
     public static var defaultQuery: CategoryEntityQuery { CategoryEntityQuery() }
@@ -27,18 +27,12 @@ public struct CategoryEntity: AppEntity, IndexedEntity, Hashable {
         }
     }
 
-    /// Names may come from the cache when the server is unreachable; figures never do.
     static func current() async throws -> [CategoryEntity] {
         let client = try AppGroup.signedInClient()
-        do { return all(in: try await client.budgetPlan()) }
-        catch {
-            switch error as? APIError {
-            case .signedOut, .storageUnavailable: throw error
-            default:
-                guard let cached = await client.cached(BudgetPlan.self, path: "budget/plan") else { throw error }
-                return all(in: cached.value)
-            }
+        if let cached = await client.cached(Bootstrap.self, path: "bootstrap") {
+            return all(in: cached.value.budget)
         }
+        return all(in: try await client.bootstrap().budget)
     }
 }
 
