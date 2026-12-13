@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { authStatus, bootstrap, mockServer, stubMatchMedia, renderPage } from "@/test/harness";
 import { OverviewPage } from "./OverviewPage";
+import { Standing } from "./overview/NeedsAction";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -32,4 +33,51 @@ test("a past period gets categories, remainder and activity from the same respon
   expect(category.getAttribute("href")).toContain("start=2026-11-01&end=2026-11-30&metric=spending&category=c-food");
   expect(screen.getByRole("link", { name: "View all activity" }).getAttribute("href")).toContain("start=2026-11-01&end=2026-11-30");
   expect(calls.filter((c) => c.path.includes("reports/breakdown") || c.path === "/api/v1/accounts")).toHaveLength(0);
+});
+
+test("a shortfall links straight to cover, with payday and cash flow still reachable", () => {
+  stubMatchMedia();
+  mockServer({ "GET /api/v1/auth/status": authStatus });
+  renderPage("/overview", <Standing data={bootstrap} />);
+  const lead = screen.getByRole("link", { name: /Dining out overspent.*Cover overspending/ });
+  expect(lead.getAttribute("href")).toBe("/budget?cover=c-food");
+  expect(screen.getByRole("link", { name: /Plan payday/ }).getAttribute("href")).toBe("/budget?preview=payday");
+  expect(screen.getByRole("link", { name: "Cash flow calendar" }).getAttribute("href")).toBe("/accounts?view=calendar");
+});
+
+test("daily balances show spending money, keep reserved rent out, then lead into next month", () => {
+  stubMatchMedia();
+  mockServer({ "GET /api/v1/auth/status": authStatus });
+  const funded = structuredClone(bootstrap);
+  funded.budget.readyToAssign = 0;
+  const dining = funded.budget.groups[0].categories[1];
+  dining.status = "funded";
+  dining.availableCents = 1200_00;
+  renderPage("/overview", <Standing data={funded} />);
+  expect(screen.getByRole("link", { name: /Dining out.*1,200/ }).getAttribute("href")).toBe("/budget?category=c-food");
+  expect(screen.queryByText("Rent")).toBeNull();
+  expect(screen.queryByText("Ready to Assign")).toBeNull();
+  cleanup();
+  funded.budget.period.elapsedDays = 30;
+  renderPage("/overview", <Standing data={funded} />);
+  expect(screen.getByRole("link", { name: /Plan next month/ }).getAttribute("href")).toBe("/budget?month=2027-01");
+});
+
+test("an overdue bill leads once, with its shortfall, and the next occurrence remains visible", () => {
+  stubMatchMedia();
+  mockServer({ "GET /api/v1/auth/status": authStatus });
+  const data = structuredClone(bootstrap);
+  const due = {
+    bill: { id: "b-1", name: "Laundry", payeeName: "Laundry", accountId: "a-hdfc", categoryId: "c-rent", amountCents: -500_00,
+      cadence: "weekly", nextDueDate: "2026-12-05", anchorDay: null, autopay: false, remindDaysBefore: 1, active: true,
+      notes: null, createdAt: 0, updatedAt: 0, accountName: "HDFC Savings", categoryName: "Rent" },
+    dueDate: "2026-12-05", canMarkPaid: true, daysUntilDue: -1, status: "overdue", amountCents: 500_00,
+    envelopeAvailableCents: 300_00, categoryName: "Rent", accountName: "HDFC Savings", covered: false, shortCents: 200_00,
+  } as const;
+  data.bills.dueSoon = [due, { ...due, dueDate: "2026-12-12", status: "due_soon", daysUntilDue: 6, canMarkPaid: false, shortCents: 500_00 }];
+  renderPage("/overview", <Standing data={data} />);
+  const lead = screen.getByRole("link", { name: /Laundry was due 1 day ago.*Short by ₹200.00/ });
+  expect(lead.getAttribute("href")).toBe("/bills");
+  expect(screen.getAllByRole("link", { name: /Laundry/ })).toHaveLength(2);
+  expect(screen.getByRole("link", { name: /Laundry.*due in 6 days/ })).toBeTruthy();
 });

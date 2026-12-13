@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { authStatus, bootstrap, mockServer, plan, renderPage, stubMatchMedia } from "@/test/harness";
+import type { PlanPreview, PreviewInput } from "@/api/planning";
+import { type Call, authStatus, bootstrap, mockServer, plan, renderPage, stubMatchMedia } from "@/test/harness";
 import { BudgetPage } from "./BudgetPage";
 
 beforeEach(() => stubMatchMedia());
@@ -124,4 +125,170 @@ test("the selected month can change without retaining a stale assignment editor"
   await waitFor(() => expect(document.querySelector("[data-slot=ready-to-assign]")?.textContent).toContain("₹1,100"));
   expect(calls.filter((c) => c.path.startsWith("/api/v1/budget/plan")).map((c) => c.path)).toEqual(["/api/v1/budget/plan?month=2027-01"]);
   expect(screen.queryByRole("textbox", { name: "Assigned to Dining out" })).toBeNull();
+});
+
+const suggested: PlanPreview = {
+  month: plan.month, revision: "v1", scenario: { kind: "cover", categoryId: "c-food", amountCents: 500_00 },
+  readyBeforeCents: 12_500_00, readyAfterCents: 12_000_00, shortCents: 0, canApply: true, warnings: [], reviewPath: "",
+  changes: [{ categoryId: "c-food", categoryName: "Dining out", beforeCents: -500_00, afterCents: 0,
+    previousAssignedCents: 5000_00, assignedCents: 5500_00, reason: "overspent", goalDelayDays: null, monthlyPaceCents: null }],
+};
+
+test("covering dining out previews the unassigned money first and never defaults to rent", async () => {
+  const calls = serve({ "POST /api/v1/budget/preview": suggested });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByRole("button", { name: /Move money for Dining out/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Cover overspending" });
+  expect(await within(dialog).findByText("₹12,000.00")).toBeTruthy();
+  expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([{
+    month: plan.month, scenario: { kind: "cover", categoryId: "c-food", amountCents: 500_00 },
+  }]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(calls.some(c => c.path.includes("apply"))).toBe(false);
+});
+
+test("payday edits re-preview the total, then apply and undo with the server's exact revisions", async () => {
+  const undo = { month: plan.month, revision: "undo-2", scenario: { kind: "assign", assignments: [
+    { categoryId: "c-food", assignedCents: 5000_00 },
+  ] } };
+  const calls = serve({
+    "POST /api/v1/budget/preview": ({ body }: Call) => {
+      const { scenario } = body as PreviewInput;
+      return scenario.kind === "payday" ? { ...suggested, scenario } : {
+        ...suggested, scenario, readyAfterCents: 11_500_00, revision: "v2",
+        changes: [{ ...suggested.changes[0], assignedCents: 6000_00, afterCents: 500_00 }],
+      };
+    },
+    "POST /api/v1/budget/apply": { ...plan, undo },
+  });
+  renderPage("/budget", <BudgetPage />, "/budget?preview=payday");
+  fireEvent.click(await screen.findByRole("button", { name: "Adjust amounts" }));
+  const input = screen.getByRole("textbox", { name: "Dining out" });
+  expect((input as HTMLInputElement).value).toBe("5500.00");
+  fireEvent.change(input, { target: { value: "6000" } });
+  expect(screen.getByRole("button", { name: "Apply plan" }).hasAttribute("disabled")).toBe(true);
+  await screen.findByText("₹11,500.00");
+  fireEvent.click(screen.getByRole("button", { name: "Apply plan" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Plan payday" })).toBeNull());
+  fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+  await waitFor(() => expect(calls.filter(c => c.path.endsWith("/apply")).map(c => c.body)).toEqual([
+    { month: plan.month, revision: "v2", scenario: { kind: "assign", assignments: [
+      { categoryId: "c-food", assignedCents: 6000_00 },
+    ] } }, undo,
+  ]));
+});
+
+test("what-if compares repeated purchases and goal effects without posting a transaction", async () => {
+  const calls = serve({
+    "POST /api/v1/budget/preview": ({ body }: Call) => {
+      const { scenario } = body as PreviewInput;
+      if (scenario.kind !== "purchase") throw new Error("Unexpected scenario");
+      return {
+        ...suggested, scenario, purchaseTotalCents: scenario.amountCents * (scenario.months ?? 1),
+        changes: [{ ...suggested.changes[0], goalDelayDays: scenario.months === 3 ? 6 : -1, monthlyPaceCents: 3000_00 }],
+      };
+    },
+  });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "What if?" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Amount/ }), { target: { value: "240" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "c-food" } });
+  await screen.findByText("About 1 day earlier at ₹3,000.00 a month.");
+  fireEvent.click(screen.getByRole("button", { name: "Pin this price to compare" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Set aside for" }), { target: { value: "3" } });
+  await screen.findByText("About 6 days later at ₹3,000.00 a month.");
+  expect(screen.getByText("Pinned · ₹240.00")).toBeTruthy();
+  expect(screen.getByText("₹720.00")).toBeTruthy();
+  expect(screen.getByText("₹480.00 more up front")).toBeTruthy();
+  fireEvent.change(screen.getByRole("slider", { name: "Try another price" }), { target: { value: "5000" } });
+  await screen.findByText("₹90.00 less up front");
+  expect(screen.getByText("₹150.00")).toBeTruthy();
+  expect(calls.filter(c => c.method === "POST").every(c => c.path.endsWith("/preview"))).toBe(true);
+});
+
+test("a what-if can only fund the category after an explicit review", async () => {
+  const scenario = { kind: "purchase", categoryId: "c-food", amountCents: 500_00, fromCategoryId: null } as const;
+  const review = { ...suggested, scenario, purchaseTotalCents: scenario.amountCents, readyAfterCents: 11_500_00,
+    changes: [{ ...suggested.changes[0], assignedCents: 6000_00, reason: "move" }] };
+  const calls = serve({
+    "POST /api/v1/budget/preview": review,
+    "POST /api/v1/budget/apply": { ...plan, undo: { month: plan.month, scenario, revision: "undo" } },
+  });
+  renderPage("/budget", <BudgetPage />, "/budget?preview=purchase");
+  const dialog = await screen.findByRole("dialog", { name: "What if I spend…" });
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "Category" }), { target: { value: "c-food" } });
+  fireEvent.change(within(dialog).getByRole("combobox", { name: "Cover any gap from" }), { target: { value: "ready" } });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: /Amount/ }), { target: { value: "500" } });
+  await within(dialog).findByText(/No expense will be recorded/);
+  expect(within(dialog).getByText("₹1,000.00")).toBeTruthy();
+  expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([{ month: plan.month, scenario }]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Apply funding only" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "What if I spend…" })).toBeNull());
+  expect(calls.filter(c => c.method === "POST").map(c => c.path)).toEqual(["/api/v1/budget/preview", "/api/v1/budget/apply"]);
+});
+
+test("an agent link only previews, rejects a stale apply and lets the owner discard it", async () => {
+  const request = { month: plan.month, scenario: suggested.scenario };
+  const calls = serve({
+    "POST /api/v1/budget/preview": suggested,
+    "POST /api/v1/budget/apply": new Response(JSON.stringify({ code: "stale_plan", error: "Review updated amounts." }), { status: 409 }),
+  });
+  const hash = encodeURIComponent(JSON.stringify({ ...request, revision: "forged", readyAfterCents: 7777 }));
+  renderPage("/budget", <BudgetPage />, "/budget?month=" + plan.month + "#review=" + hash);
+  const review = await screen.findByRole("dialog", { name: "Review proposed changes" });
+  await within(review).findByText("₹12,000.00");
+  expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([request]);
+  fireEvent.click(within(review).getByRole("button", { name: "Apply plan" }));
+  await within(review).findByText("Review updated amounts.");
+  expect(calls.find(c => c.path.endsWith("/apply"))?.body).toEqual({ ...request, revision: "v1" });
+  expect(within(review).queryByRole("button", { name: "Apply plan" })).toBeNull();
+  fireEvent.click(within(review).getByRole("button", { name: "Discard" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Review proposed changes" })).toBeNull());
+  expect(calls.filter(c => c.path.endsWith("/apply"))).toHaveLength(1);
+});
+
+test("broken review links never send a preview or apply request", async () => {
+  const calls = serve();
+  renderPage("/budget", <BudgetPage />, "/budget#review=not%a%valid%link");
+  expect(await screen.findByText(/proposal is invalid/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Apply plan" })).toBeNull();
+  expect(calls.some(c => c.method === "POST")).toBe(false);
+});
+
+test("a comparison uses current server figures and only applies the chosen option", async () => {
+  const cheaper = { kind: "purchase", categoryId: "c-food", amountCents: 500_00 } as const;
+  const request = { month: plan.month, options: [
+    { name: "Large order", scenario: { ...cheaper, amountCents: 90_000_00 } }, { name: "Dinner", scenario: cheaper },
+    { name: "Picnic", scenario: { ...cheaper, categoryId: "c-rent" } },
+  ] };
+  const dinner = { ...suggested, scenario: cheaper, purchaseTotalCents: 500_00, revision: "dinner",
+    readyAfterCents: 11_500_00, changes: [{ ...suggested.changes[0], assignedCents: 6000_00, reason: "move" },
+      { ...suggested.changes[0], categoryId: "c-vacation", categoryName: "Vacation", goalDelayDays: 15, monthlyPaceCents: 1000_00 }] };
+  const calls = serve({
+    "POST /api/v1/budget/compare": { month: plan.month, options: [
+      { name: "Large order", preview: { ...suggested, scenario: request.options[0].scenario, canApply: false, shortCents: 400_00 } },
+      { name: "Dinner", preview: dinner },
+      { name: "Picnic", preview: { ...suggested, scenario: request.options[2].scenario, canApply: false } },
+    ] },
+    "POST /api/v1/budget/apply": { ...plan, undo: { month: plan.month, scenario: cheaper, revision: "undo" } },
+  });
+  const hash = encodeURIComponent(JSON.stringify({ ...request, revision: "forged" }));
+  renderPage("/budget", <BudgetPage />, "/budget?month=" + plan.month + "#compare=" + hash);
+  const dialog = await screen.findByRole("dialog", { name: "Compare plans" });
+  const first = await within(dialog).findByRole("radio", { name: "Large order" });
+  expect(within(dialog).getByText("₹400.00 short")).toBeTruthy();
+  expect(within(dialog).getByText("Vacation ~15 days later")).toBeTruthy();
+  expect(within(dialog).getByText("Already covered")).toBeTruthy();
+  expect(within(dialog).getByRole("button", { name: "Apply plan" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(first);
+  expect(within(dialog).getByText("₹12,000.00")).toBeTruthy();
+  expect(within(dialog).getByRole("button", { name: "Apply funding only" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(within(dialog).getByRole("radio", { name: "Dinner" }));
+  expect(within(dialog).getByText("₹11,500.00")).toBeTruthy();
+  expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([request]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Apply funding only" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Compare plans" })).toBeNull());
+  const posts = calls.filter(c => c.method === "POST");
+  expect(posts.map(c => c.path)).toEqual(["/api/v1/budget/compare", "/api/v1/budget/apply"]);
+  expect(posts[1].body).toEqual({ month: plan.month, scenario: cheaper, revision: "dinner" });
 });

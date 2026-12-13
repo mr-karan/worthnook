@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, CreditCard, FolderOpen, FolderPlus, ListFilter, MoveRight, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { type BudgetCategoryPlan, type BudgetGroupPlan, type BudgetPlan, useAssignBudget, useBudgetPlan } from "@/api/budget";
 import { useBootstrap } from "@/api/ledger";
+import { isReviewLink, parseReview } from "@/api/planning";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryMark } from "@/components/CategoryMark";
 import { Figure } from "@/components/Figure";
@@ -33,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { useUndo } from "@/undo/UndoProvider";
 import { AutoAssignMenu } from "./budget/AutoAssignMenu";
 import { type CategoryEdit, CategoryEditor } from "./budget/CategoryEditor";
-import { MoveMoneyForm, MoveMoneyPopover } from "./budget/MoveMoneyPopover";
+import { PlanReview, type Review } from "./budget/PlanReview";
 import { countFilters, filterGroups, type PlanFilter } from "./budget/planUtils";
 import { AvailablePill, STATUS_LABEL, categoryNote, isOverspent } from "./budget/planStatus";
 import { SpendBar } from "./budget/SpendBar";
@@ -56,6 +57,9 @@ function categoryTriggerId(categoryId: string): string {
 export function BudgetPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const launch = useBootstrap();
+  const { hash } = useLocation();
+  const [localReview, setReview] = useState<Review | null>(null);
+  const move = (category: BudgetCategoryPlan) => setReview({ kind: "move", category });
   const [edit, setEdit] = useState<CategoryEdit | null>(null);
   const rawMonth = searchParams.get("month");
   const month = isMonthKey(rawMonth) ? rawMonth : (launch.data?.month ?? "");
@@ -97,6 +101,16 @@ export function BudgetPage() {
     if (previous) document.getElementById(categoryTriggerId(previous))?.focus();
   }, [selectedId]);
 
+  const requestedCover = searchParams.get("cover");
+  useEffect(() => {
+    if (!requestedCover || !plan) return;
+    const category = allCategories.find(c => c.categoryId === requestedCover);
+    if (category && category.availableCents < 0) setReview({ kind: "move", category });
+    const next = new URLSearchParams(searchParams);
+    next.delete("cover");
+    setSearchParams(next, { replace: true });
+  }, [requestedCover, plan, allCategories, searchParams, setSearchParams]);
+
   const requestedCategory = searchParams.get("category");
   useEffect(() => {
     if (!requestedCategory || !allCategories.some((category) => category.categoryId === requestedCategory)) return;
@@ -130,6 +144,18 @@ export function BudgetPage() {
   if (!month || !plan) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
   const groups = (launch.data?.categoryGroups ?? []).filter((group) => !group.isIncome && !isCardPaymentGroupId(allGroups, group.id));
   const firstGroup = groups[0];
+  const preview = searchParams.get("preview");
+  const review: Review | null = isReviewLink(hash) ? { kind: "proposal", input: parseReview(hash) }
+    : preview === "purchase" || preview === "payday" ? { kind: preview } : localReview;
+  const closeReview = () => {
+    setReview(null);
+    if (preview || isReviewLink(hash)) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("preview");
+      setSearchParams(next, { replace: true });
+    }
+  };
+  const dialog = review && <PlanReview key={month + hash + review.kind} plan={plan} review={review} onClose={closeReview} />;
   const editableGroup = (groupId: string) => groups.find((group) => group.id === groupId);
 
   return (
@@ -161,18 +187,19 @@ export function BudgetPage() {
           onShiftMonth={shiftMonth}
           onToggleFilter={toggleFilter}
           onClearFilters={clearFilters}
+          onReview={setReview}
           unstarted={unstarted}
         />
         <div
           className={cn("grid gap-6", (!unstarted || selected !== null) && "min-[82rem]:grid-cols-[minmax(0,1fr)_22rem]")}
         >
           <section className="min-w-0 min-[82rem]:col-start-1" aria-label={`${monthTitle(anchor)} plan`}>
-            <PlanGrid key={month} filtered={filtered} onClearFilters={clearFilters} groups={visibleGroups} allCategories={allCategories} month={month} selectedId={selectedId} onSelect={selectCategory}
+            <PlanGrid key={month} filtered={filtered} onClearFilters={clearFilters} groups={visibleGroups} allCategories={allCategories} onMove={move} month={month} selectedId={selectedId} onSelect={selectCategory}
               onEditGroup={(groupId) => { const group = editableGroup(groupId); if (group) setEdit({ kind: "group", group }); }}
               onAddCategory={(groupId) => setEdit({ kind: "category", groupId, category: null })} />
           </section>
           {selected && !stacked
-            ? <CategoryInspector key={`${month}-${selected.categoryId}`} category={selected} month={month} readyToAssign={plan.readyToAssign} allCategories={allCategories} onClose={closeCategoryInspector}
+            ? <CategoryInspector key={`${month}-${selected.categoryId}`} category={selected} month={month} readyToAssign={plan.readyToAssign} onMove={move} onClose={closeCategoryInspector}
                 onEdit={() => setEdit({ kind: "category", groupId: groupOf(allGroups, selected.categoryId), category: { id: selected.categoryId, name: selected.categoryName } })} />
             : !unstarted
               ? <PlanInspector
@@ -196,15 +223,16 @@ export function BudgetPage() {
               <SheetTitle id="plan-category-sheet-title">{selected.categoryName}</SheetTitle>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto px-6">
-              <CategoryInspector key={`${month}-${selected.categoryId}`} variant="sheet" category={selected} month={month} readyToAssign={plan.readyToAssign} allCategories={allCategories}
+              <CategoryInspector key={`${month}-${selected.categoryId}`} variant="sheet" category={selected} month={month} readyToAssign={plan.readyToAssign} onMove={move}
                 onEdit={() => setEdit({ kind: "category", groupId: groupOf(allGroups, selected.categoryId), category: { id: selected.categoryId, name: selected.categoryName } })} />
             </div>
             <SheetFooter>
               <Button variant="outline" className="w-full" onClick={closeCategoryInspector}>Back to plan</Button>
             </SheetFooter>
+            {dialog}
           </SheetContent>
         </Sheet>
-      ) : null}
+      ) : dialog}
       {edit ? <CategoryEditor edit={edit} groups={groups} onClose={() => {
         if (edit.kind === "category" && edit.category) setSelectedId(null);
         setEdit(null);
@@ -230,7 +258,7 @@ function readyToAssignWords(readyToAssign: number, unstarted: boolean): { label:
     : { label: "All money assigned", hint: "All money is in categories." };
 }
 
-function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, unstarted }: {
+function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, onReview, unstarted }: {
   anchor: Date;
   plan: BudgetPlan;
   search: string;
@@ -240,6 +268,7 @@ function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilte
   onShiftMonth: (delta: number) => void;
   onToggleFilter: (filter: PlanFilter) => void;
   onClearFilters: () => void;
+  onReview: (review: Review) => void;
   unstarted: boolean;
 }) {
   const { month, readyToAssign, readyToAssignParts: parts, period } = plan;
@@ -263,7 +292,10 @@ function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilte
             <ChevronRight aria-hidden="true" />
           </Button>
         </div>
-        {!unstarted ? <AutoAssignMenu month={month} /> : null}
+        {!unstarted && <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => onReview({ kind: "purchase" })}>What if?</Button>
+          <AutoAssignMenu month={month} />
+        </div>}
       </div>
       <div data-slot="ready-to-assign" data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
         className={cn("flex flex-wrap items-center justify-between gap-x-2 gap-y-3 rounded-2xl px-4 py-4 @2xl/page:px-6",
@@ -273,7 +305,9 @@ function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilte
           <strong className="text-[clamp(1.75rem,6cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
         </div>
         <div className="flex min-w-0 flex-1 basis-20 flex-col gap-1 text-end text-xs @xs/page:text-sm items-end has-[details[open]]:basis-full">
-          <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>
+          {!unstarted && readyToAssign > 0
+            ? <Button variant="secondary" size="sm" className="mb-1" onClick={() => onReview({ kind: "payday" })}>Plan payday</Button>
+            : <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>}
           {!unstarted && <details className="max-w-full open:text-start">
             <summary className="focus-ring cursor-pointer rounded-sm opacity-90 hover:underline active:opacity-75">How it adds up</summary>
             <BalanceEquation size="inline" label="How Ready to Assign adds up"
@@ -319,11 +353,12 @@ function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilte
 }
 
 interface GroupActions {
+  onMove: (category: BudgetCategoryPlan) => void;
   onEditGroup: (groupId: string) => void;
   onAddCategory: (groupId: string) => void;
 }
 
-function PlanGrid({ filtered, onClearFilters, groups, allCategories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { filtered: boolean; onClearFilters: () => void; groups: BudgetGroupPlan[]; allCategories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
+function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { filtered: boolean; onClearFilters: () => void; groups: BudgetGroupPlan[]; allCategories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
   // Ask whether anything exists, not `unstarted`: a card-only plan still has a row to filter.
   if (groups.length === 0) {
     return allCategories.length === 0
@@ -343,7 +378,7 @@ function PlanGrid({ filtered, onClearFilters, groups, allCategories, month, sele
         </TableHeader>
         <TableBody>
           {groups.map((group) => (
-            <GroupRows key={`${group.groupId}-${filtered}`} filtered={filtered} group={group} categories={allCategories} month={month} selectedId={selectedId} onSelect={onSelect}
+            <GroupRows key={`${group.groupId}-${filtered}`} filtered={filtered} group={group} onMove={onMove} month={month} selectedId={selectedId} onSelect={onSelect}
               onEditGroup={onEditGroup} onAddCategory={onAddCategory} />
           ))}
         </TableBody>
@@ -352,7 +387,7 @@ function PlanGrid({ filtered, onClearFilters, groups, allCategories, month, sele
   );
 }
 
-function GroupRows({ filtered, group, categories, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { filtered: boolean; group: BudgetGroupPlan; categories: BudgetCategoryPlan[]; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
+function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEditGroup, onAddCategory }: GroupActions & { filtered: boolean; group: BudgetGroupPlan; month: string; selectedId: string | null; onSelect: (id: string) => void }) {
   const [collapsed, setCollapsed] = useState(false);
   const serverOwned = group.categories.length > 0 && group.categories.every((category) => category.isCreditCardPayment);
   const { assignedCents, activityCents, availableCents } = group.totals;
@@ -404,14 +439,13 @@ function GroupRows({ filtered, group, categories, month, selectedId, onSelect, o
         </>}
       </TableRow>
       {!collapsed && group.categories.map((category) => (
-        <CategoryRow key={category.categoryId} category={category} categories={categories} month={month} selected={category.categoryId === selectedId} onSelect={onSelect} />
+        <CategoryRow key={category.categoryId} category={category} onMove={onMove} month={month} selected={category.categoryId === selectedId} onSelect={onSelect} />
       ))}
     </Fragment>
   );
 }
 
-function CategoryRow({ category, categories, month, selected, onSelect }: { category: BudgetCategoryPlan; categories: BudgetCategoryPlan[]; month: string; selected: boolean; onSelect: (id: string) => void }) {
-  const [moveOpen, setMoveOpen] = useState(false);
+function CategoryRow({ category, onMove, month, selected, onSelect }: { category: BudgetCategoryPlan; onMove: GroupActions["onMove"]; month: string; selected: boolean; onSelect: (id: string) => void }) {
   const note = categoryNote(category);
   return (
     <TableRow
@@ -460,18 +494,16 @@ function CategoryRow({ category, categories, month, selected, onSelect }: { cate
       </TableCell>
       <ActivityCell cents={category.activityCents} className="py-2" />
       <TableCell className="py-2 text-right">
-        <MoveMoneyPopover open={moveOpen} onOpenChange={setMoveOpen} category={category} categories={categories} month={month}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-auto rounded-2xl border-0 p-0 hover:bg-transparent"
-            onClick={(event) => event.stopPropagation()}
-            aria-label={`Move money for ${category.categoryName}: ${STATUS_LABEL[category.status]}, ${fmtCentsSigned(category.availableCents)} available`}
-          >
-            <AvailablePill category={category} />
-          </Button>
-        </MoveMoneyPopover>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-auto rounded-2xl border-0 p-0 hover:bg-transparent"
+          onClick={(event) => { event.stopPropagation(); onMove(category); }}
+          aria-label={`Move money for ${category.categoryName}: ${STATUS_LABEL[category.status]}, ${fmtCentsSigned(category.availableCents)} available`}
+        >
+          <AvailablePill category={category} />
+        </Button>
       </TableCell>
     </TableRow>
   );
@@ -526,8 +558,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
   );
 }
 
-function CategoryInspector({ category, month, readyToAssign, allCategories, variant = "panel", onClose, onEdit }: { category: BudgetCategoryPlan; month: string; readyToAssign: number; allCategories: BudgetCategoryPlan[]; variant?: "panel" | "sheet"; onClose?: () => void; onEdit: () => void }) {
-  const [moveOpen, setMoveOpen] = useState(false);
+function CategoryInspector({ category, month, readyToAssign, onMove, variant = "panel", onClose, onEdit }: { category: BudgetCategoryPlan; month: string; readyToAssign: number; onMove: GroupActions["onMove"]; variant?: "panel" | "sheet"; onClose?: () => void; onEdit: () => void }) {
   const note = categoryNote(category);
   return (
     <aside className={variant === "panel" ? INSPECTOR_LAYOUT : "flex flex-col gap-4"} data-slot={variant === "panel" ? "plan-inspector" : undefined} aria-label={`${category.categoryName} details`}>
@@ -569,23 +600,9 @@ function CategoryInspector({ category, month, readyToAssign, allCategories, vari
             </div>
           ) : null}
         </dl>
-        {variant === "sheet" ? (
-          moveOpen ? (
-            <div className="border-t pt-3">
-              <MoveMoneyForm category={category} categories={allCategories} month={month} onDone={() => setMoveOpen(false)} />
-            </div>
-          ) : (
-            <Button type="button" variant="outline" className="self-start" onClick={() => setMoveOpen(true)}>
-              <MoveRight data-icon="inline-start" aria-hidden="true" /> {isOverspent(category.status) ? "Cover overspending" : "Move money"}
-            </Button>
-          )
-        ) : (
-          <MoveMoneyPopover open={moveOpen} onOpenChange={setMoveOpen} category={category} categories={allCategories} month={month}>
-            <Button type="button" variant="outline" className="self-start">
-              <MoveRight data-icon="inline-start" aria-hidden="true" /> {isOverspent(category.status) ? "Cover overspending" : "Move money"}
-            </Button>
-          </MoveMoneyPopover>
-        )}
+        <Button type="button" variant="outline" className="self-start" onClick={() => onMove(category)}>
+          <MoveRight data-icon="inline-start" aria-hidden="true" /> {isOverspent(category.status) ? "Cover overspending" : "Move money"}
+        </Button>
       </section>
       {category.isCreditCardPayment ? null : <TargetCard category={category} month={month} readyToAssign={readyToAssign} />}
       {variant === "sheet" && !category.isCreditCardPayment ? (

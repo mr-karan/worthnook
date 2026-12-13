@@ -356,6 +356,18 @@ export function QuickAddDialog({
         onSuccess: ({ transaction }) => {
           rememberAccount(accountId);
           onOpenChange(false);
+          const ledger = launch.data;
+          const group = ledger?.categories.find(c => c.id === transaction.categoryId)?.groupId;
+          const received = ledger && transaction.amountCents > 0 && !transaction.transferGroupId
+            && transaction.date >= ledger.period.startDate && transaction.date <= ledger.today
+            && ledger.accounts.some(a => a.id === transaction.accountId && a.kind !== "credit_card")
+            && (transaction.categoryId === null || ledger.categoryGroups.some(g => g.id === group && g.isIncome));
+          if (received) {
+            toast.add({ title: `${fmtCents(transaction.amountCents)} received`, type: "success", actionProps: {
+              children: "Plan payday", onClick: () => navigate("/budget?preview=payday"),
+            } });
+            return;
+          }
           toast.add({ title: "Transaction logged", type: "success", actionProps: {
             children: "View",
             onClick: () => navigate(`/transactions?range=custom&start=${date}&end=${date}&transaction=${transaction.id}`),

@@ -61,11 +61,12 @@ export function BillsPage() {
               {data.paidThisMonth.map((row) => <PaidRow key={row.transactionId} row={row} onEdit={edit} />)}
             </BillSection>
           ) : null}
-          {data.otherBills.length > 0 ? (
-            <BillSection title="Other bills">
-              {data.otherBills.map((bill) => <LaterRow key={bill.id} bill={bill} onEdit={edit} />)}
-            </BillSection>
-          ) : null}
+          {(["Other bills", "Expected income"] as const).map(title => {
+            const rows = data.otherBills.filter(bill => (bill.amountCents > 0) === (title === "Expected income"));
+            return rows.length > 0 && <BillSection key={title} title={title}>
+              {rows.map(bill => <LaterRow key={bill.id} bill={bill} onEdit={edit} />)}
+            </BillSection>;
+          })}
         </>
       )}
       {editing ? <BillDialog bill={editing.bill} onClose={() => setEditing(null)} /> : null}
@@ -225,7 +226,7 @@ function LaterRow({ bill, onEdit }: { bill: Bill; onEdit: (bill: Bill) => void }
     <li data-slot="bill-row" data-status={bill.active ? "later" : "paused"} className={ROW}>
       <BillTitle bill={bill} onEdit={onEdit} detail={<>
         <span>{CADENCE_LABEL[bill.cadence]}</span>
-        <span>{bill.active ? `Next ${formatPeriodDate(bill.nextDueDate)}` : "Paused"}</span>
+        <span>{bill.active ? `${bill.amountCents > 0 ? "From" : "Next"} ${formatPeriodDate(bill.nextDueDate)}` : "Paused"}</span>
         <span className="wrap-anywhere">{bill.accountName}</span>
       </>} />
       <span className="hidden justify-end @3xl/page:flex">

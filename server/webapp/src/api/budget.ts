@@ -35,18 +35,6 @@ export function useAssignBudget() {
     api.post<BudgetPlan>("/api/v1/budget/assign", vars));
 }
 
-/** `fromCategoryId: null` draws from Ready to Assign. */
-export interface MoveBudgetVars {
-  month: string;
-  fromCategoryId: string | null;
-  toCategoryId: string;
-  amountCents: number;
-}
-
-export function useMoveBudget() {
-  return usePlanWrite((vars: MoveBudgetVars) => api.post<BudgetPlan>("/api/v1/budget/move", vars));
-}
-
 export function useSetTarget() {
   return usePlanWrite((vars: { month: string; categoryId: string; target: CategoryTarget }) =>
     api.put<BudgetPlan>(`/api/v1/budget/targets/${encodeURIComponent(vars.categoryId)}`, { month: vars.month, target: vars.target }));

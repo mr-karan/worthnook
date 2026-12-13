@@ -10,7 +10,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { useAssignBudget, useMoveBudget } from "@/api/budget";
+import { useAssignBudget } from "@/api/budget";
+import { type ApplyInput, useApplyPlan } from "@/api/planning";
 import { useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
 import { useSession } from "@/hooks/useSession";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,18 +31,8 @@ type UndoEntry =
       label: string;
     }
   | {
-      kind: "moveSwap";
-      month: string;
-      from: string;
-      to: string;
-      amountCents: number;
-      label: string;
-    }
-  | {
-      kind: "moveFromRta";
-      month: string;
-      to: string;
-      previousToAssignedCents: number;
+      kind: "plan";
+      undo: ApplyInput;
       label: string;
     }
   | {
@@ -70,16 +61,6 @@ export interface TrackAssign {
   label: string;
 }
 
-export interface TrackMove {
-  month: string;
-  /** null = money came from Ready-to-Assign. */
-  fromCategoryId: string | null;
-  toCategoryId: string;
-  amountCents: number;
-  previousToAssignedCents: number;
-  label: string;
-}
-
 export interface TrackAssignBatch {
   month: string;
   assignments: Array<{ categoryId: string; previousAssignedCents: number }>;
@@ -103,7 +84,7 @@ interface UndoState {
   count: number;
   undo: () => void;
   trackAssign: (info: TrackAssign) => void;
-  trackMove: (info: TrackMove) => void;
+  trackPlan: (info: { undo: ApplyInput; label: string }) => void;
   trackAssignBatch: (info: TrackAssignBatch) => void;
   trackTxnCategory: (info: TrackTxnCategory) => void;
   trackTxnEdit: (info: TrackTxnEdit) => void;
@@ -117,7 +98,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   const sessionRef = useRef(session);
 
   const assign = useAssignBudget();
-  const move = useMoveBudget();
+  const plan = useApplyPlan();
   const update = useUpdateTransaction();
 
   const [entries, setEntries] = useState<UndoEntry[]>([]);
@@ -130,13 +111,13 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   const fnsRef = useRef({
     assign: assign.mutateAsync,
-    move: move.mutateAsync,
+    plan: plan.mutateAsync,
     update: update.mutateAsync,
   });
   useEffect(() => {
     fnsRef.current = {
       assign: assign.mutateAsync,
-      move: move.mutateAsync,
+      plan: plan.mutateAsync,
       update: update.mutateAsync,
     };
   });
@@ -156,20 +137,8 @@ export function UndoProvider({ children }: { children: ReactNode }) {
           assignedCents: entry.previousAssignedCents,
         });
         return;
-      case "moveSwap":
-        await fns.move({
-          month: entry.month,
-          fromCategoryId: entry.to,
-          toCategoryId: entry.from,
-          amountCents: entry.amountCents,
-        });
-        return;
-      case "moveFromRta":
-        await fns.assign({
-          categoryId: entry.to,
-          month: entry.month,
-          assignedCents: entry.previousToAssignedCents,
-        });
+      case "plan":
+        await fns.plan(entry.undo);
         return;
       case "assignBatch":
         for (const item of entry.assignments) {
@@ -206,7 +175,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       toast.add({ title: `Undid: ${top.label}`, type: "success" });
     } catch {
       if (inFlightRef.current !== request) return;
-      toast.add({ title: "Undo failed. Check the transaction.", type: "error" });
+      toast.add({ title: top.kind === "plan" ? "Could not undo. Check your current plan." : "Undo failed. Check the transaction.", type: "error" });
       invalidateLedger(client);
     } finally {
       if (inFlightRef.current === request) {
@@ -286,26 +255,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
           previousAssignedCents: info.previousAssignedCents,
           label: info.label,
         }),
-      trackMove: (info) => {
-        if (info.fromCategoryId === null) {
-          push({
-            kind: "moveFromRta",
-            month: info.month,
-            to: info.toCategoryId,
-            previousToAssignedCents: info.previousToAssignedCents,
-            label: info.label,
-          });
-        } else {
-          push({
-            kind: "moveSwap",
-            month: info.month,
-            from: info.fromCategoryId,
-            to: info.toCategoryId,
-            amountCents: info.amountCents,
-            label: info.label,
-          });
-        }
-      },
+      trackPlan: (info) => push({ kind: "plan", ...info }),
       trackAssignBatch: (info) => {
         if (info.assignments.length === 0) return;
         push({

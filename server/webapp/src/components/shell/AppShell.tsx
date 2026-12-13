@@ -35,7 +35,7 @@ export function AppShell() {
       <Navigate
         to="/login"
         replace
-        state={{ from: `${location.pathname}${location.search}`, expired: expired.current }}
+        state={{ from: `${location.pathname}${location.search}${location.hash}`, expired: expired.current }}
       />
     );
   }

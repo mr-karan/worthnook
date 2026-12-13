@@ -13,9 +13,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Bootstrap } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { WeeklyBalanceCheck } from "./accounts/WeeklyBalanceCheck";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { activityEvidenceUrl } from "./overview/evidence";
-import { NeedsAction, ReadyToAssignHero } from "./overview/NeedsAction";
+import { Standing } from "./overview/NeedsAction";
 import { PeriodNavigation } from "./overview/PeriodNavigation";
 import { formatPeriodDate } from "./overview/periodDates";
 import { SpendingComparison } from "./overview/SpendingComparison";
@@ -32,7 +33,8 @@ export function OverviewPage() {
   const query = useOverview(asOf);
   const period = query.data?.period;
   return <>
-    <PageHeader title="Overview" />
+    <PageHeader title="Overview" actions={boot.data?.budget.groups.some(g => g.categories.some(c => !c.isCreditCardPayment))
+      ? <Link to="/budget?preview=purchase" className={buttonVariants({ variant: "outline", size: "sm" })}>What if?</Link> : null} />
     {boot.isLoading ? (
       <div role="status" aria-label="Loading where you stand" aria-busy="true" className={STANDING_GRID}>
         <Skeleton className="h-52 w-full rounded-2xl" />
@@ -41,12 +43,12 @@ export function OverviewPage() {
     ) : boot.data ? (
       <section className={STANDING_GRID} aria-labelledby="where-you-stand">
         <h2 id="where-you-stand" className="sr-only">Where you stand</h2>
-        <ReadyToAssignHero data={boot.data} />
-        <NeedsAction data={boot.data} />
+        <Standing data={boot.data} />
       </section>
     ) : boot.isError ? (
       <ErrorState title="Could not load where you stand." message={boot.error.message} onRetry={() => void boot.refetch()} />
     ) : null}
+    {boot.data && <WeeklyBalanceCheck data={boot.data} />}
     <PeriodNavigation period={period} />
     {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
     {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <Actuals data={query.data} /> : null}

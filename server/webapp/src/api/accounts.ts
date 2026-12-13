@@ -15,6 +15,26 @@ export function useAccounts(enabled = true) {
   });
 }
 
+interface Review {
+  accountId: string;
+  today: string;
+  revision: string;
+  balanceCents: number;
+  clearedBalanceCents: number;
+  entries: { id: string; date: string; name: string; amountCents: number; cleared: boolean }[];
+}
+
+/** General account totals can include future entries. A statement check ends today. */
+export function useAccountReview(accountId: string) {
+  return useQuery({
+    queryKey: [LEDGER, "reconcile", accountId],
+    queryFn: () => api.get<Review>(`/api/v1/accounts/${accountId}/reconcile`),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    gcTime: 0,
+  });
+}
+
 export interface AccountInput {
   name: string;
   kind: AccountKind;

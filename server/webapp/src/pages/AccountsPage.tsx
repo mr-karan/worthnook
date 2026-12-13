@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
-import { Link } from "react-router";
-import { ChevronRight, Landmark, List, Plus, Settings2 } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { CalendarDays, ChevronRight, Landmark, List, Plus, Settings2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { fmtCents } from "@/lib/money";
@@ -27,12 +27,20 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
 import { AccountDialog, accountKindLabel } from "@/components/accounts/AccountDialog";
 import type { Account } from "@/lib/types";
+import { CashCalendar } from "./accounts/CashCalendar";
+import { ReconcileDialog } from "./accounts/ReconcileDialog";
+import { WeeklyBalanceCheck } from "./accounts/WeeklyBalanceCheck";
 
 const STACKED_QUERY = "(max-width: 55rem)";
 
 type DateRange = { startDate: string; endDate: string };
 
 export function AccountsPage() {
+  const [params] = useSearchParams();
+  return params.get("view") === "calendar" ? <CashCalendar /> : <AccountBalances />;
+}
+
+function AccountBalances() {
   const boot = useBootstrap();
   const period = boot.data?.period;
   const today = boot.data?.today;
@@ -66,12 +74,24 @@ export function AccountsPage() {
     setEditTarget(account);
     setDialogOpen(true);
   };
-  const actions = { onEdit: (a: Account) => openDialog(a) };
+  const [params, setParams] = useSearchParams();
+  const review = active.find(account => account.id === params.get("reconcile"));
+  const setReview = (account: Account | null) => {
+    const next = new URLSearchParams(params);
+    if (account) next.set("reconcile", account.id);
+    else next.delete("reconcile");
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const actions = { onEdit: openDialog, onReview: setReview };
 
   return (
     <>
       <PageHeader title="Accounts" actions={
         <>
+          <Link to="/accounts?view=calendar" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <CalendarDays data-icon="inline-start" aria-hidden="true" />
+            Cash flow
+          </Link>
           <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             <List data-icon="inline-start" aria-hidden="true" />
             All activity
@@ -86,6 +106,7 @@ export function AccountsPage() {
       {period && today ? <p className="text-sm text-muted-foreground" data-slot="accounts-month-range">
         {formatPeriodRange(period.startDate, period.endDate)} · Through {formatPeriodDate(today)}
       </p> : null}
+      {boot.data && <WeeklyBalanceCheck data={boot.data} />}
       {boot.isError || txnQ.isError ? <ErrorState
         message={boot.isError ? "Could not load the household date. Monthly spending is unavailable." : "Could not load monthly spending."}
         onRetry={() => { if (boot.isError) void boot.refetch(); else void txnQ.refetch(); }}
@@ -116,6 +137,7 @@ export function AccountsPage() {
           </ul>
         </section>
       ) : null}
+      {review && <ReconcileDialog key={review.id} account={review} onClose={() => setReview(null)} />}
       <AccountDialog account={editTarget} open={dialogOpen} onOpenChange={setDialogOpen} />
     </>
   );
@@ -126,6 +148,7 @@ interface RegisterProps {
   range: DateRange | undefined;
   activity: { byAccount: Map<string, AccountActivity>; loading: boolean; error: boolean };
   onEdit: (account: Account) => void;
+  onReview: (account: Account) => void;
 }
 
 function AccountLabel({ account }: { account: Account }) {
@@ -139,7 +162,7 @@ function AccountLabel({ account }: { account: Account }) {
   );
 }
 
-function AccountsTable({ groups, range, activity, onEdit }: RegisterProps) {
+function AccountsTable({ groups, range, activity, onEdit, onReview }: RegisterProps) {
   return (
     <div className="w-full overflow-x-auto rounded-[1.25rem] border bg-card shadow-xs dark:shadow-none">
       <Table className="table-fixed">
@@ -148,7 +171,7 @@ function AccountsTable({ groups, range, activity, onEdit }: RegisterProps) {
             <TableHead>Account</TableHead>
             <TableHead className="w-44 text-right">Spent this month</TableHead>
             <TableHead className="w-44 text-right">Balance</TableHead>
-            <TableHead className="w-14"><span className="sr-only">Account actions</span></TableHead>
+            <TableHead className="w-36"><span className="sr-only">Account actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -168,7 +191,8 @@ function AccountsTable({ groups, range, activity, onEdit }: RegisterProps) {
                   </TableCell>
                   <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents)} />
                   <TableCell>
-                    <div className="flex justify-end">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
                       <IconAction label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
                         <Settings2 />
                       </IconAction>
@@ -195,7 +219,7 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
-function AccountsList({ groups, range, activity, onEdit }: RegisterProps) {
+function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterProps) {
   return (
     <div className="flex flex-col gap-4">
       {groups.map((g) => {
@@ -211,8 +235,9 @@ function AccountsList({ groups, range, activity, onEdit }: RegisterProps) {
                 const balance = balanceDisplay(balanceIsOwed(a.kind), a.balanceCents);
                 return (
                   <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-4 py-3">
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-1">
                       <AccountLabel account={a} />
+                      <Button variant="ghost" size="sm" className="ms-auto h-11" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
                       <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
                         <Settings2 aria-hidden="true" />
                       </Button>

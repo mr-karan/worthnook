@@ -10,7 +10,7 @@ export interface BillInput {
   payeeName: string | null;
   accountId: string;
   categoryId: string | null;
-  /** Negative: a bill takes money out. */
+  /** Negative for bills, positive for expected deposits. */
   amountCents: number;
   cadence: BillCadence;
   nextDueDate: string;

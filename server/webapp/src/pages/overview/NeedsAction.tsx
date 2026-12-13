@@ -1,41 +1,103 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 
 import { Figure } from "@/components/Figure";
 import { Badge } from "@/components/ui/badge";
+import { shiftMonth } from "@/lib/dates";
 import { fmtCents } from "@/lib/money";
-import type { Bootstrap } from "@/lib/types";
+import type { Bootstrap, BudgetCategoryPlan, DueBill } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { isOverspent } from "../budget/planStatus";
 import { formatPeriodDate } from "./periodDates";
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-export function ReadyToAssignHero({ data }: { data: Bootstrap }) {
-  const cents = data.budget.readyToAssign;
-  const over = cents < 0;
-  return (
+interface Focus {
+  label: string;
+  amount?: number;
+  action: string;
+  to: string;
+  urgent?: boolean;
+  bill?: DueBill;
+  kind?: "payday" | "cover" | "setup";
+}
+
+function nextDecision(data: Bootstrap, envelopes: BudgetCategoryPlan[], deficit?: BudgetCategoryPlan): Focus | null {
+  const { budget, bills } = data;
+  const due = bills.dueSoon.find(row => row.daysUntilDue <= 0);
+  if (!data.accounts.length) return { kind: "setup", label: "Start with your balance", action: "Add an account", to: "/accounts" };
+  if (!envelopes.some(c => !c.isCreditCardPayment)) {
+    return { kind: "setup", label: "Start your plan", amount: budget.readyToAssign, action: "Add a category", to: "/budget" };
+  }
+  if (due) return {
+    bill: due, label: due.bill.name + " " + dueWords(due.daysUntilDue), amount: due.amountCents,
+    action: due.covered ? "Review payment" : "Review bill", to: "/bills", urgent: !due.covered || due.daysUntilDue < 0,
+  };
+  if (budget.readyToAssign < 0) return {
+    label: "Assigned more than you have", amount: -budget.readyToAssign, action: "Reduce assignments", to: "/budget", urgent: true,
+  };
+  if (deficit) return {
+    kind: "cover", label: deficit.categoryName + (deficit.status === "overspent_card" ? " overspent on card" : " overspent"),
+    amount: -deficit.availableCents, action: "Cover overspending",
+    to: "/budget?cover=" + encodeURIComponent(deficit.categoryId), urgent: true,
+  };
+  if (budget.readyToAssign > 0) return {
+    kind: "payday", label: "Ready to Assign", amount: budget.readyToAssign, action: "Plan payday", to: "/budget?preview=payday",
+  };
+  const gap = bills.dueSoon.find(row => !row.covered);
+  if (gap) return {
+    bill: gap, label: gap.bill.name + " " + dueWords(gap.daysUntilDue), amount: gap.amountCents, action: "Review bills", to: "/bills", urgent: true,
+  };
+  if (budget.period.totalDays - budget.period.elapsedDays <= 2) return {
+    label: "Month ends " + formatPeriodDate(budget.period.endDate), action: "Plan next month",
+    to: "/budget?month=" + shiftMonth(data.month, 1),
+  };
+  return null;
+}
+
+function DailyBalances({ envelopes }: { envelopes: BudgetCategoryPlan[] }) {
+  const everyday = envelopes.filter(c => !c.isCreditCardPayment && c.target?.kind !== "by_date" && !c.upcomingCents && c.availableCents > 0)
+    .sort((a, b) => b.spendingCents - a.spendingCents).slice(0, 3);
+  return <div className="grid gap-2">
+    <h3 className="eyebrow text-panel-muted">{everyday.length ? "Available by category" : "All money assigned"}</h3>
+    {everyday.map(c => <Link key={c.categoryId} to={"/budget?category=" + encodeURIComponent(c.categoryId)}
+      className="focus-ring flex flex-wrap items-baseline justify-between gap-x-3 rounded-sm hover:underline">
+      <span className="wrap-anywhere">{c.categoryName}</span><strong className="tabular-nums">{fmtCents(c.availableCents)}</strong>
+    </Link>)}
+    <Link to="/budget" className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold hover:underline">
+      See all categories <ArrowRight className="size-4" aria-hidden="true" />
+    </Link>
+  </div>;
+}
+
+export function Standing({ data }: { data: Bootstrap }) {
+  const envelopes = data.budget.groups.flatMap(group => group.categories);
+  const deficits = envelopes.filter(row => isOverspent(row.status)).sort((a, b) => a.availableCents - b.availableCents);
+  const focus = nextDecision(data, envelopes, deficits[0]);
+  return <>
     <div className={cn("flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 @2xl/page:p-6",
-      over ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
-      <Link to="/budget" data-slot="standing-ready" data-state={over ? "over_assigned" : cents === 0 ? "assigned" : "unassigned"}
+      focus?.urgent ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
+      {focus ? <Link to={focus.to} data-slot="standing-ready"
         className="focus-ring group flex flex-col gap-2 rounded-lg active:opacity-80">
-        <span className={cn("eyebrow", !over && "text-panel-muted")}>
-          {over ? "Assigned more than you have" : cents === 0 ? "All money assigned" : "Ready to Assign"}
-        </span>
-        <strong className="text-[clamp(1.75rem,7cqi,3.25rem)]"><Figure cents={cents} /></strong>
+        <h3 className={cn("eyebrow wrap-anywhere", !focus.urgent && "text-panel-muted")}>{focus.label}</h3>
+        {focus.amount !== undefined && <strong className="text-[clamp(1.75rem,7cqi,3.25rem)]"><Figure cents={focus.amount} /></strong>}
+        {focus.bill && !focus.bill.covered && <span className="text-sm">Short by {fmtCents(focus.bill.shortCents)}</span>}
         <span className="inline-flex items-center gap-2 text-sm font-semibold group-hover:underline">
-          {over ? "Reduce assignments" : cents === 0 ? "Open Plan" : "Assign money in Plan"}
-          <ArrowRight className="size-4" aria-hidden="true" />
+          {focus.action} <ArrowRight className="size-4" aria-hidden="true" />
         </span>
-      </Link>
+      </Link> : <DailyBalances envelopes={envelopes} />}
       <Link to="/bills" className="focus-ring flex flex-wrap items-baseline justify-between gap-2 border-bs border-current/20 pbs-4 text-sm hover:underline active:opacity-80">
-        <span>Left to pay this month</span>
+        <span>Unpaid bills this month</span>
         <strong className="text-base tabular-nums">{fmtCents(data.bills.totals.unpaidCents)}</strong>
       </Link>
     </div>
-  );
+    <NeedsAction data={data} envelopes={envelopes} leadBill={focus?.bill}
+      overspent={focus?.kind === "cover" ? deficits.slice(1) : deficits}
+      showPayday={data.budget.readyToAssign > 0 && focus?.kind !== "payday" && focus?.kind !== "setup"} />
+  </>;
 }
 
 type Tone = "danger" | "warning" | "ok";
@@ -61,9 +123,13 @@ function dueWords(days: number): string {
 }
 
 /** Overspent envelopes, then bills and card payments due within the week; every figure is the server's. */
-export function NeedsAction({ data }: { data: Bootstrap }) {
-  const envelopes = data.budget.groups.flatMap((group) => group.categories);
-  const overspent = envelopes.filter((row) => row.status === "overspent" || row.status === "overspent_card");
+function NeedsAction({ data, envelopes, overspent, showPayday, leadBill }: {
+  leadBill?: DueBill;
+  data: Bootstrap;
+  envelopes: BudgetCategoryPlan[];
+  overspent: BudgetCategoryPlan[];
+  showPayday: boolean;
+}) {
   const underfunded = envelopes.filter((row) => row.status === "underfunded");
   const cards = data.bills.reminders.filter((row) => row.kind === "card");
   const rows: ReactNode[] = [];
@@ -78,12 +144,18 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
       </ActionRow>,
     );
   }
+  if (showPayday) rows.push(
+    <ActionRow key="payday" to="/budget?preview=payday" tone="ok" word="Plan payday">
+      <strong className="tabular-nums">{fmtCents(data.budget.readyToAssign)}</strong> ready to assign.
+    </ActionRow>,
+  );
   for (const due of data.bills.dueSoon) {
+    if (due === leadBill) continue;
     (due.covered && due.status !== "overdue" ? covered : rows).push(
       <ActionRow key={`bill-${due.bill.id}-${due.dueDate}`} to="/bills" tone={due.status === "overdue" ? "danger" : due.covered ? "ok" : "warning"}
         word={due.status === "overdue" ? "Overdue" : due.covered ? "Covered" : "Short"}>
         {due.bill.name} <strong className="tabular-nums">{fmtCents(due.amountCents)}</strong> {dueWords(due.daysUntilDue)}.
-        {!due.covered && due.status !== "overdue" ? <> Short by <strong className="tabular-nums">{fmtCents(due.shortCents)}</strong>.</> : null}
+        {!due.covered ? <> Short by <strong className="tabular-nums">{fmtCents(due.shortCents)}</strong>.</> : null}
       </ActionRow>,
     );
   }
@@ -104,6 +176,8 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
       </ActionRow>,
     );
   }
+  const visible = (rows.length ? rows : covered).slice(0, 3);
+  const more = [...rows, ...covered].slice(visible.length);
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-5" data-slot="standing-actions">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -111,16 +185,19 @@ export function NeedsAction({ data }: { data: Bootstrap }) {
         <span className="text-xs text-muted-foreground">Today · {formatPeriodDate(data.today)}</span>
       </div>
       {rows.length + covered.length === 0
-        ? <p className="py-3 text-sm text-muted-foreground">Nothing needs action now.</p>
-        : <ul className="flex flex-col">{rows}{rows.length ? null : covered}</ul>}
-      {rows.length > 0 && covered.length > 0 && (
+        ? <p className="py-3 text-sm text-muted-foreground">No other payments coming up this week.</p>
+        : <ul className="flex flex-col">{visible}</ul>}
+      {more.length > 0 && (
         <details>
           <summary className="focus-ring cursor-pointer rounded-sm text-sm text-muted-foreground hover:underline active:opacity-75">
-            {plural(covered.length, "covered payment", "covered payments")}
+            View more
           </summary>
-          <ul>{covered}</ul>
+          <ul>{more}</ul>
         </details>
       )}
+      <Link to="/accounts?view=calendar" className="focus-ring mt-auto inline-flex items-center gap-2 self-start rounded-sm pt-2 text-sm font-medium hover:underline">
+        <CalendarDays className="size-4" aria-hidden="true" /> Cash flow calendar
+      </Link>
     </div>
   );
 }

@@ -64,6 +64,23 @@ test("with AI off the dialog opens on the form and logs a manual expense", async
   }));
 });
 
+test.each([
+  [null, "2026-12-06", "Plan payday"],
+  ["c-food", "2026-12-06", "View"],
+  [null, "2026-12-07", "View"],
+] as const)("payday is offered for received income only (category %s, date %s)", async (categoryId, date, action) => {
+  serve({ ...authStatus, aiEnabled: false }, {
+    "POST /api/v1/transactions": { transaction: { id: "deposit", accountId: "a-hdfc", amountCents: 12000, categoryId, date } },
+  });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const amount = await screen.findByRole("textbox", { name: "Amount" });
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.click(screen.getByRole("button", { name: "In" }));
+  fireEvent.change(amount, { target: { value: "120" } });
+  fireEvent.submit(amount.closest("form")!);
+  expect(await screen.findByText(action)).toBeTruthy();
+});
+
 test("a line the model cannot read falls back to the form with the reason", async () => {
   serve(authStatus, { "POST /api/v1/ai/parse": new Response(JSON.stringify({ error: "AI is not configured on this server", code: "unavailable" }), { status: 503, headers: { "content-type": "application/json" } }) });
   renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
