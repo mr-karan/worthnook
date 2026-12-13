@@ -1,7 +1,9 @@
 # Worthnook web app
 
-Use Plan to check what you can spend, Activity to review purchases and Bills
-to see what still needs paying. The app runs at `/app/` on the [Worthnook
+Start in **Overview** to see what needs attention. In **Plan → What if?**,
+try a purchase and check its effect on your savings before you buy.
+The [user guide](https://worthnook.app/docs/) starts with your first payday.
+The app runs at `/app/` on the [Worthnook
 server](../README.md). Sign in with a browser session. Every write
 needs a server response. Nothing queues offline.
 
@@ -26,6 +28,12 @@ different development server. The production image serves the contents of `dist/
 - **Plan** → **Add** creates a group or a category. Search by either name,
   select an assigned amount to edit it, or select an available amount to
   move money. Auto-Assign acts on the whole month, including filtered rows.
+- **Plan payday** suggests amounts you can change before applying. **What if?**
+  lets you pin a price and try another. Only funding changes when you apply.
+- **Accounts → Cash flow** shows upcoming payments over 30 or 90 days. Add
+  expected income in **Bills** and try skipping a payday in the calendar.
+  Log income when it arrives. **Reconcile** matches cleared transactions to
+  your statement. The weekly reminder remembers the last check date in this browser.
 - **Bills** shows one payment action per bill, on its oldest unpaid date.
   When an existing expense might pay the bill, choose **Mark paid** to link
   it or record a new payment. A link keeps the amount already in Activity.

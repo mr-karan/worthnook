@@ -1,5 +1,7 @@
 # Run Worthnook on iPhone
 
+Before you pay, check a category on the Lock Screen or try the price in Plan. Afterward, share a receipt or dictate a draft. [How the budget works](https://worthnook.app/docs/#what-if)
+
 The SwiftUI app, widget and share extension target iOS 26. The shared Swift package has no external dependencies. Use Xcode 26 or later and install an iOS Simulator runtime.
 
 ## Try the app with sample data
@@ -21,6 +23,20 @@ For interactive use, open [Worthnook.xcodeproj](Worthnook.xcodeproj) and run the
 | Swift package tests | `just ios-test` |
 | App and extension builds | `just ios-build` |
 | Server integration with a fresh ledger | `just ios-integration` |
+
+## Plan before you spend
+
+- In **Plan → Assign → Plan this payday**, review where each amount will go before applying it.
+- Open a category and tap **What if I spend?** to see what would be left. Applying the suggestion moves budget money. Log the purchase separately if you buy it.
+- **Bills → Cash flow** projects each account for the next 30 days. Switch on expected income to include scheduled deposits. They become spendable when you record them.
+- In **Plan → Accounts → Reconcile**, compare posted transactions with a statement. The server accepts changes only when the cleared balance matches.
+
+## Use iPhone shortcuts
+
+- Choose **Dictate Expense** in Shortcuts, Control Center or the Action Button settings. Review the draft before saving.
+- Share one receipt or payment screenshot with Worthnook, check the total and tap **Send to Worthnook**. Open the app to finish. Only the draft passes between the extension and app. It expires after an hour.
+- Search Spotlight for a category. Worthnook indexes category and group names locally and fetches balances from your server.
+- Tap **Show balance on Lock Screen** in a current category to start a Live Activity. It can also appear in the Smart Stack on a paired Apple Watch. The amount updates when the app refreshes. After 15 minutes without an update, open Worthnook to refresh it. Enabling app lock stops the activity.
 
 ## What leaves the phone
 

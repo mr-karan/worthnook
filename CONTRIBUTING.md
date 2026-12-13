@@ -20,7 +20,7 @@ Open [localhost:5173/app/](http://localhost:5173/app/). The terminal prints a sa
 | Server, HTTP, MCP, web and shared colors | `just check` and `just build-web` |
 | One server test file | `just test-server src/api.test.ts` |
 | iPhone | `just ios-test`, `just ios-integration`, `just ios-build` and [simulator walkthrough](ios/RELEASE.md) |
-| Landing page | Serve `website/site/` as the site root. Check phone and desktop, dark and light themes, **Log lunch** and **Undo**. |
+| Landing page and [user guide](website/site/docs/index.html) | Serve `website/site/` as the site root. Check the three dinner choices, guide links and both themes on phone and desktop. |
 
 Add a failing example before changing financial behavior. Check the totals and stored rows after a successful write, a retry and an invalid request. Use synthetic data in reports and screenshots. Describe what you observed and which checks you ran.
 

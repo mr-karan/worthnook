@@ -4,6 +4,9 @@
 
 Start with a fresh installation. The database baseline differs from earlier releases. Back up older installations and keep them separate.
 
+- Preview purchases and payday allocations. Compare up to three proposals from an agent, apply a choice and undo it as a group.
+- Schedule income, check projected account balances with or without deposits and reconcile cleared transactions against a statement.
+- On iPhone, share receipt screenshots, dictate purchases from Shortcuts, search for categories in Spotlight and follow a shopping balance on the Lock Screen.
 - Plan, Bills, reminders and the recurring report share the same payment schedule. Only unambiguous exact charges match automatically. Link a variable charge explicitly and settle missed dates oldest first.
 - The web app shows the selected period’s spending and activity together. Plan supports an empty category group and puts user categories first.
 - iPhone supports editable drafts from a receipt photo, nearby merchant or dictation.

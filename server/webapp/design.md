@@ -9,10 +9,10 @@ the action it informs. Keep the explanation close enough to check.
 | Screen | First decision | Evidence |
 | --- | --- | --- |
 | Overview | Is anything short today? | Current plan and bills above the selected period’s spending, income and activity |
-| Plan | What can I assign or move? | Assigned, Activity and Available by category, with the calculation under **How it adds up** |
+| Plan | Can I afford this? | Compare available balances before and after a purchase, then choose how to fund it |
 | Activity | Was this payment recorded? | Search and filters, then the matching ledger rows |
 | Bills | What still needs paying? | Left to pay, ordered due dates and links to paid transactions |
-| Accounts | Does my balance agree? | Account balances and links to each register |
+| Accounts | Will I have enough in the right account? | Cleared entries, statement checks and a cash-flow calendar with optional income |
 
 The server calculates the figures. `GET /api/v1/bootstrap` supplies the
 current plan, active accounts, bills and dates. `GET /api/v1/overview`

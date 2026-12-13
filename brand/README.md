@@ -19,6 +19,11 @@ of at least one-sixth of the mark's width. At small sizes, omit the wordmark.
 These are brand colors. Product tokens own UI state and contrast.
 The [iPhone app](../ios/) is built and installed through Xcode for now.
 
-Worthnook is an open-source personal budgeting app you host yourself.
-The web app, iPhone app, HTTP API and MCP share a ledger. Saving requires
-the server. The [demo](https://demo.worthnook.app/app/login) contains sample data.
+## Describing Worthnook
+
+Worthnook is an open-source budgeting app you host yourself. Try a purchase
+before you pay and see how it would affect your bills and savings.
+
+Lead with a decision. The [birthday dinner](https://worthnook.app/) shows
+what each option costs in money and in time. The [user guide](https://worthnook.app/docs/)
+walks through the same choice in the app.

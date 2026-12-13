@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Budgeting with Worthnook · User guide</title>
+    <meta name="description" content="Set up your first budget, plan payday, preview a purchase, check cash flow and match your bank statement. Includes iPhone and agent workflows.">
+    <link rel="canonical" href="https://worthnook.app/docs/">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css?v=6">
+    <script src="/app.js?v=5" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Worthnook</a>
+      <nav aria-label="Main">
+        <a href="/#apps">Web &amp; iPhone</a>
+        <a href="/#agents">MCP &amp; API</a>
+        <a href="/#self-host">Self-hosting</a>
+      </nav>
+      <a class="docs-link" href="/docs/" aria-current="page">Docs</a>
+      <button id="theme" hidden type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
+      </button>
+      <a class="button outline" href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="main" class="guide">
+      <div class="lead">
+        <p class="kicker">User guide</p>
+        <h1>Budgeting with <em>Worthnook</em></h1>
+        <p>Your bank says you have ₹30,000. Rent takes ₹18,000 on Friday. How much can you spend on groceries and still put ₹4,000 toward a trip?</p>
+      </div>
+      <nav class="contents" aria-label="In this guide" id="contents">
+        <a href="#start">Your first budget</a>
+        <a href="#payday">Plan payday</a>
+        <a href="#what-if">Try a purchase</a>
+        <a href="#bills">Cover bills</a>
+        <a href="#cash-flow">Check cash flow</a>
+        <a href="#reconcile">Match a statement</a>
+        <a href="#iphone">Use your iPhone</a>
+        <a href="#agents">Compare with an agent</a>
+        <a href="#hosting">Run your own server</a>
+      </nav>
+
+      <article>
+        <section id="start">
+          <h2>Your first budget</h2>
+          <p>Try these steps in the <a href="https://demo.worthnook.app/app/login">web demo with sample data</a>. For real balances, <a href="#hosting">start your own server</a>.</p>
+          <ol>
+            <li>In <strong>Accounts</strong>, add each account with its balance today. If you start there, leave earlier purchases out. The balance already reflects them.</li>
+            <li>In <strong>Plan</strong>, choose <strong>Add</strong> to make a group and a category. Start with something due before payday, like rent. Add groceries and one thing you want to save for.</li>
+            <li>In <strong>Bills</strong>, add each regular payment with its amount, due date, category and paying account. In Plan, select a savings category to set a target amount and date.</li>
+          </ol>
+          <p>Say you have ₹30,000. Put ₹18,000 in Rent, ₹8,000 in Groceries and ₹4,000 in Vacation. <strong>Ready to Assign is now ₹0.</strong> You still have ₹8,000 for groceries. Every rupee has a purpose, and the money stays in your bank account.</p>
+        </section>
+
+        <section id="payday">
+          <h2>Plan payday</h2>
+          <p>When a deposit arrives, log it as money in. Choose <strong>Plan payday</strong> in Plan to see proposed amounts. Worthnook covers bills in due-date order, overspending, card payments and targets. It uses any remaining money to suggest top-ups for other categories based on up to 12 months of spending.</p>
+          <p>Choose <strong>Adjust amounts</strong> to change a total or add another category. Check what’s still short, then <strong>Apply plan</strong>. Undo reverses the group of changes if the plan is still current.</p>
+          <p><strong>Assigned</strong> is what you put in this month. <strong>Available</strong> includes what carried over and what you’ve spent or had refunded. Check Available before you buy.</p>
+          <p>At the end of the month, positive balances carry forward. Cash overspending reduces next month’s Ready to Assign. Uncovered card spending remains debt.</p>
+        </section>
+
+        <section id="what-if">
+          <h2>Try a purchase</h2>
+          <p>Open <strong>Plan → What if?</strong> Enter the price and category. Try the suggested funding first. Worthnook looks for unassigned cash, then spare money in categories without targets. It protects money reserved for bills and card payments.</p>
+          <p>Suppose dinner costs ₹9,000 and Eating out has ₹5,832. The difference is ₹3,168. Here are three choices from the <a href="/">birthday dinner example</a>.</p>
+          <dl class="decisions">
+            <div><dt>Use unassigned cash</dt><dd>Set aside ₹3,168 more for dinner. Vacation keeps its ₹60,000.</dd></div>
+            <div><dt>Choose Vacation as the source</dt><dd>Vacation falls to ₹56,832. At ₹7,000 a month, replacing ₹3,168 takes about 15 days in a 31-day month.</dd></div>
+            <div><dt>Try the ₹5,000 menu</dt><dd>Eating out would have ₹832 left. No money needs to move.</dd></div>
+          </dl>
+          <p><strong>Pin this price to compare</strong> keeps the first option visible while you change the price. For a rent increase, enter only the extra monthly cost. Selecting six months reserves all six payments up front. It assumes no future income.</p>
+          <p>Goal timing uses the planned monthly contribution to a dated goal. You’ll see an estimate only when there’s a pace to calculate from. The target date itself stays put.</p>
+          <p><strong>Apply funding only</strong> changes the amounts set aside. It doesn’t record a purchase. When you pay, choose <strong>Log expense</strong>, enter the amount and select the same category and the account you used. You can correct the entry in <strong>Activity</strong>.</p>
+        </section>
+
+        <section id="bills">
+          <h2>Cover bills and shortfalls</h2>
+          <p><strong>Overview</strong> points you to the next decision, such as a bill due today or a category that went over budget. For overspending, open <strong>Cover overspending</strong>, review the source and see both balances before moving money.</p>
+          <p>A <strong>covered</strong> bill has enough set aside. A <strong>paid</strong> bill has a recorded payment. If you already logged the charge, Worthnook counts one clear match on account, merchant and amount. For a different amount or two possible matches, choose the existing charge under <strong>Mark paid</strong>. Settle missed dates oldest first.</p>
+          <p>Record a credit card payment as a transfer from your bank account to the card. The purchase counted as spending when you bought it. A refund goes back to the original spending category.</p>
+        </section>
+
+        <section id="cash-flow">
+          <h2>Will the right account have enough?</h2>
+          <p>Open <strong>Accounts → Cash flow</strong> and choose the account that pays rent. Start with <strong>Without income</strong>. Look for the first projected shortfall or the lowest balance after a payment.</p>
+          <p>For example, Friday’s ₹18,000 rent would put a ₹12,000 account ₹6,000 below zero. Monday’s ₹25,000 paycheck comes too late. Moving money between budget categories won’t change Friday’s bank balance.</p>
+          <p>Choose <strong>Schedule income</strong> to add an expected deposit. Switch to 90 days and include income, or skip one deposit when several are expected. The calendar counts payments before same-day deposits. It leaves out unscheduled purchases and won’t guess which account pays a card.</p>
+          <p>Scheduling income leaves Ready to Assign alone. Log the actual deposit when it arrives.</p>
+        </section>
+
+        <section id="reconcile">
+          <h2>Match your bank statement</h2>
+          <p>Choose <strong>Reconcile</strong> beside the account. Enter the bank’s posted balance, excluding pending charges. For a card balance you owe, enter the amount and choose <strong>Owed</strong>.</p>
+          <p>Check the entries your bank has posted. If the difference is ₹340, look for a ₹340 payment among the suggested matches. If a charge is missing or duplicated, correct it in Activity and start the check again.</p>
+          <p>When the difference reaches zero, confirm. Only the cleared marks change. The web app remembers the check date in this browser and asks again after seven days.</p>
+        </section>
+
+        <section id="iphone">
+          <h2>Check a category on iPhone</h2>
+          <p>Search for a category in Spotlight. Open it and tap <strong>What if I spend?</strong> to try a price, or <strong>Show balance on Lock Screen</strong> while shopping. The Live Activity updates when Worthnook refreshes. It can also appear in the Smart Stack on a paired Apple Watch.</p>
+          <p>After you pay, share a receipt screenshot to Worthnook or use <strong>Dictate Expense</strong> from Shortcuts or the Action Button. Check the amount, merchant, account and category before saving. Both apps need the server to save.</p>
+          <p><a href="https://github.com/mr-karan/worthnook/blob/main/ios/RELEASE.md">Build the iOS 26 app in Xcode and set up shortcuts</a></p>
+        </section>
+
+        <section id="agents">
+          <h2>Compare plans with an agent</h2>
+          <p>Connect an MCP client with a read-only token. Try this question with your own categories.</p>
+          <blockquote>“We have ₹5,832 for eating out. Compare spending ₹9,000 using unassigned money, taking the difference from Vacation, and choosing a ₹5,000 dinner. Send me the review link.”</blockquote>
+          <p>Open the review link in Worthnook. The app recalculates up to three options against your current budget. Select one to inspect the balances. Apply the funding or discard it. Keep the link private because it contains the amounts and category IDs.</p>
+          <p>A read-only agent can propose changes. An owner connection can write directly, so enable confirmations in a trusted client. The budgeting calculations work with built-in AI off.</p>
+          <p><a href="https://github.com/mr-karan/worthnook/blob/main/server/MCP.md">MCP setup and permissions</a> · <a href="/assets/compare.png">Example comparison</a> · <a href="https://github.com/mr-karan/worthnook/blob/main/server/README.md">HTTP API for scripts</a></p>
+        </section>
+
+        <section id="hosting">
+          <h2>Run your own server</h2>
+          <p>Follow the <a href="https://github.com/mr-karan/worthnook#run-it-yourself">Docker Compose instructions</a>. Set the currency and time zone before the first run. Currency locks when the ledger is created.</p>
+          <p>Open Worthnook on the host, create your login and <a href="#start">add your first account</a>. Use HTTPS to connect from another device. The server stores your budget and automatic backups in a Docker volume. <a href="https://github.com/mr-karan/worthnook/blob/main/server/README.md#backups">Keep a separate copy and test restoring it</a>.</p>
+        </section>
+        <a href="#contents">Back to contents ↑</a>
+      </article>
+    </main>
+    <footer>
+      <a class="brand" href="/">Worthnook</a>
+      <a href="https://github.com/mr-karan/worthnook">GitHub</a>
+      <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a>
+      <a href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>
+    </footer>
+  </body>
+</html>

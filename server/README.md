@@ -26,6 +26,22 @@ worthnook "$API/budget/plan" | jq '{month, readyToAssign}'
 
 The example requests read-only access. For purchases or other changes, sign in again with `WORTHNOOK_SCOPE=owner`. Keep either token private. It expires after 30 days with rolling renewal. Browser sessions use an HttpOnly cookie. Sign in separately for each integration so you can end that session independently.
 
+## Try a purchase before you log it
+
+Use the read-only session above. For the [birthday dinner example](https://worthnook.app/docs/#what-if), this command previews ₹9,000 on an INR ledger with an Eating out category. It asks Worthnook to suggest funding. Change the name and amount for your own budget.
+
+```sh
+request=$(worthnook "$API/budget/snapshot" | jq -e '
+  [.categories[] | select(.name == "Eating out")] as $matches
+  | if ($matches | length) == 1 then
+      {month, scenario: {kind: "purchase", categoryId: $matches[0].id, amountCents: 900000}}
+    else error("Choose one spending category") end') &&
+worthnook "$API/budget/preview" --json "$request" |
+  jq '{shortCents, changes, warnings, reviewPath}'
+```
+
+The price is positive. The response shows available amounts after the hypothetical purchase. The preview writes nothing. Applying funding and recording the expense are separate operations.
+
 ## Log a purchase
 
 Use an owner session. Get an account ID with `worthnook "$API/accounts" | jq '.accounts[] | {id, name}'`. The following example writes a ₹340 expense on an INR ledger. Replace the account ID first.
@@ -45,7 +61,7 @@ worthnook "$API/transactions/$ID" | jq .transaction
 
 ## Find an operation
 
-Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) from your instance. It describes the routes, authentication, request fields and status codes. The budget snapshot has a full response schema. Other responses use broad JSON types. See the [sample launch response](../ios/WorthnookKit/Tests/WorthnookKitTests/Fixtures/bootstrap.json) and [route tests](src/routes/).
+Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) from your instance. It describes the routes, authentication, request fields and status codes. The budget snapshot, preview and comparison include response schemas. See the [sample launch response](../ios/WorthnookKit/Tests/WorthnookKitTests/Fixtures/bootstrap.json) and [route tests](src/routes/) for other responses.
 
 | Task | Request relative to `/api/v1` |
 | --- | --- |
@@ -53,6 +69,11 @@ Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) fro
 | Search a register | `GET /transactions/search?query=Swiggy&limit=20`. Repeat `accountId` for multiple accounts and pass `nextCursor` as `cursor` for the next page. |
 | Transfer money | `POST /transactions` with a negative amount on the source account and a destination `transferAccountId`. Both legs save together. |
 | Set an assignment | `POST /budget/assign` with `month`, `categoryId` and the **total** `assignedCents` |
+| Plan payday | `POST /budget/preview` with `{"month":"2026-12","scenario":{"kind":"payday"}}`. Cover bills, overspending, card payments and targets first. Remaining cash can top up other categories to their average monthly spending over up to 12 prior months. |
+| Compare alternatives | `POST /budget/compare` with two or three [named scenarios](MCP.md#compare-plans). Both preview routes accept read-only tokens. |
+| Apply or undo a plan | `POST /budget/apply` with the selected `month`, `scenario` and `revision`. Submit the returned `undo` to the same route to reverse the batch. A 409 means review again. |
+| Project cash flow | `GET /cash-flow?through=2027-01-31`, optionally with `accountId`. Compare `projectedBalanceCents` with `withoutIncomeCents` or pass a deposit’s `incomeKey` as `skipIncome` to miss just that one. Same-day payments come first. Unscheduled spending is excluded. |
+| Reconcile | `GET /accounts/{id}/reconcile`, then POST to the same path with `revision`, `statementBalanceCents` and `transactionIds` to toggle. Only an exact match updates cleared flags. Card debt is negative. |
 | Preview a funding strategy | `GET /budget/auto-assign?month=2026-12` before `POST /budget/auto-assign` |
 | Settle a bill | `GET /bills/summary`, then `POST /bills/{id}/mark-paid` for the row with `canMarkPaid`. Send its `dueDate` with an existing `paymentOptions` ID as `transactionId`, or a new UUID as `id` to book a payment. Repeat the same body after a lost reply. |
 | Check a period | `GET /reports/period?startDate=2026-12-01&endDate=2026-12-12` |
