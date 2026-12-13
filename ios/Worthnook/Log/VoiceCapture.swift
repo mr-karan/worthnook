@@ -7,6 +7,7 @@ import WorthnookKit
 struct VoiceCapture: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var recordingSessionActive = false
     @State private var recorder: AVAudioRecorder?
     @State private var transcriber: DictationTranscriber?
     @State private var error: String?
@@ -65,9 +66,9 @@ struct VoiceCapture: View {
                 return
             }
             try Task.checkCancellation()
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement)
-            try session.setActive(true)
+            try await Self.setRecording(true)
+            recordingSessionActive = true
+            try Task.checkCancellation()
             let file = URL.temporaryDirectory.appending(path: "\(UUID()).caf")
             let audio = try AVAudioRecorder(url: file, settings: [
                 AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000,
@@ -78,6 +79,7 @@ struct VoiceCapture: View {
             try await Task.sleep(for: .seconds(15))
             finished = true
         } catch is CancellationError {
+            stop()
         } catch {
             stop()
             self.error = "Couldn’t start dictation. Check the microphone and dictation language in Settings."
@@ -87,7 +89,7 @@ struct VoiceCapture: View {
     private func transcribe() async {
         guard let transcriber, let recorder else { return }
         recorder.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        deactivate()
         defer { stop() }
         do {
             let analyzer = SpeechAnalyzer(modules: [transcriber])
@@ -110,6 +112,19 @@ struct VoiceCapture: View {
         recorder?.stop()
         recorder?.deleteRecording()
         recorder = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        deactivate()
+    }
+
+    private func deactivate() {
+        guard recordingSessionActive else { return }
+        recordingSessionActive = false
+        Task { try? await Self.setRecording(false) }
+    }
+
+    // Audio session changes can block while another app releases the microphone.
+    @concurrent private static func setRecording(_ active: Bool) async throws {
+        let session = AVAudioSession.sharedInstance()
+        if active { try session.setCategory(.record, mode: .measurement) }
+        try session.setActive(active, options: active ? [] : .notifyOthersOnDeactivation)
     }
 }

@@ -25,6 +25,8 @@ enum CategoryIndex {
 
 struct WorthnookShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: DictateExpenseIntent(), phrases: ["Dictate expense in \(.applicationName)"],
+                    shortTitle: "Dictate Expense", systemImageName: "waveform")
         AppShortcut(intent: LogExpenseIntent(), phrases: ["Log expense in \(.applicationName)", "Add expense to \(.applicationName)"],
                     shortTitle: "Log Expense", systemImageName: "plus.circle")
         AppShortcut(intent: CategoryLeftIntent(), phrases: [

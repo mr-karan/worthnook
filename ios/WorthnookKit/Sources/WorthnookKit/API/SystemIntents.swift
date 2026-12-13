@@ -2,22 +2,52 @@
 import AppIntents
 import Foundation
 
-/// Hands a sentence to Quick Log through the App Group; the app reads it on its next activation.
-public enum QuickLogHandoff {
-    static let key = "quickLogText"
-    public static let notification = Notification.Name("worthnook.quickLog")
+/// Only a reviewed suggestion crosses from another process. Never store a screenshot or a recording.
+public enum QuickLogHandoff: Codable, Sendable {
+    case sentence(String)
+    case voice
+    case receipt(ExpenseSuggestion)
 
-    public static func deposit(_ text: String?) {
-        let defaults = UserDefaults(suiteName: AppGroup.identifier)
-        defaults?.set(text ?? "", forKey: key)
+    private struct Pending: Codable {
+        let generation: UUID
+        let created: Date
+        let draft: QuickLogHandoff
     }
 
-    /// Nil when nothing is waiting; an empty string opens Log with no sentence.
-    public static func take() -> String? {
-        let defaults = UserDefaults(suiteName: AppGroup.identifier)
-        guard let text = defaults?.string(forKey: key) else { return nil }
+    static let key = "quickLogDraft"
+    public static let notification = Notification.Name("worthnook.quickLog")
+
+    public func deposit(for generation: UUID, defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) throws {
+        guard let defaults else { throw APIError.storageUnavailable }
+        let pending = Pending(generation: generation, created: .now, draft: self)
+        defaults.set(try JSONEncoder().encode(pending), forKey: Self.key)
+    }
+
+    public static func take(for generation: UUID?, defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) -> Self? {
+        guard let data = defaults?.data(forKey: key) else { return nil }
         defaults?.removeObject(forKey: key)
-        return text
+        guard let pending = try? JSONDecoder().decode(Pending.self, from: data),
+              pending.generation == generation, pending.created.timeIntervalSinceNow > -3600 else { return nil }
+        return pending.draft
+    }
+
+    func present() async throws {
+        guard let session = try AppGroup().sessions.current() else { throw APIError.signedOut }
+        try deposit(for: session.generation)
+        await MainActor.run { NotificationCenter.default.post(name: Self.notification, object: nil) }
+    }
+}
+
+public struct DictateExpenseIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Dictate Expense"
+    public static let description = IntentDescription("Start on-device dictation and review the expense before saving.")
+    public static let openAppWhenRun = true
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        try await QuickLogHandoff.voice.present()
+        return .result()
     }
 }
 
@@ -31,8 +61,7 @@ public struct LogExpenseIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        QuickLogHandoff.deposit(sentence)
-        await MainActor.run { NotificationCenter.default.post(name: QuickLogHandoff.notification, object: nil) }
+        try await QuickLogHandoff.sentence(sentence ?? "").present()
         return .result()
     }
 }

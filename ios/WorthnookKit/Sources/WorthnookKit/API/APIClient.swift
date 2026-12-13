@@ -132,7 +132,7 @@ public actor APIClient {
         guard (200..<300).contains(http.statusCode) else {
             throw APIError.map(status: http.statusCode, data: data, retryAfter: http.value(forHTTPHeaderField: "Retry-After"))
         }
-        if method != "GET" && path != "ai/parse" {
+        if method != "GET" && path != "ai/parse" && path != "budget/preview" {
             // A successful write commits even when this app cannot decode the new response.
             ledgerRevision += 1
             try? await binding.cache.invalidateAll()
@@ -225,6 +225,33 @@ public actor APIClient {
     }
     public func autoAssign(month: String, strategy: AutoAssignStrategy, categoryIds: [String]? = nil) async throws -> BudgetPlan {
         try await send("POST", "budget/auto-assign", body: AutoAssignBody(month: month, strategy: strategy, categoryIds: categoryIds))
+    }
+
+    private struct PreviewRequest: Encodable {
+        let month: String
+        let scenario: PlanScenario
+        let revision: String?
+    }
+
+    public func preview(month: String, scenario: PlanScenario) async throws -> PlanPreview {
+        try await send("POST", "budget/preview", body: PreviewRequest(month: month, scenario: scenario, revision: nil))
+    }
+
+    public func apply(_ scenario: PlanScenario, reviewed: PlanPreview) async throws -> BudgetPlan {
+        try await send("POST", "budget/apply", body: PreviewRequest(month: reviewed.month, scenario: scenario, revision: reviewed.revision))
+    }
+
+    public func cashFlow() async throws -> CashFlow { try await send("GET", "cash-flow") }
+
+    public func accountReview(_ accountId: String) async throws -> AccountReview {
+        try await send("GET", "accounts/\(accountId)/reconcile")
+    }
+
+    public func reconcile(_ review: AccountReview, statementBalanceCents: Int, transactionIds: [String]) async throws {
+        struct Request: Encodable { let revision: String; let statementBalanceCents: Int; let transactionIds: [String] }
+        struct Result: Decodable { let clearedBalanceCents: Int }
+        let _: Result = try await send("POST", "accounts/\(review.accountId)/reconcile",
+                                      body: Request(revision: review.revision, statementBalanceCents: statementBalanceCents, transactionIds: transactionIds))
     }
 
     // MARK: Transactions

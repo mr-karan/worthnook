@@ -7,6 +7,7 @@ struct LogSheet: View {
     @Environment(\.dismiss) private var dismiss
     let initialText: String
     let capture: CaptureMode?
+    let receipt: ExpenseSuggestion?
     @State private var sentence = ""
     @State private var fields = TransactionFields()
     @State private var draft: QuickEntryDraft?
@@ -19,9 +20,10 @@ struct LogSheet: View {
     @State private var savedFeedback = 0
     @FocusState private var sentenceFocused: Bool
 
-    init(initialText: String = "", capture: CaptureMode? = nil) {
+    init(initialText: String = "", capture: CaptureMode? = nil, receipt: ExpenseSuggestion? = nil) {
         self.initialText = initialText
         self.capture = capture
+        self.receipt = receipt
     }
 
     private var canRead: Bool { !reading && !saving && !sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -85,11 +87,12 @@ struct LogSheet: View {
             }
         }
         .task(id: photo) { if let photo { await scan(photo) } }
-        .task {
-            guard fields.date == nil else { return }
+        .task(id: app.today != nil) {
+            guard fields.date == nil, app.today != nil else { return }
             fields = TransactionFields(today: app.today, accountID: app.accounts.first?.id ?? "")
             sentence = initialText
-            if capture == .receipt { choosePhoto = true }
+            if let receipt { apply(receipt) }
+            else if capture == .receipt { choosePhoto = true }
             else if let capture { sheet = capture }
             else if !initialText.isEmpty { await read() }
         }

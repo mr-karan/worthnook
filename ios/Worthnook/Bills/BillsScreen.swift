@@ -20,6 +20,12 @@ struct BillsScreen: View {
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink { CashFlowScreen() } label: {
+                            Label("Cash flow", systemImage: "calendar")
+                        }
+                        .accessibilityIdentifier("bills.cashFlow")
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
                         Button("Add bill", systemImage: "plus") { editing = BillEditorRoute(bill: nil) }
                             .disabled(app.accounts.isEmpty)
                             .accessibilityIdentifier("bills.add")
@@ -97,7 +103,7 @@ struct BillsScreen: View {
                     ForEach(summary.otherBills) { bill in
                         Button { editing = BillEditorRoute(bill: bill) } label: {
                             SummaryRow(bill.name, subtitle: scheduleLine(bill), chevron: true) {
-                                RowFigure(app.money.format(abs(bill.amountCents)))
+                                RowFigure((bill.amountCents > 0 ? "+" : "") + app.money.format(abs(bill.amountCents)))
                             }
                         }
                         .buttonStyle(.plain)

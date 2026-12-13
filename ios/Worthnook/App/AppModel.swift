@@ -28,7 +28,10 @@ import WorthnookKit
     private(set) var signingIn = false
     private(set) var signingOut = false
     var appLockEnabled: Bool {
-        didSet { defaults.set(appLockEnabled, forKey: Self.appLockKey) }
+        didSet {
+            defaults.set(appLockEnabled, forKey: Self.appLockKey)
+            if appLockEnabled { Task { await ShoppingGlance.stop() } }
+        }
     }
     private(set) var billRemindersEnabled: Bool
     let group: AppGroup
@@ -107,8 +110,9 @@ import WorthnookKit
         client = APIClient(session: nil, group: group)
         launch = .loading
         indexedCategories = []
-        _ = QuickLogHandoff.take()
+        _ = QuickLogHandoff.take(for: nil)
         Task {
+            await ShoppingGlance.stop()
             await BillReminderScheduler.removeAll(center: SystemReminderCenter())
             await CategoryIndex.removeAll()
         }
@@ -166,6 +170,9 @@ import WorthnookKit
             self.launchRevision += 1
         }
         guard !Task.isCancelled, id == refreshID, phase == .signedIn(session), let launch = bootstrap else { return }
+        if !appLockEnabled, case .loaded(_, let checked, false) = self.launch {
+            await ShoppingGlance.refresh(launch, session: session, checked: checked)
+        }
         await rescheduleReminders(launch)
         guard id == refreshID, phase == .signedIn(session) else { return }
         await index(launch.budget)

@@ -6,6 +6,7 @@ struct BillEditorSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     let bill: Bill?
+    @State private var income = false
     @State private var name = ""
     @State private var payee = ""
     @State private var amount = ""
@@ -25,7 +26,14 @@ struct BillEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name, such as Rent or Netflix", text: $name)
+                    if bill == nil {
+                        Picker("Type", selection: $income) {
+                            Text("Bill").tag(false)
+                            Text("Expected income").tag(true)
+                        }
+                        .onChange(of: income) { categoryID = ""; autopay = false }
+                    }
+                    TextField(income ? "Name, such as Salary" : "Name, such as Rent or Netflix", text: $name)
                         .accessibilityIdentifier("bill.name")
                     HStack {
                         Text("Amount")
@@ -46,12 +54,12 @@ struct BillEditorSheet: View {
                 .listRowBackground(Tokens.card)
 
                 Section {
-                    Picker("Paid from", selection: $accountID) {
+                    Picker(income ? "Deposit to" : "Paid from", selection: $accountID) {
                         ForEach(app.accounts) { Label($0.name, systemImage: $0.kind.symbol).tag($0.id) }
                     }
                     Picker("Envelope", selection: $categoryID) {
                         Text("None").tag("")
-                        ForEach(app.groups.filter { !$0.isIncome }) { group in
+                        ForEach(app.groups.filter { $0.isIncome == income }) { group in
                             let members = app.categories.filter { $0.groupId == group.id }
                             if !members.isEmpty {
                                 Section(group.name) { ForEach(members) { Text($0.name).tag($0.id) } }
@@ -60,12 +68,12 @@ struct BillEditorSheet: View {
                     }
                     TextField("Payee as it appears on the statement", text: $payee)
                 } footer: {
-                    Text("The envelope says whether the plan already holds the money; a payment booked to this account and payee counts as paid.")
+                    Text(income ? "Expected income appears in Cash flow. Log it when it arrives." : "A matching account, payee and exact amount can settle a bill.")
                 }
                 .listRowBackground(Tokens.card)
 
                 Section {
-                    Toggle("Autopay", isOn: $autopay)
+                    if !income { Toggle("Autopay", isOn: $autopay) }
                     Stepper(remindDays == 0 ? "Remind on the day" : "Remind \(remindDays) day\(remindDays == 1 ? "" : "s") before", value: $remindDays, in: 0...30)
                     if bill != nil { Toggle("Active", isOn: $active) }
                     TextField("Notes", text: $notes, axis: .vertical)
@@ -87,7 +95,7 @@ struct BillEditorSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background { DesignBackdrop() }
-            .navigationTitle(bill == nil ? "New bill" : "Edit bill")
+            .navigationTitle(income ? "Expected income" : (bill == nil ? "New bill" : "Edit bill"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
@@ -112,7 +120,7 @@ struct BillEditorSheet: View {
         let payeeText = payee.trimmingCharacters(in: .whitespacesAndNewlines)
         let notesText = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         return BillDraft(name: trimmed, payeeName: payeeText.isEmpty ? nil : payeeText, accountId: accountID,
-                         categoryId: categoryID.isEmpty ? nil : categoryID, amountCents: -cents, cadence: cadence,
+                         categoryId: categoryID.isEmpty ? nil : categoryID, amountCents: income ? cents : -cents, cadence: cadence,
                          nextDueDate: nextDue, autopay: autopay, remindDaysBefore: remindDays, active: active,
                          notes: notesText.isEmpty ? nil : notesText)
     }
@@ -123,6 +131,7 @@ struct BillEditorSheet: View {
             nextDue = app.today
             return
         }
+        income = bill.amountCents > 0
         name = bill.name
         payee = bill.payeeName ?? ""
         amount = app.money.editableMajor(bill.amountCents)

@@ -189,10 +189,9 @@ struct TransactionForm: View {
             }
         }
         .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                if focusedField != nil {
-                    Spacer()
-                    Button("Done") { focusedField = nil }
+            if focusedField != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done", systemImage: "keyboard.chevron.compact.down") { focusedField = nil }
                 }
             }
         }

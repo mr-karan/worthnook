@@ -7,6 +7,7 @@ struct LogRequest: Identifiable {
     let id = UUID()
     var text = ""
     var capture: CaptureMode?
+    var receipt: ExpenseSuggestion?
 }
 
 enum AppTab: Hashable {
@@ -73,7 +74,7 @@ struct WorthnookApp: App {
             .onOpenURL { url in
                 guard url.scheme == "worthnook" else { return }
                 switch url.host {
-                case "log": logRequest = LogRequest(text: QuickLogHandoff.take() ?? "")
+                case "log": presentHandoff(openEmpty: true)
                 case "bills": selectedTab = .bills
                 case "ask": selectedTab = .ask
                 case "plan":
@@ -105,8 +106,8 @@ struct WorthnookApp: App {
         .tabViewBottomAccessory {
             LogAccessory { logRequest = LogRequest(capture: $0) }
         }
-        .sheet(item: $logRequest) { request in
-            LogSheet(initialText: request.text, capture: request.capture)
+        .sheet(item: $logRequest, onDismiss: { presentHandoff() }) { request in
+            LogSheet(initialText: request.text, capture: request.capture, receipt: request.receipt)
         }
         .id(app.session?.generation)
     }
@@ -125,16 +126,20 @@ struct WorthnookApp: App {
         .background { DesignBackdrop() }
     }
 
-    private func presentHandoff() {
-        guard app?.session != nil, let text = QuickLogHandoff.take() else { return }
-        logRequest = LogRequest(text: text)
+    private func presentHandoff(openEmpty: Bool = false) {
+        guard logRequest == nil, let session = app?.session else { return }
+        switch QuickLogHandoff.take(for: session.generation) {
+        case .voice: logRequest = LogRequest(capture: .voice)
+        case .receipt(let suggestion): logRequest = LogRequest(receipt: suggestion)
+        case .sentence(let text): logRequest = LogRequest(text: text)
+        case nil: if openEmpty { logRequest = LogRequest() }
+        }
     }
 
     private func presentPlanIntent() {
         let defaults = UserDefaults(suiteName: AppGroup.identifier)
         guard let category = defaults?.string(forKey: "intentPlanCategory") else { return }
         defaults?.removeObject(forKey: "intentPlanCategory")
-        logRequest = nil
         selectedTab = .plan
         planCategory = category
     }

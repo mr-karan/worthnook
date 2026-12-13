@@ -184,3 +184,12 @@ private func json(_ data: Data?) -> [String: Any] {
     let cached = await client.cached(Bootstrap.self, path: "bootstrap")
     #expect(cached == nil)
 }
+
+@Test func fundingSourceUsesOmissionForSuggestionAndNullForUnassigned() throws {
+    func fields(_ source: FundingSource) throws -> [String: Any] {
+        try json(JSONEncoder().encode(PlanScenario.cover(categoryId: "groceries", amountCents: 100, source: source)))
+    }
+    #expect(try fields(.suggested)["fromCategoryId"] == nil)
+    #expect(try fields(.ready)["fromCategoryId"] is NSNull)
+    #expect(try fields(.category("coffee"))["fromCategoryId"] as? String == "coffee")
+}

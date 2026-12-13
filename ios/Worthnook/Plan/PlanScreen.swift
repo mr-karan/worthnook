@@ -32,6 +32,7 @@ struct PlanScreen: View {
     @Binding var openCategory: String?
     @State private var model = PlanModel()
     @State private var filter: PlanFilter = .all
+    @FocusState private var searching: Bool
     @State private var query = ""
     @State private var route: PlanSheetRoute?
     @State private var showingSettings = false
@@ -147,10 +148,12 @@ struct PlanScreen: View {
                                     }
                                     .tint(Tokens.destructive)
                                 }
-                                Button("Move", systemImage: "arrow.left.arrow.right") {
-                                    route = PlanSheetRoute(categoryId: category.categoryId, start: .move)
+                                if category.canFundAnotherCategory {
+                                    Button("Move", systemImage: "arrow.left.arrow.right") {
+                                        route = PlanSheetRoute(categoryId: category.categoryId, start: .move)
+                                    }
+                                    .tint(Tokens.primary)
                                 }
-                                .tint(Tokens.primary)
                             }
                     }
                 } header: {
@@ -192,9 +195,14 @@ struct PlanScreen: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(Tokens.mutedForeground)
                 TextField("Find a category", text: $query)
                     .autocorrectionDisabled()
+                    .focused($searching)
+                    .submitLabel(.search)
                     .accessibilityIdentifier("plan.search")
                 if !query.isEmpty {
-                    Button("Clear", systemImage: "xmark.circle.fill") { query = "" }
+                    Button("Clear", systemImage: "xmark.circle.fill") {
+                        query = ""
+                        searching = false
+                    }
                         .labelStyle(.iconOnly)
                 }
                 Menu {
@@ -253,6 +261,20 @@ private struct ReadyToAssignCapsule: View {
     /// Over-assigned money is a status, so it takes the soft over fill; otherwise the lead figure sits in the teal panel.
     private var over: Bool { plan.readyToAssign < 0 }
 
+    private var headline: (label: String, cents: Int?) {
+        if over { return ("Assigned more than you have", plan.readyToAssign) }
+        if plan.readyToAssign > 0 { return ("Ready to Assign", plan.readyToAssign) }
+        if let row = plan.groups.flatMap(\.categories).first(where: { $0.status.isOverspent }) {
+            return ("\(row.categoryName) over budget", -row.availableCents)
+        }
+        if let launch = app.bootstrap, plan.month == launch.month, let due = launch.bills.dueSoon.first {
+            let when = HumanDate.label(due.dueDate, today: launch.today, timezone: app.timezone)
+            return ("\(due.bill.name) · \(when)", due.amountCents)
+        }
+        if plan.underfundedCents > 0 { return ("Still needed for targets", plan.underfundedCents) }
+        return ("All money assigned", nil)
+    }
+
     var body: some View {
         // From XL text the pill would squeeze the words into a narrow column, so it moves under them.
         let layout = typeSize >= .xLarge
@@ -260,12 +282,16 @@ private struct ReadyToAssignCapsule: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: Theme.Spacing.cardInner))
         layout {
             VStack(alignment: .leading, spacing: Theme.Spacing.grid) {
-                Eyebrow(plan.readyToAssign < 0 ? "Assigned more than you have"
-                        : plan.readyToAssign == 0 ? "All money assigned" : "Ready to Assign",
-                        tint: over ? Tokens.mutedForeground : Tokens.panelMuted)
-                MoneyFigure(minor: plan.readyToAssign, size: .header, signed: true,
-                            tint: over ? Tokens.destructive : Tokens.panelForeground,
-                            minorTint: over ? Tokens.mutedForeground : Tokens.panelMuted)
+                let status = headline
+                Eyebrow(status.label, tint: over ? Tokens.mutedForeground : Tokens.panelMuted)
+                if let cents = status.cents {
+                    MoneyFigure(minor: cents, size: .header, signed: true,
+                                tint: over ? Tokens.destructive : Tokens.panelForeground,
+                                minorTint: over ? Tokens.mutedForeground : Tokens.panelMuted)
+                }
+                if plan.readyToAssign == 0 && status.cents != nil {
+                    Text("All money assigned").font(.caption).foregroundStyle(Tokens.panelMuted)
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("plan.readyToAssign")
@@ -310,6 +336,15 @@ private struct AssignSheet: View {
             Group {
                 if let preview {
                     List {
+                        Section {
+                            NavigationLink("Plan this payday") {
+                                List { PlanReview(model: model, month: month, scenario: .payday) }
+                                    .navigationTitle("Payday")
+                            }
+                            .accessibilityIdentifier("plan.payday")
+                        } footer: {
+                            Text("Check which bills and targets your money can cover before assigning it.")
+                        }
                         Section("Change in assigned money") {
                             ForEach(AutoAssignStrategy.allCases, id: \.self) { strategy in
                                 if let delta = preview.deltaCents(for: strategy) {
@@ -328,6 +363,7 @@ private struct AssignSheet: View {
                     ProgressView("Checking assignments…")
                 }
             }
+            .onChange(of: model.writeCount) { dismiss() }
             .navigationTitle("Assign · \(BudgetMonth.title(month))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }

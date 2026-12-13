@@ -2,7 +2,7 @@ import SwiftUI
 import WorthnookKit
 
 struct CategorySheet: View {
-    enum Page: Hashable { case assign, move, cover, target }
+    enum Page: Hashable { case assign, move, cover, target, purchase }
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -34,6 +34,7 @@ struct CategorySheet: View {
                             case .assign: AssignView(model: model, month: plan.month, category: category)
                             case .move: MoveMoneyView(model: model, plan: plan, categoryId: category.categoryId, mode: .move)
                             case .cover: MoveMoneyView(model: model, plan: plan, categoryId: category.categoryId, mode: .cover)
+                            case .purchase: MoveMoneyView(model: model, plan: plan, categoryId: category.categoryId, mode: .purchase)
                             case .target: TargetEditor(model: model, month: plan.month, category: category, defaultDate: plan.period.endDate)
                             }
                         }
@@ -76,9 +77,17 @@ struct CategorySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.group) {
                 header(category)
+                if !category.isCreditCardPayment {
+                    Button("What if I spend?", systemImage: "basket") { open(.purchase) }
+                        .buttonStyle(.glass)
+                        .accessibilityIdentifier("plan.sheet.purchase")
+                }
                 thisMonth(category)
                 if !category.isCreditCardPayment { target(plan, category) }
                 actions(category)
+                if plan.month == app.bootstrap?.month && !category.isCreditCardPayment {
+                    ShoppingButton(categoryId: category.categoryId)
+                }
             }
             .padding(.horizontal, Theme.Spacing.gutter)
             .padding(.top, Theme.Spacing.cardInner)
@@ -213,11 +222,13 @@ struct CategorySheet: View {
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("plan.sheet.cover")
             }
-            Button { open(.move) } label: {
-                Label("Move money", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity)
+            if category.canFundAnotherCategory {
+                Button { open(.move) } label: {
+                    Label("Move money", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityIdentifier("plan.sheet.move")
             }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityIdentifier("plan.sheet.move")
         }
     }
 

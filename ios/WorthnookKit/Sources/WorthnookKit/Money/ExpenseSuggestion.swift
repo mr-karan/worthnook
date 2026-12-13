@@ -2,7 +2,7 @@ import Foundation
 import Vision
 
 /// Unconfirmed fields for the editor. Ignore unlabelled receipt amounts and conflicting totals.
-public struct ExpenseSuggestion: Sendable {
+public struct ExpenseSuggestion: Codable, Sendable {
     public let amountCents: Int
     public let payee: String?
 
@@ -33,7 +33,9 @@ public struct ExpenseSuggestion: Sendable {
 
     init?(receipt: String, money: MoneyFormatter) {
         let lines = receipt.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-        let label = /^(?i:grand\s+total|total(?:\s+due)?|amount\s+(?:due|payable|paid)|balance\s+due)\b[\s:]*/
+        let unresolved = /^(?i:(?:payment|transaction|transfer)\s+(?:failed|pending|declined|cancel+ed|reversed))\b/
+        guard !lines.contains(where: { $0.prefixMatch(of: unresolved) != nil }) else { return nil }
+        let label = /^(?i:grand\s+total|total(?:\s+due)?|amount\s+(?:due|payable|paid)|paid|sent|balance\s+due)\b[\s:]*/
         var totals = Set<Int>()
         for (index, line) in lines.enumerated() {
             guard let match = line.prefixMatch(of: label) else { continue }
@@ -41,9 +43,23 @@ public struct ExpenseSuggestion: Sendable {
             let amount = value.isEmpty ? lines.dropFirst(index + 1).first : value
             if let amount, let cents = money.captureAmount(amount) { totals.insert(cents) }
         }
+        let payeeLabel = /^(?i:paid to|sent to|to)[:\s]+/
+        let recipients = Set(lines.compactMap { line -> String? in
+            guard let match = line.prefixMatch(of: payeeLabel) else { return nil }
+            let value = String(line[match.range.upperBound...])
+            return value.isEmpty || value.count > 60 ? nil : value
+        })
+        guard recipients.count <= 1 else { return nil }
+        let recipient = recipients.first
+        // Payment screenshots often put a currency amount on its own line next to “Paid to …”.
+        if recipient != nil && totals.isEmpty {
+            for line in lines where line.hasPrefix(money.symbol) || line.hasPrefix(money.currencyCode) {
+                if let cents = money.captureAmount(line) { totals.insert(cents) }
+            }
+        }
         guard totals.count == 1, let total = totals.first else { return nil }
         amountCents = total
-        payee = lines.first.flatMap { line in
+        payee = recipient ?? lines.first.flatMap { line in
             guard line.prefixMatch(of: label) == nil, line.count <= 60, line.contains(where: \.isLetter),
                   !line.localizedCaseInsensitiveContains("invoice"), !line.localizedCaseInsensitiveContains("receipt")
             else { return nil }

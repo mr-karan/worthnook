@@ -30,6 +30,34 @@ struct CaptureTests {
         #expect(ExpenseSuggestion(receipt: text, money: money) == nil)
     }
 
+    @Test func screenshotNeedsAnUnambiguousPayment() {
+        let text = "Payment successful\nPaid to Blossom Cafe\n₹252.00\nReference 123456"
+        let suggestion = ExpenseSuggestion(receipt: text, money: money)
+        #expect(suggestion?.payee == "Blossom Cafe")
+        #expect(suggestion?.amountCents == 25_200)
+        #expect(ExpenseSuggestion(receipt: text + "\n₹151", money: money) == nil)
+        #expect(ExpenseSuggestion(receipt: "₹252.00", money: money) == nil)
+        #expect(ExpenseSuggestion(receipt: text + "\nPaid to Another Cafe", money: money) == nil)
+        #expect(ExpenseSuggestion(receipt: "Payment failed\nTo Bakery\n₹50", money: money) == nil)
+        #expect(ExpenseSuggestion(receipt: "Transaction pending\nAmount paid ₹45", money: money) == nil)
+    }
+
+    @Test func screenshotBelongsToOneLoginAndIsConsumedOnce() throws {
+        let store = try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+        let login = UUID()
+        let receipt = try #require(ExpenseSuggestion(receipt: "Cafe\nTotal ₹252", money: money))
+        try QuickLogHandoff.receipt(receipt).deposit(for: login, defaults: store)
+        guard case .receipt(let received) = QuickLogHandoff.take(for: login, defaults: store) else {
+            Issue.record("Missing receipt")
+            return
+        }
+        #expect(received.amountCents == 25_200)
+        #expect(received.payee == "Cafe")
+        #expect(QuickLogHandoff.take(for: login, defaults: store) == nil)
+        try QuickLogHandoff.voice.deposit(for: login, defaults: store)
+        #expect(QuickLogHandoff.take(for: UUID(), defaults: store) == nil)
+    }
+
     @Test func shortPhrasesInEitherOrder() {
         #expect(ExpenseSuggestion(phrase: "Coffee 150", money: money)?.amountCents == 15_000)
         #expect(ExpenseSuggestion(phrase: "₹450.50 at Green Cafe.", money: money)?.payee == "Green Cafe")

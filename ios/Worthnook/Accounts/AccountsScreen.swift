@@ -32,6 +32,15 @@ struct AccountsScreen: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Menu("Reconcile", systemImage: "checkmark.seal") {
+                    ForEach(app.accounts) { account in
+                        NavigationLink(account.name) { AccountReviewScreen(account: account) }
+                    }
+                }
+                .disabled(app.accounts.isEmpty)
+                .accessibilityIdentifier("accounts.reconcile")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Add account", systemImage: "plus") { editing = AccountEditorRoute(account: nil) }
                     .accessibilityIdentifier("accounts.add")
             }

@@ -1,6 +1,68 @@
 import XCTest
 
 final class WorthnookUITests: XCTestCase {
+    @MainActor
+    func testPlanningAndAccountReviews() async throws {
+        let app = XCUIApplication()
+        signInSeededServer(app, base: serverURL())
+        app.tabBars.buttons["Plan"].tap()
+        XCTAssertTrue(app.buttons["plan.autoAssign"].waitForExistence(timeout: 12))
+        app.buttons["plan.autoAssign"].tap()
+        let payday = app.buttons["plan.payday"]
+        XCTAssertTrue(payday.waitForExistence(timeout: 10))
+        payday.tap()
+        XCTAssertTrue(app.navigationBars["Payday"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["plan.review.Ready to Assign"].waitForExistence(timeout: 8))
+        attach(app, name: "Payday")
+        app.navigationBars["Payday"].buttons.firstMatch.tap()
+        app.buttons["Cancel"].tap()
+
+        let row = app.buttons["plan.row.Rent"]
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        row.tap()
+        app.buttons["plan.sheet.purchase"].tap()
+        let amount = app.textFields["plan.move.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 6))
+        amount.tap()
+        amount.typeText("340")
+        let result = app.descendants(matching: .any)["plan.review.Rent"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        attach(app, name: "Price entry")
+        app.buttons["Review"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(result.isHittable)
+        attach(app, name: "What if")
+        app.navigationBars["What if I spend?"].buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+        app.tabBars.buttons["Bills"].tap()
+        app.buttons["bills.cashFlow"].tap()
+        XCTAssertTrue(app.switches["Include expected income"].waitForExistence(timeout: 8))
+        attach(app, name: "Cash flow")
+        // Open the same category URL a widget or Live Activity uses from another tab.
+        let groceries = "b21f83fe-6ffc-5743-8df3-7e562a0ec70e" // demo:cat:groceries
+        app.open(try XCTUnwrap(URL(string: "worthnook://plan?category=\(groceries)")))
+        XCTAssertTrue(app.navigationBars["Groceries"].waitForExistence(timeout: 10))
+        let shopping = app.buttons["plan.shopping"]
+        if shopping.exists {
+            shopping.tap()
+            let active = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Stop showing balance'"), object: shopping)
+            XCTAssertEqual(XCTWaiter.wait(for: [active], timeout: 8), .completed)
+            attach(app, name: "Shopping")
+            shopping.tap()
+            let stopped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Show balance on Lock Screen'"), object: shopping)
+            XCTAssertEqual(XCTWaiter.wait(for: [stopped], timeout: 8), .completed)
+        }
+        app.buttons["Done"].tap()
+        app.buttons["plan.more"].tap()
+        app.buttons["Accounts"].tap()
+        app.buttons["accounts.reconcile"].tap()
+        let bank = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'HDFC'")).firstMatch
+        XCTAssertTrue(bank.waitForExistence(timeout: 5))
+        bank.tap()
+        XCTAssertTrue(app.textFields["review.statement"].waitForExistence(timeout: 10))
+        attach(app, name: "Check balance")
+    }
+
     /// Sign in, walk the four tabs, log by hand, mark a bill paid, open Accounts and Settings, all against a seeded server.
     @MainActor
     func testStandaloneAppAgainstSeededServer() async throws {
