@@ -7,6 +7,8 @@ import { planAndBills } from "../bills/summary.ts";
 import { ACCOUNT_KINDS, accounts } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
+import { applyInput, compareInput, comparisonResult, planPreview, previewInput } from "../planning.ts";
+import { applyPlan, comparePlans, previewPlan } from "../repos/planning.ts";
 import { monthContaining } from "../month.ts";
 import { AUTO_ASSIGN_STRATEGIES, applyAutoAssign, previewAutoAssign } from "../repos/auto_assign.ts";
 import { assignBudget, computeBudgetPlan, moveBudget } from "../repos/budget.ts";
@@ -23,6 +25,18 @@ const assignSchema = z.strictObject({
 });
 
 export const budgetRouter = new Hono<AppEnv>();
+
+operation(budgetRouter, "POST", "/preview", "preview_plan",
+  "Try payday, a purchase, covering a shortfall or a set of assignments without writing. Give the owner reviewPath. Only use apply_plan after approval.",
+  previewInput, (c, input) => c.json(previewPlan(c.get("db"), input)), { output: planPreview });
+
+operation(budgetRouter, "POST", "/compare", "compare_plans",
+  "Compare two or three named options against the same budget without writing. Share reviewPath for a side-by-side choice. Only apply the selected preview after approval.",
+  compareInput, (c, input) => c.json(comparePlans(c.get("db"), input)), { output: comparisonResult });
+
+operation(budgetRouter, "POST", "/apply", "apply_plan",
+  "Apply the exact reviewed assignments after owner confirmation. Pass the original month, scenario and preview revision. Never books a purchase. Returns a revision-bound undo.",
+  applyInput, (c, input) => c.json(applyPlan(c.get("db"), input)));
 
 const identity = { id: z.string(), name: z.string() };
 const snapshot = z.strictObject({

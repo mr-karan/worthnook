@@ -1,10 +1,12 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
 import { expect, test, vi } from "vitest";
+import { z } from "zod";
 import { createApp } from "./app.ts";
 import { migratedTestDb } from "./db/test_database.ts";
 import { chatJson } from "./llm/client.ts";
 
+import { applyInput, comparisonResult, planPreview } from "./planning.ts";
 import { send, testApp, testConfig } from "./test_support.ts";
 
 vi.mock("./llm/client.ts", async importOriginal => ({
@@ -84,6 +86,11 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const { accounts } = await read("accounts");
     const accountId = accounts.find((a: { name: string }) => a.name === "Bank").id;
     const card = accounts.find((a: { name: string }) => a.name === "Card").id;
+    await call("cash_flow", { accountId });
+    const statement = z.object({ revision: z.string(), clearedBalanceCents: z.int() })
+      .parse(await call("review_account", { id: accountId }));
+    await call("reconcile_account", { id: accountId, body: { revision: statement.revision,
+      statementBalanceCents: statement.clearedBalanceCents, transactionIds: [] } });
     await call("update_account", { id: accountId, body: { name: "Current account" } });
     await call("create_category_group", { body: { name: "Expenses" } });
     const groupId = (await read("category-groups")).groups[0].id;
@@ -91,6 +98,18 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("create_category", { body: { name: "Phone", groupId } });
     const categoryId = (await read("categories")).categories.find((c: { name: string }) => c.name === "Phone").id;
     await call("update_category", { id: categoryId, body: { name: "Phone and internet" } });
+    const proposal = { month, scenario: { kind: "purchase", categoryId, amountCents: 2000 } };
+    const preview = planPreview.parse(await call("preview_plan", { body: proposal }));
+    expect(preview).toMatchObject({ canApply: true, readyAfterCents: 998000 });
+    const comparison = comparisonResult.parse(await call("compare_plans", { body: { month, options: [
+      { name: "Monthly", scenario: proposal.scenario }, { name: "Annual", scenario: { ...proposal.scenario, months: 12 } },
+    ] } }));
+    expect(comparison.options[0]!.preview).toEqual(preview);
+    expect(comparison.options[1]!.preview.readyAfterCents).toBe(976000);
+    const request = { body: { ...proposal, revision: preview.revision } };
+    const applied = z.object({ undo: applyInput }).parse(await call("apply_plan", request));
+    await call("apply_plan", request, true);
+    await call("apply_plan", { body: applied.undo });
     await call("assign_budget", { body: { month, categoryId, assignedCents: 80000 } });
     await call("move_budget", { body: { month, fromCategoryId: null, toCategoryId: categoryId, amountCents: 1200 } });
     await call("set_target", { categoryId, body: { month, target: { kind: "monthly", behavior: "refill", amountCents: 85000, dueDay: 12 } } });
@@ -176,7 +195,7 @@ test("read-only MCP exposes a compact live snapshot, resources and prompts witho
     const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
     for (const [path, methods] of Object.entries<object>(spec.paths)) {
       for (const method of Object.keys(methods)) {
-        if (method === "get" || path === "/api/v1/auth/logout") continue;
+        if (method === "get" || ["/api/v1/auth/logout", "/api/v1/budget/preview", "/api/v1/budget/compare"].includes(path)) continue;
         const response = await app.request(path.replace(/\{\w+\}/g, "sample"), { method: method.toUpperCase(), headers: auth });
         expect(response.status, method + " " + path).toBe(403);
       }
@@ -186,6 +205,17 @@ test("read-only MCP exposes a compact live snapshot, resources and prompts witho
     expect((await send(app, "GET", "/api/v1/accounts", undefined, auth)).status).toBe(200);
     const changes = () => db.$client.query("SELECT total_changes() AS n").get();
     const start = changes();
+    const preview = await client.callTool({ name: "preview_plan", arguments: {
+      body: { month: z.object({ month: z.string() }).parse(before.structuredContent).month, scenario: { kind: "payday" } },
+    } });
+    expect(preview.structuredContent).toMatchObject({ canApply: false, changes: [] });
+    const comparison = await client.callTool({ name: "compare_plans", arguments: {
+      body: { month: planPreview.parse(preview.structuredContent).month, options: [
+        { name: "One", scenario: { kind: "payday" } }, { name: "Two", scenario: { kind: "payday" } },
+      ] },
+    } });
+    expect(comparisonResult.parse(comparison.structuredContent).options).toHaveLength(2);
+    expect(tools.some(t => t.name === "apply_plan" || t.name === "reconcile_account")).toBe(false);
     const [snapshot] = (await client.readResource({ uri })).contents;
     expect(snapshot && "text" in snapshot && JSON.parse(snapshot.text)).toMatchObject({ accounts: [{ name: "Card" }] });
     expect(changes()).toEqual(start);

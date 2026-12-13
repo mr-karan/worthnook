@@ -13,6 +13,10 @@ import { nowMs } from "../time.ts";
 
 export const SESSION_COOKIE = "worthnook_session";
 export const REVIEW_ENDPOINT = "/api/v1/mcp/read-only";
+// Preview and compare take a request body but never apply a plan.
+export function isLedgerRead(method: string, path: string) {
+  return method === "GET" || (method === "POST" && (path === "/api/v1/budget/preview" || path === "/api/v1/budget/compare"));
+}
 const READ_ONLY_PREFIX = "read.";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // A rolling session writes at most once a day, not on every read.
@@ -127,7 +131,7 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
     if (credential) {
       const session = resolveSession(c.get("db"), credential.token);
       if (session && credential.token.startsWith(READ_ONLY_PREFIX)) {
-        const read = SAFE_METHODS.has(c.req.method) && !path.startsWith("/api/v1/auth/");
+        const read = (SAFE_METHODS.has(c.req.method) || isLedgerRead(c.req.method, path)) && !path.startsWith("/api/v1/auth/");
         const logout = path === "/api/v1/auth/logout" && c.req.method === "POST";
         if (credential.via !== "bearer" || !(read || logout || path === REVIEW_ENDPOINT)) {
           return jsonError(c, 403, "read_only", "This token can only read ledger data.");

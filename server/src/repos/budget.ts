@@ -176,7 +176,7 @@ function planAccountRows(db: Db): PlanAccountRow[] {
 }
 
 /** Every envelope's month through `month`, read without writing. */
-function rollPlanEnvelopes(db: Db, month: string, accountRows: PlanAccountRow[]) {
+function rollPlanEnvelopes(db: Db, month: string, accountRows: PlanAccountRow[], overrides?: ReadonlyMap<string, number>) {
   const cardRows = accountRows.filter((r) => r.kind === "credit_card");
   const budgetCashRows = accountRows.filter((r) => r.kind !== "credit_card");
   const startDay = salaryDay(db);
@@ -241,6 +241,13 @@ function rollPlanEnvelopes(db: Db, month: string, accountRows: PlanAccountRow[])
   const assigned = new Map<string, MonthMap>();
   for (const row of flows.assigned) addTo(assigned, row.categoryId, row.month, row.assignedCents);
 
+  // Preview the same rollover and card reservations without touching SQLite.
+  overrides?.forEach((cents, id) => {
+    const row = assigned.get(id) ?? new Map<string, number>();
+    row.set(month, cents);
+    assigned.set(id, row);
+  });
+
   // Only cash to card payments count: card to card transfers move debt.
   const payments = new Map<string, MonthMap>();
   if (budgetCashRows.length > 0) {
@@ -271,9 +278,10 @@ export function computeBudgetPlan(
   month: string,
   today: string,
   openBills?: Occurrence[],
+  overrides?: ReadonlyMap<string, number>,
 ): BudgetPlan {
   const accountRows = planAccountRows(db);
-  const { rolled, catRows, paymentCategories, budgetCashRows, isCard, startDay, startDate, endDate } = rollPlanEnvelopes(db, month, accountRows);
+  const { rolled, catRows, paymentCategories, budgetCashRows, isCard, startDay, startDate, endDate } = rollPlanEnvelopes(db, month, accountRows, overrides);
 
   // Card debt is not cash: the budgeted part sits in the payment envelope, the rest is debt the plan does not hold.
   const cashOpeningCents = budgetCashRows.reduce((sum, r) => sum + r.openingBalanceCents, 0);

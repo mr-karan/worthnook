@@ -241,19 +241,26 @@ function billReminder(today: string) {
 }
 
 /** The next payment due date of every open card that owes money, covered by its payment envelope. */
-function cardReminders(db: Db, money: Envelopes, today: string, reminderEnd: string): BillReminder[] {
+export function cardPaymentsDue(db: Db, today: string, reminderEnd: string) {
   const cards = db.select().from(accounts)
     .where(and(eq(accounts.kind, "credit_card"), eq(accounts.archived, false), isNotNull(accounts.paymentDueDay))).all();
-  return withBalances(db, cards).flatMap((card): BillReminder[] => {
+  return withBalances(db, cards).flatMap(card => {
     if (card.balanceCents >= 0) return [];
     const schedule = { cadence: "monthly" as const, anchorDay: card.paymentDueDay };
     const thisMonth = stepDue(schedule, `${today.slice(0, 7)}-01`, 0);
     const dueDate = thisMonth >= today ? thisMonth : stepDue(schedule, thisMonth);
     if (dueDate > reminderEnd) return [];
-    const amountCents = -card.balanceCents;
+    return [{ id: card.id, name: card.name, dueDate, amountCents: -card.balanceCents,
+      categoryId: canonicalCreditCardPaymentCategoryId(card.id) }];
+  }).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
+}
+
+function cardReminders(db: Db, money: Envelopes, today: string, reminderEnd: string): BillReminder[] {
+  return cardPaymentsDue(db, today, reminderEnd).map(card => {
+    const { amountCents, dueDate } = card;
     const remindDate = addDays(dueDate, -CARD_REMIND_DAYS_BEFORE);
-    const shortCents = Math.max(0, amountCents - Math.max(0, money.available(canonicalCreditCardPaymentCategoryId(card.id)) ?? 0));
-    return [{
+    const shortCents = Math.max(0, amountCents - Math.max(0, money.available(card.categoryId) ?? 0));
+    return {
       id: `card:${card.id}:${dueDate}`,
       kind: "card",
       sourceId: card.id,
@@ -264,6 +271,6 @@ function cardReminders(db: Db, money: Envelopes, today: string, reminderEnd: str
       covered: shortCents === 0,
       shortCents,
       categoryName: card.name,
-    }];
+    };
   });
 }

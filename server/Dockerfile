@@ -17,7 +17,7 @@ WORKDIR /app/webapp
 COPY server/webapp/package.json server/webapp/bun.lock server/webapp/bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY server/webapp/ ./
-COPY server/src/limits.ts server/src/month.ts server/src/time.ts /app/src/
+COPY server/src/planning.ts server/src/limits.ts server/src/month.ts server/src/time.ts /app/src/
 COPY --from=install /app/node_modules /app/node_modules
 RUN bun run build
 

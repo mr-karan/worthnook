@@ -253,10 +253,15 @@ db.transaction((tx) => {
     { categoryId: cat("rent"), kind: "monthly", behavior: "set_aside", amountCents: rs(32_000), dueDay: 3 },
     { categoryId: cat("groceries"), kind: "monthly", behavior: "refill", amountCents: rs(9_000) },
     { categoryId: cat("emergency"), kind: "by_date", amountCents: rs(3_00_000), dueDate: `${addMonths(currentMonth, 18)}-01` },
-    { categoryId: cat("vacation"), kind: "by_date", amountCents: rs(60_000), dueDate: `${addMonths(currentMonth, 6)}-15`, repeatMonths: 12 },
+    { categoryId: cat("vacation"), kind: "by_date", amountCents: rs(1_04_000), dueDate: `${addMonths(currentMonth, 6)}-15`, repeatMonths: 12 },
   ]).run();
   tx.insert(schema.budgets).values(budgetRows).run();
   tx.insert(schema.recurrences).values(recurrenceRows).run();
+  tx.insert(schema.recurrences).values({
+    id: id("income:salary"), name: "Salary", payeeName: "Acme Corp payroll", accountId: ACCOUNT.savings,
+    categoryId: cat("salary"), amountCents: rs(1_45_000), cadence: "monthly", anchorDay: startDay,
+    nextDueDate: day(addMonths(currentMonth, 1), 1),
+  }).run();
   for (let start = 0; start < rows.length; start += 500) tx.insert(schema.transactions).values(rows.slice(start, start + 500)).run();
   for (const row of rows) if (row.categoryId) learnPayeeCategory(tx, row.payeeName, row.categoryId);
   validateProjectedState(tx);
@@ -270,6 +275,6 @@ const { flows } = periodFlows(db, monthWindow(currentMonth, startDay).startDate,
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 console.log(`Seeded ${config.dbPath}`);
 console.log(`  window        ${ledgerStart} .. ${today} (${MONTHS} months)`);
-console.log(`  transactions  ${rows.length}, budgets ${budgetRows.length}, bills ${recurrenceRows.length}`);
+console.log(`  transactions  ${rows.length}, budgets ${budgetRows.length}, scheduled items ${recurrenceRows.length + 1}`);
 console.log(`  ${currentMonth}       income ${money(flows.incomeCents)}  spending ${money(flows.spendingCents)}  refunds ${money(flows.refundsCents)}`);
 if (demoLogin) console.log(`  login         ${demoLogin.username} / ${demoLogin.password}`);

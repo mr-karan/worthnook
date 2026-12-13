@@ -21,6 +21,7 @@ import { accountsRouter } from "./routes/accounts.ts";
 import { aiRouter } from "./routes/ai.ts";
 import { authRouter } from "./routes/auth.ts";
 import { budgetRouter } from "./routes/budget.ts";
+import { cashFlowRouter } from "./routes/cash_flow.ts";
 import { categoriesRouter } from "./routes/categories.ts";
 import { healthRouter } from "./routes/health.ts";
 import { monthRouter } from "./routes/month.ts";
@@ -115,6 +116,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/auth", authRouter);
   app.route("/api/v1/settings", settingsRouter);
   app.route("/api/v1/accounts", accountsRouter);
+  app.route("/api/v1", cashFlowRouter);
   app.route("/api/v1/category-groups", categoriesRouter.groups);
   app.route("/api/v1/categories", categoriesRouter.categories);
   app.route("/api/v1/payees", payeesRouter);

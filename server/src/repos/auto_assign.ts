@@ -25,7 +25,7 @@ interface History {
 }
 
 /** Averages divide by months since the first assignment or on-budget transaction (max 12), so a new household is not diluted by empty months. */
-function readHistory(db: Db, month: string): History {
+export function readHistory(db: Db, month: string): History {
   const lastMonth = addMonths(month, -1);
   const flows = categoryMonthFlows(db, addMonths(month, -HISTORY_MONTHS), lastMonth, salaryDay(db));
 
