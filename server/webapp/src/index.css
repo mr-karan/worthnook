@@ -117,22 +117,22 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light: white sheets on a warm cream ground; one teal panel carries each page's lead figure. */
+/* Light: white sheets on a cool neutral ground; one teal panel carries each page's lead figure. */
 :root {
-    --background: oklch(98.4% 0.008 95);
-    --foreground: oklch(22% 0.012 240);
+    --background: oklch(97.8% 0.005 172);
+    --foreground: oklch(25% 0.026 190);
     --card: oklch(100% 0 0);
-    --card-foreground: oklch(22% 0.012 240);
+    --card-foreground: oklch(25% 0.026 190);
     --popover: oklch(100% 0 0);
-    --popover-foreground: oklch(22% 0.012 240);
-    --primary: oklch(43% 0.08 197);
+    --popover-foreground: oklch(25% 0.026 190);
+    --primary: oklch(44% 0.087 173);
     --primary-foreground: oklch(100% 0 0);
-    --secondary: oklch(96.2% 0.01 95);
-    --secondary-foreground: oklch(22% 0.012 240);
-    --muted: oklch(96.2% 0.01 95);
-    --muted-foreground: oklch(45% 0.014 240);
-    --accent: oklch(94.6% 0.011 95);
-    --accent-foreground: oklch(22% 0.012 240);
+    --secondary: oklch(95.8% 0.007 178);
+    --secondary-foreground: oklch(25% 0.026 190);
+    --muted: oklch(95.8% 0.007 178);
+    --muted-foreground: oklch(46% 0.02 202);
+    --accent: oklch(94% 0.018 170);
+    --accent-foreground: oklch(25% 0.026 190);
     --destructive: oklch(50% 0.17 27);
     --destructive-foreground: oklch(100% 0 0);
     --positive: oklch(45% 0.13 150);
@@ -141,18 +141,18 @@
     --met: oklch(50% 0.16 265);
     --warning: oklch(55% 0.12 85);
     --warning-foreground: oklch(99% 0.004 88);
-    --border: oklch(91.5% 0.008 95);
-    --input: oklch(89.5% 0.008 95);
+    --border: oklch(91% 0.009 182);
+    --input: oklch(88% 0.01 180);
     --control-border: oklch(62% 0.006 95);
     --ring: oklch(52% 0.11 197);
     /* Charts (src/lib/chartTheme.ts): teal money-in (the brand teal; sRGB
      * cannot give it more chroma at text lightness), muted clay money-out (never
      * alarm red), eight category hues, and a neutral for "Other". Every token
      * clears 3:1 as a mark; the money pair clears 4.5:1 as text (see tokenContrast). */
-    --money-in: oklch(43% 0.08 197);
+    --money-in: oklch(44% 0.087 173);
     --money-out: oklch(52% 0.12 35);
     --chart-other: oklch(62% 0.012 240);
-    --money-in-soft: oklch(92% 0.04 192);
+    --money-in-soft: oklch(93% 0.042 164);
     --warning-soft: oklch(92% 0.085 92);
     --money-out-soft: oklch(91% 0.045 35);
     --cat-1: oklch(62% 0.14 20);
@@ -163,33 +163,34 @@
     --cat-6: oklch(62% 0.14 245);
     --cat-7: oklch(62% 0.14 290);
     --cat-8: oklch(62% 0.14 330);
-    --panel: oklch(43% 0.08 197);
+    --panel: oklch(40% 0.069 183);
     --panel-foreground: oklch(100% 0 0);
     --panel-muted: oklch(91% 0.03 197);
     --band-1: oklch(96.2% 0.018 245);
     --band-2: oklch(95.6% 0.032 165);
     --band-3: oklch(95.6% 0.028 55);
     --band-4: oklch(96.2% 0.032 95);
-    --radius: 0.75rem;
-    --sidebar: oklch(97.1% 0.011 95);
-    --sidebar-foreground: oklch(22% 0.012 240);
-    --sidebar-primary: oklch(43% 0.08 197);
-    --sidebar-primary-foreground: oklch(100% 0 0);
-    --sidebar-accent: oklch(100% 0 0);
-    --sidebar-accent-foreground: oklch(22% 0.012 240);
-    --sidebar-border: oklch(91.5% 0.008 95);
-    --sidebar-ring: oklch(52% 0.11 197);
+    --radius: 0.625rem;
+    --sidebar: oklch(29% 0.043 185);
+    --sidebar-foreground: oklch(98% 0.01 165);
+    --sidebar-primary: oklch(89% 0.107 159);
+    --sidebar-primary-foreground: oklch(26% 0.05 185);
+    --sidebar-accent: oklch(38% 0.055 182);
+    --sidebar-accent-foreground: var(--sidebar-foreground);
+    --sidebar-border: oklch(41% 0.041 180);
+    --sidebar-negative: oklch(84% 0.11 32);
+    --sidebar-ring: oklch(89% 0.107 159);
     /* The signed-in phone shell's bottom tab bar. Toasts sit above it. */
     --bottom-bar-height: 3.5rem;
 }
 
 /* Dark: the rail sits a step below the ground; sheets and the teal panel sit a step above it. */
 [data-theme="dark"] {
-    --background: oklch(15.5% 0.006 240);
+    --background: oklch(17% 0.013 198);
     --foreground: oklch(94% 0.006 240);
-    --card: oklch(19% 0.008 240);
+    --card: oklch(21.5% 0.016 198);
     --card-foreground: oklch(94% 0.006 240);
-    --popover: oklch(22% 0.009 240);
+    --popover: oklch(24% 0.017 198);
     --popover-foreground: oklch(94% 0.006 240);
     --primary: oklch(80% 0.09 197);
     --primary-foreground: oklch(17% 0.02 197);
@@ -229,20 +230,21 @@
     --cat-6: oklch(78% 0.12 245);
     --cat-7: oklch(78% 0.12 290);
     --cat-8: oklch(78% 0.12 330);
-    --panel: oklch(33% 0.065 197);
+    --panel: oklch(32% 0.05 185);
     --panel-foreground: oklch(97% 0.01 197);
     --panel-muted: oklch(86% 0.035 197);
     --band-1: oklch(23.5% 0.028 245);
     --band-2: oklch(23.5% 0.032 165);
     --band-3: oklch(23.5% 0.032 55);
     --band-4: oklch(23.5% 0.032 95);
-    --sidebar: oklch(13.5% 0.006 240);
+    --sidebar: oklch(14% 0.019 195);
     --sidebar-foreground: oklch(94% 0.006 240);
     --sidebar-primary: oklch(80% 0.09 197);
     --sidebar-primary-foreground: oklch(17% 0.02 197);
     --sidebar-accent: oklch(23% 0.01 240);
     --sidebar-accent-foreground: oklch(94% 0.006 240);
     --sidebar-border: oklch(25% 0.008 240);
+    --sidebar-negative: var(--destructive);
     --sidebar-ring: oklch(78% 0.1 197);
 }
 
@@ -366,3 +368,84 @@
     }
 }
 
+
+/* The navigation rail keeps its own contrast in both themes. Menus use the
+ * page colours because Base UI renders them outside the rail. */
+.workspace-rail {
+    --primary: var(--sidebar-primary);
+    --primary-foreground: var(--sidebar-primary-foreground);
+    --muted-foreground: color-mix(in oklch, var(--sidebar-foreground) 77%, var(--sidebar));
+    --accent: var(--sidebar-accent);
+    --muted: var(--sidebar-accent);
+    --foreground: var(--sidebar-foreground);
+    --border: var(--sidebar-border);
+    --ring: var(--sidebar-ring);
+    --destructive: var(--sidebar-negative);
+    --card: var(--sidebar);
+    --card-foreground: var(--sidebar-foreground);
+
+    & .eyebrow { color: var(--muted-foreground); }
+    & [aria-expanded="true"] { background: transparent; }
+    @media (hover: hover) and (pointer: fine) {
+        & [aria-expanded="true"]:hover { background: var(--sidebar-accent); }
+    }
+}
+
+/* The landscape stays behind the figures and recedes on narrow panels. */
+.valley {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    container-type: inline-size;
+    --ring: var(--panel-foreground);
+}
+.valley::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: min(100%, 34rem);
+    background: url("./assets/valley.svg") right center / cover no-repeat;
+    mask-image: linear-gradient(90deg, transparent 2%, black 68%);
+}
+@container (width < 40rem) {
+    .valley::before {
+        background-size: auto 100%;
+        mask-image: linear-gradient(90deg, transparent 45%, black 100%);
+    }
+}
+
+.bg-panel .funding-progress {
+    --muted: color-mix(in oklch, var(--panel-foreground) 22%, var(--panel));
+    --primary: var(--sidebar-primary);
+}
+.funding-progress {
+    appearance: none;
+    inline-size: 100%;
+    block-size: 0.5rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--muted);
+    overflow: clip;
+}
+.funding-progress::-webkit-progress-bar { background: var(--muted); }
+.funding-progress::-webkit-progress-value { background: var(--primary); }
+.funding-progress::-moz-progress-bar { background: var(--primary); }
+
+@container page (width < 36rem) {
+    .plan-filters:has(input:is(:focus, :not(:placeholder-shown))) {
+        & > button { display: none; }
+        & label, & input { inline-size: 100%; }
+        & input { padding-inline-end: 0.75rem; }
+        & input::placeholder { color: var(--muted-foreground); }
+    }
+}
+
+.auth-landscape {
+    background-image: linear-gradient(var(--panel), transparent 35%), url("./assets/valley.svg");
+    background-position: right bottom;
+    background-size: 100% 55%, auto 55%;
+    background-repeat: no-repeat;
+}

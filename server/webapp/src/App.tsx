@@ -23,12 +23,13 @@ const TransactionsPage = lazyPage(() => import("@/pages/TransactionsPage"), "Tra
 
 export function App() {
   const { data } = useAuthStatus();
+  const demo = data?.demo && data.loggedIn;
   return (
     <ThemeProvider>
-      <div className={data?.demo ? "[--demo-banner-height:2.25rem]" : undefined}>
-        {data?.demo ? (
-          <div className="sticky top-0 z-40 flex h-9 items-center justify-center bg-warning px-4 text-center text-sm font-medium text-warning-foreground">
-            Demo. Fake data resets every night.
+      <div className={demo ? "[--demo-banner-height:2.25rem]" : undefined}>
+        {demo ? (
+          <div className="sticky inset-bs-0 z-40 flex h-9 items-center justify-center bg-money-in-soft px-2 text-center text-xs font-semibold text-foreground">
+            Shared demo · Sample data resets nightly
           </div>
         ) : null}
         <Routes>

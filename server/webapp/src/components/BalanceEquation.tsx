@@ -23,11 +23,11 @@ export function BalanceEquation({ terms, result, size, label }: {
         {terms.map((term) => (
           <Fragment key={term.label}>
             {term.operator ? <Operator symbol={term.operator} /> : null}
-            <span className="whitespace-nowrap">{term.label} <span className={cn("font-semibold tabular-nums", term.tone)}>{fmtCentsSigned(term.cents)}</span></span>
+            <span className="wrap-anywhere">{term.label} <span className={cn("font-semibold tabular-nums", term.tone)}>{fmtCentsSigned(term.cents)}</span></span>
           </Fragment>
         ))}
         <Operator symbol="=" />
-        <span className="whitespace-nowrap">{result.label} <span className={cn("font-semibold tabular-nums", result.tone)}>{fmtCentsSigned(result.cents)}</span></span>
+        <span className="wrap-anywhere">{result.label} <span className={cn("font-semibold tabular-nums", result.tone)}>{fmtCentsSigned(result.cents)}</span></span>
       </p>
     );
   }

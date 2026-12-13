@@ -32,12 +32,12 @@ export function SideRail({ children, onOpenAddAccount, onShortcuts }: {
   const [balancesOpen, setBalancesOpen] = usePersistedDisclosure("wn.nav.balances", true);
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col gap-5 border-e border-sidebar-border bg-sidebar px-3 py-4 text-sidebar-foreground xl:w-68">
-      <div className="flex flex-col gap-5 px-1 pbs-1">
+    <aside className="workspace-rail flex w-64 shrink-0 flex-col gap-5 bg-sidebar px-3 py-4 text-sidebar-foreground">
+      <div className="flex flex-col gap-6 px-2 pbs-2">
         <Brand />
         {children}
       </div>
-      <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain">
+      <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain">
         <div className="flex flex-col gap-1" role="group" aria-label="Money workflow">
           {PRIMARY_NAV.map((item) => (
             <SpineLink item={item} active={isNavItemActive(item, pathname, accountId)} key={item.to} />
@@ -69,8 +69,8 @@ function SpineLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   return (
     <Link to={item.to} aria-current={active ? "page" : undefined}
-      className={cn("focus-ring flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold hover:bg-sidebar-accent active:bg-primary/15",
-        active ? "bg-primary/12 text-primary hover:bg-primary/15" : "text-sidebar-foreground/80")}>
+      className={cn("focus-ring flex min-h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-semibold hover:bg-sidebar-accent active:bg-primary/15",
+        active ? "bg-sidebar-accent text-sidebar-primary hover:bg-sidebar-accent" : "text-sidebar-foreground/85")}>
       <Icon className="size-[1.125rem]" strokeWidth={active ? 2.2 : 1.75} aria-hidden="true" />
       {item.label}
     </Link>
@@ -86,7 +86,7 @@ export function AccountLinks({ onOpenAddAccount, onNavigate }: {
   const launch = useBootstrap();
   const groups = groupAccountsForNav(launch.data?.accounts ?? []);
   return (
-    <section aria-label="Account balances" className="flex flex-col gap-2">
+    <section aria-label="Account balances" className="flex flex-col gap-1">
       {launch.isLoading ? <p className="px-3 text-sm text-muted-foreground">Loading accounts…</p>
         : launch.isError ? <Button variant="link" onClick={() => void launch.refetch()}>Retry loading accounts</Button>
           : groups.map((group) => <AccountGroup key={group.key} group={group} currentAccountId={currentAccountId} onNavigate={onNavigate} />)}
@@ -119,8 +119,8 @@ function AccountGroup({ group, currentAccountId, onNavigate }: {
             <Link key={account.id} to={accountRegisterUrl(account.id)} onClick={onNavigate} aria-current={active ? "page" : undefined}
               className={cn("focus-ring flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-accent active:bg-accent pointer-coarse:min-h-11",
                 active && "bg-accent font-semibold")}>
-              <span className="min-w-0 wrap-anywhere">{account.name}</span>
-              <span className={cn("shrink-0 text-xs tabular-nums", balance.negative && "text-destructive")}>{balance.text}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{account.name}</span>
+              <span className={cn("min-w-0 text-end text-xs tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</span>
             </Link>
           );
         })}

@@ -135,7 +135,7 @@ function SignedInShell() {
   const content = (
     <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={canvasRef}
       onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
-      <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-[clamp(1rem,2vw,1.5rem)] px-[clamp(1rem,3vw,2.5rem)] pbs-[clamp(1rem,2.5vw,2rem)] pbe-12">
+      <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-[clamp(0.875rem,0.65rem+0.75vw,1.25rem)] px-[clamp(0.875rem,0.25rem+2vw,2.25rem)] pbs-[clamp(1rem,0.5rem+1.5vw,2rem)] pbe-12">
         <Suspense fallback={<RouteFallback />}>
           <Outlet context={shellActions} />
         </Suspense>

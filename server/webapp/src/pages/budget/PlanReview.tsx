@@ -31,7 +31,7 @@ function Balance({ label, before, after, note, goal }: {
 }) {
   const delay = goal?.goalDelayDays;
   return <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
-    <dt className="min-w-0 wrap-anywhere max-sm:basis-full">{label}{note && <span className="ms-2 text-xs text-muted-foreground">{note}</span>}</dt>
+    <dt className="min-w-0 wrap-anywhere font-medium">{label}{note && <span className="ms-2 text-xs text-muted-foreground">{note}</span>}</dt>
     <dd className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 tabular-nums">
       <span className="text-muted-foreground">{fmtCentsSigned(before)}</span>
       <ArrowRight className="size-3.5 text-muted-foreground" aria-label="becomes" />
@@ -65,7 +65,7 @@ function Consequences({ result, adjust }: { result: PlanPreview; adjust?: () => 
         before={c.beforeCents} after={c.afterCents} note={REASON[c.reason]} goal={c} />)}
     </dl>}
     {shortCents > 0 && <p className="font-medium text-money-out">{fmtCents(shortCents)} still needed.</p>}
-    {result.warnings.map((warning, index) => <p className="text-warning" key={index}>{warning}</p>)}
+    {result.warnings.map((warning, index) => <p className="rounded-lg bg-warning-soft px-3 py-2 text-foreground" key={index}>{warning}</p>)}
     {changes.length === 0 && shortCents === 0 && <p>No changes needed.</p>}
     {purchase && shortCents === 0 && !result.canApply && <p>This already fits your plan.</p>}
     {target && result.canApply && <p>
@@ -80,7 +80,7 @@ function Tradeoff({ preview }: { preview: PlanPreview }) {
   if (preview.shortCents > 0) return <strong className="text-money-out">{fmtCents(preview.shortCents)} short</strong>;
   const delayed = preview.changes.filter(c => (c.goalDelayDays ?? 0) > 0)
     .sort((a, b) => (b.goalDelayDays ?? 0) - (a.goalDelayDays ?? 0))[0];
-  if (delayed) return <span className="text-warning">{delayed.categoryName} ~{delayed.goalDelayDays} {delayed.goalDelayDays === 1 ? "day" : "days"} later</span>;
+  if (delayed) return <span className="font-semibold text-foreground">{delayed.categoryName} ~{delayed.goalDelayDays} {delayed.goalDelayDays === 1 ? "day" : "days"} later</span>;
   if (!preview.canApply && preview.scenario.kind === "purchase") return "Already covered";
   const donor = preview.changes.find(c => c.assignedCents < c.previousAssignedCents);
   if (donor) return <>{fmtCents(donor.previousAssignedCents - donor.assignedCents)} from {donor.categoryName}</>;
@@ -96,11 +96,11 @@ function Options({ options, selected, choose }: {
     <legend className="mb-2 text-sm font-medium">Choose a plan to review</legend>
     {options.map((option, index) => {
       const { name, preview } = option;
-      return <label key={name} className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 has-checked:border-primary has-checked:bg-muted">
+      return <label key={name} className="flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 hover:bg-muted active:bg-accent has-checked:border-primary has-checked:bg-money-in-soft">
         <input className="size-4 shrink-0 accent-primary" type="radio" name="plan" checked={selected === option}
           onChange={() => choose(option)} aria-label={name} aria-describedby={"effect-" + index} />
-        <span className="grid min-w-0 gap-1 wrap-anywhere">
-          <span className="font-medium">{name}</span>
+        <span className="grid min-w-0 gap-0.5 wrap-anywhere">
+          <span className="font-semibold">{name}</span>
           <span id={"effect-" + index} className="text-xs text-muted-foreground tabular-nums">
             {preview.purchaseTotalCents !== undefined && <>{fmtCents(preview.purchaseTotalCents)} up front · </>}
             <Tradeoff preview={preview} />
@@ -239,63 +239,65 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
   };
 
   return <Dialog open onOpenChange={open => { if (!open && !apply.isPending) onClose(); }}>
-    <DialogContent className="top-[max(1rem,50dvh-20rem)] [max-block-size:min(100dvh-2rem,50dvh+19rem)] min-w-0 translate-y-0 grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:max-w-lg sm:p-6" showCloseButton={!apply.isPending}>
-      <DialogHeader>
+    <DialogContent className="top-[max(1rem,50dvh-20rem)] [max-block-size:min(100dvh-2rem,50dvh+19rem)] min-w-0 translate-y-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-clip p-0 sm:max-w-lg" showCloseButton={!apply.isPending}>
+      <DialogHeader className="gap-1 border-be px-5 py-4 pe-14">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{monthTitle(new Date(plan.month + "-01T12:00:00"))} · {review.kind === "payday"
           ? "Cover bills and goals first, then everyday spending." : "Preview only until you apply."}</DialogDescription>
       </DialogHeader>
-      <fieldset disabled={apply.isPending} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" onChange={() => { if (apply.isError) apply.reset(); }}>
-        {draft ? <AssignmentEditor categories={categories} draft={draft} onEdit={setDraft} />
-          : (move || review.kind === "purchase") && <>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-              <label className="grid min-w-0 gap-1.5 font-medium">Amount ({currencySymbol()})
-                <Input autoFocus inputMode="decimal" placeholder="0" className="h-12 text-xl font-semibold tabular-nums md:text-xl"
-                  value={amount} aria-invalid={!!amount && !reading.ok} onChange={e => setAmount(e.target.value)} />
-                {amount && !reading.ok && <span className="text-xs text-destructive">{majorUnitErrorText(reading.error, currencyMinorDigits())}</span>}
-              </label>
-              {review.kind === "purchase" && <label className="grid gap-1.5">Set aside for
-                <NativeSelect className="[&_select]:h-12" value={months} onChange={e => setMonths(Number(e.target.value))}>
-                  <option value={1}>Once</option>
-                  {Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 2}>{i + 2} months</option>)}
+      <div className="focus-ring min-h-0 overflow-y-auto overscroll-contain px-5 py-4 -outline-offset-2" tabIndex={0}>
+        <fieldset disabled={apply.isPending} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" onChange={() => { if (apply.isError) apply.reset(); }}>
+          {draft ? <AssignmentEditor categories={categories} draft={draft} onEdit={setDraft} />
+            : (move || review.kind === "purchase") && <>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                <label className="grid min-w-0 gap-1.5 font-medium">Amount ({currencySymbol()})
+                  <Input autoFocus inputMode="decimal" placeholder="0" className="h-12 text-xl font-semibold tabular-nums md:text-xl"
+                    value={amount} aria-invalid={!!amount && !reading.ok} onChange={e => setAmount(e.target.value)} />
+                  {amount && !reading.ok && <span className="text-xs text-destructive">{majorUnitErrorText(reading.error, currencyMinorDigits())}</span>}
+                </label>
+                {review.kind === "purchase" && <label className="grid gap-1.5">Set aside for
+                  <NativeSelect className="[&_select]:h-12" value={months} onChange={e => setMonths(Number(e.target.value))}>
+                    <option value={1}>Once</option>
+                    {Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 2}>{i + 2} months</option>)}
+                  </NativeSelect>
+                </label>}
+              </div>
+              <label className="grid min-w-0 gap-1.5">{move ? "To" : "Category"}
+                <NativeSelect className="w-full" value={to} onChange={e => setTo(e.target.value)}>
+                  <option value="">Choose a category…</option>
+                  {categories.map(c => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
                 </NativeSelect>
-              </label>}
-            </div>
-            <label className="grid min-w-0 gap-1.5">{move ? "To" : "Category"}
-              <NativeSelect className="w-full" value={to} onChange={e => setTo(e.target.value)}>
-                <option value="">Choose a category…</option>
-                {categories.map(c => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
-              </NativeSelect>
-            </label>
-            <label className="grid min-w-0 gap-1.5">{move ? "From" : "Cover any gap from"}
-              <NativeSelect className="w-full" value={from} onChange={e => setFrom(e.target.value)}>
-                <option value={AUTO}>Unassigned, then other categories</option>
-                <option value={READY}>Ready to Assign · {fmtCents(plan.readyToAssign)}</option>
-                {all.map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>
-                  {c.categoryName} · {fmtCentsSigned(c.availableCents)}
-                </option>)}
-              </NativeSelect>
-              {from === to && <span className="text-destructive">Choose a different source.</span>}
-            </label>
-          </>}
-        {badLink && <p role="alert">This proposal is invalid or belongs to another month.</p>}
-        {comparison && <PinnedPrice pinned={comparison} current={result} amount={reading.ok ? reading.minor : null}
-          onSlide={setAmount} onClear={() => setComparison(null)} />}
-        {preview.isFetching || (editing && scenario) ? <div role="status" className="flex items-center gap-2"><Spinner /> Checking your plan…</div>
-          : preview.isError ? <p role="alert" className="text-destructive">{preview.error.message}</p>
-          : <>
-            {options && <Options options={options} selected={choice} choose={setChoice} />}
-            {result && <>
-              {purchase && review.kind === "proposal" && <p>Simulate spending <strong>{fmtCents(purchase.amountCents)}</strong> in {all.find(c => c.categoryId === purchase.categoryId)?.categoryName}.</p>}
-              <Consequences result={result} adjust={!draft && review.kind === "payday"
-                ? () => { apply.reset(); setDraft(toDraft(result.changes)); } : undefined} />
-              {review.kind === "purchase" && !comparison && <Button variant="link" size="sm" className="justify-self-start px-0"
-                onClick={() => setComparison(result)}>Pin this price to compare</Button>}
+              </label>
+              <label className="grid min-w-0 gap-1.5">{move ? "From" : "Cover any gap from"}
+                <NativeSelect className="w-full" value={from} onChange={e => setFrom(e.target.value)}>
+                  <option value={AUTO}>Unassigned, then other categories</option>
+                  <option value={READY}>Ready to Assign · {fmtCents(plan.readyToAssign)}</option>
+                  {all.map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>
+                    {c.categoryName} · {fmtCentsSigned(c.availableCents)}
+                  </option>)}
+                </NativeSelect>
+                {from === to && <span className="text-destructive">Choose a different source.</span>}
+              </label>
             </>}
-          </>}
-      </fieldset>
-      {apply.isError && <p role="alert" className="text-destructive">{apply.error.message}</p>}
-      <DialogFooter className="sticky -bottom-4 flex-row flex-wrap justify-end bg-popover py-2 sm:-bottom-6">
+          {badLink && <p role="alert">This proposal is invalid or belongs to another month.</p>}
+          {comparison && <PinnedPrice pinned={comparison} current={result} amount={reading.ok ? reading.minor : null}
+            onSlide={setAmount} onClear={() => setComparison(null)} />}
+          {preview.isFetching || (editing && scenario) ? <div role="status" className="flex items-center gap-2"><Spinner /> Checking your plan…</div>
+            : preview.isError ? <p role="alert" className="text-destructive">{preview.error.message}</p>
+            : <>
+              {options && <Options options={options} selected={choice} choose={setChoice} />}
+              {result && <>
+                {purchase && review.kind === "proposal" && <p>Purchase · <strong>{fmtCents(purchase.amountCents)}</strong> in {all.find(c => c.categoryId === purchase.categoryId)?.categoryName}</p>}
+                <Consequences result={result} adjust={!draft && review.kind === "payday"
+                  ? () => { apply.reset(); setDraft(toDraft(result.changes)); } : undefined} />
+                {review.kind === "purchase" && !comparison && <Button variant="link" size="sm" className="justify-self-start px-0"
+                  onClick={() => setComparison(result)}>Pin this price to compare</Button>}
+              </>}
+            </>}
+        </fieldset>
+        {apply.isError && <p role="alert" className="text-destructive">{apply.error.message}</p>}
+      </div>
+      <DialogFooter className="flex-row flex-wrap justify-end border-bs bg-muted/40 px-5 py-3">
         <Button variant="outline" disabled={apply.isPending} onClick={onClose}>{review.kind === "proposal" ? "Discard" : "Cancel"}</Button>
         {(apply.isError || preview.isError) && !badLink
           ? <Button onClick={() => { apply.reset(); setChoice(null); void preview.refetch(); }} disabled={preview.isFetching}>Refresh preview</Button>

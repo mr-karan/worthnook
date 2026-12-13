@@ -8,6 +8,7 @@ import { shiftMonth } from "@/lib/dates";
 import { fmtCents } from "@/lib/money";
 import type { Bootstrap, BudgetCategoryPlan, DueBill } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { WeeklyBalanceCheck } from "../accounts/WeeklyBalanceCheck";
 import { isOverspent } from "../budget/planStatus";
 import { formatPeriodDate } from "./periodDates";
 
@@ -79,13 +80,13 @@ export function Standing({ data }: { data: Bootstrap }) {
   const focus = nextDecision(data, envelopes, deficits[0]);
   return <>
     <div className={cn("flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 @2xl/page:p-6",
-      focus?.urgent ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
+      focus?.urgent ? "bg-money-out-soft text-foreground" : "valley bg-panel text-panel-foreground")}>
       {focus ? <Link to={focus.to} data-slot="standing-ready"
-        className="focus-ring group flex flex-col gap-2 rounded-lg active:opacity-80">
+        className="focus-ring group flex flex-col items-start gap-2 rounded-lg active:opacity-80">
         <h3 className={cn("eyebrow wrap-anywhere", !focus.urgent && "text-panel-muted")}>{focus.label}</h3>
-        {focus.amount !== undefined && <strong className="text-[clamp(1.75rem,7cqi,3.25rem)]"><Figure cents={focus.amount} /></strong>}
+        {focus.amount !== undefined && <strong className="text-[clamp(1.9rem,1.375rem+4cqi,3rem)]"><Figure cents={focus.amount} /></strong>}
         {focus.bill && !focus.bill.covered && <span className="text-sm">Short by {fmtCents(focus.bill.shortCents)}</span>}
-        <span className="inline-flex items-center gap-2 text-sm font-semibold group-hover:underline">
+        <span className="inline-flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm font-semibold text-foreground group-hover:underline">
           {focus.action} <ArrowRight className="size-4" aria-hidden="true" />
         </span>
       </Link> : <DailyBalances envelopes={envelopes} />}
@@ -195,9 +196,12 @@ function NeedsAction({ data, envelopes, overspent, showPayday, leadBill }: {
           <ul>{more}</ul>
         </details>
       )}
-      <Link to="/accounts?view=calendar" className="focus-ring mt-auto inline-flex items-center gap-2 self-start rounded-sm pt-2 text-sm font-medium hover:underline">
-        <CalendarDays className="size-4" aria-hidden="true" /> Cash flow calendar
-      </Link>
+      <div className="mbs-auto flex flex-wrap items-center justify-between gap-2 border-bs pbs-3">
+        <WeeklyBalanceCheck data={data} />
+        <Link to="/accounts?view=calendar" className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline">
+          <CalendarDays className="size-4" aria-hidden="true" /> Cash flow calendar
+        </Link>
+      </div>
     </div>
   );
 }

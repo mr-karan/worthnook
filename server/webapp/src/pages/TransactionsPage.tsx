@@ -422,7 +422,7 @@ function RegisterStats({ showEconomic, showMovement, totals }: {
     );
   }
   return (
-    <section className="grid grid-cols-2 gap-y-1 rounded-[1.25rem] border bg-card px-1 py-2 shadow-xs @3xl/page:flex @3xl/page:divide-x @3xl/page:px-0 @3xl/page:py-0 dark:shadow-none" aria-label="Register totals" aria-busy={!totals || undefined}>
+    <section className="grid grid-cols-2 gap-y-1 rounded-2xl border bg-card px-1 py-2 shadow-xs @3xl/page:flex @3xl/page:divide-x @3xl/page:px-0 @3xl/page:py-0 dark:shadow-none" aria-label="Register totals" aria-busy={!totals || undefined}>
       {showEconomic && <>
         <RegisterStat label="Income" value={totals ? fmtCents(totals.incomeCents) : null} tone={totals && amountTone(totals.incomeCents)} />
         <RegisterStat label="Spending" value={totals ? fmtCents(totals.spendingCents) : null} />
@@ -453,10 +453,10 @@ function ActiveFilters({ chips }: { chips: Array<{ key: string; label: string; r
 
 function RegisterStat({ label, value, note, tone }: { label: string; value: string | null; note?: string; tone?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 px-4 py-2 @3xl/page:flex-1 @3xl/page:px-5 @3xl/page:py-4">
+    <div className="flex min-w-0 flex-col gap-1 px-3 py-1.5 last:col-span-full @max-3xl/page:last:flex-row @max-3xl/page:last:flex-wrap @max-3xl/page:last:items-baseline @max-3xl/page:last:gap-x-2 @3xl/page:flex-1 @3xl/page:gap-2 @3xl/page:px-5 @3xl/page:py-4">
       <span className="eyebrow">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-1.5">
-        <span className={cn("figure text-xl @3xl/page:text-2xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
+        <span className={cn("figure max-w-full wrap-anywhere text-xl @3xl/page:text-2xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </span>
     </div>

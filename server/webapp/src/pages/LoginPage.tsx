@@ -34,8 +34,8 @@ export function LoginPage() {
   const [enteredUsername, setUsername] = useState<string>();
   const [enteredPassword, setPassword] = useState<string>();
   const demo = status.data?.demo;
-  const username = enteredUsername ?? suggestedUsername(location.state) ?? demo?.username ?? "";
-  const password = enteredPassword ?? demo?.password ?? "";
+  const username = demo?.username ?? enteredUsername ?? suggestedUsername(location.state) ?? "";
+  const password = demo?.password ?? enteredPassword ?? "";
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   useDocumentTitle("Log in");
@@ -70,11 +70,11 @@ export function LoginPage() {
   }
 
   return (
-    <main id="main-content" className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-      <Card variant="surface">
+    <main id="main-content" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
+      <Card variant="surface" className="p-1 py-6 sm:p-2 sm:py-8">
         <CardHeader>
           <CardTitle>
-            <h1 className="display-title text-3xl">Log in</h1>
+            <h1 className="display-title text-3xl">{demo ? "Try Worthnook" : "Log in"}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -104,35 +104,37 @@ export function LoginPage() {
           ) : (
             <form onSubmit={submit} noValidate>
               <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="login-username">Username</FieldLabel>
-                  <Input
-                    id="login-username"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                  />
-                </Field>
-                <Field data-invalid={error ? true : undefined}>
-                  <FieldLabel htmlFor="login-password">Password</FieldLabel>
-                  <Input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? "login-error" : undefined}
-                  />
-                  {error ? <FieldError id="login-error">{error}</FieldError> : null}
-                </Field>
-                <Button type="submit" disabled={pending}>
+                {demo ? <p className="text-muted-foreground">Explore a sample budget. Try a purchase or plan the next payday.</p> : <>
+                  <Field>
+                    <FieldLabel htmlFor="login-username">Username</FieldLabel>
+                    <Input
+                      id="login-username"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                    />
+                  </Field>
+                  <Field data-invalid={error ? true : undefined}>
+                    <FieldLabel htmlFor="login-password">Password</FieldLabel>
+                    <Input
+                      id="login-password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? "login-error" : undefined}
+                    />
+                  </Field>
+                </>}
+                {error ? <FieldError role="alert" id="login-error">{error}</FieldError> : null}
+                <Button type="submit" disabled={pending} size="lg">
                   {pending ? "Logging in…" : demo ? "Open the demo" : "Log in"}
                 </Button>
                 <p className="text-center text-sm text-muted-foreground">
-                  {demo ? "Fake data. It resets every night." : "Use the username and password you chose at setup."}
+                  {demo ? "Shared demo. Don’t enter personal details. It resets nightly." : "Use the username and password you chose at setup."}
                 </p>
               </FieldGroup>
             </form>

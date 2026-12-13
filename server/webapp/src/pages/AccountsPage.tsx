@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CalendarDays, ChevronRight, Landmark, List, Plus, Settings2 } from "lucide-react";
+import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2, WalletCards } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { fmtCents } from "@/lib/money";
@@ -92,21 +92,24 @@ function AccountBalances() {
             <CalendarDays data-icon="inline-start" aria-hidden="true" />
             Cash flow
           </Link>
-          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm", className: "@max-md/page:size-10 @max-md/page:px-0" })} title="All activity">
             <List data-icon="inline-start" aria-hidden="true" />
-            All activity
+            <span className="@max-md/page:sr-only">All activity</span>
           </Link>
-          <Button size="sm" onClick={() => openDialog(null)}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Add account
+          <Button size="sm" className="@max-md/page:size-10 @max-md/page:px-0" title="Add account" onClick={() => openDialog(null)}>
+            <Plus className="@max-md/page:hidden" data-icon="inline-start" aria-hidden="true" />
+            <WalletCards className="@md/page:hidden" aria-hidden="true" />
+            <span className="@max-md/page:sr-only">Add account</span>
           </Button>
         </>
       } />
 
-      {period && today ? <p className="text-sm text-muted-foreground" data-slot="accounts-month-range">
-        {formatPeriodRange(period.startDate, period.endDate)} · Through {formatPeriodDate(today)}
-      </p> : null}
-      {boot.data && <WeeklyBalanceCheck data={boot.data} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {period && today ? <p className="text-sm text-muted-foreground" data-slot="accounts-month-range">
+          {formatPeriodRange(period.startDate, period.endDate)} · Through {formatPeriodDate(today)}
+        </p> : null}
+        {boot.data && <WeeklyBalanceCheck data={boot.data} />}
+      </div>
       {boot.isError || txnQ.isError ? <ErrorState
         message={boot.isError ? "Could not load the household date. Monthly spending is unavailable." : "Could not load monthly spending."}
         onRetry={() => { if (boot.isError) void boot.refetch(); else void txnQ.refetch(); }}
@@ -152,10 +155,12 @@ interface RegisterProps {
 }
 
 function AccountLabel({ account }: { account: Account }) {
+  const Icon = account.kind === "credit_card" ? CreditCard : account.kind === "cash" ? Banknote : Landmark;
   return (
-    <Link data-slot="account-link" to={accountRegisterUrl(account.id)} className="flex min-w-0 flex-col py-1 hover:underline">
-      <span className="truncate font-medium">{account.name}</span>
-      <span data-slot="account-kind" className="text-xs text-muted-foreground tabular-nums">
+    <Link data-slot="account-link" to={accountRegisterUrl(account.id)} className="focus-ring grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-lg py-1 hover:underline @max-md/page:block">
+      <Icon aria-hidden="true" className="row-span-2 size-9 rounded-lg @max-md/page:hidden bg-primary/10 p-2 text-primary" />
+      <span className="wrap-anywhere whitespace-normal font-semibold">{account.name}</span>
+      <span data-slot="account-kind" className="block text-xs text-muted-foreground tabular-nums">
         {accountKindLabel(account.kind)}{account.last4 ? ` ·· ${account.last4}` : ""}
       </span>
     </Link>
@@ -164,7 +169,7 @@ function AccountLabel({ account }: { account: Account }) {
 
 function AccountsTable({ groups, range, activity, onEdit, onReview }: RegisterProps) {
   return (
-    <div className="w-full overflow-x-auto rounded-[1.25rem] border bg-card shadow-xs dark:shadow-none">
+    <div className="w-full overflow-x-auto rounded-2xl border bg-card shadow-xs dark:shadow-none">
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
@@ -225,7 +230,7 @@ function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterPro
       {groups.map((g) => {
         const total = balanceDisplay(g.key === "credit", g.totalCents);
         return (
-          <section key={g.key} aria-label={g.label} className="overflow-hidden rounded-[1.25rem] border bg-card shadow-xs dark:shadow-none">
+          <section key={g.key} aria-label={g.label} className="overflow-hidden rounded-2xl border bg-card shadow-xs dark:shadow-none">
             <header className="flex items-baseline justify-between gap-3 bg-muted px-4 py-2.5">
               <h2 className="font-semibold">{g.label}</h2>
               <span className={cn("text-sm font-semibold tabular-nums", total.negative && "text-destructive")}>{total.text}</span>

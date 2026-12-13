@@ -4,6 +4,7 @@ import { CircleAlert, PanelRightOpen } from "lucide-react";
 import { useBootstrap } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
 import { useUpdateTransaction } from "@/api/transactions";
+import { CategoryMark } from "@/components/CategoryMark";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { DateField } from "@/components/DateField";
 import { PayeeCombobox } from "@/components/TransactionFields";
@@ -44,8 +45,8 @@ function registerDate(date: string, thisYear: string | null): string {
 
 function gridTemplate(showAccount: boolean): string {
   return showAccount
-    ? "grid-cols-[2.5rem_9.5rem_minmax(8rem,1.2fr)_minmax(7rem,1fr)_minmax(0,2fr)_minmax(5rem,0.8fr)_minmax(9rem,max-content)]"
-    : "grid-cols-[2.5rem_9.5rem_minmax(8rem,1.2fr)_minmax(7rem,1fr)_minmax(0,2fr)_minmax(9rem,max-content)]";
+    ? "grid-cols-[2.5rem_7.5rem_minmax(8rem,1.45fr)_minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(7rem,1fr)_minmax(9rem,max-content)]"
+    : "grid-cols-[2.5rem_7.5rem_minmax(8rem,1.45fr)_minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(9rem,max-content)]";
 }
 
 export function RegisterTable({
@@ -87,7 +88,7 @@ export function RegisterTable({
     <>
     <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
     <div ref={tableRef} role="table" aria-label="Register"
-      className={cn("grid w-full min-w-0 overflow-hidden rounded-[1.25rem] border bg-card px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>
+      className={cn("grid w-full min-w-0 overflow-clip rounded-2xl border bg-card px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>
       <div role="row" className={cn(ROW, "h-11 items-center border-b")}>
         <span role="columnheader" className={cn(CELL, "justify-center")}>
           {selectableIds.length > 0 ? <Checkbox checked={allSelected}
@@ -159,7 +160,7 @@ const TableRow = memo(function TableRow({
   return (
     <div role="row" data-row-id={txn.id} data-selected={selected || undefined}
       onClick={(event) => { const column = columnUnder(event); if (column) onEdit(txn.id, column); }}
-      className={cn(ROW, "group/row min-h-9 cursor-default items-center border-b border-border py-0.5 hover:bg-muted/50",
+      className={cn(ROW, "group/row min-h-11 cursor-default items-center border-b border-border py-0.5 hover:bg-muted/50",
         selected && "bg-accent/60 hover:bg-accent/60")}>
       <span role="cell" className={cn(CELL, "justify-center")}>
         {!isTransfer && <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${title}`} />}
@@ -170,13 +171,14 @@ const TableRow = memo(function TableRow({
       <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
         <button type="button" data-row-open aria-label={`Edit ${title}`}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
-          className="min-w-0 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="min-w-0 truncate rounded-sm text-start font-semibold focus-ring">
           {title}
         </button>
       </span>
-      <span role="cell" data-col="category" className={cn(CELL, "[&_button]:text-sm")}>
+      <span role="cell" data-col="category" className={cn(CELL, "gap-2 [&_button]:text-sm")}>
+        <CategoryMark name={isTransfer ? "Transfer" : categoryName(txn.categoryId) ?? "Uncategorised"} className="text-primary" />
         {isTransfer ? <span className="text-muted-foreground" title="Transfer between your accounts. Not spending or income.">Transfer</span> : (
-          <span className={cn(ABOVE_ROW, "max-w-full")}>
+          <span className={cn(ABOVE_ROW, "min-w-0")}>
             <CategoryCell transactionId={txn.id} categoryId={txn.categoryId}
               categoryName={categoryName(txn.categoryId)} groups={categoryGroups} />
           </span>
@@ -186,7 +188,7 @@ const TableRow = memo(function TableRow({
         {txn.notes ? <span className="truncate text-sm" title={txn.notes}>{txn.notes}</span> : null}
       </span>
       {showAccount ? <span role="cell" data-col="account" className={cn(CELL, "text-muted-foreground")}>
-        <span className="truncate">{accountName(txn.accountId)}</span>
+        <span className="wrap-anywhere">{accountName(txn.accountId)}</span>
       </span> : null}
       <span role="cell" data-col="amount" className={cn(CELL, MONEY_CELL)}>
         <RowAmount cents={row.displayCents} flow={rowFlow(txn, row.displayCents)} className="font-medium" />

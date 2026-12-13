@@ -91,7 +91,7 @@ export const STATUS_LABEL: Record<CategoryStatus, string> = {
   overspent: "Overspent",
   overspent_card: "Overspent on card",
   underfunded: "Needs money",
-  funded: "Target met",
+  funded: "Funded",
   empty: "Empty",
 };
 
@@ -99,7 +99,7 @@ export function AvailablePill({ category }: { category: BudgetCategoryPlan }) {
   return (
     <Badge
       variant={STATUS_VARIANT[category.status]}
-      className={cn("h-6 min-w-16 px-2.5 text-sm font-semibold tabular-nums", category.status === "empty" && "text-muted-foreground")}
+      className={cn("h-auto min-h-7 min-w-20 max-w-full justify-end rounded-lg px-2 whitespace-normal wrap-anywhere text-sm font-bold tabular-nums", category.status === "funded" && "text-primary", category.status === "empty" && "text-muted-foreground")}
       data-status={category.status}
       data-overspent={category.status === "overspent_card" ? "credit" : category.status === "overspent" ? "cash" : undefined}
     >

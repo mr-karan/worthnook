@@ -121,6 +121,9 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "primary", "card");
     expectContrast(block, "sidebar-accent-foreground", "sidebar-accent", 7);
     expectContrast(block, "sidebar-foreground", "sidebar", 7);
+    expectContrast(block, "sidebar-primary", "sidebar-accent");
+    expectContrast(block, "sidebar-primary-foreground", "sidebar-primary");
+    expectContrast(block, "sidebar-primary", "sidebar");
   });
 
   // Small muted text sits on raised surfaces too (hover rows, group bands, chips).
@@ -138,8 +141,8 @@ describe("principal UI token contrast", () => {
     ["light", light],
     ["dark", dark],
   ] as const)("%s theme negative amounts clear AA on both rail surfaces", (_theme, block) => {
-    expectContrast(block, "destructive", "sidebar");
-    expectContrast(block, "destructive", "sidebar-accent");
+    expectContrast(block, "sidebar-negative", "sidebar");
+    expectContrast(block, "sidebar-negative", "sidebar-accent");
   });
 
   // Spending bars: under, met and over are 5px marks on the muted track and the card, and must not read as each other.
@@ -176,8 +179,8 @@ describe("principal UI token contrast", () => {
       expectContrast(block, "control-border", surface, 3);
       expectContrast(block, "ring", surface, 3);
     }
-    expectContrast(block, "ring", "sidebar", 3);
-    expectContrast(block, "ring", "sidebar-accent", 3);
+    expectContrast(block, "sidebar-ring", "sidebar", 3);
+    expectContrast(block, "sidebar-ring", "sidebar-accent", 3);
   });
 
   // The flow ribbon is a 4px bar held to 3:1 non-text contrast; green and red are asserted as ink above.

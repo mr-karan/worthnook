@@ -28,8 +28,8 @@ The sidebar and phone menu share account links. Actions must work by keyboard,
 touch and pointer. Keep a visible focus indicator and a label for each icon.
 A pending write disables its own control. A failed write must leave a way to retry.
 
-Let the space a component has determine what fits. On narrow plans, Assigned
-and Activity move under the category while Available stays in the last column.
+Let the space a component has determine what fits. On phones, Assigned moves under the category and Available stays in the
+last column. The category sheet shows the full activity and carryover.
 Select a category to open a side panel on wide screens or a sheet on narrow
 ones. Long names can wrap. Keep amounts aligned and tabular.
 
@@ -45,7 +45,9 @@ The locally hosted fonts are Figtree for controls and rows, and Bricolage
 Grotesque for titles and lead figures. Both need the Latin Extended subset
 for the rupee sign.
 
-Use teal for the primary action and lead amount. Pair each status colour
+Keep the navigation rail dark in both themes. Use its own high-contrast
+colours for actions, focus and shortfalls. Reserve the valley illustration
+for the welcome screen and the main planning decision. Pair each status colour
 with text. Red signals a cash shortfall or overdue bill. Amber signals a
 funding gap or card overspending. A normal card balance reads as money owed.
 Keep existing figures still during refreshes and honour reduced motion.

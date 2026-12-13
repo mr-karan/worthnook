@@ -44,7 +44,7 @@ export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
               <div data-slot="overview-row" key="other">{content}</div>
             ) : (
               <Link data-slot="overview-row" key={row.categoryId ?? "uncategorised"} to={activityEvidenceUrl(range, "spending", row.categoryId)}
-                className="focus-ring -mx-2 block rounded-lg px-2 hover:bg-muted/60">{content}</Link>
+                className="focus-ring block rounded-lg hover:bg-muted/60">{content}</Link>
             );
           })}
         </div>

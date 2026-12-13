@@ -50,7 +50,7 @@ export function AutoAssignMenu({ month }: { month: string }) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" disabled={autoAssign.isPending} aria-label="Auto-Assign" title="Auto-Assign" />}>
-        <Zap data-icon="inline-start" aria-hidden="true" /> <span className="@max-md/page:hidden">Auto-Assign</span>
+        <Zap className="@max-[22rem]/page:hidden" data-icon="inline-start" aria-hidden="true" /> Auto-Assign
         <ChevronDown data-icon="inline-end" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">

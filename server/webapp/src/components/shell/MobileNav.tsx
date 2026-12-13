@@ -25,7 +25,7 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
-    <header className="flex min-h-15 shrink-0 items-center gap-2 border-be px-4">
+    <header className="flex min-h-14 shrink-0 items-center gap-2 border-be bg-card px-4">
       <Brand />
       {children}
       <Sheet open={open} onOpenChange={setOpen}>
@@ -84,11 +84,11 @@ export function MobileBottomBar() {
             to={item.to}
             className={cn(
               "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent",
-              active && "bg-primary/10 text-primary hover:text-primary",
+              active && "text-primary hover:text-primary",
             )}
             aria-current={active ? "page" : undefined}
           >
-            <span className="relative">
+            <span className={cn("rounded-full px-3 py-0.5", active && "bg-money-in-soft")}>
               <Icon className="size-5" strokeWidth={active ? 2.2 : 1.7} aria-hidden="true" />
             </span>
             <span className="whitespace-nowrap">{item.label}</span>

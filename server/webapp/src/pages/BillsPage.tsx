@@ -4,6 +4,7 @@ import { CalendarClock, Check, Plus } from "lucide-react";
 
 import { useMarkBillPaid } from "@/api/bills";
 import { useBootstrap } from "@/api/ledger";
+import { CategoryMark } from "@/components/CategoryMark";
 import { Figure } from "@/components/Figure";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -76,14 +77,17 @@ export function BillsPage() {
 
 function BillsLead({ summary: { period, totals } }: { summary: BillsSummary }) {
   return (
-    <section aria-labelledby="bills-lead" className="flex flex-col gap-1 rounded-2xl bg-panel px-5 py-4 text-panel-foreground @2xl/page:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-panel-muted">
+    <section aria-labelledby="bills-lead" className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 rounded-2xl bg-panel p-5 text-panel-foreground @2xl/page:p-6">
+      <div className="flex flex-col gap-1">
         <h2 id="bills-lead" className="eyebrow text-panel-muted">Left to pay</h2>
-        <span className="text-sm">{formatPeriodRange(period.startDate, period.endDate)}</span>
+        <strong className="text-[clamp(1.875rem,1.2rem+3.5cqi,2.75rem)]"><Figure cents={totals.unpaidCents} /></strong>
       </div>
-      <strong className="text-[clamp(1.75rem,6cqi,2.75rem)]"><Figure cents={totals.unpaidCents} /></strong>
       {totals.committedCents > 0 && (
-        <p className="text-sm text-panel-muted tabular-nums">{fmtCents(totals.paidCents)} paid of {fmtCents(totals.committedCents)}</p>
+        <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2 text-sm tabular-nums @xl/page:max-w-sm">
+          <span className="text-panel-muted">{formatPeriodRange(period.startDate, period.endDate)}</span>
+          <progress aria-label="Bills paid" value={totals.paidCents} max={totals.committedCents} className="funding-progress" />
+          <p>{fmtCents(totals.paidCents)} paid of {fmtCents(totals.committedCents)}</p>
+        </div>
       )}
     </section>
   );
@@ -100,12 +104,13 @@ function BillSection({ title, children }: { title: string; children: ReactNode }
 
 function BillTitle({ bill, detail, onEdit }: { bill: Bill; detail: ReactNode; onEdit: (bill: Bill) => void }) {
   return (
-    <span className="flex min-w-0 flex-col gap-0.5">
+    <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 @max-md/page:gap-x-0">
+      <CategoryMark name={bill.categoryName ?? bill.name} className="row-span-2 size-9 rounded-lg bg-primary/10 p-2 text-primary @max-md/page:hidden" />
       <button type="button" onClick={() => onEdit(bill)} aria-label={`Edit ${bill.name}`}
-        className="focus-ring min-w-0 wrap-anywhere rounded-sm text-start font-medium hover:underline active:underline">
+        className="focus-ring col-start-2 min-w-0 wrap-anywhere rounded-sm text-start font-semibold hover:underline active:underline">
         {bill.name}
       </button>
-      <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{detail}</span>
+      <span className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{detail}</span>
     </span>
   );
 }

@@ -16,13 +16,13 @@ export default defineConfig({
       manifest: {
         name: "Worthnook",
         short_name: "Worthnook",
-        description: "Plan your budget, log purchases and track bills on your own server.",
+        description: "Plan payday, preview a purchase and check what’s left for bills and savings.",
         id: "/app/",
         start_url: "/app/?source=pwa",
         scope: "/app/",
         display: "standalone",
-        background_color: "#fdfcfb",
-        theme_color: "#fdfcfb",
+        background_color: "#f7fbf7",
+        theme_color: "#f7fbf7",
         categories: ["finance", "productivity"],
         icons: [
           { src: "/app/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

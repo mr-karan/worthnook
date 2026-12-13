@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowRight, ChevronDown, Receipt } from "lucide-react";
+import { ArrowRight, Calculator, ChevronDown, Receipt } from "lucide-react";
 
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";
@@ -13,7 +13,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Bootstrap } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { WeeklyBalanceCheck } from "./accounts/WeeklyBalanceCheck";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { Standing } from "./overview/NeedsAction";
@@ -34,7 +33,7 @@ export function OverviewPage() {
   const period = query.data?.period;
   return <>
     <PageHeader title="Overview" actions={boot.data?.budget.groups.some(g => g.categories.some(c => !c.isCreditCardPayment))
-      ? <Link to="/budget?preview=purchase" className={buttonVariants({ variant: "outline", size: "sm" })}>What if?</Link> : null} />
+      ? <Link to="/budget?preview=purchase" className={buttonVariants({ variant: "outline", size: "sm" })}><Calculator aria-hidden="true" /> What if?</Link> : null} />
     {boot.isLoading ? (
       <div role="status" aria-label="Loading where you stand" aria-busy="true" className={STANDING_GRID}>
         <Skeleton className="h-52 w-full rounded-2xl" />
@@ -48,11 +47,10 @@ export function OverviewPage() {
     ) : boot.isError ? (
       <ErrorState title="Could not load where you stand." message={boot.error.message} onRetry={() => void boot.refetch()} />
     ) : null}
-    {boot.data && <WeeklyBalanceCheck data={boot.data} />}
     <PeriodNavigation period={period} />
     {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
     {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <Actuals data={query.data} /> : null}
-    <div className="grid min-w-0 gap-6 @5xl/page:grid-cols-2 @5xl/page:items-start">
+    <div className="grid min-w-0 gap-4 @3xl/page:grid-cols-2 @3xl/page:items-start">
       {query.data && <CategoryBreakdown data={query.data} />}
       {boot.data && query.data && <RecentActivity data={boot.data} overview={query.data} />}
     </div>
@@ -63,37 +61,37 @@ function Actuals({ data }: { data: OverviewResponse }) {
   const { period, flows } = data;
   const range = { startDate: period.startDate, endDate: period.endDate };
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-5" aria-label="Period totals">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
+    <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4" aria-label="Period totals">
+      <div className="grid gap-4 @3xl/page:grid-cols-3 @3xl/page:divide-x @3xl/page:[&>*+*]:ps-2">
         <section aria-label="Spending summary" className="flex flex-col">
           <Link className="focus-ring group flex flex-col gap-1 rounded-lg" to={activityEvidenceUrl(range, "spending")}>
             <span className="eyebrow">Net spending</span>
-            <strong className="text-[clamp(1.75rem,4cqi,2.5rem)]"><Figure cents={flows.spendingCents} /></strong>
+            <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)]"><Figure cents={flows.spendingCents} /></strong>
             <small className="flex items-center gap-1 text-sm text-muted-foreground group-hover:text-foreground">
               View spending <ArrowRight className="size-3.5" aria-hidden="true" />
             </small>
           </Link>
+          <Collapsible data-slot="overview-explainer" className="text-sm">
+            <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-2 text-muted-foreground" />}>
+              What counts
+              <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-2 flex flex-col gap-1 text-muted-foreground">
+              <p>Spending is what left minus refunds. A refund is never income.</p>
+              <p>Transfers and card bill payments are not spending or income.</p>
+              <p>Bills not yet paid are not included.</p>
+            </CollapsibleContent>
+          </Collapsible>
         </section>
-        <Link className="focus-ring group flex flex-col gap-1 rounded-lg" to={activityEvidenceUrl(range, "income")}>
+        <Link className="focus-ring group flex flex-col gap-1" to={activityEvidenceUrl(range, "income")}>
           <span className="eyebrow">Income</span>
-          <strong className="text-[clamp(1.75rem,4cqi,2.5rem)] text-money-in"><Figure cents={flows.incomeCents} /></strong>
+          <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)] text-money-in"><Figure cents={flows.incomeCents} /></strong>
           <small className="text-sm text-muted-foreground group-hover:text-foreground">
             Through {formatPeriodDate(period.endDate)} · {data.currencyCode}
           </small>
         </Link>
         <SpendingComparison data={data} />
       </div>
-      <Collapsible data-slot="overview-explainer" className="text-sm">
-        <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
-          What counts
-          <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="mt-2 flex flex-col gap-1 text-muted-foreground">
-          <p>Spending is what left minus refunds. A refund is never income.</p>
-          <p>Transfers and card bill payments are not spending or income.</p>
-          <p>Bills not yet paid are not included.</p>
-        </CollapsibleContent>
-      </Collapsible>
     </section>
   );
 }

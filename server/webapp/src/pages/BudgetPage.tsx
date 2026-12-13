@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, CreditCard, FolderOpen, FolderPlus, ListFilter, MoveRight, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, Calculator, ChevronDown, ChevronLeft, ChevronRight, CreditCard, FolderOpen, FolderPlus, ListFilter, MoveRight, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import { useLocation, useSearchParams } from "react-router";
 
 import { type BudgetCategoryPlan, type BudgetGroupPlan, type BudgetPlan, useAssignBudget, useBudgetPlan } from "@/api/budget";
@@ -41,8 +41,8 @@ import { SpendBar } from "./budget/SpendBar";
 import { TargetCard } from "./budget/TargetCard";
 
 const PLAN_STACKED_QUERY = "(width < 82rem)";
-const PLAN_TREE_INDENT = "ps-6";
-const FILTER_ON = "@max-md/page:px-2.5 @max-md/page:text-xs aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90";
+const PLAN_TREE_INDENT = "ps-9";
+const FILTER_ON = "h-9 rounded-lg border-transparent bg-transparent px-3 text-muted-foreground shadow-none @max-md/page:px-2 @max-md/page:text-xs dark:border-transparent aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs";
 const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-3rem)] min-[82rem]:overflow-y-auto min-[82rem]:transform-gpu";
 
 /** A card's synthesised payment category is the server's, not a user envelope, so it does not start a plan. */
@@ -160,25 +160,25 @@ export function BudgetPage() {
 
   return (
     <>
-      <PageHeader title="Plan" actions={
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-            <Plus data-icon="inline-start" aria-hidden="true" /> Add
-            <ChevronDown data-icon="inline-end" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {firstGroup && <DropdownMenuItem onClick={() => setEdit({ kind: "category", groupId: firstGroup.id, category: null })}>
-              <Plus /> Add category
-            </DropdownMenuItem>}
-            <DropdownMenuItem onClick={() => setEdit({ kind: "group", group: null })}>
-              <FolderPlus /> Add group
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      } />
       <div className="flex flex-col gap-3">
         <PlanToolbar
           anchor={anchor}
+          addMenu={
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+                <Plus className="@max-[22rem]/page:hidden" data-icon="inline-start" aria-hidden="true" /> Add
+                <ChevronDown data-icon="inline-end" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {firstGroup && <DropdownMenuItem onClick={() => setEdit({ kind: "category", groupId: firstGroup.id, category: null })}>
+                  <Plus /> Add category
+                </DropdownMenuItem>}
+                <DropdownMenuItem onClick={() => setEdit({ kind: "group", group: null })}>
+                  <FolderPlus /> Add group
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
           plan={plan}
           search={search}
           onSearch={setSearch}
@@ -191,7 +191,7 @@ export function BudgetPage() {
           unstarted={unstarted}
         />
         <div
-          className={cn("grid gap-6", (!unstarted || selected !== null) && "min-[82rem]:grid-cols-[minmax(0,1fr)_22rem]")}
+          className={cn("grid gap-5", (!unstarted || selected !== null) && "min-[82rem]:grid-cols-[minmax(0,1fr)_18.5rem]")}
         >
           <section className="min-w-0 min-[82rem]:col-start-1" aria-label={`${monthTitle(anchor)} plan`}>
             <PlanGrid key={month} filtered={filtered} onClearFilters={clearFilters} groups={visibleGroups} allCategories={allCategories} onMove={move} month={month} selectedId={selectedId} onSelect={selectCategory}
@@ -258,8 +258,9 @@ function readyToAssignWords(readyToAssign: number, unstarted: boolean): { label:
     : { label: "All money assigned", hint: "All money is in categories." };
 }
 
-function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, onReview, unstarted }: {
+function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, onReview, unstarted }: {
   anchor: Date;
+  addMenu: ReactNode;
   plan: BudgetPlan;
   search: string;
   onSearch: (value: string) => void;
@@ -278,37 +279,39 @@ function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilte
     { filter: "underfunded", label: `${statusCounts.underfunded} ${statusCounts.underfunded === 1 ? "needs" : "need"} money` },
   ];
   return (
-    <section className="flex flex-col gap-4" aria-label="Plan controls">
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <div className="flex items-center gap-1">
+    <section className="flex flex-col gap-3 @md/page:gap-5" aria-label="Plan controls">
+      <PageHeader title="Plan" actions={<>
+        {!unstarted && <>
+          <Button variant="outline" size="sm" onClick={() => onReview({ kind: "purchase" })}><Calculator className="@max-[22rem]/page:hidden" aria-hidden="true" /> What if?</Button>
+          <AutoAssignMenu month={month} />
+        </>}
+        {addMenu}
+      </>}>
+        <div className="flex items-center gap-1 @max-md/page:ms-auto">
           <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => onShiftMonth(-1)}>
             <ChevronLeft aria-hidden="true" />
           </Button>
-          <div className="flex flex-col">
-            <h2 className="font-heading text-lg @md/page:text-xl font-bold leading-tight tracking-[-0.02em]">{monthTitle(anchor)}</h2>
+          <div className="min-w-0 text-center">
+            <h2 className="text-base font-bold leading-tight">{monthTitle(anchor)}</h2>
             <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{formatPeriodRange(period.startDate, period.endDate)}</p>
           </div>
           <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => onShiftMonth(1)}>
             <ChevronRight aria-hidden="true" />
           </Button>
         </div>
-        {!unstarted && <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => onReview({ kind: "purchase" })}>What if?</Button>
-          <AutoAssignMenu month={month} />
-        </div>}
-      </div>
+      </PageHeader>
       <div data-slot="ready-to-assign" data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        className={cn("flex flex-wrap items-center justify-between gap-x-2 gap-y-3 rounded-2xl px-4 py-4 @2xl/page:px-6",
-          readyToAssign < 0 ? "bg-money-out-soft text-foreground" : "bg-panel text-panel-foreground")}>
-        <div className="flex flex-col gap-1">
+        className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl p-4 @md/page:gap-x-8 @2xl/page:p-6",
+          readyToAssign < 0 ? "bg-money-out-soft text-foreground" : "valley bg-panel text-panel-foreground")}>
+        <div className="flex min-w-0 flex-col gap-1">
           <span className={cn("eyebrow", readyToAssign >= 0 && "text-panel-muted")}>{words.label}</span>
-          <strong className="text-[clamp(1.75rem,6cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
+          <strong className="text-[clamp(1.5rem,1rem+5cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
         </div>
-        <div className="flex min-w-0 flex-1 basis-20 flex-col gap-1 text-end text-xs @xs/page:text-sm items-end has-[details[open]]:basis-full">
+        <div className="flex min-w-0 flex-wrap items-center gap-1 text-sm @max-md/page:ms-auto flex-col has-[details[open]]:basis-full has-[details[open]]:items-start">
           {!unstarted && readyToAssign > 0
-            ? <Button variant="secondary" size="sm" className="mb-1" onClick={() => onReview({ kind: "payday" })}>Plan payday</Button>
+            ? <Button variant="secondary" size="sm" className="bg-panel-foreground text-panel hover:bg-panel-muted @max-md/page:px-2" onClick={() => onReview({ kind: "payday" })}>Plan payday <ArrowRight className="@max-md/page:hidden" aria-hidden="true" /></Button>
             : <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>}
-          {!unstarted && <details className="max-w-full open:text-start">
+          {!unstarted && <details className="max-w-full text-xs @max-xl/page:rounded-md @max-xl/page:not-open:bg-panel @max-xl/page:not-open:text-panel-foreground @max-xl/page:not-open:p-1 open:w-full open:rounded-lg open:bg-background open:p-3 open:text-foreground">
             <summary className="focus-ring cursor-pointer rounded-sm opacity-90 hover:underline active:opacity-75">How it adds up</summary>
             <BalanceEquation size="inline" label="How Ready to Assign adds up"
               terms={[
@@ -324,10 +327,10 @@ function PlanToolbar({ anchor, plan, search, onSearch, statusCounts, statusFilte
         </div>
       </div>
       {!unstarted ? (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Plan filters">
-          <label className="relative flex min-w-0 flex-1 basis-full items-center @2xl/page:basis-48 @2xl/page:order-last @2xl/page:ms-auto @2xl/page:max-w-64">
+        <div className="plan-filters flex flex-wrap items-center gap-1" role="group" aria-label="Plan filters">
+          <label className="relative order-last ms-auto flex min-w-0 items-center">
             <Search className="pointer-events-none absolute start-3 size-4 text-muted-foreground" aria-hidden="true" />
-            <Input className="rounded-full border-border ps-9" type="search" placeholder="Find a category or group" aria-label="Find a category or group"
+            <Input className="w-9 border-border bg-card ps-9 @max-xl/page:pe-0 @max-xl/page:placeholder:text-transparent @xl/page:w-60" type="search" placeholder="Find a category or group" aria-label="Find a category or group"
               value={search} onChange={(event) => onSearch(event.target.value)} />
           </label>
           <Button variant="outline" size="sm" className={FILTER_ON} aria-pressed={statusFilter === null} onClick={onClearFilters}>
@@ -366,13 +369,13 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
       : <EmptyState icon={ListFilter} title="No categories match this filter." action={{ label: "Clear filters", onClick: onClearFilters }} />;
   }
   return (
-    <div className="@container/plan w-full overflow-clip rounded-2xl border bg-card">
+    <div className="@container/plan w-full overflow-clip rounded-2xl border bg-card shadow-xs">
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
             <TableHead className="@[34rem]/plan:min-w-56">Category</TableHead>
-            <TableHead className="w-32 text-right @max-[34rem]/plan:hidden">Assigned</TableHead>
-            <TableHead className="w-32 text-right @max-[43rem]/plan:hidden">Activity</TableHead>
+            <TableHead className="w-28 text-right @max-[34rem]/plan:hidden">Assigned</TableHead>
+            <TableHead className="w-28 text-right @max-[40rem]/plan:hidden">Activity</TableHead>
             <TableHead className="w-32 text-right">Available</TableHead>
           </TableRow>
         </TableHeader>
@@ -393,8 +396,8 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
   const { assignedCents, activityCents, availableCents } = group.totals;
   return (
     <Fragment>
-      <TableRow data-slot="plan-group" className="group/plan-group bg-muted/75 font-semibold hover:bg-muted">
-        <TableCell className="py-2.5">
+      <TableRow data-slot="plan-group" className="group/plan-group bg-muted font-bold hover:bg-accent">
+        <TableCell className="py-2.5 pointer-coarse:py-1">
           <span className="flex items-center gap-1">
             <Button
               type="button"
@@ -408,9 +411,9 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
                 className={cn("absolute left-0 transition-transform", !collapsed && "rotate-90")}
                 aria-hidden="true"
               />
-              <span className="flex min-w-0 flex-col items-start @[50rem]/plan:flex-row @[50rem]/plan:items-center @[50rem]/plan:gap-2">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                 <span data-slot="plan-group-name" className="wrap-anywhere whitespace-normal">{group.groupName}</span>{" "}
-                <small className="text-xs font-normal whitespace-normal text-muted-foreground">
+                <small className="text-xs font-normal whitespace-normal text-muted-foreground @max-[28rem]/plan:sr-only">
                   {group.categories.some((category) => category.isCreditCardPayment) ? "Not spending · " : ""}
                   {group.categories.length} {group.categories.length === 1 ? "category" : "categories"}
                 </small>
@@ -432,7 +435,7 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
         </TableCell>
         {filtered ? <TableCell colSpan={3} /> : <>
           <TableCell className="py-2.5 text-right tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount">{fmtCents(assignedCents)}</span></TableCell>
-          <ActivityCell cents={activityCents} className="py-2.5" />
+          <ActivityCell cents={activityCents} />
           <TableCell className={cn("py-2.5 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
             <span data-slot="plan-amount">{fmtCentsSigned(availableCents)}</span>
           </TableCell>
@@ -456,19 +459,19 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
       className={cn("cursor-pointer hover:bg-accent/50", selected && "bg-accent/60")}
       onClick={() => onSelect(category.categoryId)}
     >
-      <TableCell className={cn("relative py-2 whitespace-normal", selected && "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}>
+      <TableCell className={cn("relative py-2 whitespace-normal pointer-coarse:py-1", selected && "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}>
         <Button
           type="button"
           variant="ghost"
           size="sm"
           id={categoryTriggerId(category.categoryId)}
-          className={cn("relative h-auto min-h-7 w-full flex-col items-start gap-0.5 rounded-none border-0 px-0 py-0.5 text-left font-normal whitespace-normal @[50rem]/plan:flex-row @[50rem]/plan:items-center @[50rem]/plan:justify-between @[50rem]/plan:gap-3", PLAN_TREE_INDENT)}
+          className={cn("relative h-auto min-h-7 w-full flex-col items-start gap-0 rounded-none border-0 px-0 py-0 text-start font-normal whitespace-normal hover:bg-transparent", PLAN_TREE_INDENT)}
           aria-pressed={selected}
           onClick={(event) => { event.stopPropagation(); onSelect(category.categoryId); }}
         >
           <span className="flex max-w-full min-w-0 items-center gap-2.5">
-            <CategoryMark name={category.categoryName} icon={category.isCreditCardPayment ? CreditCard : undefined} className="absolute left-0" />
-            <span data-slot="plan-category-name" className="max-w-full text-sm font-medium">
+            <CategoryMark name={category.categoryName} icon={category.isCreditCardPayment ? CreditCard : undefined} className="absolute start-0 size-7 rounded-lg bg-primary/8 p-1.5 text-primary" />
+            <span data-slot="plan-category-name" className="max-w-full wrap-anywhere text-sm font-semibold">
               {category.categoryName}
             </span>
           </span>
@@ -483,22 +486,21 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
             </small>
           ) : null}
         </Button>
-        <SpendBar category={category} className="mt-1 ml-6" />
-        <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground @[43rem]/plan:hidden">
+        <div className="flex flex-wrap items-center gap-x-3 ps-9 text-xs text-muted-foreground @max-[21rem]/plan:ps-0 @[40rem]/plan:hidden">
           <span className="flex flex-wrap items-center gap-1 @[34rem]/plan:hidden">Assigned <AssignedCell category={category} month={month} /></span>
-          <span className="tabular-nums">Activity {fmtCentsSigned(category.activityCents)}</span>
+          <span className="tabular-nums @max-[34rem]/plan:hidden">Activity {fmtCentsSigned(category.activityCents)}</span>
         </div>
       </TableCell>
       <TableCell className="py-2 text-right tabular-nums @max-[34rem]/plan:hidden">
         <AssignedCell category={category} month={month} />
       </TableCell>
-      <ActivityCell cents={category.activityCents} className="py-2" />
+      <ActivityCell cents={category.activityCents} category={category} />
       <TableCell className="py-2 text-right">
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="h-auto rounded-2xl border-0 p-0 hover:bg-transparent"
+          className="h-auto max-w-full rounded-lg border-0 p-0 hover:bg-transparent"
           onClick={(event) => { event.stopPropagation(); onMove(category); }}
           aria-label={`Move money for ${category.categoryName}: ${STATUS_LABEL[category.status]}, ${fmtCentsSigned(category.availableCents)} available`}
         >
@@ -509,10 +511,11 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
   );
 }
 
-function ActivityCell({ cents, className }: { cents: number; className?: string }) {
+function ActivityCell({ cents, category }: { cents: number; category?: BudgetCategoryPlan }) {
   return (
-    <TableCell className={cn("text-right tabular-nums @max-[43rem]/plan:hidden", cents > 0 && "text-money-in", cents === 0 && "text-muted-foreground", className)}>
+    <TableCell className={cn("relative text-end tabular-nums @max-[40rem]/plan:hidden", cents > 0 && "text-money-in", cents === 0 && "text-muted-foreground")}>
       <span data-slot="plan-amount">{fmtCentsSigned(cents)}</span>
+      {category && <SpendBar category={category} />}
     </TableCell>
   );
 }
@@ -524,7 +527,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
   const row = "flex items-baseline justify-between gap-3 border-b py-2.5";
   return (
     <aside className={INSPECTOR_LAYOUT} data-slot="plan-inspector" aria-label={`${monthTitle(anchor)} plan summary`}>
-      <section className="flex flex-col gap-1 rounded-[1.25rem] border bg-card p-5 shadow-xs dark:shadow-none">
+      <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-xs dark:shadow-none">
         <h2 className="sheet-title">{monthTitle(anchor)} summary</h2>
         {filtered ? <p className="pt-1 text-sm text-muted-foreground">{`Showing ${visibleCount} of ${categoryCount} categories. Totals cover all of them.`}</p> : null}
         <dl className="flex flex-col text-sm">
@@ -532,7 +535,9 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
           <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{fmtCentsSigned(activityCents)}</dd></div>
           <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{fmtCentsSigned(availableCents)}</dd></div>
         </dl>
-        <h3 className="eyebrow pt-5" id="plan-targets-heading">Targets</h3>
+        <h3 className="eyebrow pbs-4" id="plan-targets-heading">Targets</h3>
+        {plan.targetsNeededCents > 0 && <progress className="funding-progress my-2" aria-label="Monthly targets funded"
+          max={plan.targetsNeededCents} value={Math.max(0, plan.targetsNeededCents - plan.underfundedCents)} />}
         <dl className="flex flex-col text-sm" aria-labelledby="plan-targets-heading">
           <div className={row}><dt className="text-muted-foreground">Cost of this month</dt><dd className="tabular-nums">{fmtCents(plan.targetsNeededCents)}</dd></div>
           <div className={cn(row, "font-semibold", plan.underfundedCents > 0 && "text-warning")}><dt>Still needed</dt><dd className="tabular-nums">{fmtCents(plan.underfundedCents)}</dd></div>
@@ -562,7 +567,7 @@ function CategoryInspector({ category, month, readyToAssign, onMove, variant = "
   const note = categoryNote(category);
   return (
     <aside className={variant === "panel" ? INSPECTOR_LAYOUT : "flex flex-col gap-4"} data-slot={variant === "panel" ? "plan-inspector" : undefined} aria-label={`${category.categoryName} details`}>
-      <section className={cn("flex flex-col gap-3", variant === "panel" && "rounded-[1.25rem] border bg-card p-5 shadow-xs dark:shadow-none")}>
+      <section className={cn("flex flex-col gap-3", variant === "panel" && "rounded-2xl border bg-card p-4 shadow-xs dark:shadow-none")}>
         {variant === "sheet" ? null : (
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-0.5">
@@ -638,7 +643,7 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
     return (
       <Input
         autoFocus
-        className="h-7 w-28 text-right tabular-nums"
+        className="h-7 w-28 max-w-full text-end tabular-nums"
         type="text"
         inputMode="decimal"
         aria-label={`Assigned to ${category.categoryName}`}
@@ -661,7 +666,7 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       type="button"
       variant="ghost"
       size="sm"
-      className={cn("rounded-sm border-0 px-0 font-normal tabular-nums", shownCents === 0 && "text-muted-foreground")}
+      className={cn("rounded-sm border-0 px-0 font-medium tabular-nums @max-[34rem]/plan:h-6 @max-[34rem]/plan:text-xs @max-[34rem]/plan:text-primary @max-[34rem]/plan:underline @max-[34rem]/plan:underline-offset-2", shownCents === 0 && "text-muted-foreground")}
       aria-label={`${savingCents === null ? "Edit assigned amount" : "Saving"} for ${category.categoryName}: ${fmtCents(shownCents)}`}
       aria-busy={savingCents !== null || undefined}
       disabled={savingCents !== null}
