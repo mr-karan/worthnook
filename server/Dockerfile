@@ -24,10 +24,12 @@ RUN bun run build
 # --- Stage 3: runtime ---------------------------------------------------------
 FROM oven/bun:1.4.3-slim
 
-# The build identity. CI and the host build pass the git SHA here, so
-# /api/v1/health can tell two builds of the same version apart and the image
-# carries the same value as an OCI label.
-ARG WORTHNOOK_BUILD_REVISION=dev
+# The build identity. Homelab's image builder passes the git SHA as REVISION
+# (WORTHNOOK_BUILD_REVISION still wins when given), so /api/v1/health can tell
+# two builds of the same version apart and the image carries the same value as
+# an OCI label.
+ARG REVISION=dev
+ARG WORTHNOOK_BUILD_REVISION=$REVISION
 LABEL org.opencontainers.image.revision=$WORTHNOOK_BUILD_REVISION \
   org.opencontainers.image.source=https://github.com/mr-karan/worthnook \
   org.opencontainers.image.licenses=AGPL-3.0-only \

@@ -79,27 +79,6 @@ test-web *paths:
 build-web:
     cd server/webapp && bun run build
 
-# Build and push the linux/amd64 production image for HEAD from the Mac.
-image-publish:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    [[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash first: the image must match a commit." >&2; exit 1; }
-    sha="$(git rev-parse HEAD)"
-    image="git.mrkaran.dev/mr-karan/worthnook"
-    docker buildx build --platform linux/amd64 -f server/Dockerfile \
-        --build-arg WORTHNOOK_BUILD_REVISION="$sha" \
-        -t "$image:sha-${sha:0:12}" -t "$image:latest" --push .
-    tag="$image:sha-${sha:0:12}"
-    docker pull --platform linux/amd64 "$tag"
-    label="$(docker image inspect "$tag" --format '{{{{ index .Config.Labels "org.opencontainers.image.revision" }}')"
-    platform="$(docker image inspect "$tag" --format '{{{{.Os}}/{{{{.Architecture}}')"
-    [[ "$label" == "$sha" && "$platform" == linux/amd64 ]] || { echo "Pushed image revision or platform mismatch" >&2; exit 1; }
-    digest="$(docker image inspect "$tag" --format '{{{{range .RepoDigests}}{{{{println .}}{{{{end}}' | awk -v prefix="$image@sha256:" 'index($0, prefix) == 1 { print }')"
-    [[ "$digest" == "$image@"* && "${digest#"$image@"}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Tags already pushed; expected one resolved repository digest" >&2; exit 1; }
-    image_id="$(docker image inspect "$tag" --format '{{{{.Id}}')"
-    [[ "$(docker image inspect "$digest" --format '{{{{.Id}}')" == "$image_id" ]] || { echo "Tags already pushed; digest image ID mismatch" >&2; exit 1; }
-    echo "Published revision=$sha platform=$platform digest=$digest image_id=$image_id"
-
 # Build and push the public amd64 and arm64 image for HEAD, tagged with the version and latest.
 image-release image="ghcr.io/mr-karan/worthnook":
     #!/usr/bin/env bash
