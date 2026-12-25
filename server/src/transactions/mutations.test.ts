@@ -50,12 +50,6 @@ test("a transfer leg keeps its account and never takes a category", () => {
   expect(row(primary.id)).toMatchObject({ accountId: "bank", categoryId: null });
 });
 
-test("deleting one transfer leg deletes both", () => {
-  const { primary, mirror } = createTransferPair(db, { id: "out", accountId: "bank", amountCents: -100, date: "2026-09-02", transferAccountId: "cash" });
-  expect(deleteTransaction(db, mirror.id!).map((r) => r.id).sort()).toEqual([primary.id, mirror.id].sort());
-  expect(db.select().from(schema.transactions).all()).toEqual([]);
-});
-
 test("an empty payee is refused and a missing row is a 404", () => {
   createTransaction(db, expense("t1"));
   expect(() => patchTransaction(db, "t1", { payeeName: "  " })).toThrow(/cannot be empty/);

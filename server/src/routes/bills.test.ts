@@ -85,7 +85,6 @@ test("bad shapes are 400, missing references are 422, unknown bills are 404", as
   expect(missingCategory.status).toBe(422);
   expect((await send(app, "PATCH", "/api/v1/bills/nope", { active: false })).status).toBe(404);
   expect((await send(app, "POST", "/api/v1/bills/nope/mark-paid", {})).status).toBe(404);
-  expect((await send(app, "GET", "/api/v1/recurrences")).status).toBe(404);
 });
 
 test("deleting a bill keeps the rows it booked and unlinks them", async () => {

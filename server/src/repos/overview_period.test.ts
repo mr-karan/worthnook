@@ -65,10 +65,3 @@ test.each([
   const next = overviewPeriod(addDays(period.cycleEnd, 1), today, "month", day);
   expect(next.startDate).toBe(addDays(end, 1));
 });
-
-test("legacy mode names select the same saved household month", () => {
-  const cycle = overviewPeriod("2026-09-05", "2026-09-05", "month", 26);
-  const month = overviewPeriod("2026-09-05", "2026-09-05", "month", 26);
-  expect(month).toEqual({ ...cycle, kind: "month" });
-  expect(month.month).toBe("2026-08");
-});

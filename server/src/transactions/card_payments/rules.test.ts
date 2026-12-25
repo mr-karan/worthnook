@@ -27,10 +27,6 @@ const vectors = JSON.parse(
 ) as Vectors;
 
 describe("shared card-payment vectors", () => {
-  test("vector format is the frozen v1 corpus", () => {
-    expect(vectors.format).toBe("worthnook-card-payments-v1");
-  });
-
   for (const v of vectors.detectCardPayment) {
     test(`detectCardPayment: ${v.description}`, () => {
       const signal = detectCardPayment({

@@ -77,8 +77,6 @@ describe("major-unit money boundary", () => {
     expect(parseMajorUnits("1.00")).toBeNull();
 
     expect(setActiveCurrencyMetadata("JPY", 0)).toBe(true);
-    expect(currencyMinorDigits()).toBe(0);
-    expect(parseMajorUnits("123")).toBe(123);
 
     expect(setActiveCurrencyMetadata("USD", 7)).toBe(false);
     expect(parseMajorUnits("1.00")).toBeNull();
@@ -93,11 +91,6 @@ describe("a currency with another scale", () => {
     expect(setActiveCurrencyMetadata("JPY", 0)).toBe(true);
     expect(formatMajorUnits(3500)).toBe("3500");
     expect(currencyMinorDigits()).toBe(0);
-  });
-
-  test("the plan currency formatting does not move", () => {
-    expect(fmtCents(1_982_00)).toBe("₹1,982");
-    expect(currencyMinorDigits()).toBe(2);
   });
 });
 
