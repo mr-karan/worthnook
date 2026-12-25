@@ -19,6 +19,8 @@ export function configureSqliteConnection(sqlite: Database): void {
   sqlite.run("PRAGMA journal_mode = WAL");
   sqlite.run("PRAGMA foreign_keys = ON");
   sqlite.run("PRAGMA synchronous = FULL");
+  // The 2 MB default evicts mid-scan on a ledger of about 20,000 rows. This is a ceiling; pages are allocated as they are read.
+  sqlite.run("PRAGMA cache_size = -65536");
   disableLegacyAlterTable(sqlite);
 }
 
