@@ -149,7 +149,7 @@ const bulkUpdate = z.strictObject({
 operation(transactionsRouter, "POST", "/bulk-update", "bulk_update_transactions",
   "Update category, cleared status or payee on up to 200 transactions together.", bulkUpdate, (c, { transactionIds, patch }) => {
     const db = c.get("db");
-    const rows = recordCommand(db, () => transactionIds.map(id => patchTransaction(db, id, patch)), { transactionIds });
+    const rows = recordCommand(db, () => transactionIds.map(id => patchTransaction(db, id, patch)));
     return c.json({ transactions: rows, changedCount: rows.length });
   });
 

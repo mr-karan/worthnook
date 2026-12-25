@@ -49,7 +49,7 @@ export function patchTransaction(db: Db, id: string, patch: TransactionPatch): T
     tx.update(transactions).set(next).where(eq(transactions.id, id)).run();
     if ("categoryId" in patch || "payeeName" in patch) learnPayeeCategory(tx, next.payeeName, next.categoryId);
     return next;
-  }, { transactionIds: [id] });
+  });
 }
 
 /** One command for the insert, payee memory and card-payment conversion, so a failed POST books nothing. */
@@ -66,7 +66,7 @@ export function createTransaction(db: DbOrTx, row: NewTransaction): Transaction 
     // An uncategorised card-bill payment is a transfer, not spending.
     const converted = autoConvertIfUnambiguousInCommand(tx, inserted.id);
     return converted?.ok ? converted.primary : inserted;
-  }, { transactionIds: [row.id] });
+  });
 }
 
 /** Deletes the row, and its sibling when it is a transfer leg. Returns every removed row. */

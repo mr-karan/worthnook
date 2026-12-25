@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from "vitest";
 
 import * as schema from "./schema.ts";
 import type { Db } from "./index.ts";
+import { recordCommand } from "../repos/command.ts";
 import { isValidYm, isValidYmd } from "../time.ts";
 import { validateProjectedState } from "./integrity.ts";
 import { migratedTestDb } from "./test_database.ts";
@@ -283,7 +284,7 @@ const invalidEdits = [
   "INSERT INTO recurrences(id,name,account_id,amount_cents,cadence,next_due_date) VALUES('r','Test','gone',-1,'monthly','2026-07-22')",
 ];
 
-test.each(invalidEdits)("scoped integrity agrees with full validation for %s", edit => {
+test.each(invalidEdits)("a command refuses what full validation refuses: %s", edit => {
   db.insert(schema.accounts).values([{ id: "left", name: "Bank" }, { id: "right", name: "Cash" }]).run();
   db.insert(schema.categoryGroups).values({ id: "group", name: "Needs" }).run();
   db.insert(schema.categories).values({ id: "cat", groupId: "group", name: "Food" }).run();
@@ -291,10 +292,11 @@ test.each(invalidEdits)("scoped integrity agrees with full validation for %s", e
     { ...base, id: "a", accountId: "left", transferAccountId: "right", transferGroupId: "pair", amountCents: -5 },
     { ...base, id: "b", accountId: "right", transferAccountId: "left", transferGroupId: "pair", amountCents: 5 },
   ]).run();
-  const scope = { transactionIds: ["a"] };
+  const refused = expect.objectContaining({ code: "projection_invalid" });
+  // The first command checks everything. Later ones check only what they touched.
+  recordCommand(db, () => {});
+  expect(() => recordCommand(db, () => { db.$client.run(edit); })).toThrow(refused);
   validateProjectedState(db);
-  validateProjectedState(db, scope);
   db.$client.run(edit);
-  expect(() => validateProjectedState(db)).toThrow(expect.objectContaining({ code: "projection_invalid" }));
-  expect(() => validateProjectedState(db, scope)).toThrow(expect.objectContaining({ code: "projection_invalid" }));
+  expect(() => validateProjectedState(db)).toThrow(refused);
 });
