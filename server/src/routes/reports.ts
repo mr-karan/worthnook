@@ -2,14 +2,17 @@ import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
+import type { Db } from "../db/index.ts";
+import type { MonthReview } from "../report_types.ts";
+import { forecast, goals, spendingRoom } from "../reports/outlook.ts";
 import type { AppEnv } from "../app.ts";
-import { categories, transactions } from "../db/schema.ts";
+import { budgets, categories, categoryTargets, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
 import { monthContaining, monthWindow } from "../month.ts";
 import { ageOfMoneyHistory, incomeExpense, resolveRange, spendingBreakdown, spendingTrends } from "../reports/insights.ts";
 import { recurringReport } from "../reports/recurring.ts";
-import { periodFlows } from "../repos/overview.ts";
+import { monthlyTotals, periodFlows, periodFlowsByMonthAndCategory } from "../repos/overview.ts";
 import { addDays, addMonths, dayDiff } from "../time.ts";
 import { activityMetricPredicate } from "../transactions/activity_metrics.ts";
 import { assertDateWindow, list, monthField, reportDate, ymdField } from "./_fields.ts";
@@ -30,7 +33,10 @@ operation(reportsRouter, "GET", "/period", "period_report",
   const startDate = reportDate(input.startDate, "startDate");
   const endDate = reportDate(input.endDate, "endDate");
   assertDateWindow(startDate, endDate);
-  const db = c.get("db");
+  return c.json(periodReport(c.get("db"), startDate, endDate));
+});
+
+function periodReport(db: Db, startDate: string, endDate: string) {
   const { flows } = periodFlows(db, startDate, endDate);
   const spending = and(
     gte(transactions.date, startDate),
@@ -58,7 +64,7 @@ operation(reportsRouter, "GET", "/period", "period_report",
   }).from(transactions).where(spending)
     .groupBy(transactions.payeeName).having(sql`sum(${transactions.amountCents}) <> 0`)
     .orderBy(sql`-sum(${transactions.amountCents}) desc`, transactions.payeeName).all();
-  return c.json({
+  return {
     startDate,
     endDate,
     grossCents: flows.grossCents,
@@ -72,8 +78,8 @@ operation(reportsRouter, "GET", "/period", "period_report",
     }),
     categories: categoriesRows,
     payees: payeesRows,
-  });
-});
+  };
+}
 
 operation(reportsRouter, "GET", "/history", "monthly_history",
   "Get income and spending for 1 to 24 budget months, oldest first.", reportHistoryQuery, (c, query) => {
@@ -83,22 +89,20 @@ operation(reportsRouter, "GET", "/history", "monthly_history",
   const db = c.get("db");
   const startDay = salaryDay(db);
   const endMonth = query.endMonth ?? monthContaining(householdToday(db), startDay);
-  const rows = [];
-  for (let offset = months - 1; offset >= 0; offset--) {
-    const month = addMonths(endMonth, -offset);
-    const { startDate, endDate } = monthWindow(month, startDay);
-    const { flows } = periodFlows(db, startDate, endDate);
-    rows.push({
-      month,
-      startDate,
-      endDate,
-      incomeCents: flows.incomeCents,
-      refundsCents: flows.refundsCents,
-      spendingCents: flows.spendingCents,
-    });
-  }
-  return c.json(rows);
+  return c.json(historyRows(db, startDay, endMonth, months));
 });
+
+function historyRows(db: Db, startDay: number, endMonth: string, months: number, through?: string) {
+  const first = monthWindow(addMonths(endMonth, 1 - months), startDay);
+  const last = monthWindow(endMonth, startDay);
+  const totals = monthlyTotals(periodFlowsByMonthAndCategory(db, first.startDate,
+    through && through < last.endDate ? through : last.endDate, startDay));
+  const rows = Array.from({ length: months }, (_, i) => {
+    const span = monthWindow(addMonths(first.month, i), startDay);
+    return { ...span, endDate: through && through < span.endDate ? through : span.endDate, ...totals(span.month) };
+  });
+  return rows;
+}
 
 const rangeQuery = { startMonth: monthField.optional(), endMonth: monthField.optional() };
 const ageQuery = z.strictObject(rangeQuery);
@@ -150,3 +154,56 @@ operation(reportsRouter, "GET", "/recurring", "recurring_report",
   const db = c.get("db");
   return c.json(recurringReport(db, query.asOf ?? householdToday(db), readSettings(db).timezone));
 });
+
+operation(reportsRouter, "GET", "/spending-room", "spending_room",
+  "See everyday funds through the next deposit or the end of the plan.", null,
+  c => c.json(spendingRoom(c.get("db"))));
+
+const minor = z.string().regex(/^\d+$/).refine(s => Number.isSafeInteger(Number(s))).optional();
+operation(reportsRouter, "GET", "/goals", "goal_outlook",
+  "Project dated goals with an optional monthly contribution. The result includes the first contribution date.",
+  z.strictObject({ categoryId: id.optional(), monthlyCents: minor }), (c, input) =>
+    c.json(goals(c.get("db"), input.categoryId, input.monthlyCents === undefined ? undefined : Number(input.monthlyCents))));
+
+operation(reportsRouter, "GET", "/forecast", "compare_forecast",
+  "Compare scheduled balances with everyday spending, an extra cost and a spending cut per month.",
+  z.strictObject({ months: z.enum(["3", "6", "12"]).optional(), everydayCents: minor, extraCents: minor, cutCents: minor }),
+  (c, input) => c.json(forecast(c.get("db"), Number(input.months ?? 6), Number(input.everydayCents ?? 0),
+    Number(input.extraCents ?? 0), Number(input.cutCents ?? 0))));
+
+operation(reportsRouter, "GET", "/review", "monthly_review",
+  "Review recorded income, spending, merchants and category changes for a budget month.",
+  z.strictObject({ month: monthField.optional() }), (c, input) => {
+    const db = c.get("db");
+    const today = householdToday(db);
+    const startDay = salaryDay(db);
+    const current = monthContaining(today, startDay);
+    const month = input.month ?? current;
+    if (month > current) throw new DomainError("Choose a current or past month.", 400, "invalid_period");
+    const window = monthWindow(month, startDay);
+    const end = today < window.endDate ? today : window.endDate;
+    const report = periodReport(db, window.startDate, end);
+    const prior = monthWindow(addMonths(month, -1), startDay);
+    const elapsedEnd = addDays(prior.startDate, dayDiff(end, window.startDate));
+    const before = periodReport(db, prior.startDate, end < window.endDate && elapsedEnd < prior.endDate ? elapsedEnd : prior.endDate);
+    const previous = before.days.some(d => d.count) ? { startDate: before.startDate, endDate: before.endDate } : null;
+    const previousAmounts = new Map(before.categories.map(row => [row.categoryId, row.spendingCents]));
+    const now = new Map(report.categories.map(row => [row.categoryId, row]));
+    for (const row of before.categories) {
+      if (!now.has(row.categoryId)) now.set(row.categoryId, { ...row, spendingCents: 0, count: 0 });
+    }
+    const result: MonthReview = {
+      goalAssignments: db.select({ categoryId: budgets.categoryId, name: categories.name, assignedCents: budgets.assignedCents })
+        .from(budgets).innerJoin(categories, eq(categories.id, budgets.categoryId))
+        .innerJoin(categoryTargets, eq(categoryTargets.categoryId, budgets.categoryId))
+        .where(and(eq(budgets.month, month), eq(categoryTargets.kind, "by_date"), sql`${budgets.assignedCents} <> 0`))
+        .orderBy(categories.name).all(),
+      month, startDate: report.startDate, endDate: end, incomeCents: report.incomeCents,
+      spendingCents: report.spendingCents, refundsCents: report.refundsCents, netCents: report.netCents,
+      previous, categories: [...now.values()].map(row => ({
+        ...row, deltaCents: previous ? row.spendingCents - (previousAmounts.get(row.categoryId) ?? 0) : null,
+      })),
+      payees: report.payees, history: historyRows(db, startDay, month, 6, end),
+    };
+    return c.json(result);
+  });

@@ -18,10 +18,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { parseIsoDate, shiftMonth } from "@/lib/dates";
+import { isIsoDate, parseIsoDate, shiftMonth } from "@/lib/dates";
 import { fmtCents, fmtCentsSigned } from "@/lib/money";
 import type { Account, Transaction } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { METRIC_LABELS, parseActivityMetric } from "./overview/evidence";
 import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
 import { FilterControls } from "./transactions/FilterControls";
@@ -62,7 +62,7 @@ export function TransactionsPage() {
   const previousMonthQ = useHouseholdMonth(earlierMonth);
   const customStart = searchParams.get("start") ?? "";
   const customEnd = searchParams.get("end") ?? "";
-  const { accountIds, categoryIds, payeeNames, statuses, types, searchInput } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
+  const { accountIds, categoryIds, payeeNames, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
   const accountId = accountIds.length === 1 ? accountIds[0] : null;
   const rawMoneyFlow = searchParams.get("flow");
   const moneyFlow: MoneyFlow = rawMoneyFlow === "in" || rawMoneyFlow === "out" || rawMoneyFlow === "spend" ? rawMoneyFlow : "all";
@@ -93,15 +93,21 @@ export function TransactionsPage() {
   const setPayeeNames = (names: string[]) => setRepeatedParam("payee", names);
   const setStatuses = (next: TransactionStatus[]) => setRepeatedParam("status", next);
   const setTypes = (next: TransactionType[]) => setRepeatedParam("type", next);
-  const setSearchInput = (value: string) => patchParams((p) => (value.trim() ? p.set("q", value) : p.delete("q")), true);
   const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "payee", "status", "type", "flow"]) p.delete(k); });
   const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "payee", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
 
-  const [search, setSearch] = useState(searchInput);
+  const [searchInput, setSearchInput] = useState(search);
+  useEffect(() => setSearchInput(search), [search]);
   useEffect(() => {
-    const t = setTimeout(() => setSearch(searchInput), 250);
-    return () => clearTimeout(t);
-  }, [searchInput]);
+    if (searchInput === search || (!searchInput.trim() && !search)) return;
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      if (searchInput.trim()) next.set("q", searchInput);
+      else next.delete("q");
+      setSearchParams(next, { replace: true });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, searchParams, setSearchParams]);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -119,7 +125,7 @@ export function TransactionsPage() {
   useEffect(() => {
     setSelectedIds(new Set());
     setSelectedTransaction(null);
-  }, [registerUrl, search]);
+  }, [registerUrl]);
 
   // Run after the dialog has gone: while modal, the browser refuses focus behind it.
   useEffect(() => {
@@ -157,7 +163,9 @@ export function TransactionsPage() {
       rangeKey === "3m" ? previousMonthQ.data?.startDate : undefined),
     [rangeKey, customStart, customEnd, today, currentPeriod, previousMonthQ.data],
   );
-  const rangeReady = Boolean(today) && ((rangeKey !== "last-month" && rangeKey !== "3m") || Boolean(previousMonthQ.data));
+  const completeCustom = rangeKey === "custom" && isIsoDate(customStart) && isIsoDate(customEnd);
+  const needsPrevious = rangeKey === "last-month" || rangeKey === "3m";
+  const rangeReady = completeCustom || rangeKey === "all" || (Boolean(today) && (!needsPrevious || Boolean(previousMonthQ.data)));
   const filters = useMemo(() => {
     const params = new URLSearchParams();
     for (const id of accountIds) params.append("accountId", id);
@@ -227,7 +235,12 @@ export function TransactionsPage() {
     const ids = [...selectedIds];
     const name = categoryName(nextCategoryId) ?? "Uncategorised";
     bulkCategorise.mutate({ ids, categoryId: nextCategoryId }, {
-      onSuccess: () => {
+      onSuccess: (failed) => {
+        if (failed.length) {
+          setSelectedIds(current => new Set(failed.filter(id => current.has(id))));
+          toast.add({ title: `Categorised ${ids.length - failed.length} of ${ids.length} transactions. Retry the remaining selection.`, type: "error" });
+          return;
+        }
         clearSelection();
         toast.add({ title: `Set ${ids.length} ${ids.length === 1 ? "transaction" : "transactions"} to ${name}`, type: "success" });
       },
@@ -339,7 +352,7 @@ export function TransactionsPage() {
             <ErrorState message={boot.error.message} onRetry={() => void boot.refetch()} />
           ) : previousMonthQ.isError ? (
             <ErrorState message={previousMonthQ.error.message} onRetry={() => void previousMonthQ.refetch()} />
-          ) : !rangeReady || txnQ.isLoading ? (
+          ) : !boot.data || !rangeReady || txnQ.isLoading ? (
             <RegisterSkeleton />
           ) : txnQ.isError && !txnQ.isFetchNextPageError ? (
             <ErrorState message={txnQ.error.message} onRetry={() => void txnQ.refetch()} />

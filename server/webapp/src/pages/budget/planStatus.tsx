@@ -2,9 +2,9 @@ import { CreditCard } from "lucide-react";
 
 import type { BudgetCategoryPlan, CategoryStatus, CategoryTarget } from "@/api/budget";
 import { Badge } from "@/components/ui/badge";
-import { formatShortDate, parseIsoDate } from "@/lib/dates";
+import { shortDate } from "@/lib/dates";
 import { fmtCents, fmtCentsSigned } from "@/lib/money";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
@@ -16,11 +16,6 @@ export function ordinal(day: number): string {
   const tens = day % 100;
   if (tens >= 11 && tens <= 13) return `${day}th`;
   return `${day}${["th", "st", "nd", "rd"][day % 10] ?? "th"}`;
-}
-
-function shortDate(ymd: string): string {
-  const date = parseIsoDate(ymd);
-  return date ? formatShortDate(date) : ymd;
 }
 
 export function targetSentence(target: CategoryTarget): string {
@@ -39,7 +34,7 @@ export function targetSentence(target: CategoryTarget): string {
         : target.repeatMonths === 12 ? ", every year"
           : target.repeatMonths === 1 ? ", every month"
             : `, every ${target.repeatMonths} months`;
-      return `Have ${fmtCents(target.amountCents)} by ${shortDate(target.dueDate)}${repeat}`;
+      return `${target.countPurchases ? "Fund" : "Have"} ${fmtCents(target.amountCents)} by ${shortDate(target.dueDate)}${repeat}`;
     }
   }
 }

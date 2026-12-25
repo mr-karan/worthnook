@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { authApi, useAuthStatus } from "@/api/auth";
 import { SALARY_DAY_MAX, SALARY_DAY_MIN, useUpdateSettings } from "@/api/settings";
@@ -16,14 +16,28 @@ import { useSession } from "@/hooks/useSession";
 import { api } from "@/lib/api";
 import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
 import { formatPeriodRange } from "./overview/periodDates";
+import { AppsPanel } from "./settings/AppsPanel";
+import { HouseholdPanel } from "./settings/HouseholdPanel";
+import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
 
 export function SettingsPage() {
+  const { data } = useAuthStatus();
+  const user = data?.user;
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex max-w-180 flex-col gap-6">
-        <AccountPanel />
+      <div id="security" key={user?.id} className="flex min-w-0 max-w-180 flex-col gap-6">
+        {data?.authenticated === false ?
+          <Link className="text-primary underline" to="/login" state={{ from: "/settings" }}>Sign in to manage access</Link> :
+          <>
+            <AccountPanel />
+            {user && <>
+              <SecurityPanel userId={user.id} hasPassword={data?.hasPassword !== false} />
+              <HouseholdPanel user={user} />
+              {user.role === "owner" && <AppsPanel userId={user.id} />}
+            </>}
+          </>}
         <LedgerPanel />
       </div>
     </>
@@ -48,7 +62,7 @@ function useMonthPreview(startDay: number | null) {
   return useQuery({
     queryKey: ["month-preview", startDay],
     enabled: startDay !== null,
-    queryFn: () => api.get<MonthPreview>(`/api/v1/month?startDay=${startDay}`),
+    queryFn: ({ signal }) => api.get<MonthPreview>(`/api/v1/month?startDay=${startDay}`, signal),
   });
 }
 
@@ -72,7 +86,7 @@ function LedgerPanel() {
     const timer = setTimeout(() => setPreviewDay(salaryDay), 250);
     return () => clearTimeout(timer);
   }, [salaryDay]);
-  const preview = useMonthPreview(previewDay);
+  const preview = useMonthPreview(previewDay === salaryDay && salaryDay !== status.data?.salaryDay ? salaryDay : null);
   const dayError = submitted && salaryDay === null ? `Enter a whole number from ${SALARY_DAY_MIN} to ${SALARY_DAY_MAX}.` : "";
   const timezoneError = submitted && !timezone.trim() ? "Enter a timezone such as Asia/Kolkata." : "";
 
@@ -109,7 +123,9 @@ function LedgerPanel() {
                   aria-invalid={!!dayError || undefined} aria-describedby={dayError ? "month-start-day-help month-start-day-error" : "month-start-day-help"} />
                 {salaryDay !== null && salaryDay !== status.data.salaryDay ? (
                   previewDay !== salaryDay || preview.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading month dates…</p>
-                    : preview.data ? <div role="status" className="flex flex-col gap-1 text-sm text-muted-foreground">
+                    : preview.isError ? <div role="alert" className="text-sm">
+                      Could not preview month dates. <Button type="button" size="sm" variant="outline" onClick={() => void preview.refetch()}>Retry</Button>
+                    </div> : preview.data ? <div role="status" className="flex flex-col gap-1 text-sm text-muted-foreground">
                       <p>This month: {formatPeriodRange(preview.data.startDate, preview.data.endDate)}</p>
                       <p>Next month: {formatPeriodRange(preview.data.next.startDate, preview.data.next.endDate)}</p>
                       <p>Saved assignments keep their months. Their spending and carryover windows move.</p>
@@ -136,7 +152,7 @@ function LedgerPanel() {
 }
 
 function AccountPanel() {
-  const { session, logOut } = useSession();
+  const { session, logOut, status } = useSession();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
   if (session.kind !== "signedIn") return null;
@@ -157,7 +173,7 @@ function AccountPanel() {
     <Card aria-labelledby="login-heading" className="pb-3">
       <CardHeader>
         <CardTitle><h2 id="login-heading">Your login</h2></CardTitle>
-        <CardDescription>{user.name} owns this server.</CardDescription>
+        <CardDescription>{user.name} · {status.data?.user?.role === "member" ? "Member" : "Owner"}</CardDescription>
       </CardHeader>
       <ChangePasswordForm username={user.username} loggingOut={loggingOut} onLogOut={() => void logOutNow()} />
     </Card>
@@ -165,6 +181,8 @@ function AccountPanel() {
 }
 
 function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: string; loggingOut: boolean; onLogOut: () => void }) {
+  const status = useAuthStatus();
+  const reset = status.data?.recoverySession || status.data?.hasPassword === false;
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -172,8 +190,8 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState("");
   const [saved, setSaved] = useState(false);
-  const [open, setOpen] = useState(false);
-  const currentError = !currentPassword ? "Enter your current password." : "";
+  const [open, setOpen] = useState(!!status.data?.recoverySession);
+  const currentError = !reset && !currentPassword ? "Enter your current password." : "";
   const newError = !newPassword ? "Enter a new password."
     : newPassword.length < 8 || newPassword.length > MAX_PASSWORD_LENGTH ? `Use 8 to ${MAX_PASSWORD_LENGTH} characters.` : "";
   const confirmationError = !confirmation ? "Confirm your new password." : confirmation !== newPassword ? "Passwords do not match." : "";
@@ -186,7 +204,8 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
     if (currentError || newError || confirmationError) return;
     setPending(true);
     try {
-      await authApi.changePassword(currentPassword, newPassword);
+      await authApi.changePassword(reset ? undefined : currentPassword, newPassword);
+      await status.refetch();
       setCurrentPassword("");
       setNewPassword("");
       setConfirmation("");
@@ -208,10 +227,11 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
             <p id="login-username" aria-labelledby="login-username-label" className="break-words md:py-2">{username}</p>
           </SettingsField>
           {open ? <>
-            <SettingsField id="current-password" label="Current password" error={submitted ? currentError : undefined}>
+            {!reset && <SettingsField id="current-password" label="Current password" error={submitted ? currentError : undefined}>
               <Input id="current-password" type="password" autoComplete="current-password" required value={currentPassword}
                 aria-invalid={submitted && !!currentError || undefined} onChange={(event) => setCurrentPassword(event.target.value)} disabled={pending} />
-            </SettingsField>
+            </SettingsField>}
+            {status.data?.recoverySession && <p role="status">You used a recovery code. Set a new password within 10 minutes or add a passkey below.</p>}
             <SettingsField id="new-password" label="New password" hint={`Use 8 to ${MAX_PASSWORD_LENGTH} characters. Other browser sessions will end.`} hintId="password-help" error={submitted ? newError : undefined}>
               <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)} aria-invalid={submitted && !!newError || undefined}
@@ -224,7 +244,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
             {failure ? <FieldError role="alert">{failure}</FieldError> : null}
           </> : (
             <SettingsField id="login-password" label="Password" staticLabel>
-              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => { setSaved(false); setOpen(true); }}>Change password</Button>
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => { setSaved(false); setOpen(true); }}>{reset ? "Set password" : "Change password"}</Button>
             </SettingsField>
           )}
           {saved ? <p role="status">Password changed. Other browser sessions have ended.</p> : null}

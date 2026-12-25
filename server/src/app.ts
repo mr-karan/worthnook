@@ -6,7 +6,7 @@ import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { ZodError } from "zod";
 
-import { sessionAuth } from "./auth/sessions.ts";
+import { sessionAuth, type LiveSession } from "./auth/sessions.ts";
 import type { AppConfig } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import { DomainError, jsonError, normalizeErrorBody } from "./errors.ts";
@@ -31,6 +31,7 @@ import { billsRouter } from "./routes/bills.ts";
 import { bootstrapRouter } from "./routes/bootstrap.ts";
 import { reportsRouter } from "./routes/reports.ts";
 import { settingsRouter } from "./routes/settings.ts";
+import { tokensRouter } from "./routes/tokens.ts";
 import { transactionsRouter } from "./routes/transactions.ts";
 import { webRouter } from "./routes/web.ts";
 import { plainIssueText } from "./validation_text.ts";
@@ -42,6 +43,7 @@ export type AppEnv = {
     config: AppConfig;
     /** The request's live session, or null for none (an open server or a public path). */
     sessionId: string | null;
+    session: LiveSession | null;
     /** Set only by tests; Ask otherwise builds its model from config. */
     askModel: LanguageModel | undefined;
   };
@@ -89,6 +91,7 @@ export function createApp(ctx: AppContext) {
     c.set("db", ctx.db);
     c.set("config", config);
     c.set("sessionId", null);
+    c.set("session", null);
     c.set("askModel", ctx.askModel);
     await next();
   });
@@ -99,6 +102,9 @@ export function createApp(ctx: AppContext) {
   app.use("/api/v1/auth/setup", rateLimit({ max: 10, windowMs: 60_000, bucket: "setup", trustProxy }));
   app.use("/api/v1/auth/login", rateLimit({ max: 10, windowMs: 60_000, bucket: "login", trustProxy }));
   app.use("/api/v1/auth/password", rateLimit({ max: 10, windowMs: 60_000, bucket: "password", trustProxy }));
+  for (const path of ["passkeys/login/*", "passkeys/register/*", "recovery/*", "invites/*"]) {
+    app.use("/api/v1/auth/" + path, rateLimit({ max: 20, windowMs: 60_000, bucket: path, trustProxy }));
+  }
   // Mounted after the session gate so an unauthenticated caller cannot spend the owner's model budget.
   app.use("/api/v1/ai/*", rateLimit({
     max: config.rateLimit.aiPerMinute,
@@ -114,6 +120,7 @@ export function createApp(ctx: AppContext) {
 
   app.route("/api/v1/health", healthRouter);
   app.route("/api/v1/auth", authRouter);
+  app.route("/api/v1/tokens", tokensRouter);
   app.route("/api/v1/settings", settingsRouter);
   app.route("/api/v1/accounts", accountsRouter);
   app.route("/api/v1", cashFlowRouter);

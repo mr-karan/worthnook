@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, expect, test } from "vitest";
 
 import * as schema from "../db/schema.ts";
@@ -119,4 +120,21 @@ test("an async callback is refused and its continuation cannot write", async () 
   await resumed;
   expect(String(outcome)).toMatch(/command has ended/);
   expect(db.select().from(schema.transactions).all()).toHaveLength(0);
+});
+
+test("a scoped edit checks the former transfer group and nested unknown writes force full validation", () => {
+  db.insert(schema.accounts).values([account("a", "A"), account("b", "B")]).run();
+  db.insert(schema.transactions).values([
+    { ...orphanTransaction("left"), accountId: "a", transferAccountId: "b", transferGroupId: "pair" },
+    { ...orphanTransaction("right"), amountCents: 1000, accountId: "b", transferAccountId: "a", transferGroupId: "pair" },
+  ]).run();
+  const scope = { transactionIds: ["left"] };
+  expect(() => recordCommand(db, tx => {
+    tx.update(schema.transactions).set({ transferGroupId: null, transferAccountId: null })
+      .where(eq(schema.transactions.id, "left")).run();
+  }, scope)).toThrow(/exactly two legs/);
+  expect(() => recordCommand(db, tx => {
+    recordCommand(tx, nested => nested.insert(schema.transactions).values(orphanTransaction("bad")).run());
+  }, scope)).toThrow(/missing entity/);
+  expect(db.select().from(schema.transactions).all().map(t => t.transferGroupId)).toEqual(["pair", "pair"]);
 });

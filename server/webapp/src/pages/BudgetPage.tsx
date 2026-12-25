@@ -15,7 +15,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -30,7 +29,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatPeriodRange } from "./overview/periodDates";
 import { isMonthKey, monthTitle, shiftMonth as shiftMonthKey } from "@/lib/dates";
 import { currencyMinorDigits, fmtCents, fmtCentsSigned, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { useUndo } from "@/undo/UndoProvider";
 import { AutoAssignMenu } from "./budget/AutoAssignMenu";
 import { type CategoryEdit, CategoryEditor } from "./budget/CategoryEditor";
@@ -370,7 +369,7 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
   }
   return (
     <div className="@container/plan w-full overflow-clip rounded-2xl border bg-card shadow-xs">
-      <Table className="table-fixed">
+      <Table className="plan-table table-fixed">
         <TableHeader>
           <TableRow>
             <TableHead className="@[34rem]/plan:min-w-56">Category</TableHead>
@@ -486,16 +485,18 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
             </small>
           ) : null}
         </Button>
-        <div className="flex flex-wrap items-center gap-x-3 ps-9 text-xs text-muted-foreground @max-[21rem]/plan:ps-0 @[40rem]/plan:hidden">
-          <span className="flex flex-wrap items-center gap-1 @[34rem]/plan:hidden">Assigned <AssignedCell category={category} month={month} /></span>
-          <span className="tabular-nums @max-[34rem]/plan:hidden">Activity {fmtCentsSigned(category.activityCents)}</span>
+        <div className="ps-9 text-xs text-muted-foreground tabular-nums @max-[34rem]/plan:hidden @[40rem]/plan:hidden">
+          Activity {fmtCentsSigned(category.activityCents)}
         </div>
       </TableCell>
-      <TableCell className="py-2 text-right tabular-nums @max-[34rem]/plan:hidden">
-        <AssignedCell category={category} month={month} />
+      <TableCell className="py-2 text-end tabular-nums @max-[34rem]/plan:col-start-1 @max-[34rem]/plan:row-start-2 @max-[34rem]/plan:pbs-0 @max-[34rem]/plan:ps-4">
+        <div className="flex flex-wrap items-center justify-end gap-1 @max-[34rem]/plan:justify-start">
+          <span className="text-xs text-muted-foreground @[34rem]/plan:hidden">Assigned</span>
+          <AssignedCell category={category} month={month} />
+        </div>
       </TableCell>
       <ActivityCell cents={category.activityCents} category={category} />
-      <TableCell className="py-2 text-right">
+      <TableCell className="py-2 text-right @max-[34rem]/plan:col-start-2 @max-[34rem]/plan:row-span-2 @max-[34rem]/plan:row-start-1">
         <Button
           type="button"
           variant="ghost"
@@ -625,24 +626,52 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const committedRef = useRef(false);
-  const commit = () => {
+  const input = useRef<HTMLInputElement>(null);
+  const focusCategory = () => document.getElementById(categoryTriggerId(category.categoryId))?.focus();
+
+  function finish(direction: number) {
+    setEditing(false);
+    const current = input.current;
+    if (!direction || !current || document.activeElement !== current) return;
+    const cells = Array.from(current.closest("table")?.querySelectorAll<HTMLElement>("[data-assignment]") ?? []);
+    const next = cells[cells.indexOf(current) + direction];
+    if (next instanceof HTMLButtonElement) next.click();
+    else if (next) next.focus();
+    else focusCategory();
+  }
+
+  function commit(direction = 0) {
     if (committedRef.current) return;
     const reading = readMajorUnits(draft, { allowNegative: true, allowZero: true });
     if (!reading.ok) {
       toast.add({ title: majorUnitErrorText(reading.error, currencyMinorDigits()), type: "error" });
       return;
     }
-    const cents = reading.minor;
     committedRef.current = true;
-    setEditing(false);
-    if (cents === category.assignedCents) return;
     const previousAssignedCents = category.assignedCents;
-    assign.mutate({ categoryId: category.categoryId, month, assignedCents: cents }, { onSuccess: () => trackAssign({ categoryId: category.categoryId, month, previousAssignedCents, label: `Assigned ${fmtCents(cents)} to ${category.categoryName}` }), onError: (error) => toast.add({ title: error instanceof Error ? error.message : "Could not update the plan. Try again.", type: "error" }) });
-  };
+    const assignedCents = reading.minor;
+    if (assignedCents === previousAssignedCents) return finish(direction);
+    assign.mutate({ categoryId: category.categoryId, month, assignedCents }, {
+      onSuccess: () => {
+        trackAssign({ categoryId: category.categoryId, month, previousAssignedCents,
+          label: `Assigned ${fmtCents(assignedCents)} to ${category.categoryName}` });
+        finish(direction);
+      },
+      onError: (error) => {
+        committedRef.current = false;
+        toast.add({ title: error.message || "Could not update the plan. Try again.", type: "error" });
+      },
+    });
+  }
+
   if (editing) {
     return (
       <Input
+        ref={input}
+        data-assignment
         autoFocus
+        readOnly={assign.isPending}
+        aria-busy={assign.isPending}
         className="h-7 w-28 max-w-full text-end tabular-nums"
         type="text"
         inputMode="decimal"
@@ -651,29 +680,34 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
         onClick={(event) => event.stopPropagation()}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
+        onBlur={() => commit()}
         onKeyDown={(event) => {
-          if (event.key === "Enter") { event.preventDefault(); commit(); }
-          if (event.key === "Escape") { event.preventDefault(); committedRef.current = true; setEditing(false); }
+          if (event.nativeEvent.isComposing || committedRef.current) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit(event.shiftKey ? -1 : 1);
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            committedRef.current = true;
+            setEditing(false);
+            focusCategory();
+          }
         }}
       />
     );
   }
-  const savingCents = assign.isPending ? assign.variables.assignedCents : null;
-  const shownCents = savingCents ?? category.assignedCents;
   return (
     <Button
+      data-assignment
       type="button"
       variant="ghost"
       size="sm"
-      className={cn("rounded-sm border-0 px-0 font-medium tabular-nums @max-[34rem]/plan:h-6 @max-[34rem]/plan:text-xs @max-[34rem]/plan:text-primary @max-[34rem]/plan:underline @max-[34rem]/plan:underline-offset-2", shownCents === 0 && "text-muted-foreground")}
-      aria-label={`${savingCents === null ? "Edit assigned amount" : "Saving"} for ${category.categoryName}: ${fmtCents(shownCents)}`}
-      aria-busy={savingCents !== null || undefined}
-      disabled={savingCents !== null}
+      className={cn("rounded-sm border-0 px-0 font-medium tabular-nums @max-[34rem]/plan:h-6 @max-[34rem]/plan:text-xs @max-[34rem]/plan:text-primary @max-[34rem]/plan:underline @max-[34rem]/plan:underline-offset-2", category.assignedCents === 0 && "text-muted-foreground")}
+      aria-label={`Edit assigned amount for ${category.categoryName}: ${fmtCents(category.assignedCents)}`}
       onClick={(event) => { event.stopPropagation(); committedRef.current = false; setDraft(formatMajorUnits(category.assignedCents)); setEditing(true); }}
     >
-      {savingCents !== null ? <Spinner aria-hidden="true" /> : null}
-      <span data-slot="plan-amount">{fmtCents(shownCents)}</span>
+      <span data-slot="plan-amount">{fmtCents(category.assignedCents)}</span>
     </Button>
   );
 }

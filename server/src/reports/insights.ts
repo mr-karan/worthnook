@@ -6,7 +6,7 @@ import { DomainError } from "../errors.ts";
 import { monthContaining, monthWindow } from "../month.ts";
 import { ageOfMoneyAt } from "../repos/age_of_money.ts";
 import {
-  largestOutflow, periodFlows, periodFlowsByMonthAndCategory, type FlowFilter, type MonthCategoryFlow,
+  largestOutflow, monthlyTotals, periodFlows, periodFlowsByMonthAndCategory, type FlowFilter, type MonthCategoryFlow,
 } from "../repos/overview.ts";
 import { salaryDay } from "../ledger/settings.ts";
 import { addMonths, dayDiff, monthsBetween } from "../time.ts";
@@ -157,7 +157,8 @@ export function spendingTrends(db: Db, range: InsightsRange, filter: FlowFilter)
   const catalog = categoryCatalog(db);
   const { spending } = spendingRows(db, range, filter);
   const perCategory = categorySpending(catalog, spending);
-  const months = range.months.map((span) => ({ span, cents: periodFlows(db, span.startDate, span.endDate, filter).flows.spendingCents }));
+  const totals = monthlyTotals(spending);
+  const months = range.months.map(span => ({ span, cents: totals(span.month).spendingCents }));
   const totalCents = months.reduce((total, month) => total + month.cents, 0);
   const averageCents = divideRounded(totalCents, range.monthCount);
   const groupOf = new Map(perCategory.map((row) => [row.categoryId, row.groupId]));
@@ -217,7 +218,8 @@ export function incomeExpense(db: Db, range: InsightsRange, filter: FlowFilter) 
     Object.assign(group, lineFromCells(range, range.months.map((_, index) =>
       group.categories.reduce((total, category) => total + (category.cells[index] ?? 0), 0))));
   }
-  const flows = range.months.map((span) => periodFlows(db, span.startDate, span.endDate, filter).flows);
+  const totals = monthlyTotals([...spending, ...income]);
+  const flows = range.months.map(span => totals(span.month));
   const incomeTotals = lineFromCells(range, flows.map((month) => month.incomeCents));
   const expenseTotals = lineFromCells(range, flows.map((month) => month.spendingCents));
   assertTotal("income", incomeRows.reduce((total, row) => total + row.totalCents, 0), incomeTotals.totalCents);

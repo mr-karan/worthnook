@@ -90,6 +90,8 @@ function SignedInShell() {
       p: "/budget",
       a: "/transactions",
       b: "/bills",
+      g: "/goals",
+      r: "/reports",
     };
     const typing = (t: EventTarget | null): boolean => {
       const el = t instanceof HTMLElement ? t : null;
@@ -187,7 +189,7 @@ function useOnceTrue(value: boolean): boolean {
 
 function RouteFallback() {
   const { pathname } = useLocation();
-  const title = { "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings" }[pathname] ?? "Overview";
+  const title = { "/goals": "Goals", "/reports": "Reports", "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings" }[pathname] ?? "Overview";
   return <><PageHeader title={title} />
     <div aria-label="Loading page" aria-busy="true" className="flex flex-col gap-4">
       <Skeleton className="h-12 w-full" />

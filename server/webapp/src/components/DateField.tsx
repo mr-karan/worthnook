@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { FieldError } from "@/components/ui/field";
 import {
   InputGroup,
@@ -12,7 +11,9 @@ import {
 } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatShortDate, iso, isIsoDate, parseIsoDate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
+
+const Calendar = lazy(() => import("@/components/ui/calendar").then(module => ({ default: module.Calendar })));
 
 function monthStart(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -108,7 +109,11 @@ export function DateField({
             aria-invalid={touched && invalid ? true : undefined}
             className="tabular-nums"
             onChange={(event) => {
-              const next = event.target.value;
+              const raw = event.target.value;
+              const next = /^\d{5,8}$/.test(raw) || /^\d{4}-\d{3,4}$/.test(raw)
+                ? raw.replace("-", "").replace(/^(\d{4})(\d{1,2})(\d{0,2})$/, (_, year, month, day) =>
+                  year + "-" + month + (day ? "-" + day : ""))
+                : raw;
               setDraft(next);
               if (next === "" || allowed(next, min, max)) onValueChange(next);
             }}
@@ -118,7 +123,6 @@ export function DateField({
             <PopoverTrigger
               render={<InputGroupButton size="icon-xs" />}
               aria-label="Open calendar"
-              tabIndex={-1}
               disabled={disabled}
             >
               <CalendarDays aria-hidden="true" />
@@ -126,17 +130,19 @@ export function DateField({
           </InputGroupAddon>
         </InputGroup>
         <PopoverContent className="w-auto p-3" align="start" sideOffset={6}>
-          <Calendar
-            mode="single"
-            weekStartsOn={1}
-            month={view}
-            onMonthChange={setView}
-            selected={parsed ?? undefined}
-            onSelect={(date) => { if (date) selectDate(date); }}
-            disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
-            className="p-0"
-          />
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <Suspense fallback={<p role="status">Loading calendar…</p>}>
+            <Calendar
+              mode="single"
+              weekStartsOn={1}
+              month={view}
+              onMonthChange={setView}
+              selected={parsed ?? undefined}
+              onSelect={(date) => { if (date) selectDate(date); }}
+              disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
+              className="p-0"
+            />
+          </Suspense>
+          <div className="mbs-2 flex items-center justify-between gap-2">
             <Button
               type="button"
               variant="ghost"

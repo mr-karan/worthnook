@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 
@@ -18,41 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateLedger } from "@/api/ledger";
 import { toast } from "@/components/ui/toast";
 
-// An entry is consumed when sent: a failed response can follow a committed command, so a retry could apply it twice.
-
 const MAX_ENTRIES = 25;
-
-type UndoEntry =
-  | {
-      kind: "assign";
-      categoryId: string;
-      month: string;
-      previousAssignedCents: number;
-      label: string;
-    }
-  | {
-      kind: "plan";
-      undo: ApplyInput;
-      label: string;
-    }
-  | {
-      kind: "assignBatch";
-      month: string;
-      assignments: Array<{ categoryId: string; previousAssignedCents: number }>;
-      label: string;
-    }
-  | {
-      kind: "txnCategory";
-      transactionId: string;
-      previousCategoryId: string | null;
-      label: string;
-    }
-  | {
-      kind: "txnEdit";
-      transactionId: string;
-      previousPatch: TransactionUpdate;
-      label: string;
-    };
 
 export interface TrackAssign {
   categoryId: string;
@@ -62,6 +27,7 @@ export interface TrackAssign {
 }
 
 export interface TrackAssignBatch {
+  undo?: ApplyInput;
   month: string;
   assignments: Array<{ categoryId: string; previousAssignedCents: number }>;
   label: string;
@@ -79,10 +45,14 @@ export interface TrackTxnEdit {
   label: string;
 }
 
+type UndoEntry =
+  | ({ kind: "assign" } & TrackAssign)
+  | { kind: "plan"; undo: ApplyInput; label: string }
+  | ({ kind: "assignBatch" } & Omit<TrackAssignBatch, "undo">)
+  | ({ kind: "txnCategory" } & TrackTxnCategory)
+  | ({ kind: "txnEdit" } & TrackTxnEdit);
+
 interface UndoState {
-  canUndo: boolean;
-  count: number;
-  undo: () => void;
   trackAssign: (info: TrackAssign) => void;
   trackPlan: (info: { undo: ApplyInput; label: string }) => void;
   trackAssignBatch: (info: TrackAssignBatch) => void;
@@ -97,30 +67,15 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const sessionRef = useRef(session);
 
-  const assign = useAssignBudget();
-  const plan = useApplyPlan();
-  const update = useUpdateTransaction();
+  const { mutateAsync: assign } = useAssignBudget();
+  const { mutateAsync: plan } = useApplyPlan();
+  const { mutateAsync: update } = useUpdateTransaction();
 
-  const [entries, setEntries] = useState<UndoEntry[]>([]);
   const feedbackId = useRef<string | null>(null);
 
-  // Advanced synchronously so a held Ctrl+Z auto-repeat cannot pop an entry twice.
+  // Keep the entry until the server acknowledges its inverse.
   const entriesRef = useRef<UndoEntry[]>([]);
   const inFlightRef = useRef<object | null>(null);
-  const [pending, setPending] = useState(false);
-
-  const fnsRef = useRef({
-    assign: assign.mutateAsync,
-    plan: plan.mutateAsync,
-    update: update.mutateAsync,
-  });
-  useEffect(() => {
-    fnsRef.current = {
-      assign: assign.mutateAsync,
-      plan: plan.mutateAsync,
-      update: update.mutateAsync,
-    };
-  });
 
   const dismissFeedback = useCallback(() => {
     if (feedbackId.current) toast.close(feedbackId.current);
@@ -128,59 +83,57 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const runInverse = useCallback(async (entry: UndoEntry, request: object): Promise<void> => {
-    const fns = fnsRef.current;
     switch (entry.kind) {
       case "assign":
-        await fns.assign({
+        await assign({
           categoryId: entry.categoryId,
           month: entry.month,
           assignedCents: entry.previousAssignedCents,
         });
         return;
       case "plan":
-        await fns.plan(entry.undo);
+        await plan(entry.undo);
         return;
       case "assignBatch":
-        for (const item of entry.assignments) {
+        while (entry.assignments.length) {
+          const item = entry.assignments[0];
           if (inFlightRef.current !== request) return;
-          await fns.assign({
+          await assign({
             categoryId: item.categoryId,
             month: entry.month,
             assignedCents: item.previousAssignedCents,
           });
+          entry.assignments.shift();
         }
         return;
       case "txnCategory":
-        await fns.update({ id: entry.transactionId, patch: { categoryId: entry.previousCategoryId } });
+        await update({ id: entry.transactionId, patch: { categoryId: entry.previousCategoryId } });
         return;
       case "txnEdit":
-        await fns.update({ id: entry.transactionId, patch: entry.previousPatch });
+        await update({ id: entry.transactionId, patch: entry.previousPatch });
         return;
     }
-  }, []);
+  }, [assign, plan, update]);
 
   const undo = useCallback(async () => {
     const stack = entriesRef.current;
     if (session.kind !== "signedIn" || sessionRef.current !== session || stack.length === 0 || inFlightRef.current) return;
     const request = {};
     inFlightRef.current = request;
-    setPending(true);
     const top = stack[0];
-    entriesRef.current = stack.slice(1);
-    setEntries(entriesRef.current);
     dismissFeedback();
     try {
       await runInverse(top, request);
       if (inFlightRef.current !== request) return;
+      entriesRef.current = entriesRef.current.filter(entry => entry !== top);
       toast.add({ title: `Undid: ${top.label}`, type: "success" });
     } catch {
       if (inFlightRef.current !== request) return;
-      toast.add({ title: top.kind === "plan" ? "Could not undo. Check your current plan." : "Undo failed. Check the transaction.", type: "error" });
-      invalidateLedger(client);
+      toast.add({ title: top.kind === "txnEdit" || top.kind === "txnCategory" ? "Undo failed. Check the transaction before retrying." : "Could not undo. Check your current plan before retrying.", type: "error" });
+      void invalidateLedger(client);
     } finally {
       if (inFlightRef.current === request) {
         inFlightRef.current = null;
-        setPending(false);
       }
     }
   }, [client, dismissFeedback, runInverse, session]);
@@ -194,7 +147,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
-      if (e.key.toLowerCase() !== "z") return;
+      if (e.repeat || e.key.toLowerCase() !== "z") return;
       const target = e.target;
       if (
         target instanceof HTMLElement &&
@@ -214,8 +167,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     sessionRef.current = session;
     inFlightRef.current = null;
     entriesRef.current = [];
-    setEntries([]);
-    setPending(false);
     dismissFeedback();
   }, [dismissFeedback, session]);
 
@@ -230,7 +181,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     (entry: UndoEntry) => {
       if (session.kind !== "signedIn" || sessionRef.current !== session) return;
       entriesRef.current = [entry, ...entriesRef.current].slice(0, MAX_ENTRIES);
-      setEntries(entriesRef.current);
       dismissFeedback();
       feedbackId.current = toast.add({
         title: entry.label,
@@ -244,43 +194,22 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<UndoState>(
     () => ({
-      canUndo: entries.length > 0 && !pending,
-      count: entries.length,
-      undo: () => void undo(),
-      trackAssign: (info) =>
-        push({
-          kind: "assign",
-          categoryId: info.categoryId,
-          month: info.month,
-          previousAssignedCents: info.previousAssignedCents,
-          label: info.label,
-        }),
+      trackAssign: (info) => push({ kind: "assign", ...info }),
       trackPlan: (info) => push({ kind: "plan", ...info }),
       trackAssignBatch: (info) => {
         if (info.assignments.length === 0) return;
+        if (info.undo) return push({ kind: "plan", undo: info.undo, label: info.label });
         push({
           kind: "assignBatch",
           month: info.month,
-          assignments: info.assignments.map(({ categoryId, previousAssignedCents }) => ({ categoryId, previousAssignedCents })),
+          assignments: [...info.assignments],
           label: info.label,
         });
       },
-      trackTxnCategory: (info) =>
-        push({
-          kind: "txnCategory",
-          transactionId: info.transactionId,
-          previousCategoryId: info.previousCategoryId,
-          label: info.label,
-        }),
-      trackTxnEdit: (info) =>
-        push({
-          kind: "txnEdit",
-          transactionId: info.transactionId,
-          previousPatch: info.previousPatch,
-          label: info.label,
-        }),
+      trackTxnCategory: (info) => push({ kind: "txnCategory", ...info }),
+      trackTxnEdit: (info) => push({ kind: "txnEdit", ...info }),
     }),
-    [entries.length, pending, undo, push],
+    [push],
   );
 
   return (

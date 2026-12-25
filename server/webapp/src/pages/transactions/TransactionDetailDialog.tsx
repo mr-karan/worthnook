@@ -180,7 +180,7 @@ export function TransactionDetailDialog({
   const isTransfer = Boolean(committed.transferGroupId);
   const mutating = update.isPending || del.isPending;
   const title = rowTitle(committed, accountName);
-  const flow = rowFlow(committed, committed.amountCents);
+  const flow = rowFlow(committed);
   const counterpartName = committed.transferAccountId ? accountName(committed.transferAccountId) : "";
   const fromAccount = committed.amountCents < 0 ? accountName(committed.accountId) : counterpartName;
   const toAccount = committed.amountCents < 0 ? counterpartName : accountName(committed.accountId);

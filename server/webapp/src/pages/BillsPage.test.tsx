@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Bill, BillsSummary } from "@/lib/types";
-import { authStatus, bills, bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { authStatus, bills, bootstrap, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { BillsPage } from "./BillsPage";
 
 const bill = (overrides: Partial<Bill>): Bill => ({
@@ -162,4 +162,24 @@ test("deleting a bill requires a separate confirmation, and cancelling keeps the
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
   fireEvent.click(await screen.findByRole("button", { name: "Delete bill" }));
   await waitFor(() => expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual(["/api/v1/bills/b-rent"]));
+});
+
+test("a recurring suggestion prefills a draft and never schedules without confirmation", async () => {
+  const boot = deferred<typeof bootstrap>();
+  const calls = serve({ "GET /api/v1/bootstrap": () => boot.promise, "GET /api/v1/reports/recurring": { asOf: bootstrap.today, flags: [], monthly: [],
+    suggestions: [{ accountId: "a-hdfc", categoryId: "c-food", payeeName: "Lunchbox", amountCents: -10000,
+      nextDueDate: "2026-12-20", firstDate: "2026-09-20" }] } });
+  renderPage("/bills", <BillsPage />);
+  await waitFor(() => expect(calls.some(c => c.path.endsWith("/reports/recurring"))).toBe(true));
+  boot.resolve({ ...bootstrap, bills: summary });
+  const review = await screen.findByText("Recurring charges · 1 to review");
+  expect(review.closest("details")?.open).toBe(false);
+  const due = screen.getByRole("region", { name: "Due soon" });
+  expect(due.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(review);
+  fireEvent.click(await screen.findByRole("button", { name: "Review as bill" }));
+  expect((screen.getByLabelText("Payee") as HTMLInputElement).value).toBe("Lunchbox");
+  expect(Number((screen.getByLabelText("Amount") as HTMLInputElement).value)).toBe(100);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(calls.every(c => c.method === "GET")).toBe(true);
 });

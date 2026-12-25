@@ -1,108 +1,121 @@
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-
 import type { AppEnv } from "../app.ts";
 import {
-  claimOwner,
-  displayNameField,
-  passwordField,
-  PASSWORD_MAX_CHARS,
-  readOwner,
-  setOwnerPassword,
-  usernameField,
-  verifyLogin,
-  verifyOwnerPassword,
+  createUser, currentPassword, hashPassword, passwordField, PASSWORD_MAX_CHARS, readOwner,
+  replaceCodes, signup, userFields, usernameField, verifyLogin,
 } from "../auth/owner.ts";
 import {
-  clearSessionCookie,
-  createSession,
-  deleteSessionByToken,
-  requestCredential,
-  revokeSessions,
-  setSessionCookie,
+  assertLive, clearSessionCookie, createSession, deleteSessionByToken, hashToken, reauthenticate,
+  RECENT_SESSION_MS, requestCredential, revokeSessions, setSessionCookie, signedIn,
 } from "../auth/sessions.ts";
+import { passkeys, recoveryCodes, sessions, users } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { readSettings } from "../ledger/settings.ts";
+import { nowMs } from "../time.ts";
+import { householdRouter } from "./household.ts";
 import { operation } from "./operation.ts";
+import { passkeysRouter } from "./passkeys.ts";
 
 export const authRouter = new Hono<AppEnv>();
-
-const setupBody = z.strictObject({
-  username: usernameField,
-  name: displayNameField.optional(),
-  password: passwordField,
-});
-const loginBody = z.strictObject({
-  username: z.string().min(1).max(64),
-  password: z.string().min(1).max(PASSWORD_MAX_CHARS),
-  scope: z.enum(["owner", "read-only"]).default("owner"),
-});
-const passwordBody = z.strictObject({
-  currentPassword: z.string().min(1).max(PASSWORD_MAX_CHARS),
-  newPassword: passwordField,
-});
+authRouter.route("/", householdRouter);
+authRouter.route("/passkeys", passkeysRouter);
 
 operation(authRouter, "GET", "/status", "auth_status",
-  "Check setup, login status and display settings.", null, (c) => {
-  const db = c.get("db");
-  const config = c.get("config");
-  const owner = readOwner(db);
-  const loggedIn = owner !== null && (!config.requireAuth || c.get("sessionId") !== null);
-  const { currencyCode, minorDigits, salaryDay, timezone } = readSettings(db);
-  return c.json({
-    setupRequired: owner === null,
-    loggedIn,
-    ...(loggedIn && owner ? { owner: { username: owner.username, name: owner.name } } : {}),
-    currencyCode,
-    minorDigits,
-    salaryDay,
-    timezone,
-    aiEnabled: config.ai.enabled,
-    ...(config.demo ? { demo: config.demo } : {}),
+  "Check setup, login status and display settings.", null, c => {
+    const db = c.get("db");
+    const config = c.get("config");
+    const session = c.get("session");
+    const user = session?.user ?? (!config.requireAuth ? readOwner(db) : null);
+    const hasPasskeys = !!db.select({ id: passkeys.id }).from(passkeys)
+      .where(user ? eq(passkeys.userId, user.id) : undefined).get();
+    const hasPassword = user && db.select({ present: sql<number>`${users.passwordHash} is not null` })
+      .from(users).where(eq(users.id, user.id)).get()?.present;
+    const { currencyCode, minorDigits, salaryDay, timezone } = readSettings(db);
+    return c.json({
+      setupRequired: !db.select({ id: users.id }).from(users).get(),
+      loggedIn: !!user, passkeysAvailable: true, hasPasskeys,
+      ...(user ? { user, owner: { username: user.username, name: user.name }, hasPassword: !!hasPassword,
+        recoverySession: !!session?.recovery && nowMs() - session.createdAt <= RECENT_SESSION_MS, authenticated: !!session } : {}),
+      currencyCode, minorDigits, salaryDay, timezone, aiEnabled: config.ai.enabled,
+      ...(config.demo ? { demo: config.demo } : {}),
+    });
   });
-});
 
 operation(authRouter, "POST", "/setup", "setup_owner",
-  "Claim a new instance and return the first session.", setupBody, async (c, body) => {
-  const db = c.get("db");
-  const user = await claimOwner(db, { username: body.username, name: body.name ?? body.username, password: body.password });
-  const session = createSession(db, c.req.header("user-agent"));
-  setSessionCookie(c, session);
-  return c.json({ token: session.token, user }, 201);
-});
+  "Claim a new instance and return the first session.", signup, async (c, input) => {
+    const db = c.get("db");
+    const hash = await hashPassword(input.password);
+    const { session, user, codes } = db.transaction(tx => {
+      if (tx.select({ id: users.id }).from(users).get()) {
+        throw new DomainError("This server already has an owner.", 409, "already_setup");
+      }
+      const user = createUser(tx, input, hash, "owner");
+      return { user, session: createSession(tx, user.id, c.req.header("user-agent")), codes: replaceCodes(tx, user.id) };
+    }, { behavior: "immediate" });
+    setSessionCookie(c, session);
+    return c.json({ token: session.token, user, recoveryCodes: codes }, 201);
+  });
 
-operation(authRouter, "POST", "/login", "login",
-  "Sign in for a token. Read-only sessions are Bearer only. Owner sessions also set a cookie.", loginBody, async (c, body) => {
-  const db = c.get("db");
-  const user = await verifyLogin(db, body.username, body.password);
-  if (!user) throw new DomainError("Wrong username or password.", 401, "invalid_credentials");
-  const session = createSession(db, c.req.header("user-agent"), body.scope);
-  if (body.scope === "owner") setSessionCookie(c, session);
-  return c.json({ token: session.token, user });
-});
+operation(authRouter, "POST", "/login", "login", "Sign in. Read-only sessions are Bearer only.",
+  z.strictObject({
+    username: z.string().trim().toLowerCase().min(1).max(64),
+    password: z.string().min(1).max(PASSWORD_MAX_CHARS),
+    scope: z.enum(["owner", "read-only"]).default("owner"),
+  }), async (c, body) => {
+    const db = c.get("db");
+    const verified = await verifyLogin(db, body.username, body.password);
+    const { user, session } = db.transaction(tx => {
+      const user = verified?.passwordHash && tx.select(userFields).from(users).where(and(
+        eq(users.id, verified.id), eq(users.disabled, false), eq(users.passwordHash, verified.passwordHash),
+      )).get();
+      if (!user) throw new DomainError("Wrong username or password.", 401, "invalid_credentials");
+      return { user, session: createSession(tx, user.id, c.req.header("user-agent"), body.scope) };
+    }, { behavior: "immediate" });
+    if (body.scope === "owner") setSessionCookie(c, session);
+    return c.json({ token: session.token, user });
+  });
 
-operation(authRouter, "POST", "/logout", "logout",
-  "End this session.", null, (c) => {
+operation(authRouter, "POST", "/logout", "logout", "End this session.", z.strictObject({}), c => {
   const credential = requestCredential(c);
   if (credential) deleteSessionByToken(c.get("db"), credential.token);
   clearSessionCookie(c);
   return c.json({ ok: true });
-});
+}, { optionalBody: true });
 
-operation(authRouter, "POST", "/password", "change_password",
-  "Change the owner password and revoke other sessions.", passwordBody, async (c, body) => {
-  const db = c.get("db");
-  if (!(await verifyOwnerPassword(db, body.currentPassword))) {
-    throw new DomainError("The current password is wrong.", 403, "invalid_credentials");
-  }
-  await setOwnerPassword(db, body.newPassword);
-  revokeSessions(db, c.get("sessionId"));
-  return c.json({ ok: true });
-});
+operation(authRouter, "POST", "/password", "change_password", "Change your password and revoke other sessions.",
+  z.strictObject({ currentPassword, newPassword: passwordField }), async (c, body) => {
+    const session = await reauthenticate(c, body.currentPassword, true);
+    const passwordHash = await hashPassword(body.newPassword);
+    c.get("db").transaction(tx => {
+      assertLive(tx, session);
+      tx.update(users).set({ passwordHash, updatedAt: nowMs() }).where(eq(users.id, session.user.id)).run();
+      tx.update(sessions).set({ recovery: false }).where(eq(sessions.id, session.id)).run();
+      revokeSessions(tx, session.user.id, session.id);
+    }, { behavior: "immediate" });
+    return c.json({ ok: true });
+  });
 
-operation(authRouter, "GET", "/me", "get_owner",
-  "Read the signed-in owner.", null, (c) => {
-  const owner = readOwner(c.get("db"));
-  if (!owner) throw new DomainError("This server has no owner yet.", 404, "setup_required");
-  return c.json(owner);
-});
+operation(authRouter, "GET", "/me", "get_user", "Read the signed-in user.", null, c => c.json(signedIn(c).user));
+
+operation(authRouter, "POST", "/recovery/regenerate", "regenerate_recovery_codes",
+  "Replace unused recovery codes.", z.strictObject({ currentPassword }), async (c, body) => {
+    const session = await reauthenticate(c, body.currentPassword);
+    const codes = c.get("db").transaction(tx => replaceCodes(tx, session.user.id));
+    return c.json({ recoveryCodes: codes });
+  }, { optionalBody: true });
+
+operation(authRouter, "POST", "/recovery/login", "recovery_login", "Sign in with one recovery code.",
+  z.strictObject({ username: usernameField, code: z.string().trim().toUpperCase().min(1).max(64) }), (c, body) => {
+    const { user, session } = c.get("db").transaction(tx => {
+      const user = tx.select(userFields).from(users).where(and(eq(users.username, body.username), eq(users.disabled, false))).get();
+      const used = user && tx.update(recoveryCodes).set({ usedAt: nowMs() }).where(and(
+        eq(recoveryCodes.userId, user.id), eq(recoveryCodes.codeHash, hashToken(body.code)), isNull(recoveryCodes.usedAt),
+      )).returning({ id: recoveryCodes.id }).get();
+      if (!user || !used) throw new DomainError("Wrong username or recovery code.", 401, "invalid_credentials");
+      return { user, session: createSession(tx, user.id, c.req.header("user-agent"), "owner", true) };
+    }, { behavior: "immediate" });
+    setSessionCookie(c, session);
+    return c.json({ user, token: session.token });
+  });

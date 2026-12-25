@@ -102,11 +102,6 @@
     --color-panel: var(--panel);
     --color-panel-foreground: var(--panel-foreground);
     --color-panel-muted: var(--panel-muted);
-    /* Pale grounds for a tile or a group band. Decoration only: a band never states a status. */
-    --color-band-1: var(--band-1);
-    --color-band-2: var(--band-2);
-    --color-band-3: var(--band-3);
-    --color-band-4: var(--band-4);
 
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -166,10 +161,6 @@
     --panel: oklch(40% 0.069 183);
     --panel-foreground: oklch(100% 0 0);
     --panel-muted: oklch(91% 0.03 197);
-    --band-1: oklch(96.2% 0.018 245);
-    --band-2: oklch(95.6% 0.032 165);
-    --band-3: oklch(95.6% 0.028 55);
-    --band-4: oklch(96.2% 0.032 95);
     --radius: 0.625rem;
     --sidebar: oklch(29% 0.043 185);
     --sidebar-foreground: oklch(98% 0.01 165);
@@ -233,10 +224,6 @@
     --panel: oklch(32% 0.05 185);
     --panel-foreground: oklch(97% 0.01 197);
     --panel-muted: oklch(86% 0.035 197);
-    --band-1: oklch(23.5% 0.028 245);
-    --band-2: oklch(23.5% 0.032 165);
-    --band-3: oklch(23.5% 0.032 55);
-    --band-4: oklch(23.5% 0.032 95);
     --sidebar: oklch(14% 0.019 195);
     --sidebar-foreground: oklch(94% 0.006 240);
     --sidebar-primary: oklch(80% 0.09 197);
@@ -254,7 +241,7 @@
     outline: 2px solid transparent;
     outline-offset: 2px;
     &:focus-visible {
-        outline-color: var(--color-ring);
+        outline-color: var(--ring);
     }
 }
 
@@ -391,13 +378,25 @@
     }
 }
 
+.bg-panel {
+    --ring: var(--panel-foreground);
+}
+
+@container plan (width < 34rem) {
+    .plan-table, .plan-table :is(thead, tbody) { display: block; }
+    .plan-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 8rem;
+        align-items: center;
+    }
+}
+
 /* The landscape stays behind the figures and recedes on narrow panels. */
 .valley {
     position: relative;
     isolation: isolate;
     overflow: clip;
     container-type: inline-size;
-    --ring: var(--panel-foreground);
 }
 .valley::before {
     content: "";

@@ -47,18 +47,18 @@ export function readBill(db: DbOrTx, id: string): BillView {
 
 /** Missing account or category references fail the command's projection check as a 422, so the view is read after it. */
 export function createBill(db: Db, input: BillInput): BillView {
+  const id = recordCommand(db, tx => insertBill(tx, input));
+  return readBill(db, id);
+}
+
+export function insertBill(tx: DbOrTx, input: BillInput) {
   const at = nowMs();
   const id = newId();
-  recordCommand(db, (tx) => {
-    tx.insert(recurrences).values({
-      ...input,
-      id,
-      anchorDay: anchorFor(input.cadence, input.nextDueDate, input.anchorDay),
-      createdAt: at,
-      updatedAt: at,
-    }).run();
-  });
-  return readBill(db, id);
+  tx.insert(recurrences).values({
+    ...input, id, anchorDay: anchorFor(input.cadence, input.nextDueDate, input.anchorDay),
+    createdAt: at, updatedAt: at,
+  }).run();
+  return id;
 }
 
 /** A new due date re-derives the anchor unless the patch names one. */

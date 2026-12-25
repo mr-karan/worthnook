@@ -18,7 +18,7 @@ const isYmd = (column: string) =>
   `(${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(${column}, '+0 days') IS ${column})`;
 
 // Each query returns the first broken row's reason, or nothing.
-const CHECKS: readonly string[] = [
+const GLOBAL_CHECKS = [
   `SELECT 'categories/' || r.id || '.groupId references missing entity ' || r.group_id AS reason
     FROM categories r LEFT JOIN category_groups p ON p.id = r.group_id
     WHERE p.id IS NULL LIMIT 1`,
@@ -44,7 +44,7 @@ const CHECKS: readonly string[] = [
       WHEN r.kind = 'weekly' AND (r.behavior IS NULL OR r.behavior NOT IN ('set_aside', 'refill')
           OR r.due_day IS NULL OR r.due_day NOT BETWEEN 0 AND 6 OR r.due_date IS NOT NULL OR r.repeat_months IS NOT NULL)
         THEN 'category_targets/' || r.category_id || ' is not a valid weekly target'
-      WHEN r.kind = 'by_date' AND (r.behavior IS NOT NULL OR r.due_day IS NOT NULL
+      WHEN r.kind = 'by_date' AND ((r.behavior IS NOT NULL AND r.behavior <> 'spend') OR r.due_day IS NOT NULL
           OR r.due_date IS NULL OR NOT ${isYmd("r.due_date")}
           OR (r.repeat_months IS NOT NULL AND r.repeat_months NOT BETWEEN 1 AND 120))
         THEN 'category_targets/' || r.category_id || ' is not a valid by_date target'
@@ -56,6 +56,9 @@ const CHECKS: readonly string[] = [
       WHEN r.kind <> 'credit_card' AND (r.statement_day IS NOT NULL OR r.payment_due_day IS NOT NULL)
         THEN 'accounts/' || r.id || ' sets a statement or payment due day but is not a credit_card'
     END AS reason FROM accounts r WHERE reason IS NOT NULL LIMIT 1`,
+];
+
+const TRANSACTION_CHECKS = [
   `SELECT CASE
       WHEN a.id IS NULL THEN 'transactions/' || r.id || '.accountId references missing entity ' || r.account_id
       WHEN r.category_id IS NOT NULL AND c.id IS NULL THEN 'transactions/' || r.id || '.categoryId references missing entity ' || r.category_id
@@ -85,6 +88,9 @@ const CHECKS: readonly string[] = [
       OR r.transfer_account_id IS NOT l.account_id OR l.amount_cents <> -r.amount_cents
       OR l.date <> r.date OR l.notes IS NOT r.notes
     LIMIT 1`,
+];
+
+const REMAINING_CHECKS = [
   `SELECT CASE
       WHEN a.id IS NULL THEN 'recurrences/' || r.id || '.accountId references missing entity ' || r.account_id
       WHEN r.category_id IS NOT NULL AND c.id IS NULL THEN 'recurrences/' || r.id || '.categoryId references missing entity ' || r.category_id
@@ -105,9 +111,27 @@ const CHECKS: readonly string[] = [
     WHERE p.id IS NULL LIMIT 1`,
 ];
 
-export function validateProjectedState(tx: DbOrTx): void {
-  for (const query of CHECKS) {
-    const row = tx.all<{ reason: string }>(sql.raw(query))[0];
+export interface TransactionScope {
+  transactionIds: readonly string[];
+  transferGroupIds?: readonly string[];
+}
+
+// The same checks run against either the whole table or a closed set of transfer legs.
+export function validateProjectedState(tx: DbOrTx, scope?: TransactionScope): void {
+  const scoped = scope && (scope.transactionIds.length || scope.transferGroupIds?.length) ? sql`
+    WITH changed AS (SELECT * FROM main.transactions WHERE id IN (SELECT value FROM json_each(${JSON.stringify(scope.transactionIds)}))),
+    transactions AS (
+      SELECT * FROM changed UNION
+      SELECT * FROM main.transactions WHERE transfer_group_id IN (
+        SELECT transfer_group_id FROM changed UNION SELECT value FROM json_each(${JSON.stringify(scope.transferGroupIds ?? [])})
+      )
+    ) ` : sql.empty();
+  for (const query of GLOBAL_CHECKS) check(sql.raw(query));
+  for (const query of TRANSACTION_CHECKS) check(sql`${scoped}${sql.raw(query)}`);
+  for (const query of REMAINING_CHECKS) check(sql.raw(query));
+
+  function check(query: ReturnType<typeof sql.raw>) {
+    const row = tx.all<{ reason: string }>(query)[0];
     if (row) throw new ProjectionValidationError(row.reason);
   }
 }

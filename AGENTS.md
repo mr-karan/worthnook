@@ -7,7 +7,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 ## One ledger
 
 - The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally.
-- The first completed setup atomically claims the singleton owner. Store only SHA-256 hashes of random 32-byte session tokens. Use the HttpOnly `worthnook_session` cookie with same-origin checks for web writes and Keychain-backed Bearer sessions on iOS.
+- The first completed setup atomically claims the household owner; owners can invite household members sharing the same ledger. Store only SHA-256 hashes of random 32-byte session and API tokens. Use the HttpOnly `worthnook_session` cookie with same-origin checks for web writes and scoped Bearer tokens for MCP and API clients.
 - Parse request bodies and query strings with strict Zod objects. Reject unknown keys with 400.
 
 ## Financial invariants
@@ -31,9 +31,8 @@ Register each ledger operation once with its strict validator. HTTP, OpenAPI and
 
 ## Clients
 
-- Edit the palette in `server/webapp/src/index.css`. Run `bun tools/export-design-tokens.ts` to regenerate Swift tokens. `just check` verifies parity.
-- Keep iOS 26 native SwiftUI with Liquid Glass on system chrome and no third-party Swift dependencies. Schedule local notifications from `bootstrap.bills.reminders`.
+- Edit the palette in `server/webapp/src/index.css`. The web app is a responsive installable PWA for desktop and mobile browsers.
 
 ## Out of scope
 
-Sync engines, CRDTs, multi-user households, OAuth servers, bank SMS Shortcuts capture, PDF/CSV/XLSX statement extraction, multi-stage rules engines, tags, investment tracking, and a separate CLI.
+Sync engines, CRDTs, multi-tenant separate ledgers, OAuth servers, bank SMS Shortcuts capture, PDF/CSV/XLSX statement extraction, multi-stage rules engines, tags, investment tracking, and a separate CLI.

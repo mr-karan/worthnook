@@ -12,7 +12,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { iso, parseIsoDate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { fmtCents, fmtCentsSigned } from "@/lib/money";
 import type { Account, Bill } from "@/lib/types";
 import { BillDialog } from "../bills/BillDialog";
@@ -54,7 +54,7 @@ export function CashCalendar() {
     queryKey: [LEDGER, "cash-flow", through, skip],
     enabled: !!boot.data,
     placeholderData: keepPreviousData,
-    queryFn: () => api.get<CashFlow>(`/api/v1/cash-flow?through=${through}` + (skip ? "&skipIncome=" + encodeURIComponent(skip) : "")),
+    queryFn: ({ signal }) => api.get<CashFlow>(`/api/v1/cash-flow?through=${through}` + (skip ? "&skipIncome=" + encodeURIComponent(skip) : ""), signal),
   });
   const data = flow.data;
   const accounts = new Map(data?.accounts.map(a => [a.id, a]));

@@ -253,3 +253,48 @@ test.each([
   db.insert(schema.transactions).values({ id: "row", accountId: "bank", date: "2026-07-22", amountCents: 0, ...patch }).run();
   expect(() => validateProjectedState(db)).toThrow(`transactions/row.${field} references missing ${entity} missing`);
 });
+
+const invalidEdits = [
+  "UPDATE transactions SET account_id='gone' WHERE id='a'",
+  "UPDATE transactions SET category_id='gone' WHERE id='a'",
+  "UPDATE transactions SET recurrence_id='gone' WHERE id='a'",
+  "UPDATE transactions SET transfer_account_id='gone' WHERE id='a'",
+  "UPDATE transactions SET date='2026-02-30' WHERE id='a'",
+  "UPDATE transactions SET amount_cents=0.5 WHERE id='a'",
+  "UPDATE transactions SET amount_cents=9007199254740992 WHERE id='a'",
+  "UPDATE transactions SET transfer_account_id=NULL WHERE id='a'",
+  "UPDATE transactions SET transfer_group_id=NULL WHERE id='a'",
+  "UPDATE transactions SET category_id='cat' WHERE id='a'",
+  "UPDATE transactions SET transfer_group_id=NULL, transfer_account_id=NULL, origin='transfer' WHERE id='a'",
+  "UPDATE transactions SET transfer_group_id='other' WHERE id='a'",
+  "UPDATE transactions SET account_id='right' WHERE id='a'",
+  "UPDATE transactions SET transfer_account_id='left' WHERE id='a'",
+  "UPDATE transactions SET amount_cents=1 WHERE id='a'",
+  "UPDATE transactions SET date='2026-02-03' WHERE id='a'",
+  "UPDATE transactions SET notes='different' WHERE id='a'",
+  "UPDATE transactions SET recurrence_id='gone' WHERE id='b'",
+  "INSERT INTO transactions(id, account_id, date, amount_cents, transfer_account_id, transfer_group_id) VALUES ('c','left','2026-07-22',-1,'right','pair')",
+  "UPDATE accounts SET opening_balance_cents=1.5",
+  "UPDATE categories SET group_id='gone'",
+  "INSERT INTO budgets VALUES('cat','2026-99',10)",
+  "INSERT INTO budgets VALUES('gone','2026-01',10)",
+  "INSERT INTO payee_categories(normalized_payee,category_id) VALUES('shop','gone')",
+  "INSERT INTO category_targets(category_id,kind,amount_cents) VALUES('cat','monthly',-1)",
+  "INSERT INTO recurrences(id,name,account_id,amount_cents,cadence,next_due_date) VALUES('r','Test','gone',-1,'monthly','2026-07-22')",
+];
+
+test.each(invalidEdits)("scoped integrity agrees with full validation for %s", edit => {
+  db.insert(schema.accounts).values([{ id: "left", name: "Bank" }, { id: "right", name: "Cash" }]).run();
+  db.insert(schema.categoryGroups).values({ id: "group", name: "Needs" }).run();
+  db.insert(schema.categories).values({ id: "cat", groupId: "group", name: "Food" }).run();
+  db.insert(schema.transactions).values([
+    { ...base, id: "a", accountId: "left", transferAccountId: "right", transferGroupId: "pair", amountCents: -5 },
+    { ...base, id: "b", accountId: "right", transferAccountId: "left", transferGroupId: "pair", amountCents: 5 },
+  ]).run();
+  const scope = { transactionIds: ["a"] };
+  validateProjectedState(db);
+  validateProjectedState(db, scope);
+  db.$client.run(edit);
+  expect(() => validateProjectedState(db)).toThrow(expect.objectContaining({ code: "projection_invalid" }));
+  expect(() => validateProjectedState(db, scope)).toThrow(expect.objectContaining({ code: "projection_invalid" }));
+});

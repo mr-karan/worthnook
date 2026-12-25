@@ -81,6 +81,12 @@ webRouter.use(
   }),
 );
 
+webRouter.get("/app/invite/:token", c => {
+  c.header("Cache-Control", "no-store");
+  c.header("Referrer-Policy", "no-referrer");
+  return c.html(spaIndex());
+});
+
 webRouter.get("/app", (c) => c.redirect("/app/", 302));
 // A missing file is a 404, never the shell: an old tab asking for a stale chunk would get HTML and hang.
 webRouter.get("/app/*", (c, next) => {

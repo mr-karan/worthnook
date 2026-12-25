@@ -9,7 +9,8 @@ export function requestLog(): MiddlewareHandler<AppEnv> {
     const start = Date.now();
     await next();
     // Hono's route template is a bare "/*" for 404 and SPA fallback, so use the literal path there.
-    const path = c.req.routePath === "/*" ? c.req.path : c.req.routePath;
+    const route = c.req.routePath === "/*" ? c.req.path : c.req.routePath;
+    const path = route.replace(/(\/app\/invite|\/api\/v1\/auth\/invites)\/[^/]+/, "$1/:token");
     const fields = {
       method: c.req.method,
       path,

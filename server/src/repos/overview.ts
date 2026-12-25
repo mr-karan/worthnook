@@ -58,6 +58,7 @@ export interface MonthCategoryFlow {
   kind: "spending" | "income";
   cents: number;
   count: number;
+  refundsCents: number;
 }
 
 /** `periodFlows()` split by month and category: the rows re-sum to the window's `spendingCents` and `incomeCents`. */
@@ -75,14 +76,31 @@ export function periodFlowsByMonthAndCategory(db: Db, startDate: string, endDate
     .groupBy(month, transactions.categoryId, activityBucket).all();
   const merged = new Map<string, MonthCategoryFlow>();
   for (const row of rows) {
+    safe(row.cents);
     const kind = row.bucket === "income" ? "income" : "spending";
     const key = `${row.month}|${row.categoryId ?? ""}|${kind}`;
-    const entry = merged.get(key) ?? { month: row.month, categoryId: row.categoryId, kind, cents: 0, count: 0 };
+    const entry = merged.get(key) ?? { month: row.month, categoryId: row.categoryId, kind, cents: 0, count: 0, refundsCents: 0 };
+    if (row.bucket === "refunds") entry.refundsCents = safe(row.cents);
     entry.cents = safe(entry.cents + (kind === "spending" ? -row.cents : row.cents));
     entry.count += row.count;
     merged.set(key, entry);
   }
   return [...merged.values()];
+}
+
+export function monthlyTotals(rows: readonly MonthCategoryFlow[]) {
+  const totals = new Map<string, { spendingCents: number; incomeCents: number; refundsCents: number }>();
+  for (const row of rows) {
+    const total = totals.get(row.month) ?? { spendingCents: 0, incomeCents: 0, refundsCents: 0 };
+    if (row.kind === "income") total.incomeCents = safe(total.incomeCents + row.cents);
+    else {
+      total.spendingCents = safe(total.spendingCents + row.cents);
+      total.refundsCents = safe(total.refundsCents + row.refundsCents);
+      safe(total.spendingCents + total.refundsCents);
+    }
+    totals.set(row.month, total);
+  }
+  return (month: string) => totals.get(month) ?? { spendingCents: 0, incomeCents: 0, refundsCents: 0 };
 }
 
 /** Most negative gross contribution, latest first on a tie. A refund is never an outflow. */
@@ -141,16 +159,17 @@ export function computeOverview(db: Db, startDate: string, endDate: string) {
 }
 
 /** No percentage against a zero or negative baseline: an empty prior window is not proof of zero spending. */
-export function computeOverviewComparison(db: Db, period: OverviewPeriod) {
+export function computeOverviewComparison(db: Db, period: OverviewPeriod, actuals?: ReturnType<typeof periodFlows>["flows"]) {
   try {
     const { current, previous } = period.comparison;
-    const now = periodFlows(db, current.startDate, current.endDate);
+    const now = actuals && current.startDate === period.startDate && current.endDate === period.endDate
+      ? actuals : periodFlows(db, current.startDate, current.endDate).flows;
     const before = periodFlows(db, previous.startDate, previous.endDate);
     return {
       available: true as const,
-      currentSpendingCents: now.flows.spendingCents,
+      currentSpendingCents: now.spendingCents,
       previousSpendingCents: before.flows.spendingCents,
-      deltaCents: before.spendingContributionCount === 0 ? null : safe(now.flows.spendingCents - before.flows.spendingCents),
+      deltaCents: before.spendingContributionCount === 0 ? null : safe(now.spendingCents - before.flows.spendingCents),
     };
   } catch (error) {
     if (error instanceof RangeError || (error instanceof Error && error.message.includes("integer overflow"))) {

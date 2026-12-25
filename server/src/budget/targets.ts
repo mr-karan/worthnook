@@ -7,7 +7,7 @@ export type TargetBehavior = "set_aside" | "refill";
 export type CategoryTarget =
   | { kind: "monthly"; behavior: TargetBehavior; amountCents: number; dueDay: number | null }
   | { kind: "weekly"; behavior: TargetBehavior; amountCents: number; weekday: number }
-  | { kind: "by_date"; amountCents: number; dueDate: string; repeatMonths: number | null };
+  | { kind: "by_date"; countPurchases?: boolean; amountCents: number; dueDate: string; repeatMonths: number | null };
 
 /** Clients render this word instead of deciding the state from the figures. */
 export type CategoryStatus = "overspent" | "overspent_card" | "underfunded" | "funded" | "empty";
@@ -19,6 +19,7 @@ export interface TargetProgress {
   /** Null for monthly and weekly targets. */
   dueDate: string | null;
   expired: boolean;
+  countedCents?: number;
 }
 
 export interface TargetMonth {
@@ -57,11 +58,13 @@ export function targetProgress(
   target: CategoryTarget,
   period: TargetMonth,
   figures: EnvelopeFigures,
+  priorSpending?: (firstMonth: string | null) => number,
 ): TargetProgress {
   const carryover = figures.availableCents - figures.assignedCents - figures.activityCents;
   let neededCents: number;
   let dueDate: string | null = null;
   let expired = false;
+  let countedCents: number | undefined;
 
   switch (target.kind) {
     case "monthly":
@@ -85,16 +88,25 @@ export function targetProgress(
       }
       dueDate = due;
       const monthsLeft = monthsBetween(period.month, monthContaining(due, period.startDay)) + 1;
+      let paidBefore = 0;
+      if (target.countPurchases) {
+        // A one-off project owns its category. A repeating project starts after the previous due month.
+        const first = target.repeatMonths === null ? null
+          : addMonths(monthContaining(due, period.startDay), 1 - target.repeatMonths);
+        const previous = priorSpending?.(first) ?? 0;
+        paidBefore = Math.max(0, previous);
+        countedCents = Math.max(0, previous - figures.activityCents);
+      }
       if (monthsLeft < 1) {
         expired = true;
         neededCents = 0;
       } else {
-        neededCents = Math.ceil(Math.max(0, target.amountCents - carryover) / monthsLeft);
+        neededCents = Math.ceil(Math.max(0, target.amountCents - carryover - paidBefore) / monthsLeft);
       }
       break;
     }
   }
-  return { neededCents, toGoCents: Math.max(0, neededCents - figures.assignedCents), dueDate, expired };
+  return { neededCents, toGoCents: Math.max(0, neededCents - figures.assignedCents), dueDate, expired, ...(countedCents !== undefined && { countedCents }) };
 }
 
 export interface Overspending {
@@ -131,7 +143,7 @@ export function targetFromRow(row: CategoryTargetRow): CategoryTarget {
     return { kind: "weekly", behavior, amountCents: row.amountCents, weekday: row.dueDay };
   }
   if (row.kind === "by_date" && row.dueDate !== null) {
-    return { kind: "by_date", amountCents: row.amountCents, dueDate: row.dueDate, repeatMonths: row.repeatMonths };
+    return { kind: "by_date", ...(row.behavior === "spend" && { countPurchases: true }), amountCents: row.amountCents, dueDate: row.dueDate, repeatMonths: row.repeatMonths };
   }
   throw new Error(`category_targets row has an impossible shape: ${JSON.stringify(row)}`);
 }
@@ -143,6 +155,6 @@ export function targetToRow(target: CategoryTarget): CategoryTargetRow {
     case "weekly":
       return { kind: "weekly", behavior: target.behavior, amountCents: target.amountCents, dueDay: target.weekday, dueDate: null, repeatMonths: null };
     case "by_date":
-      return { kind: "by_date", behavior: null, amountCents: target.amountCents, dueDay: null, dueDate: target.dueDate, repeatMonths: target.repeatMonths };
+      return { kind: "by_date", behavior: target.countPurchases ? "spend" : null, amountCents: target.amountCents, dueDay: null, dueDate: target.dueDate, repeatMonths: target.repeatMonths };
   }
 }

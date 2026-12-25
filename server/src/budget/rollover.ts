@@ -42,9 +42,8 @@ const at = (map: Map<string, MonthMap> | undefined, key: string, month: string) 
   map?.get(key)?.get(month) ?? 0;
 
 /** The rounding remainder goes to the largest spender so the parts add up. */
-function allocate(cents: number, cards: Map<string, CardSpend>): Map<string, number> {
+function allocate(cents: number, cards: Map<string, CardSpend>, gross: number): Map<string, number> {
   const shares = new Map<string, number>();
-  const gross = [...cards.values()].reduce((sum, card) => sum + card.grossCents, 0);
   if (cents === 0 || gross === 0) return shares;
   let given = 0;
   let largest: string | null = null;
@@ -79,9 +78,10 @@ export function rollEnvelopes(input: RolloverInput): RolloverResult {
       const activityCents = at(input.activity, id, month);
       const availableCents = (carry.get(id) ?? 0) + assignedCents + activityCents;
       const cards = input.cardSpend.get(id)?.get(month) ?? new Map<string, CardSpend>();
-      const cardGross = [...cards.values()].reduce((sum, card) => sum + card.grossCents, 0);
+      let cardGross = 0;
+      for (const card of cards.values()) cardGross += card.grossCents;
       const over = overspending(availableCents, at(input.cashSpend, id, month), cardGross);
-      for (const [card, share] of allocate(over.credit, cards)) {
+      for (const [card, share] of allocate(over.credit, cards, cardGross)) {
         creditByCard.set(card, (creditByCard.get(card) ?? 0) + share);
       }
       monthCredit += over.credit;

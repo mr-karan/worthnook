@@ -61,7 +61,7 @@ worthnook "$API/transactions/$ID" | jq .transaction
 
 ## Find an operation
 
-Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) from your instance. It describes the routes, authentication, request fields and status codes. The budget snapshot, preview and comparison include response schemas. See the [sample launch response](../ios/WorthnookKit/Tests/WorthnookKitTests/Fixtures/bootstrap.json) and [route tests](src/routes/) for other responses.
+Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) from your instance. It describes the routes, authentication, request fields and status codes. The budget snapshot, preview and comparison include response schemas. See [route tests](src/routes/) for other responses.
 
 | Task | Request relative to `/api/v1` |
 | --- | --- |
@@ -76,6 +76,11 @@ Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) fro
 | Reconcile | `GET /accounts/{id}/reconcile`, then POST to the same path with `revision`, `statementBalanceCents` and `transactionIds` to toggle. Only an exact match updates cleared flags. Card debt is negative. |
 | Preview a funding strategy | `GET /budget/auto-assign?month=2026-12` before `POST /budget/auto-assign` |
 | Settle a bill | `GET /bills/summary`, then `POST /bills/{id}/mark-paid` for the row with `canMarkPaid`. Send its `dueDate` with an existing `paymentOptions` ID as `transactionId`, or a new UUID as `id` to book a payment. Repeat the same body after a lost reply. |
+| Check everyday spending room | `GET /reports/spending-room` |
+| Preview dated goals | `GET /reports/goals?monthlyCents=700000` |
+| Review a budget month | `GET /reports/review?month=2026-12` |
+| Compare monthly changes | `GET /reports/forecast?months=12&everydayCents=3000000&extraCents=1000000&cutCents=500000` |
+| Review recurring charges | `GET /reports/recurring` |
 | Check a period | `GET /reports/period?startDate=2026-12-01&endDate=2026-12-12` |
 
 ## Connect an agent

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { fmtCentsSigned } from "@/lib/money";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 export interface EquationTerm {
   label: string;

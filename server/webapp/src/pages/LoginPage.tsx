@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
+import { supportsPasskeys } from "@/api/passkeys";
 import { useDocumentTitle } from "@/components/shell/documentTitle";
 import { ErrorState } from "@/components/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -28,11 +29,12 @@ function sessionExpired(state: unknown): boolean {
 }
 
 export function LoginPage() {
-  const { session, status, logIn } = useSession();
+  const { session, status, logIn, logInWithPasskey, recover } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const [enteredUsername, setUsername] = useState<string>();
   const [enteredPassword, setPassword] = useState<string>();
+  const [recovery, setRecovery] = useState(false);
   const demo = status.data?.demo;
   const username = demo?.username ?? enteredUsername ?? suggestedUsername(location.state) ?? "";
   const password = demo?.password ?? enteredPassword ?? "";
@@ -40,13 +42,28 @@ export function LoginPage() {
   const [pending, setPending] = useState(false);
   useDocumentTitle("Log in");
 
-  if (session.kind === "signedIn") return <Navigate to={returnPath(location.state)} replace />;
+  const destination = recovery ? "/settings#security" : returnPath(location.state);
+  const passkey = !demo && !recovery && supportsPasskeys();
+  if (session.kind === "signedIn" && status.data?.authenticated !== false) return <Navigate to={destination} replace />;
+
+  async function signInWithPasskey() {
+    setPending(true);
+    setError("");
+    try {
+      await logInWithPasskey();
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Try your passkey again or use your password.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
     if (!username.trim() || !password) {
-      setError("Enter your username and password.");
+      setError(recovery ? "Enter your username and recovery code." : "Enter your username and password.");
       return;
     }
     if (username.trim().length > MAX_USERNAME_LENGTH) {
@@ -59,8 +76,9 @@ export function LoginPage() {
     }
     setPending(true);
     try {
-      await logIn(username.trim(), password);
-      navigate(returnPath(location.state), { replace: true });
+      if (recovery) await recover(username.trim(), password.trim());
+      else await logIn(username.trim(), password);
+      navigate(destination, { replace: true });
     } catch (err) {
       setPassword("");
       setError(err instanceof Error ? err.message : "Could not log in. Try again.");
@@ -104,6 +122,10 @@ export function LoginPage() {
           ) : (
             <form onSubmit={submit} noValidate>
               <FieldGroup>
+                {passkey ? <>
+                  <Button type="button" size="lg" disabled={pending} onClick={signInWithPasskey}>Sign in with Passkey</Button>
+                  <p className="text-center text-sm text-muted-foreground">Or use your password</p>
+                </> : null}
                 {demo ? <p className="text-muted-foreground">Explore a sample budget. Try a purchase or plan the next payday.</p> : <>
                   <Field>
                     <FieldLabel htmlFor="login-username">Username</FieldLabel>
@@ -117,11 +139,11 @@ export function LoginPage() {
                     />
                   </Field>
                   <Field data-invalid={error ? true : undefined}>
-                    <FieldLabel htmlFor="login-password">Password</FieldLabel>
+                    <FieldLabel htmlFor="login-password">{recovery ? "Recovery code" : "Password"}</FieldLabel>
                     <Input
                       id="login-password"
                       type="password"
-                      autoComplete="current-password"
+                      autoComplete={recovery ? "one-time-code" : "current-password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       aria-invalid={error ? true : undefined}
@@ -130,12 +152,15 @@ export function LoginPage() {
                   </Field>
                 </>}
                 {error ? <FieldError role="alert" id="login-error">{error}</FieldError> : null}
-                <Button type="submit" disabled={pending} size="lg">
-                  {pending ? "Logging in…" : demo ? "Open the demo" : "Log in"}
+                <Button type="submit" variant={passkey ? "outline" : "default"} disabled={pending} size="lg">
+                  {pending ? "Logging in…" : demo ? "Open the demo" : recovery ? "Sign in with recovery code" : "Log in"}
                 </Button>
-                <p className="text-center text-sm text-muted-foreground">
-                  {demo ? "Shared demo. Don’t enter personal details. It resets nightly." : "Use the username and password you chose at setup."}
-                </p>
+                {demo ? <p className="text-center text-sm text-muted-foreground">Shared demo. Don’t enter personal details. It resets nightly.</p> :
+                  <Button type="button" variant="link" disabled={pending} onClick={() => {
+                    setRecovery(!recovery);
+                    setPassword("");
+                    setError("");
+                  }}>{recovery ? "Use a password" : "Use a recovery code"}</Button>}
               </FieldGroup>
             </form>
           )}

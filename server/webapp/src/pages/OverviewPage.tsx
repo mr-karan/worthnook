@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Bootstrap } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { Standing } from "./overview/NeedsAction";
@@ -34,20 +34,19 @@ export function OverviewPage() {
   return <>
     <PageHeader title="Overview" actions={boot.data?.budget.groups.some(g => g.categories.some(c => !c.isCreditCardPayment))
       ? <Link to="/budget?preview=purchase" className={buttonVariants({ variant: "outline", size: "sm" })}><Calculator aria-hidden="true" /> What if?</Link> : null} />
-    {boot.isLoading ? (
-      <div role="status" aria-label="Loading where you stand" aria-busy="true" className={STANDING_GRID}>
-        <Skeleton className="h-52 w-full rounded-2xl" />
-        <Skeleton className="h-52 w-full rounded-2xl" />
-      </div>
-    ) : boot.data ? (
-      <section className={STANDING_GRID} aria-labelledby="where-you-stand">
+    {boot.isError && !boot.data ? (
+      <ErrorState title="Could not load where you stand." message={boot.error.message} onRetry={() => void boot.refetch()} />
+    ) : (
+      <section className={STANDING_GRID} aria-labelledby="where-you-stand" aria-busy={boot.isLoading}>
         <h2 id="where-you-stand" className="sr-only">Where you stand</h2>
         <Standing data={boot.data} />
       </section>
-    ) : boot.isError ? (
-      <ErrorState title="Could not load where you stand." message={boot.error.message} onRetry={() => void boot.refetch()} />
-    ) : null}
-    <PeriodNavigation period={period} />
+    )}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <PeriodNavigation period={period} />
+      {period && <Link className="focus-ring inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-primary hover:underline active:opacity-75"
+        to={"/reports?month=" + period.month}>Monthly review <ArrowRight className="size-4" aria-hidden="true" /></Link>}
+    </div>
     {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
     {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <Actuals data={query.data} /> : null}
     <div className="grid min-w-0 gap-4 @3xl/page:grid-cols-2 @3xl/page:items-start">

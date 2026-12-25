@@ -131,7 +131,7 @@ test("price_change flags a latest charge more than 5% off the schedule, ignoring
   const { flags } = await report(app);
   expect(flags).toEqual([{
     kind: "price_change", recurrenceId: "netflix", payeeName: "Netflix",
-    expectedCents: 649_00, latestCents: 799_00, latestDate: "2026-09-05",
+    expectedCents: 649_00, latestCents: 799_00, annualChangeCents: 1800_00, latestDate: "2026-09-05",
   }]);
 });
 
@@ -173,4 +173,19 @@ test("upcoming agrees with Bills after a manual payment and ignores future purch
   charge(db, "gym-sep", "2026-09-28", -500_00, { payeeName: "GYM" });
   expect((await report(app, "2026-09-27")).upcoming).toHaveLength(1);
   expect((await report(app)).upcoming).toEqual([]);
+});
+
+test("latest charge ignores ambiguous, wrong-category and refunded candidates but trusts explicit links", async () => {
+  const { app, db } = makeApp();
+  for (const [id, payeeName] of [["one", "Shared"], ["two", "SHARED"], ["three", "Shop"]] as const) {
+    schedule(db, { id, payeeName, categoryId: "subs", amountCents: -100, nextDueDate: "2026-10-01" });
+  }
+  charge(db, "linked", "2026-09-01", -150, { recurrenceId: "one", payeeName: "Different" });
+  charge(db, "ambiguous", "2026-09-02", -300, { payeeName: "Shared" });
+  charge(db, "shop", "2026-09-03", -180, { payeeName: "Shop" });
+  charge(db, "refund", "2026-09-04", 200, { payeeName: "Shop" });
+  charge(db, "unrelated", "2026-09-05", -260, { payeeName: "Shop", categoryId: null });
+  expect((await report(app)).flags).toMatchObject([
+    { recurrenceId: "one", latestCents: 150 }, { recurrenceId: "three", latestCents: 180 },
+  ]);
 });

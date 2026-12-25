@@ -17,7 +17,7 @@ export const bootstrapKey = [LEDGER, "bootstrap"] as const;
 export function useBootstrap() {
   return useQuery({
     queryKey: bootstrapKey,
-    queryFn: () => api.get<Bootstrap>("/api/v1/bootstrap"),
+    queryFn: ({ signal }) => api.get<Bootstrap>("/api/v1/bootstrap", signal),
   });
 }
 
@@ -26,6 +26,6 @@ export function useHouseholdMonth(month: string | undefined) {
   return useQuery({
     queryKey: [LEDGER, "month", month],
     enabled: month !== undefined,
-    queryFn: () => api.get<{ month: string; startDate: string; endDate: string }>(`/api/v1/month?month=${encodeURIComponent(month ?? "")}`),
+    queryFn: ({ signal }) => api.get<{ month: string; startDate: string; endDate: string }>(`/api/v1/month?month=${encodeURIComponent(month ?? "")}`, signal),
   });
 }

@@ -292,3 +292,80 @@ test("a comparison uses current server figures and only applies the chosen optio
   expect(posts.map(c => c.path)).toEqual(["/api/v1/budget/compare", "/api/v1/budget/apply"]);
   expect(posts[1].body).toEqual({ month: plan.month, scenario: cheaper, revision: "dinner" });
 });
+
+test("one assignment editor per category supports Enter, Shift+Enter and Escape without losing rejected drafts", async () => {
+  let attempts = 0;
+  const calls = serve({
+    "POST /api/v1/budget/assign": () => ++attempts === 1
+      ? Response.json({ error: "Assignment refused" }, { status: 422 }) : plan,
+  });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByRole("button", { name: /Edit assigned amount for Rent/ }));
+  const rent = screen.getByLabelText("Assigned to Rent");
+  fireEvent.change(rent, { target: { value: "23500" } });
+  fireEvent.keyDown(rent, { key: "Enter" });
+  await screen.findByText("Assignment refused");
+  expect(screen.getByDisplayValue("23500")).toBe(document.activeElement);
+  fireEvent.keyDown(rent, { key: "Enter" });
+  const food = await screen.findByLabelText("Assigned to Dining out");
+  expect(document.activeElement).toBe(food);
+  fireEvent.keyDown(food, { key: "Enter", shiftKey: true });
+  const again = await screen.findByLabelText("Assigned to Rent");
+  expect(document.activeElement).toBe(again);
+  fireEvent.change(again, { target: { value: "42" } });
+  fireEvent.keyDown(again, { key: "Escape" });
+  expect(document.activeElement).toBe(screen.getByText("Rent", { selector: "[data-slot=plan-category-name]" }).closest("button"));
+  expect(screen.queryByLabelText("Assigned to Rent")).toBeNull();
+  expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual(Array(2).fill({
+    categoryId: "c-rent", month: plan.month, assignedCents: 2350000,
+  }));
+});
+
+test("target funding quotes the preview and confirms the actual assignment delta", async () => {
+  const current = structuredClone(bootstrap);
+  current.budget.readyToAssign = 25000;
+  const category = current.budget.groups[0].categories[1];
+  category.target = { kind: "monthly", behavior: "set_aside", amountCents: 600000, dueDay: null };
+  category.targetProgress = { neededCents: 600000, toGoCents: 100000, expired: false, dueDate: null };
+  const calls = serve({
+    "GET /api/v1/bootstrap": current,
+    "GET /api/v1/budget/auto-assign": { strategies: [{ strategy: "underfunded", deltaCents: 25000 }] },
+    "POST /api/v1/budget/auto-assign": { ...plan, changes: [
+      { categoryId: "c-food", previousAssignedCents: 500000, assignedCents: 520000 },
+    ] },
+  });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByText("Dining out", { selector: "[data-slot=plan-category-name]" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Assign ₹250.00 toward target" }));
+  await screen.findByText("Assigned ₹200.00 to Dining out");
+  expect(calls.some(c => c.path.endsWith("auto-assign?month=2026-12&categoryId=c-food"))).toBe(true);
+  expect(calls.find(c => c.method === "POST")?.body).toEqual({ month: plan.month, strategy: "underfunded", categoryIds: ["c-food"] });
+});
+
+test("zero-net Auto-Assign changes use one revision-bound undo and a failed undo remains retryable", async () => {
+  const changes = [
+    { categoryId: "c-food", previousAssignedCents: 500000, assignedCents: 510000 },
+    { categoryId: "c-rent", previousAssignedCents: 2500000, assignedCents: 2490000 },
+  ];
+  const undo = { month: plan.month, revision: "after-auto", scenario: { kind: "assign", assignments:
+    changes.map(change => ({ categoryId: change.categoryId, assignedCents: change.previousAssignedCents })) } };
+  let attempts = 0;
+  const calls = serve({
+    "GET /api/v1/budget/auto-assign": { strategies: [{ strategy: "assigned_last_month", deltaCents: 0, changedCount: 2 }] },
+    "POST /api/v1/budget/auto-assign": { ...plan, changes, undo },
+    "POST /api/v1/budget/apply": () => ++attempts === 1 ? Response.json({}, { status: 503 }) : { ...plan, changes },
+  });
+  renderPage("/budget", <BudgetPage />);
+  const menu = await screen.findByRole("button", { name: "Auto-Assign" });
+  fireEvent.keyDown(menu, { key: "ArrowDown" });
+  const strategy = await screen.findByRole("menuitem", { name: /Assigned last month/ });
+  await waitFor(() => expect(strategy.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(strategy);
+  await screen.findByText("Assigned last month applied");
+  fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+  await screen.findByText(/Could not undo/);
+  fireEvent.keyDown(document.body, { key: "z", metaKey: true });
+  await screen.findByText(/Undid: Assigned last month/);
+  expect(calls.filter(c => c.path.endsWith("/apply")).map(c => c.body)).toEqual([undo, undo]);
+  expect(calls.some(c => c.path.endsWith("/assign"))).toBe(false);
+});

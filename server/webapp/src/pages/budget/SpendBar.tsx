@@ -1,5 +1,5 @@
 import type { BudgetCategoryPlan } from "@/api/budget";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const FILL: Record<"under" | "met" | "over", string> = {
   under: "bg-positive",

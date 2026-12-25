@@ -179,6 +179,8 @@ describe("principal UI token contrast", () => {
       expectContrast(block, "control-border", surface, 3);
       expectContrast(block, "ring", surface, 3);
     }
+    expect(themeBlock("@utility focus-ring")).toContain("outline-color: var(--ring)");
+    expectContrast(themeBlock(".bg-panel") + block, "ring", "panel", 3);
     expectContrast(block, "sidebar-ring", "sidebar", 3);
     expectContrast(block, "sidebar-ring", "sidebar-accent", 3);
   });

@@ -15,10 +15,16 @@ export interface Call {
   body: unknown;
 }
 
-type Handler = (call: Call) => unknown;
+type Handler = (call: Call, init: RequestInit) => unknown;
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
+}
+
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
 }
 
 /** Routes `fetch` by "METHOD /path"; an unrouted request fails the test loudly, as a 404 from the real server would. */
@@ -32,7 +38,7 @@ export function mockServer(routes: Record<string, unknown | Handler>) {
     calls.push(call);
     const route = routes[`${method} ${url.pathname}`];
     if (route === undefined) return json({ error: `No route for ${method} ${url.pathname}`, code: "not_found" }, 404);
-    const value = typeof route === "function" ? (route as Handler)(call) : route;
+    const value = typeof route === "function" ? await (route as Handler)(call, init) : route;
     return value instanceof Response ? value : json(value);
   });
   return calls;

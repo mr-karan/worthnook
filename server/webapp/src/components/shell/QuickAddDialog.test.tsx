@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { QuickEntryDraft } from "@/api/ai";
-import { authStatus, bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { authStatus, bootstrap, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { QuickAddDialog } from "./QuickAddDialog";
 
 const draft: QuickEntryDraft = {
@@ -128,4 +128,29 @@ test.each([false, true])("a retry only acknowledges a matching saved row (amount
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   }
   expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([body, changed ? { ...body, amountCents: -140_00 } : body]);
+});
+
+test("Quick Log closes after confirmation even while ledger refreshes are pending", async () => {
+  const post = deferred<{ transaction: { id: string } }>();
+  const refresh = deferred<typeof bootstrap>();
+  const onOpenChange = vi.fn();
+  let reads = 0;
+  const calls = serve({ ...authStatus, aiEnabled: false }, {
+    "GET /api/v1/bootstrap": () => ++reads === 1 ? bootstrap : refresh.promise,
+    "POST /api/v1/transactions": () => post.promise,
+  });
+  renderPage("/", <QuickAddDialog open onOpenChange={onOpenChange} />);
+  const amount = await screen.findByRole("textbox", { name: "Amount" });
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.change(amount, { target: { value: "120" } });
+  const form = amount.closest("form")!;
+  fireEvent.submit(form);
+  await waitFor(() => expect(form.getAttribute("aria-busy")).toBe("true"));
+  expect(onOpenChange).not.toHaveBeenCalled();
+  post.resolve({ transaction: { id: "t-new" } });
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  await waitFor(() => expect(form.getAttribute("aria-busy")).toBe("false"));
+  expect(reads).toBe(2);
+  expect(calls.filter(c => c.method === "POST")).toHaveLength(1);
+  refresh.resolve(bootstrap);
 });

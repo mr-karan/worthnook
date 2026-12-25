@@ -4,8 +4,9 @@ import { Link, useLocation } from "react-router";
 
 import { Brand } from "./TopBar";
 import { AccountLinks } from "./SideRail";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import {
+  OUTLOOK_NAV,
   PRIMARY_NAV,
   SETTINGS_NAV,
 } from "./nav";
@@ -40,6 +41,12 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
             <SheetTitle>Worthnook</SheetTitle>
           </SheetHeader>
           <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+            <nav aria-label="Planning">
+              {OUTLOOK_NAV.map(item => <Link key={item.to} to={item.to} onClick={close}
+                className="focus-ring flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-accent active:bg-accent">
+                <item.icon className="size-5 text-primary" aria-hidden="true" /> {item.label}
+              </Link>)}
+            </nav>
             <AccountLinks onNavigate={close} onOpenAddAccount={() => { close(); onOpenAddAccount(); }} />
             <section className="flex flex-col gap-0.5" aria-label="Settings">
               <Link to={SETTINGS_NAV.to} className="focus-ring flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-accent active:bg-accent" onClick={close}>

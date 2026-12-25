@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { PUBLIC_API_PATHS } from "./auth/sessions.ts";
+import { isPublicApi } from "./auth/sessions.ts";
 import { isQuery, type Operation } from "./routes/operation.ts";
 
 const json = (schema: unknown) => ({ "application/json": { schema } });
@@ -14,7 +14,7 @@ function describe({ name, description, schema, method, path, param, optionalBody
       parameters.push({ name: key, in: "query", required: input.required?.includes(key) ?? false, schema: field });
     }
   }
-  const created = name.startsWith("create_") || name === "setup_owner";
+  const created = name.startsWith("create_") || name === "setup_owner" || name === "accept_invite";
   const response = output ? z.toJSONSchema(output) : name === "monthly_history"
     ? { type: "array", items: { type: "object" } } : { type: "object" };
   const success = name === "ask"
@@ -22,7 +22,7 @@ function describe({ name, description, schema, method, path, param, optionalBody
     : { description: "Success", content: json(response) };
   return {
     operationId: name, summary: description, parameters,
-    ...(PUBLIC_API_PATHS.has(path) ? { security: [] } : {}),
+    ...(isPublicApi(method, path) ? { security: [] } : {}),
     ...(input && !isQuery(method) ? { requestBody: { required: !optionalBody, content: json(input) } } : {}),
     responses: {
       [created ? "201" : "200"]: success,

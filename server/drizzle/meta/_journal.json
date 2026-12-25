@@ -8,6 +8,20 @@
       "when": 1796565112670,
       "tag": "0000_normal_blue_shield",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798208366565,
+      "tag": "0001_stiff_frank_castle",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798209182661,
+      "tag": "0002_household_access",
+      "breakpoints": true
     }
   ]
 }

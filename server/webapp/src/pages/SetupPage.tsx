@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 
 import { useDocumentTitle } from "@/components/shell/documentTitle";
 import { ErrorState } from "@/components/states";
@@ -12,7 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/useSession";
 import { AUTH_STATUS_KEY } from "@/api/auth";
-import { ApiError } from "@/lib/api";
+import { addPasskey, supportsPasskeys } from "@/api/passkeys";
+import { RecoveryCodes } from "@/components/RecoveryCodes";
+import { api, ApiError } from "@/lib/api";
 import {
   answerLost,
   confirmationError,
@@ -29,12 +31,69 @@ import {
 
 type Outcome =
   | { kind: "editing" }
+  | { kind: "created"; codes: string[] }
   | { kind: "sending" }
   | { kind: "uncertain"; username: string }
   | { kind: "claimed"; username: string };
 
-export function SetupPage() {
-  useDocumentTitle("Set up Worthnook");
+type Invite = { valid: boolean; role: string; label?: string };
+
+export function InviteAcceptPage() {
+  const { token } = useParams();
+  return <Invitation key={token} token={token!} />;
+}
+
+function Invitation({ token }: { token: string }) {
+  const [invite, setInvite] = useState<Invite>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get<Invite>("/api/v1/auth/invites/" + encodeURIComponent(token), controller.signal)
+      .then(setInvite).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [token, attempt]);
+  if (invite?.valid) return <SetupPage invite={{ ...invite, token }} />;
+  return <main id="main-content" className="m-auto flex max-w-md flex-col gap-4 p-6">
+    <h1 className="display-title text-3xl">Join Worthnook</h1>
+    {failed ? <ErrorState title="Could not check the invitation." message="Check your connection."
+      onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} /> :
+      invite ? <><p>This invitation has expired or is no longer available. Ask the owner for another link.</p>
+        <Link className="text-primary underline" to="/login">Log in</Link></> : <p role="status">Checking invitation…</p>}
+  </main>;
+}
+
+function Onboarding({ codes }: { codes: string[] }) {
+  const navigate = useNavigate();
+  const [added, setAdded] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function enroll() {
+    setPending(true);
+    setError("");
+    try {
+      await addPasskey();
+      setAdded(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Add your passkey later in Settings.");
+    } finally {
+      setPending(false);
+    }
+  }
+  return <div className="flex flex-col gap-4">
+    <RecoveryCodes codes={codes} />
+    {added ? <p role="status">Passkey added.</p> : supportsPasskeys() ?
+      <Button type="button" className="h-auto min-h-11 whitespace-normal" variant="outline" disabled={pending} onClick={enroll}>
+        Add a Passkey (Touch ID / Face ID)
+      </Button> : <p>You can add a passkey in Settings on a supported device.</p>}
+    {error && <FieldError role="alert">{error}</FieldError>}
+    <Button type="button" disabled={pending} onClick={() => navigate("/overview", { replace: true })}>Continue to Worthnook</Button>
+  </div>;
+}
+
+export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
+  const title = invite ? "Join Worthnook" : "Set up Worthnook";
+  useDocumentTitle(title);
   const { session, status, setUp } = useSession();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -71,24 +130,28 @@ export function SetupPage() {
     setOutcome({ kind: "sending" });
     forgetSecrets();
     try {
-      // Setup answers with a session, so the owner is logged in when it returns.
-      await setUp({ username: login.username, name: name.trim(), password: login.password });
+      const { recoveryCodes } = await setUp({ username: login.username, name: name.trim(), password: login.password }, invite?.token);
+      setOutcome({ kind: "created", codes: recoveryCodes });
     } catch (error) {
       await settleRefusal(error, login.username);
       return;
     }
     setSubmitted(false);
-    navigate("/overview", { replace: true });
   }
 
   async function settleRefusal(error: unknown, entered: string) {
+    if (invite && answerLost(error)) {
+      setSubmitted(false);
+      setOutcome({ kind: "claimed", username: entered });
+      return;
+    }
     if (answerLost(error)) {
       setSubmitted(false);
       setOutcome({ kind: "uncertain", username: entered });
       await refreshSetup(entered);
       return;
     }
-    if (error instanceof ApiError && error.status === 409) {
+    if (!invite && error instanceof ApiError && error.status === 409) {
       await client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
       setOutcome({ kind: "claimed", username: entered });
       return;
@@ -118,11 +181,13 @@ export function SetupPage() {
     [hint ? `${id}-help` : "", notice ? `${id}-saved` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
   const usernameNotice = savedUsernameNotice(username);
 
-  if (outcome.kind === "editing" && status.isSuccess && !status.data.setupRequired) {
+  if (!invite && outcome.kind === "editing" && status.isSuccess && !status.data.setupRequired) {
     return <Navigate to={session.kind === "signedIn" ? "/overview" : "/login"} replace />;
   }
   let body: React.ReactNode;
-  if (outcome.kind === "uncertain") {
+  if (outcome.kind === "created") {
+    body = <Onboarding codes={outcome.codes} />;
+  } else if (outcome.kind === "uncertain") {
     body = (
       <div className="flex flex-col gap-4">
         <Alert role="status">
@@ -138,7 +203,7 @@ export function SetupPage() {
     body = (
       <div className="flex flex-col gap-4">
         <Alert role="status">
-          <AlertTitle>This Worthnook already has an owner.</AlertTitle>
+          <AlertTitle>{invite ? "Could not confirm your login." : "This Worthnook already has an owner."}</AlertTitle>
           <AlertDescription>If you just set it up, log in as {outcome.username}.</AlertDescription>
         </Alert>
         <Button type="button" onClick={() => logInAs(outcome.username)}>Log in</Button>
@@ -201,9 +266,11 @@ export function SetupPage() {
       <Card variant="surface">
         <CardHeader>
           <CardTitle>
-            <h1 className="display-title text-3xl">Set up Worthnook</h1>
+            <h1 className="display-title text-3xl">{outcome.kind === "created" ? "Your login is ready" : title}</h1>
           </CardTitle>
-          <CardDescription>Create the owner login for this server.</CardDescription>
+          {outcome.kind !== "created" && <CardDescription className="wrap-anywhere">{invite
+            ? `Join the shared ledger as ${invite.role === "owner" ? "an owner" : "a member"}.${invite.label ? " " + invite.label : ""}`
+            : "Create the owner login for this server."}</CardDescription>}
         </CardHeader>
         <CardContent>{body}</CardContent>
       </Card>

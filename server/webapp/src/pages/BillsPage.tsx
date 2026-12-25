@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router";
 import { CalendarClock, Check, Plus } from "lucide-react";
 
 import { useMarkBillPaid } from "@/api/bills";
+import { type SuggestedBill, useReport } from "@/api/reports";
+import { RecurringReview } from "./bills/RecurringReview";
 import { useBootstrap } from "@/api/ledger";
 import { CategoryMark } from "@/components/CategoryMark";
 import { Figure } from "@/components/Figure";
@@ -15,17 +17,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { fmtCents } from "@/lib/money";
 import type { Bill, BillsSummary, DueBill, PaidBill } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { BillDialog, CADENCE_LABEL } from "./bills/BillDialog";
 import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
 
-type Editing = { bill: Bill | null } | null;
+type Editing = { bill: Bill | null; suggestion?: SuggestedBill } | null;
 
 export function BillsPage() {
   const summary = useBootstrap();
+  const recurring = useReport("recurring");
   const [editing, setEditing] = useState<Editing>(null);
   const edit = (bill: Bill | null) => setEditing({ bill });
   const data = summary.data?.bills;
+  const review = data && <RecurringReview query={recurring} bills={data} onEdit={edit} onAdd={suggestion => setEditing({ bill: null, suggestion })} />;
   return (
     <>
       <PageHeader title="Bills" actions={
@@ -70,7 +74,8 @@ export function BillsPage() {
           })}
         </>
       )}
-      {editing ? <BillDialog bill={editing.bill} onClose={() => setEditing(null)} /> : null}
+      {!summary.isError && review}
+      {editing ? <BillDialog bill={editing.bill} suggestion={editing.suggestion} onClose={() => setEditing(null)} /> : null}
     </>
   );
 }

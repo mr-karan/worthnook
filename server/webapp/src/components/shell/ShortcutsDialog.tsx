@@ -19,6 +19,8 @@ const SINGLE_KEY_GROUPS: Array<{ title: string; rows: Array<[string[], string]> 
       [["G", "P"], "Plan"],
       [["G", "A"], "Activity"],
       [["G", "B"], "Bills"],
+      [["G", "G"], "Goals"],
+      [["G", "R"], "Reports"],
     ],
   },
 ];

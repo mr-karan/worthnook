@@ -34,17 +34,21 @@ export interface DateRange {
   endDate: string;
 }
 
+const monthAndYear = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" });
+const civilDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const localDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+
 /** "4 Oct" for a YYYY-MM-DD date. Formatted in UTC so the civil date never shifts with the browser's zone. */
 export function shortDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  return civilDate.format(new Date(`${date}T00:00:00Z`));
 }
 
 export function formatShortDate(date: Date): string {
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return localDate.format(date);
 }
 
 export function monthTitle(now = new Date()): string {
-  return now.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  return monthAndYear.format(now);
 }
 
 /** "November" for a YYYY-MM month key. */

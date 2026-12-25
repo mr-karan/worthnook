@@ -2,6 +2,7 @@ import type { Context, Handler, Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
+import { ledgerOperation } from "../repos/command.ts";
 import { readJson } from "./_fields.ts";
 
 interface Options {
@@ -36,7 +37,9 @@ export function operation<P extends string, S extends z.ZodType | null>(
     const raw = !schema ? undefined : query
       ? Object.fromEntries(Object.entries(c.req.queries()).map(([k, v]) => [k, v.length === 1 ? v[0] : v]))
       : await readJson(c, options.optionalBody);
-    return handle(c, schema?.parse(raw) as z.output<S>);
+    const input = schema?.parse(raw) as z.output<S>;
+    if (method === "GET") return handle(c, input);
+    return ledgerOperation.run(name, () => handle(c, input));
   };
   definitions.set(handler, { name, description, schema, ...options });
   router.on(method, path, handler);

@@ -11,7 +11,7 @@ export function usePayees(enabled = true, query = "") {
   return useQuery({
     queryKey: [LEDGER, "payees", "search", search],
     enabled,
-    queryFn: () => api.get<{ payees: Payee[] }>(search ? `/api/v1/payees?${new URLSearchParams({ query: search })}` : "/api/v1/payees"),
+    queryFn: ({ signal }) => api.get<{ payees: Payee[] }>(search ? `/api/v1/payees?${new URLSearchParams({ query: search })}` : "/api/v1/payees", signal),
     select: (d) => d.payees,
     placeholderData: keepPreviousData,
   });
@@ -28,7 +28,7 @@ export function usePayeeSuggestions(enabled = true) {
   return useQuery({
     queryKey: [LEDGER, "payees", "suggestions"],
     enabled,
-    queryFn: () => api.get<{ suggestions: EntrySuggestion[] }>("/api/v1/payees/suggestions"),
+    queryFn: ({ signal }) => api.get<{ suggestions: EntrySuggestion[] }>("/api/v1/payees/suggestions", signal),
     select: (d) => d.suggestions,
   });
 }

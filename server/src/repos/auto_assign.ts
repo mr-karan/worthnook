@@ -1,8 +1,7 @@
 import type { Db } from "../db/index.ts";
 import { addMonths, monthsBetween } from "../time.ts";
 import { recordCommand } from "./command.ts";
-import { type BudgetCategoryPlan, CategoryNotFoundError, adjustBudgetRow, categoryMonthFlows, computeBudgetPlan } from "./budget.ts";
-import { salaryDay } from "../ledger/settings.ts";
+import { type BudgetCategoryPlan, CategoryNotFoundError, adjustBudgetRow, type categoryMonthFlows, loadPlanInputs, projectPlan } from "./budget.ts";
 
 export const AUTO_ASSIGN_STRATEGIES = [
   "underfunded",
@@ -25,9 +24,11 @@ interface History {
 }
 
 /** Averages divide by months since the first assignment or on-budget transaction (max 12), so a new household is not diluted by empty months. */
-export function readHistory(db: Db, month: string): History {
+export function historyFromFlows(month: string, source: ReturnType<typeof categoryMonthFlows>): History {
   const lastMonth = addMonths(month, -1);
-  const flows = categoryMonthFlows(db, addMonths(month, -HISTORY_MONTHS), lastMonth, salaryDay(db));
+  const from = addMonths(month, -HISTORY_MONTHS);
+  const included = (row: { month: string }) => row.month >= from && row.month < month;
+  const flows = { assigned: source.assigned.filter(included), activity: source.activity.filter(included) };
 
   const firstMonth = [...flows.assigned.map((r) => r.month), ...flows.activity.map((r) => r.month)].sort()[0];
   const months = firstMonth === undefined ? 0 : Math.min(HISTORY_MONTHS, monthsBetween(firstMonth, month));
@@ -96,7 +97,7 @@ function strategyDeltas(
   return deltas;
 }
 
-function scopedCategories(plan: ReturnType<typeof computeBudgetPlan>, categoryIds: string[] | undefined) {
+function scopedCategories(plan: ReturnType<typeof projectPlan>, categoryIds: string[] | undefined) {
   const all = plan.groups.flatMap((g) => g.categories);
   if (categoryIds === undefined) return all;
   const known = new Set(all.map((c) => c.categoryId));
@@ -109,19 +110,22 @@ export interface AutoAssignPreview {
   strategy: AutoAssignStrategy;
   /** Signed change to the month's total assignment. */
   deltaCents: number;
+  changedCount: number;
 }
 
 export function previewAutoAssign(
   db: Db,
   args: { month: string; today: string; categoryIds?: string[] },
 ): AutoAssignPreview[] {
-  const plan = computeBudgetPlan(db, args.month, args.today);
+  const inputs = loadPlanInputs(db, args.month, args.today);
+  const plan = projectPlan(inputs);
   const categories = scopedCategories(plan, args.categoryIds);
-  const history = readHistory(db, args.month);
+  const history = historyFromFlows(args.month, inputs.flows);
   return AUTO_ASSIGN_STRATEGIES.map((strategy) => {
     let deltaCents = 0;
-    for (const delta of strategyDeltas(strategy, categories, plan.readyToAssign, history).values()) deltaCents += delta;
-    return { strategy, deltaCents };
+    const deltas = strategyDeltas(strategy, categories, plan.readyToAssign, history);
+    for (const delta of deltas.values()) deltaCents += delta;
+    return { strategy, deltaCents, changedCount: deltas.size };
   });
 }
 
@@ -137,9 +141,10 @@ export function applyAutoAssign(
   args: { month: string; today: string; strategy: AutoAssignStrategy; categoryIds?: string[] },
 ): AssignmentChange[] {
   return recordCommand(db, (tx) => {
-    const plan = computeBudgetPlan(db, args.month, args.today);
+    const inputs = loadPlanInputs(db, args.month, args.today);
+    const plan = projectPlan(inputs);
     const categories = scopedCategories(plan, args.categoryIds);
-    const deltas = strategyDeltas(args.strategy, categories, plan.readyToAssign, readHistory(db, args.month));
+    const deltas = strategyDeltas(args.strategy, categories, plan.readyToAssign, historyFromFlows(args.month, inputs.flows));
     const assignedById = new Map(categories.map((c) => [c.categoryId, c.assignedCents]));
     const changes: AssignmentChange[] = [];
     for (const [categoryId, delta] of deltas) {

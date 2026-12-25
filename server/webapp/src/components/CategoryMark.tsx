@@ -4,7 +4,7 @@ import {
   Smartphone, Tag, TrendingUp, Utensils, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const ICONS: ReadonlyArray<readonly [readonly string[], LucideIcon]> = [
   [["uncategor"], CircleHelp],
@@ -21,7 +21,7 @@ const ICONS: ReadonlyArray<readonly [readonly string[], LucideIcon]> = [
   [["cloth", "apparel"], Shirt],
   [["shop"], ShoppingBag],
   [["health", "medical", "doctor", "pharma"], HeartPulse],
-  [["insur"], Shield],
+  [["insur", "emergency"], Shield],
   [["household", "help", "maid", "cook"], HandHelping],
   [["repair", "maintenance"], Wrench],
   [["entertain", "movie"], Clapperboard],

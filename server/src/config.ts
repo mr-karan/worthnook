@@ -87,6 +87,7 @@ export interface AppConfig {
   port: number;
   /** Defaults to true on a non-loopback bind so a reachable server is never open by accident. */
   requireAuth: boolean;
+  publicUrl?: string;
   demo?: { username: string; password: string };
   modelBaseUrl: string;
   modelId: string;
@@ -222,6 +223,13 @@ export function loadConfig(): AppConfig {
   const host = getEnv("WORTHNOOK_HOST", "127.0.0.1");
   // A reachable server must not run open: the ledger and the paid model are one unauthenticated request away.
   const reachable = !isLoopbackHost(host);
+  const publicUrl = getOptionalEnv("WORTHNOOK_PUBLIC_URL");
+  if (publicUrl) {
+    const url = new URL(publicUrl);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("config: WORTHNOOK_PUBLIC_URL must be an HTTP or HTTPS origin");
+    }
+  }
   const requireAuth = getBooleanEnv("WORTHNOOK_REQUIRE_AUTH", reachable);
   let demo: AppConfig["demo"];
   if (getBooleanEnv("WORTHNOOK_DEMO_MODE", false)) {
@@ -259,6 +267,7 @@ export function loadConfig(): AppConfig {
     host,
     port,
     requireAuth,
+    publicUrl,
     demo,
     modelBaseUrl,
     modelId,

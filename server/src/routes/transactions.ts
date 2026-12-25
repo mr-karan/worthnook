@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { AppEnv } from "../app.ts";
 import { accounts, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { newId } from "../repos/command.ts";
+import { newId, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { cardPaymentHint, convertToTransfer } from "../transactions/card_payments.ts";
 import {
@@ -138,6 +138,20 @@ operation(transactionsRouter, "POST", "/", "create_transaction",
   const created = createTransaction(db, row);
   return createdJson(c, `/api/v1/transactions/${created.id}`, { transaction: created });
 });
+
+const bulkUpdate = z.strictObject({
+  transactionIds: z.array(z.string().min(1).max(128)).min(1).max(200)
+    .refine(ids => new Set(ids).size === ids.length, "Select each transaction once."),
+  patch: patchSchema.pick({ categoryId: true, cleared: true, payeeName: true })
+    .refine(fields => Object.keys(fields).length > 0, "Choose at least one field."),
+});
+
+operation(transactionsRouter, "POST", "/bulk-update", "bulk_update_transactions",
+  "Update category, cleared status or payee on up to 200 transactions together.", bulkUpdate, (c, { transactionIds, patch }) => {
+    const db = c.get("db");
+    const rows = recordCommand(db, () => transactionIds.map(id => patchTransaction(db, id, patch)), { transactionIds });
+    return c.json({ transactions: rows, changedCount: rows.length });
+  });
 
 operation(transactionsRouter, "PATCH", "/:id", "update_transaction",
   "Edit only the supplied transaction fields. Null clears an optional field.", patchSchema, (c, patch) => {

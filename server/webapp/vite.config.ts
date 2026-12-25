@@ -58,7 +58,7 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: process.env.WORTHNOOK_API_URL ?? "http://localhost:8787",
-        changeOrigin: true,
+        changeOrigin: false,
       },
     },
   },

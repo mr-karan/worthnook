@@ -55,7 +55,7 @@ async function connect(app: ReturnType<typeof createApp>, suffix = "") {
     requestInit: { headers: auth }, fetch: async (input, init) => app.request(new Request(String(input), init)),
   });
   await client.connect(transport);
-  return { client, auth, owner };
+  return { client, transport, auth, owner };
 }
 
 test("every ledger tool works through the same authenticated HTTP contract", async () => {
@@ -65,7 +65,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const { tools } = await client.listTools();
     const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
     const expected = Object.entries<Record<string, { operationId: string }>>(spec.paths)
-      .filter(([path]) => !path.includes("/auth/") && !path.includes("/ai/") && !path.endsWith("/health"))
+      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.includes("/ai/") && !path.endsWith("/health"))
       .flatMap(([, methods]) => Object.values(methods).map(op => op.operationId));
     expect(tools.map(tool => tool.name).sort()).toEqual(expected.sort());
     const resultSchema = spec.paths["/api/v1/budget/snapshot"].get.responses["200"].content["application/json"].schema;
@@ -81,7 +81,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     }
     const read = async (path: string) => (await send(app, "GET", "/api/v1/" + path, undefined, auth)).body;
     const { today, month } = await read("bootstrap");
-    await call("create_account", { body: { name: "Bank", openingBalanceCents: 1000000 } });
+    await call("bootstrap_ledger", { body: { id: crypto.randomUUID(), accounts: [{ key: "bank", name: "Bank", openingBalanceCents: 1000000 }] } });
     await call("create_account", { body: { name: "Card", kind: "credit_card" } });
     const { accounts } = await read("accounts");
     const accountId = accounts.find((a: { name: string }) => a.name === "Bank").id;
@@ -123,6 +123,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("create_transaction", { body: { ...payment, extra: true } }, true);
     await call("create_transaction", { body: payment });
     await call("create_transaction", { body: payment }, true);
+    await call("bulk_update_transactions", { body: { transactionIds: [payment.id], patch: { cleared: false } } });
     await call("update_transaction", { id: payment.id, body: { notes: "Telephone" } });
     expect(await call("bills_summary", { month })).toMatchObject({ dueSoon: [{ paymentOptions: [{ id: payment.id }] }] });
     await call("mark_bill_paid", { id, body: {} }, true);
@@ -233,4 +234,91 @@ test("calendar windows end at the requested day and budget navigation stays with
   expect(last.body.days.map((day: { date: string }) => day.date)).toEqual(["9999-12-30", "9999-12-31"]);
   expect((await send(app, "GET", "/api/v1/budget/plan?month=9999-12")).status).toBe(400);
   expect((await send(app, "GET", "/api/v1/month?month=0001-01")).status).toBe(400);
+});
+
+test("stateful MCP subscriptions deliver committed changes, stop on unsubscribe and close with DELETE", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const { client, transport, auth, owner } = await connect(app, "/read-only");
+  const uri = "worthnook://accounts";
+  const updated: string[] = [];
+  const logs: unknown[] = [];
+  const path = "/api/v1/mcp/read-only";
+  const headers = { ...auth, "Mcp-Session-Id": transport.sessionId!, accept: "text/event-stream" };
+  try {
+    expect(transport.sessionId).toBeTruthy();
+    expect(client.getServerCapabilities()?.resources?.subscribe).toBe(true);
+    client.setNotificationHandler("notifications/resources/updated", event => { updated.push(event.params.uri); });
+    client.setNotificationHandler("notifications/message", event => { logs.push(event.params.data); });
+    await client.setLoggingLevel("info");
+    await client.subscribeResource({ uri });
+    const bad = await send(app, "POST", "/api/v1/accounts", { name: "Bad", statementDay: 1 }, owner);
+    expect(bad.status).toBe(422);
+    await send(app, "POST", "/api/v1/accounts", { name: "Bank" }, owner);
+    await vi.waitFor(() => expect(updated).toEqual([uri]));
+    expect(logs).toEqual(["Ledger updated."]);
+    await client.unsubscribeResource({ uri });
+    await client.subscribeResource({ uri: "worthnook://bootstrap" });
+    await send(app, "POST", "/api/v1/accounts", { name: "Cash" }, owner);
+    await vi.waitFor(() => expect(updated).toEqual([uri, "worthnook://bootstrap"]));
+    await transport.terminateSession();
+    expect((await app.request(path, { headers })).status).toBe(404);
+  } finally { await client.close(); }
+});
+
+test("all skills and live resources are readable with the official client", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const { client } = await connect(app);
+  try {
+    const names = ["bootstrap_household", "log_purchases", "review_budget", "plan_payday",
+      "evaluate_purchase", "audit_subscriptions", "monthly_close"];
+    expect((await client.listPrompts()).prompts.map(p => p.name).sort()).toEqual(names.toSorted());
+    for (const name of names) {
+      const prompt = await client.getPrompt({ name });
+      const result = await client.readResource({ uri: "worthnook://skills/" + name });
+      expect(result.contents[0]).toMatchObject({ mimeType: "text/markdown", text: z.object({ text: z.string() }).parse(prompt.messages[0]?.content).text });
+    }
+    for (const path of ["bootstrap", "budget/current", "budget/plan", "bills/current", "accounts", "categories",
+      "overview", "goals", "reports/review"]) {
+      const result = await client.readResource({ uri: "worthnook://" + path });
+      expect(result.contents[0]).toMatchObject({ mimeType: "application/json" });
+    }
+  } finally { await client.close(); }
+});
+
+test("the MCP session cap is shared, bound to credentials and released by idle expiry", async () => {
+  const { app, db } = testApp({ requireAuth: true });
+  const { body: { user } } = await send(app, "POST", "/api/v1/auth/setup", { username: "owner", password: "local fixture password" });
+  const { createSession } = await import("./auth/sessions.ts");
+  const auth = { authorization: "Bearer " + createSession(db, user.id).token };
+  const other = { authorization: "Bearer " + createSession(db, user.id).token };
+  const url = "/api/v1/mcp";
+  const init = (headers: typeof auth = auth) => app.request(url, {
+    method: "POST", headers: { ...headers, "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {
+      protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "session-test", version: "1" },
+    } }),
+  });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    let id = "";
+    for (let i = 0; i < 8; i++) {
+      const response = await init();
+      id = response.headers.get("mcp-session-id")!;
+      expect(id).toBeTruthy();
+      await response.text();
+    }
+    expect((await init()).status).toBe(503);
+    const isolated = await init(other);
+    expect(isolated.status).toBe(200);
+    await isolated.text();
+    const close = (headers: typeof auth) => app.request(url, { method: "DELETE", headers: { ...headers, "mcp-session-id": id } });
+    expect((await close(other)).status).toBe(404);
+    expect((await close(auth)).status).toBe(200);
+    const replacement = await init();
+    id = replacement.headers.get("mcp-session-id")!;
+    expect(id).toBeTruthy();
+    await replacement.text();
+    vi.advanceTimersByTime(30 * 60_000);
+    expect((await close(auth)).status).toBe(404);
+  } finally { vi.useRealTimers(); }
 });

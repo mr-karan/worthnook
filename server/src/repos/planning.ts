@@ -9,8 +9,8 @@ import { DomainError } from "../errors.ts";
 import { householdToday, salaryDay } from "../ledger/settings.ts";
 import { householdMonth } from "../month.ts";
 import type { ApplyInput, CompareInput, Comparison, PlanChange, PlanPreview, PreviewInput } from "../planning.ts";
-import { readHistory } from "./auto_assign.ts";
-import { assignBudget, type BudgetCategoryPlan, CategoryNotFoundError, computeBudgetPlan } from "./budget.ts";
+import { historyFromFlows } from "./auto_assign.ts";
+import { assignBudget, type BudgetCategoryPlan, CategoryNotFoundError, loadPlanInputs, projectPlan } from "./budget.ts";
 import { recordCommand } from "./command.ts";
 
 type Row = BudgetCategoryPlan;
@@ -27,17 +27,18 @@ function goalEffect(row: Row, after: number, days: number) {
   const pace = row.targetProgress?.neededCents;
   if (row.target?.kind !== "by_date" || !pace) return { monthlyPaceCents: null, goalDelayDays: null };
   const { amountCents } = row.target;
-  const gap = (balance: number) => Math.max(0, amountCents - Math.max(0, balance));
+  const gap = (balance: number) => Math.max(0, amountCents - Math.max(0, balance + (row.targetProgress?.countedCents ?? 0)));
   const difference = gap(after) - gap(row.availableCents);
   const delay = Math.sign(difference) * Math.ceil(Math.abs(difference) / pace * days);
   return { monthlyPaceCents: pace, goalDelayDays: Number.isSafeInteger(delay) ? delay : null };
 }
 
-function planningState(db: Db, month: string) {
+export function planningState(db: Db, month: string) {
   const today = householdToday(db);
   const period = householdMonth(today, salaryDay(db), month);
   const { open } = billLedger(db, period.endDate, today);
-  const plan = computeBudgetPlan(db, month, today, open);
+  const inputs = loadPlanInputs(db, month, today, open);
+  const plan = projectPlan(inputs);
   const bills = open.filter(o => month === period.currentMonth || o.dueDate >= period.startDate)
     .map(({ bill, dueDate }) => ({ categoryId: bill.categoryId, amount: -bill.amountCents, dueDate, id: bill.id }));
   // A future-dated deposit in the register can affect the month's closing balance, but cannot fund payday today.
@@ -47,15 +48,15 @@ function planningState(db: Db, month: string) {
       isNull(transactions.transferGroupId), ne(accounts.kind, "credit_card"))).get()?.total ?? 0;
   const cards = month === period.currentMonth ? cardPaymentsDue(db, today, period.endDate) : [];
   let averages: Map<string, number> | undefined;
-  const averageSpent = () => averages ??= readHistory(db, month).averageSpent;
+  const averageSpent = () => averages ??= historyFromFlows(month, inputs.flows).averageSpent;
   const revision = (input: PreviewInput) => createHash("sha256")
     .update(JSON.stringify([input, today, plan, bills, cards, pending,
       input.scenario.kind === "payday" ? [...averageSpent()] : null])).digest("hex");
-  return { today, plan, bills, cards, pending, revision, open, averageSpent };
+  return { today, plan, bills, cards, pending, revision, inputs, averageSpent };
 }
 
-function propose(db: Db, state: ReturnType<typeof planningState>, input: PreviewInput): PlanPreview {
-  const { plan, bills, cards, today, pending, open } = state;
+function propose(state: ReturnType<typeof planningState>, input: PreviewInput): PlanPreview {
+  const { plan, bills, cards, pending, inputs } = state;
   const { scenario, month } = input;
   const purchaseTotalCents = scenario.kind === "purchase" ? money(scenario.amountCents * (scenario.months ?? 1)) : 0;
   const rows = plan.groups.flatMap(g => g.categories);
@@ -86,7 +87,7 @@ function propose(db: Db, state: ReturnType<typeof planningState>, input: Preview
     if (!reasons.has(r.categoryId)) reasons.set(r.categoryId, reason);
   }
 
-  const project = () => proposed.size ? computeBudgetPlan(db, month, today, open, proposed) : plan;
+  const project = () => proposed.size ? projectPlan(inputs, proposed) : plan;
   switch (scenario.kind) {
     case "payday": {
       // Fund each due date in order, including overdue weeks, before the remaining targets.
@@ -183,7 +184,9 @@ function propose(db: Db, state: ReturnType<typeof planningState>, input: Preview
     changes.push({
       categoryId: row.categoryId, categoryName: row.categoryName, reason: reasons.get(row.categoryId) ?? "move",
       previousAssignedCents: row.assignedCents, assignedCents: after.assignedCents,
-      beforeCents: row.availableCents, afterCents, ...goalEffect(row, afterCents, plan.period.totalDays),
+      beforeCents: row.availableCents, afterCents,
+      ...goalEffect(row, row.target?.kind === "by_date" && row.target.countPurchases ? after.availableCents : afterCents,
+        plan.period.totalDays),
     });
   }
   const readyAfterCents = money(projected.readyToAssign);
@@ -199,7 +202,7 @@ function propose(db: Db, state: ReturnType<typeof planningState>, input: Preview
 }
 
 export function previewPlan(db: Db, input: PreviewInput) {
-  return propose(db, planningState(db, input.month), input);
+  return propose(planningState(db, input.month), input);
 }
 
 export function comparePlans(db: Db, input: CompareInput): Comparison {
@@ -207,9 +210,15 @@ export function comparePlans(db: Db, input: CompareInput): Comparison {
   const state = planningState(db, month);
   return {
     month,
-    options: input.options.map(({ name, scenario }) => ({ name, preview: propose(db, state, { month, scenario }) })),
+    options: input.options.map(({ name, scenario }) => ({ name, preview: propose(state, { month, scenario }) })),
     reviewPath: `/app/budget?month=${month}#compare=${encodeURIComponent(JSON.stringify(input))}`,
   };
+}
+
+export function assignmentUndo(next: ReturnType<typeof planningState>, changes: { categoryId: string; previousAssignedCents: number }[]) {
+  const undo: PreviewInput = { month: next.plan.month, scenario: { kind: "assign",
+    assignments: changes.map(c => ({ categoryId: c.categoryId, assignedCents: c.previousAssignedCents })) } };
+  return { ...undo, revision: next.revision(undo) };
 }
 
 export function applyPlan(db: Db, { revision, month, scenario }: ApplyInput) {
@@ -219,14 +228,12 @@ export function applyPlan(db: Db, { revision, month, scenario }: ApplyInput) {
     if (revision !== state.revision(input)) {
       throw new DomainError("Your plan changed. Review the latest amounts before applying.", 409, "stale_plan");
     }
-    const preview = propose(db, state, input);
+    const preview = propose(state, input);
     if (!preview.canApply) throw new DomainError("No funded changes to apply.", 422, "unfunded_plan");
     const changes = preview.changes.filter(c => c.assignedCents !== c.previousAssignedCents)
       .map(({ categoryId, assignedCents, previousAssignedCents }) => ({ categoryId, assignedCents, previousAssignedCents }));
     for (const { categoryId, assignedCents } of changes) assignBudget(db, { month, categoryId, assignedCents });
     const next = planningState(db, month);
-    const undo: PreviewInput = { month, scenario: { kind: "assign",
-      assignments: changes.map(c => ({ categoryId: c.categoryId, assignedCents: c.previousAssignedCents })) } };
-    return { ...next.plan, changes, undo: { ...undo, revision: next.revision(undo) } };
+    return { ...next.plan, changes, undo: assignmentUndo(next, changes) };
   });
 }

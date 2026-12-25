@@ -4,13 +4,14 @@ import { Link, useLocation } from "react-router";
 
 import { useBootstrap } from "@/api/ledger";
 import { Brand } from "./TopBar";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ThemeToggle } from "./ThemeToggle";
 import { AccountMenu } from "./AccountMenu";
 import { balanceDisplay } from "./balanceDisplay";
 import {
+  OUTLOOK_NAV,
   PRIMARY_NAV,
   SETTINGS_NAV,
   accountGroupStorageKey,
@@ -39,7 +40,7 @@ export function SideRail({ children, onOpenAddAccount, onShortcuts }: {
       </div>
       <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain">
         <div className="flex flex-col gap-1" role="group" aria-label="Money workflow">
-          {PRIMARY_NAV.map((item) => (
+          {[...PRIMARY_NAV, ...OUTLOOK_NAV].map((item) => (
             <SpineLink item={item} active={isNavItemActive(item, pathname, accountId)} key={item.to} />
           ))}
         </div>

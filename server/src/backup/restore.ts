@@ -76,12 +76,24 @@ export async function restoreGeneration(
       throw new Error(`Snapshot SHA-256 ${sha256} does not match the manifest`);
     }
     checkIntegrity(tempPath);
+    const staged = new Database(tempPath);
+    try {
+      if (staged.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='api_tokens'").get()) {
+        staged.run("UPDATE api_tokens SET paused = 1 WHERE paused = 0");
+        staged.run("PRAGMA wal_checkpoint(TRUNCATE)");
+      }
+    } finally {
+      staged.close();
+    }
+    checkIntegrity(tempPath);
+    const restored = await readFile(tempPath);
+    const restoredHash = createHash("sha256").update(restored).digest("hex");
     await syncPath(tempPath);
 
     if (options.force) {
       await replaceDestination(tempPath, to, io, async (landed) => {
         const bytes = await readFile(landed);
-        if (createHash("sha256").update(bytes).digest("hex") !== sha256) {
+        if (createHash("sha256").update(bytes).digest("hex") !== restoredHash) {
           throw new Error(`${landed} does not hold the verified snapshot after the rename`);
         }
       });
@@ -93,8 +105,8 @@ export async function restoreGeneration(
     return {
       generation: manifest.generation,
       database: manifest.database.destination,
-      bytes: contents.byteLength,
-      sha256,
+      bytes: restored.byteLength,
+      sha256: restoredHash,
     };
   } finally {
     await removeIfPresent(tempPath);

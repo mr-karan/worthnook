@@ -27,28 +27,94 @@ export const settings = sqliteTable("settings", {
   check("settings_salary_day_valid", sql`${t.salaryDay} BETWEEN 1 AND 28`),
 ]);
 
-export const OWNER_ID = "owner";
-
-// One row at most: the fixed id makes a second setup a primary-key conflict.
-export const owner = sqliteTable("owner", {
+const roles = ["owner", "member"] as const;
+export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
-  passwordHash: text("password_hash").notNull(),
+  role: text("role", { enum: roles }).notNull(),
+  passwordHash: text("password_hash"),
+  disabled: integer("disabled", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull().default(now),
   updatedAt: integer("updated_at").notNull().default(now),
-}, (t) => [
-  check("owner_singleton", sql`${t.id} = 'owner'`),
-  check("owner_username_lowercase", sql`${t.username} = lower(${t.username})`),
+}, t => [
+  check("users_role", sql`${t.role} IN ${inList(roles)}`),
+  check("users_username_lowercase", sql`${t.username} = lower(${t.username})`),
 ]);
 
-// Only the SHA-256 of a session token is stored, so a copied database grants no login.
+const userId = () => text("user_id").references(() => users.id, { onDelete: "cascade" });
+
 export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(),
+  userId: userId().notNull(),
+  recovery: integer("recovery", { mode: "boolean" }).notNull().default(false),
   tokenHash: text("token_hash").notNull().unique(),
   expiresAt: integer("expires_at").notNull(),
   userAgent: text("user_agent"),
   createdAt: integer("created_at").notNull().default(now),
+}, t => [index("sessions_user").on(t.userId)]);
+
+export const passkeys = sqliteTable("passkeys", {
+  id: text("id").primaryKey(),
+  userId: userId().notNull(),
+  credentialId: text("credential_id").notNull().unique(),
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull().default(0),
+  transports: text("transports", { mode: "json" }).$type<string[]>(),
+  deviceType: text("device_type").notNull(),
+  backedUp: integer("backed_up", { mode: "boolean" }).notNull().default(false),
+  name: text("name").notNull(),
+  createdAt: integer("created_at").notNull().default(now),
+  lastUsedAt: integer("last_used_at"),
+}, t => [index("passkeys_user").on(t.userId)]);
+
+export const challenges = sqliteTable("webauthn_challenges", {
+  id: text("id").primaryKey(),
+  challenge: text("challenge").notNull().unique(),
+  purpose: text("purpose", { enum: ["register", "login"] }).notNull(),
+  userId: userId(),
+  sessionId: text("session_id").references(() => sessions.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+  createdAt: integer("created_at").notNull().default(now),
+}, t => [index("challenge_expiry").on(t.expiresAt)]);
+
+export const recoveryCodes = sqliteTable("recovery_codes", {
+  id: text("id").primaryKey(),
+  userId: userId().notNull(),
+  codeHash: text("code_hash").notNull().unique(),
+  usedAt: integer("used_at"),
+  createdAt: integer("created_at").notNull().default(now),
+}, t => [index("codes_user").on(t.userId)]);
+
+export const invites = sqliteTable("household_invites", {
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdByUserId: text("created_by_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role", { enum: roles }).notNull().default("member"),
+  label: text("label"),
+  expiresAt: integer("expires_at").notNull(),
+  usedAt: integer("used_at"),
+  usedByUserId: text("used_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: integer("created_at").notNull().default(now),
+}, t => [check("invites_role", sql`${t.role} IN ${inList(roles)}`)]);
+
+export const apiTokens = sqliteTable("api_tokens", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  prefix: text("prefix").notNull(),
+  scope: text("scope", { enum: ["full", "read-only"] }).notNull(),
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+  expiresAt: integer("expires_at"),
+  lastUsedAt: integer("last_used_at"),
+  createdAt: integer("created_at").notNull().default(now),
+}, t => [check("api_tokens_scope", sql`${t.scope} IN ('full', 'read-only')`)]);
+
+export const bootstrapReceipts = sqliteTable("bootstrap_receipts", {
+  id: text("id").primaryKey(),
+  requestHash: text("request_hash").notNull(),
+  ids: text("ids", { mode: "json" }).$type<Record<string, Record<string, string>>>().notNull(),
+  month: text("month").notNull(),
 });
 
 export const ACCOUNT_KINDS = ["checking", "savings", "credit_card", "cash"] as const;
@@ -135,7 +201,8 @@ export const transactions = sqliteTable("transactions", {
   // (date, occurred_at) also serves date alone.
   index("idx_tx_date_occurred").on(t.date, t.occurredAt),
   index("idx_tx_account_date").on(t.accountId, t.date),
-  index("idx_tx_category").on(t.categoryId),
+  index("idx_tx_category_date").on(t.categoryId, t.date),
+  index("idx_tx_unlinked_charge").on(t.accountId, t.payeeName, t.date, t.createdAt).where(sql`recurrence_id IS NULL`),
   index("idx_tx_transfer_group").on(t.transferGroupId).where(sql`transfer_group_id IS NOT NULL`),
   index("idx_tx_recurrence").on(t.recurrenceId).where(sql`recurrence_id IS NOT NULL`),
   check("transactions_origin_valid", sql`${t.origin} IN ${inList(TRANSACTION_ORIGINS)}`),

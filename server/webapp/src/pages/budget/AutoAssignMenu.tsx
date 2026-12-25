@@ -37,12 +37,10 @@ export function AutoAssignMenu({ month }: { month: string }) {
   const preview = useAutoAssignPreview(month, null, open);
   const autoAssign = useAutoAssign();
   const { trackAssignBatch } = useUndo();
-  const deltaFor = (strategy: AutoAssignStrategy) =>
-    preview.data?.strategies.find((entry) => entry.strategy === strategy)?.deltaCents ?? null;
 
   const run = (strategy: AutoAssignStrategy) => autoAssign.mutate({ month, strategy }, {
-    onSuccess: ({ changes }) => changes.length > 0
-      ? trackAssignBatch({ month, label: `${STRATEGY_LABEL[strategy]} applied`, assignments: changes })
+    onSuccess: ({ changes, undo }) => changes.length > 0
+      ? trackAssignBatch({ month, undo, label: `${STRATEGY_LABEL[strategy]} applied`, assignments: changes })
       : toast.add({ title: "Nothing changed." }),
     onError: (error) => toast.add({ title: error instanceof Error ? error.message : "Could not assign. Try again.", type: "error" }),
   });
@@ -59,9 +57,11 @@ export function AutoAssignMenu({ month }: { month: string }) {
           <DropdownMenuGroup key={group[0]}>
             {index > 0 ? <DropdownMenuSeparator /> : <DropdownMenuLabel>Auto-Assign for the whole month</DropdownMenuLabel>}
             {group.map((strategy) => {
-              const delta = deltaFor(strategy);
+              const entry = preview.data?.strategies.find(item => item.strategy === strategy);
+              const delta = entry?.deltaCents ?? null;
+              const changed = entry && ((entry.changedCount ?? entry.changes?.length ?? 0) > 0 || entry.deltaCents !== 0);
               return (
-                <DropdownMenuItem key={strategy} disabled={delta === null || delta === 0} onClick={() => run(strategy)}>
+                <DropdownMenuItem key={strategy} disabled={!changed} onClick={() => run(strategy)}>
                   <span className="flex-1">{STRATEGY_LABEL[strategy]}</span>
                   <span className="text-muted-foreground tabular-nums">{delta === null ? "…" : fmtCentsSigned(delta)}</span>
                 </DropdownMenuItem>

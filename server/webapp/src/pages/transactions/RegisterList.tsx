@@ -5,7 +5,7 @@ import { ArrowLeftRight, Clock } from "lucide-react";
 
 import { CategoryMark } from "@/components/CategoryMark";
 import { useUpdateTransaction } from "@/api/transactions";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { currencyMinorDigits, fmtCents } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
 import { Panel } from "@/components/Panel";
@@ -16,7 +16,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { CategoryCell } from "./CategoryCell";
-import { monthHeaderLabel, type CatGroup, type DisplayRow, type RegisterBlock } from "./filters";
+import { monthHeaderLabel, type CatGroup, type RegisterBlock } from "./filters";
 import {
   dayHeading,
   formatTimeOfDay,
@@ -26,9 +26,9 @@ import {
 
 export type RowFlow = "in" | "out" | "transfer";
 
-export function rowFlow(txn: DisplayRow["txn"], cents: number): RowFlow {
+export function rowFlow(txn: Transaction): RowFlow {
   if (txn.transferGroupId) return "transfer";
-  return cents > 0 ? "in" : "out";
+  return txn.amountCents > 0 ? "in" : "out";
 }
 
 const FLOW_TONE: Record<RowFlow, string> = {
@@ -90,7 +90,7 @@ function PendingState({ id }: { id: string }) {
   );
 }
 
-export function rowTitle(txn: DisplayRow["txn"], accountName: (id: string) => string): string {
+export function rowTitle(txn: Transaction, accountName: (id: string) => string): string {
   if (txn.payeeName) return txn.payeeName;
   if (!txn.transferGroupId) return "Unknown";
   const counterpart = txn.transferAccountId ? accountName(txn.transferAccountId) : "";
@@ -99,7 +99,7 @@ export function rowTitle(txn: DisplayRow["txn"], accountName: (id: string) => st
 }
 
 function RowMark({ txn, categoryLabel, className }: {
-  txn: DisplayRow["txn"]; categoryLabel: string; className?: string;
+  txn: Transaction; categoryLabel: string; className?: string;
 }) {
   const kind = txn.transferGroupId ? "transfer" : txn.categoryId ? "category" : "none";
   return (
@@ -138,14 +138,14 @@ export function RegisterList({
   showAccount: boolean;
   entryCount: number;
   selection?: SelectionApi;
-  onTransactionDetails: (transaction: DisplayRow["txn"]) => void;
+  onTransactionDetails: (transaction: Transaction) => void;
 }) {
   const timeZone = useHouseholdTimeZone();
   const today = useBootstrap().data?.today ?? null;
   const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY) && !compact;
   const count = `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}`;
 
-  const selectableIds = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows.filter((r) => !r.txn.transferGroupId).map((r) => r.txn.id) : []));
+  const selectableIds = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows.filter((r) => !r.transferGroupId).map((r) => r.id) : []));
   const hasYears = blocks.some((b) => b.kind === "year");
   const dayLevel = hasYears ? 5 : blocks.some((b) => b.kind === "month") ? 4 : 3;
   const allSelected =
@@ -186,7 +186,7 @@ export function RegisterList({
             <ItemGroup className="gap-0">
               {b.group.rows.map((r) => (
                 <Row
-                  key={r.txn.id}
+                  key={r.id}
                   row={r}
                   categoryColumn={categoryColumn}
                   categoryGroups={categoryGroups}
@@ -275,14 +275,14 @@ function DotList({ items }: { items: ReactNode[] }) {
 }
 
 type RegisterRowProps = {
-  row: DisplayRow;
+  row: Transaction;
   categoryColumn: boolean;
   categoryGroups: CatGroup[];
   categoryName: (id: string | null) => string | null;
   accountName: (id: string) => string;
   showAccount: boolean;
   selection?: SelectionApi;
-  onTransactionDetails: (transaction: DisplayRow["txn"]) => void;
+  onTransactionDetails: (transaction: Transaction) => void;
   timeZone: string | null;
 };
 
@@ -297,7 +297,7 @@ function sameRowProps(a: RegisterRowProps, b: RegisterRowProps): boolean {
     a.timeZone === b.timeZone &&
     a.selection?.toggle === b.selection?.toggle &&
     !!a.selection === !!b.selection &&
-    a.selection?.isSelected(a.row.txn.id) === b.selection?.isSelected(b.row.txn.id);
+    a.selection?.isSelected(a.row.id) === b.selection?.isSelected(b.row.id);
 }
 
 const CHECKBOX_SLOT =
@@ -311,7 +311,7 @@ const CATEGORY_COLUMN = "flex min-w-0 items-center text-sm text-muted-foreground
 const CATEGORY_COLUMN_QUERY = "(min-width: 40rem)";
 
 const Row = memo(function Row({
-  row,
+  row: txn,
   categoryColumn,
   categoryGroups,
   categoryName,
@@ -321,7 +321,6 @@ const Row = memo(function Row({
   onTransactionDetails,
   timeZone,
 }: RegisterRowProps) {
-  const txn = row.txn;
   const isTransfer = !!txn.transferGroupId;
   const isRowSelected = !!selection?.isSelected(txn.id);
   const title = rowTitle(txn, accountName);
@@ -388,7 +387,7 @@ const Row = memo(function Row({
       {categoryColumn ? <div data-slot="register-category" className={CATEGORY_COLUMN}>{category}</div> : null}
 
       <ItemActions className="ml-auto shrink-0 gap-1.5">
-        <RowAmount cents={row.displayCents} flow={rowFlow(txn, row.displayCents)} />
+        <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} />
         <RowState transaction={txn} />
       </ItemActions>
     </Item>

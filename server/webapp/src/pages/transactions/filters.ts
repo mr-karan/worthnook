@@ -134,11 +134,6 @@ export function buildCategoryGroups(
 }
 
 
-export interface DisplayRow {
-  txn: Transaction;
-  displayCents: number;
-}
-
 /** The server's net for one day of the filtered window. */
 export interface DayNet {
   key: string;
@@ -147,19 +142,18 @@ export interface DayNet {
 
 export interface DateGroup {
   date: string;
-  rows: DisplayRow[];
+  rows: Transaction[];
   netCents: number | null;
 }
 
 /** Newest day first; each day's net comes from the server. */
 export function groupByDate(rows: Transaction[], dayNets: DayNet[] = []): DateGroup[] {
   const nets = new Map(dayNets.map(({ key, netCents }) => [key, netCents]));
-  const map = new Map<string, DisplayRow[]>();
+  const map = new Map<string, Transaction[]>();
   for (const t of rows) {
-    const row: DisplayRow = { txn: t, displayCents: t.amountCents };
     const bucket = map.get(t.date);
-    if (bucket) bucket.push(row);
-    else map.set(t.date, [row]);
+    if (bucket) bucket.push(t);
+    else map.set(t.date, [t]);
   }
   return [...map.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
@@ -200,12 +194,21 @@ export function registerBlocks(groups: DateGroup[], monthNets?: RegisterTotals["
   return blocks;
 }
 
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+const registerFormats = new Map<string, Intl.DateTimeFormat>();
+
 export function monthHeaderLabel(value: string): string {
   const [year, month] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
+  return monthFormat.format(new Date(year, month - 1, 1));
 }
 
 export function formatRegisterDate(dateStr: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
   const [year, month, day] = dateStr.split("-").map(Number);
-  return new Intl.DateTimeFormat(undefined, options).format(new Date(year, month - 1, day));
+  const key = JSON.stringify(options);
+  let format = registerFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(undefined, options);
+    registerFormats.set(key, format);
+  }
+  return format.format(new Date(year, month - 1, day));
 }

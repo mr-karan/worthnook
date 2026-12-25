@@ -1,0 +1,23 @@
+import { useQuery } from "@tanstack/react-query";
+import type { Forecast, Goal, MonthReview, RecurringFlag, RecurringMonth, SpendingRoom, SuggestedBill } from "../../../src/report_types";
+import { api } from "@/lib/api";
+import { LEDGER } from "./ledger";
+
+export type { Forecast, Goal, MonthReview, SuggestedBill };
+
+interface Reports {
+  "spending-room": SpendingRoom;
+  goals: Goal[];
+  review: MonthReview;
+  forecast: Forecast;
+  recurring: { asOf: string; monthly: RecurringMonth[]; flags: RecurringFlag[]; suggestions: SuggestedBill[] };
+}
+
+export function useReport<K extends keyof Reports>(name: K, params: Record<string, string> = {}, enabled = true) {
+  const query = new URLSearchParams(params).toString();
+  return useQuery({
+    queryKey: [LEDGER, "reports", name, query],
+    queryFn: ({ signal }) => api.get<Reports[K]>("/api/v1/reports/" + name + (query ? "?" + query : ""), signal),
+    enabled,
+  });
+}

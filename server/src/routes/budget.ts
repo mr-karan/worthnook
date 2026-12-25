@@ -8,10 +8,11 @@ import { ACCOUNT_KINDS, accounts } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
 import { applyInput, compareInput, comparisonResult, planPreview, previewInput } from "../planning.ts";
-import { applyPlan, comparePlans, previewPlan } from "../repos/planning.ts";
+import { applyPlan, assignmentUndo, planningState, comparePlans, previewPlan } from "../repos/planning.ts";
 import { monthContaining } from "../month.ts";
 import { AUTO_ASSIGN_STRATEGIES, applyAutoAssign, previewAutoAssign } from "../repos/auto_assign.ts";
 import { assignBudget, computeBudgetPlan, moveBudget } from "../repos/budget.ts";
+import { recordCommand } from "../repos/command.ts";
 import { clearCategoryTarget, setCategoryTarget } from "../repos/budget_targets.ts";
 import { monthField, ymdField } from "./_fields.ts";
 import { operation } from "./operation.ts";
@@ -112,7 +113,7 @@ operation(budgetRouter, "POST", "/move", "move_budget",
 
 const amountField = z.number().int().positive();
 const behaviorField = z.enum(["set_aside", "refill"]);
-const targetSchema = z.discriminatedUnion("kind", [
+export const targetSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("monthly"), behavior: behaviorField, amountCents: amountField,
     dueDay: z.number().int().min(1).max(31).nullable(),
@@ -122,7 +123,7 @@ const targetSchema = z.discriminatedUnion("kind", [
     weekday: z.number().int().min(0).max(6),
   }),
   z.strictObject({
-    kind: z.literal("by_date"), amountCents: amountField, dueDate: ymdField,
+    kind: z.literal("by_date"), countPurchases: z.boolean().optional(), amountCents: amountField, dueDate: ymdField,
     repeatMonths: z.number().int().min(1).max(120).nullable(),
   }),
 ]);
@@ -165,6 +166,10 @@ operation(budgetRouter, "POST", "/auto-assign", "auto_assign",
   "Apply a funding strategy after preview_auto_assign.", autoAssignBody, (c, { month, strategy, categoryIds }) => {
   const db = c.get("db");
   const today = householdToday(db);
-  const changes = applyAutoAssign(db, { month, today, strategy, categoryIds });
-  return c.json({ ...computeBudgetPlan(db, month, today), changes });
+  return c.json(recordCommand(db, () => {
+    const changes = applyAutoAssign(db, { month, today, strategy, categoryIds });
+    if (changes.length > 500) throw new DomainError("Choose at most 500 categories.", 400, "too_many_changes");
+    const next = planningState(db, month);
+    return { ...next.plan, changes, undo: changes.length ? assignmentUndo(next, changes) : null };
+  }));
 });

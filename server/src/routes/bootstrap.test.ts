@@ -57,3 +57,82 @@ test("bootstrap reads a requested month and checks its query", async () => {
   expect((await send(app, "GET", "/api/v1/bootstrap?month=2027-1")).status).toBe(400);
   expect((await send(app, "GET", "/api/v1/bootstrap?full=1")).status).toBe(400);
 });
+
+test("bootstrap resolves local references, rolls back a late error and returns live data on retry", async () => {
+  const { app } = testApp();
+  const post = (body: unknown) => send(app, "POST", "/api/v1/bootstrap/apply", body);
+  const input = {
+    id: crypto.randomUUID(), settings: { salaryDay: 5, timezone: "Asia/Kolkata" },
+    accounts: [{ key: "bank", name: "Bank", openingBalanceCents: 5000 },
+      { key: "card", name: "Card", kind: "credit_card", statementDay: 2, paymentDueDay: 20, last4: "1234" }],
+    categoryGroups: [{ key: "needs", name: "Needs" }],
+    categories: [{ key: "food", groupKey: "needs", name: "Food",
+      target: { kind: "monthly", behavior: "refill", amountCents: 3000, dueDay: 10 } }],
+    assignments: [{ categoryKey: "food", assignedCents: 1200 }],
+    bills: [{ key: "milk", accountKey: "bank", categoryKey: "food", name: "Milk",
+      amountCents: -500, nextDueDate: "2026-12-08", cadence: "monthly" }],
+  };
+  const before = (await send(app, "GET", "/api/v1/bootstrap")).body;
+  expect((await post({ ...input, bills: [{ ...input.bills[0], accountKey: "missing" }] })).status).toBe(400);
+  expect((await post({ ...input, bills: [{ ...input.bills[0], categoryKey: undefined, categoryId: "missing" }] })).status).toBe(422);
+  expect((await post({ ...input, categories: [...input.categories, ...input.categories] })).status).toBe(400);
+  expect((await post({ ...input, settings: { unknown: 1 } })).status).toBe(400);
+  expect((await send(app, "GET", "/api/v1/bootstrap")).body).toEqual(before);
+  const { status, body: { ids, bootstrap } } = await post(input);
+  expect(status).toBe(200);
+  expect(bootstrap.settings).toMatchObject(input.settings);
+  expect(bootstrap.categories).toHaveLength(2);
+  expect(bootstrap.budget).toMatchObject({ readyToAssign: 3800, underfundedCents: 1800 });
+  expect(bootstrap.bills.dueSoon[0].bill).toMatchObject({
+    id: ids.bills.milk, accountId: ids.accounts.bank, categoryId: ids.categories.food, anchorDay: 8,
+  });
+  expect((await post({ ...input, month: "2027-01" })).status).toBe(409);
+  await send(app, "PATCH", "/api/v1/accounts/" + ids.accounts.bank, { name: "Renamed" });
+  const retry = await post(input);
+  expect(retry.body.ids).toEqual(ids);
+  expect(retry.body.bootstrap.accounts).toHaveLength(2);
+  expect(retry.body.bootstrap.accounts).toContainEqual(expect.objectContaining({ name: "Renamed" }));
+  expect((await post({ id: crypto.randomUUID(), categories: [{ key: "gas", groupId: ids.categoryGroups.needs, name: "Gas" }],
+    assignments: [{ categoryId: ids.categories.food, assignedCents: 3000 }],
+    bills: [{ ...input.bills[0], categoryKey: "gas", accountKey: undefined, accountId: ids.accounts.bank }] })).status).toBe(200);
+});
+
+test("bulk edits are atomic, preserve payee memory and reject unsupported or oversized patches", async () => {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values({ id: "bank", name: "Bank" }).run();
+  db.insert(schema.categoryGroups).values({ id: "g", name: "Needs" }).run();
+  db.insert(schema.categories).values({ id: "food", name: "Food", groupId: "g" }).run();
+  db.insert(schema.transactions).values(["a", "b"].map(id => ({ id, accountId: "bank", amountCents: -200, date: "2026-12-01" }))).run();
+  const patch = { payeeName: "Market", categoryId: "food", cleared: true };
+  const post = (transactionIds: string[], fields: unknown = patch) =>
+    send(app, "POST", "/api/v1/transactions/bulk-update", { transactionIds, patch: fields });
+  expect((await post(["a", "missing"])).status).toBe(404);
+  expect((await post(["a", "b"], { categoryId: "missing" })).status).toBe(422);
+  expect((await post(["a"], { amountCents: 123 })).status).toBe(400);
+  expect((await post(["a", "a"])).status).toBe(400);
+  expect((await post(Array.from({ length: 201 }, (_, i) => String(i)))).status).toBe(400);
+  expect(db.select().from(schema.payeeCategories).all()).toEqual([]);
+  expect(db.select().from(schema.transactions).all().every(row => !row.cleared)).toBe(true);
+  expect((await post(["a", "b"])).body).toMatchObject({ changedCount: 2, transactions: [patch, patch] });
+  expect(db.select().from(schema.payeeCategories).all()).toMatchObject([{ categoryId: "food" }]);
+});
+
+test("auto-assign distinguishes a zero-sum change from a no-op and binds undo to the resulting revision", async () => {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values({ id: "a", name: "Cash", openingBalanceCents: 5000 }).run();
+  db.insert(schema.categoryGroups).values({ id: "g", name: "Needs" }).run();
+  db.insert(schema.categories).values(["a", "b"].map(id => ({ id, name: id, groupId: "g" }))).run();
+  const month = "2026-12";
+  db.insert(schema.budgets).values([
+    { month: "2026-11", categoryId: "a", assignedCents: 100 },
+    { month, categoryId: "b", assignedCents: 100 },
+  ]).run();
+  const path = "/api/v1/budget/auto-assign";
+  const strategy = "assigned_last_month";
+  const preview = async () => (await send(app, "GET", path + "?month=" + month)).body.strategies;
+  expect(await preview()).toContainEqual({ strategy, changedCount: 2, deltaCents: 0 });
+  const { body: { undo } } = await send(app, "POST", path, { month, strategy });
+  expect(await preview()).toContainEqual({ strategy, changedCount: 0, deltaCents: 0 });
+  expect((await send(app, "POST", "/api/v1/budget/apply", undo)).status).toBe(200);
+  expect((await send(app, "POST", "/api/v1/budget/apply", undo)).status).toBe(409);
+});

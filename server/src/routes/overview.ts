@@ -25,10 +25,11 @@ operation(overviewRouter, "GET", "/", "overview",
   if (asOf > today) throw new DomainError("Overview actuals cannot use a future asOf date", 400, "invalid_period");
   const { currencyCode, salaryDay } = readSettings(db);
   const period = overviewPeriod(asOf, today, kind, salaryDay);
+  const overview = computeOverview(db, period.startDate, period.endDate);
   return c.json({
     period,
     currencyCode,
-    ...computeOverview(db, period.startDate, period.endDate),
-    comparison: computeOverviewComparison(db, period),
+    ...overview,
+    comparison: computeOverviewComparison(db, period, overview.flows),
   });
 });

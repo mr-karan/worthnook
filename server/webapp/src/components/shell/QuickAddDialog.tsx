@@ -10,7 +10,7 @@ import { type CategorySource, useParseQuickEntry, type QuickEntryDraft } from "@
 import { useAiEnabled } from "@/hooks/useSession";
 import { currencyMinorDigits, currencySymbol, fmtCents, formatMajorUnits, majorUnitErrorText, readMajorUnits, type MajorUnitReading } from "@/lib/money";
 import { ApiError, formErrors } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { AccountSelect, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { AccountDialog } from "@/components/accounts/AccountDialog";

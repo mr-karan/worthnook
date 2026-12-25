@@ -9,6 +9,7 @@ import {
   optimizeSqlite,
   scheduleSqliteOptimize,
 } from "./db/index.ts";
+import { validateProjectedState } from "./db/integrity.ts";
 import { migrateAndLog } from "./db/migrate.ts";
 import { ensureLedgerSettings } from "./ledger/settings.ts";
 import { log } from "./log.ts";
@@ -19,6 +20,14 @@ const sqlite = getSqliteConnection();
 
 migrateAndLog(db, sqlite);
 ensureLedgerSettings(db, config);
+try {
+  validateProjectedState(db);
+} catch (error) {
+  log.error("startup_integrity_warning", {
+    message: error instanceof Error ? error.message : String(error),
+    advice: "Existing ledger failed startup integrity check; writes remain guarded by recordCommand.",
+  });
+}
 // Migrations can change connection pragmas, so production durability is reasserted after them.
 configureSqliteConnection(sqlite);
 optimizeSqlite(sqlite, true);

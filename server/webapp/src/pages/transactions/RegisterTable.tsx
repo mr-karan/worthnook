@@ -14,11 +14,11 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { useUndo } from "@/undo/UndoProvider";
 
 import { CategoryCell } from "./CategoryCell";
-import { formatRegisterDate, type CatGroup, type DisplayRow, type RegisterBlock } from "./filters";
+import { formatRegisterDate, type CatGroup, type RegisterBlock } from "./filters";
 import {
   ABOVE_ROW,
   PeriodHeading,
@@ -69,17 +69,26 @@ export function RegisterTable({
   onTransactionDetails: (transaction: Transaction, unsaved?: UnsavedRowEdits) => void;
 }) {
   const thisYear = useBootstrap().data?.today?.slice(0, 4) ?? null;
-  const [editing, setEditing] = useState<{ id: string; focus: Column } | null>(null);
+  type Editor = { id: string; focus: Column };
+  const [editing, setEditing] = useState<Editor | null>(null);
+  const active = useRef<Editor | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
 
   const rows = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows : []));
-  const selectableIds = rows.filter((r) => !r.txn.transferGroupId).map((r) => r.txn.id);
+  const selectableIds = rows.filter((r) => !r.transferGroupId).map((r) => r.id);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selection.isSelected(id));
 
-  const startEdit = useCallback((id: string, focus: Column) => setEditing({ id, focus }), []);
-  const stopEdit = useCallback((id: string) => {
+  const startEdit = useCallback((id: string, focus: Column) => {
+    active.current = { id, focus };
+    setEditing(active.current);
+  }, []);
+  const stopEdit = useCallback((editor: Editor) => {
+    if (active.current !== editor) return;
+    active.current = null;
     setEditing(null);
     requestAnimationFrame(() => {
+      if (active.current) return;
+      const { id } = editor;
       tableRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"] [data-row-open]`)?.focus();
     });
   }, []);
@@ -105,16 +114,16 @@ export function RegisterTable({
 
       {blocks.map((b) => b.kind === "day" ? (
         <Fragment key={b.group.date}>
-          {b.group.rows.map((r) => editing?.id === r.txn.id ? (
-            <RowEditor key={r.txn.id} row={r} thisYear={thisYear} focus={editing.focus}
+          {b.group.rows.map((r) => editing?.id === r.id ? (
+            <RowEditor key={r.id} row={r} thisYear={thisYear} focus={editing.focus}
               categoryGroups={categoryGroups} categoryName={categoryName} accountName={accountName}
               showAccount={showAccount}
-              onDone={() => stopEdit(r.txn.id)} onDetails={(unsaved) => { setEditing(null); onTransactionDetails(r.txn, unsaved); }} />
+              onDone={() => stopEdit(editing)} onDetails={(unsaved) => { active.current = null; setEditing(null); onTransactionDetails(r, unsaved); }} />
           ) : (
-            <TableRow key={r.txn.id} row={r} thisYear={thisYear}
+            <TableRow key={r.id} row={r} thisYear={thisYear}
               categoryGroups={categoryGroups} categoryName={categoryName} accountName={accountName}
               showAccount={showAccount}
-              selected={selection.isSelected(r.txn.id)} onToggle={selection.toggle}
+              selected={selection.isSelected(r.id)} onToggle={selection.toggle}
               onEdit={startEdit} />
           ))}
         </Fragment>
@@ -131,7 +140,7 @@ export function RegisterTable({
 }
 
 type TableRowProps = {
-  row: DisplayRow;
+  row: Transaction;
   thisYear: string | null;
   categoryGroups: CatGroup[];
   categoryName: (id: string | null) => string | null;
@@ -152,9 +161,8 @@ function columnUnder(event: MouseEvent<HTMLElement>): Column | null {
 }
 
 const TableRow = memo(function TableRow({
-  row, thisYear, categoryGroups, categoryName, accountName, showAccount, selected, onToggle, onEdit,
+  row: txn, thisYear, categoryGroups, categoryName, accountName, showAccount, selected, onToggle, onEdit,
 }: TableRowProps) {
-  const txn = row.txn;
   const title = rowTitle(txn, accountName);
   const isTransfer = !!txn.transferGroupId;
   return (
@@ -191,7 +199,7 @@ const TableRow = memo(function TableRow({
         <span className="wrap-anywhere">{accountName(txn.accountId)}</span>
       </span> : null}
       <span role="cell" data-col="amount" className={cn(CELL, MONEY_CELL)}>
-        <RowAmount cents={row.displayCents} flow={rowFlow(txn, row.displayCents)} className="font-medium" />
+        <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} className="font-medium" />
         <RowState transaction={txn} />
       </span>
     </div>
@@ -214,8 +222,8 @@ function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: S
   );
 }
 
-function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, accountName, showAccount, onDone, onDetails }: {
-  row: DisplayRow;
+function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryName, accountName, showAccount, onDone, onDetails }: {
+  row: Transaction;
   thisYear: string | null;
   focus: Column;
   categoryGroups: CatGroup[];
@@ -225,7 +233,6 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
   onDone: () => void;
   onDetails: (unsaved: UnsavedRowEdits) => void;
 }) {
-  const committed = row.txn;
   const isTransfer = Boolean(committed.transferGroupId);
   const editable = editableFields(committed);
   const canEdit: Record<Column, boolean> = {
@@ -342,7 +349,7 @@ function RowEditor({ row, thisYear, focus, categoryGroups, categoryName, account
         {showAccount ? <span role="cell" className={CELL}>{lockedText(accountName(committed.accountId))}</span> : null}
         <span role="cell" data-edit="amount" className={cn(CELL, "justify-end")}>
           {!canEdit.amount ? (
-            <RowAmount cents={committed.amountCents} flow={rowFlow(committed, committed.amountCents)}
+            <RowAmount cents={committed.amountCents} flow={rowFlow(committed)}
               className="font-medium text-muted-foreground" />
           ) : (
             <span className="flex w-32 flex-col gap-1">

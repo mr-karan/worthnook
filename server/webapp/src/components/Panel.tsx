@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 /** Overflow is clipped, not hidden: `hidden` makes a scroll container, so a sticky table header would stick to the panel. */
 export function Panel({

@@ -25,7 +25,7 @@ import { operation } from "./operation.ts";
 const billingDayField = z.number().int().min(1).max(31).nullable();
 const last4Field = z.string().regex(/^\d{1,4}$/, "1 to 4 digits").nullable();
 
-const createSchema = z.strictObject({
+export const createSchema = z.strictObject({
   name: nameField,
   kind: z.enum(ACCOUNT_KINDS).default("checking"),
   last4: last4Field.optional(),

@@ -21,6 +21,7 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.71",
     "@modelcontextprotocol/server": "2.5.0",
+    "@simplewebauthn/server": "^14.2.1",
     "ai": "7.0.143",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.16",

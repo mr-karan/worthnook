@@ -10,7 +10,7 @@ export function useAccounts(enabled = true) {
   return useQuery({
     enabled,
     queryKey: [LEDGER, "accounts"],
-    queryFn: () => api.get<{ accounts: Account[] }>("/api/v1/accounts"),
+    queryFn: ({ signal }) => api.get<{ accounts: Account[] }>("/api/v1/accounts", signal),
     select: (d) => d.accounts,
   });
 }
@@ -28,7 +28,7 @@ interface Review {
 export function useAccountReview(accountId: string) {
   return useQuery({
     queryKey: [LEDGER, "reconcile", accountId],
-    queryFn: () => api.get<Review>(`/api/v1/accounts/${accountId}/reconcile`),
+    queryFn: ({ signal }) => api.get<Review>(`/api/v1/accounts/${accountId}/reconcile`, signal),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     gcTime: 0,

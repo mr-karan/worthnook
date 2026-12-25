@@ -28,7 +28,7 @@ const fields = {
   notes: textField.nullable(),
 };
 
-const createSchema = z.strictObject({
+export const createSchema = z.strictObject({
   ...fields,
   payeeName: fields.payeeName.default(null),
   categoryId: fields.categoryId.default(null),

@@ -48,7 +48,7 @@ function usage(): string {
 try {
   const result = await restoreGeneration(parseRestoreArgs(process.argv.slice(2)));
   process.stdout.write(
-    `Restored ${result.database} from generation ${result.generation} (${result.bytes} bytes, sha256 ${result.sha256}, integrity ok)\n`,
+    `Restored ${result.database} from generation ${result.generation} (${result.bytes} bytes, sha256 ${result.sha256}, integrity ok, API tokens paused)\n`,
   );
 } catch (error) {
   process.stderr.write(

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/types";
-import { authStatus, bootstrap, type Call, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { TransactionsPage } from "./TransactionsPage";
 
 const row = (overrides: Partial<Transaction>): Transaction => ({
@@ -140,4 +140,88 @@ test("loading the next page keeps the first page's totals and rows", async () =>
   expect(within(screen.getByRole("region", { name: "Register totals" })).getByText("₹340.00")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   expect(calls.filter((c) => c.path.includes("totals=register"))).toHaveLength(1);
+});
+
+test("a delayed refresh after saving one row preserves the next row's draft and focus", async () => {
+  stubMatchMedia(query => query === "(min-width: 72rem)");
+  const refresh = deferred<typeof bootstrap>();
+  let reads = 0;
+  serve({
+    "GET /api/v1/bootstrap": () => ++reads === 1 ? bootstrap : refresh.promise,
+    "PATCH /api/v1/transactions/t-1": { transaction: row({ notes: "Lunch" }) },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Lunch" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(reads).toBe(2));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Salary" }));
+  const notes = screen.getByLabelText("Notes");
+  notes.focus();
+  fireEvent.change(notes, { target: { value: "Unfinished" } });
+  refresh.resolve(bootstrap);
+  await screen.findByText("Changes saved");
+  await new Promise(requestAnimationFrame);
+  expect(screen.getByDisplayValue("Unfinished")).toBe(document.activeElement);
+});
+
+test("bulk categorisation runs at most six writes and retries only failed rows", async () => {
+  const batch = Array.from({ length: 8 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
+  const gate = deferred<void>();
+  let attempts = 0;
+  const calls = serve({
+    "GET /api/v1/transactions/search": { transactions: batch, nextCursor: null, totals },
+    ...Object.fromEntries(batch.map(t => ["PATCH /api/v1/transactions/" + t.id, async () => {
+      await gate.promise;
+      if (t.id === "3" && ++attempts === 1) return Response.json({}, { status: 503 });
+      return { transaction: t };
+    }])),
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  const apply = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+    fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
+  };
+  await apply();
+  const writes = () => calls.filter(c => c.method === "PATCH");
+  await waitFor(() => expect(writes()).toHaveLength(6));
+  gate.resolve();
+  await screen.findByText("1 selected");
+  expect(writes()).toHaveLength(8);
+  await apply();
+  await waitFor(() => expect(writes().slice(8).map(c => c.path)).toEqual(["/api/v1/transactions/3"]));
+  await waitFor(() => expect(screen.queryByText("1 selected")).toBeNull());
+});
+
+test("a complete custom range starts loading while bootstrap is pending", async () => {
+  const boot = deferred<typeof bootstrap>();
+  const calls = serve({ "GET /api/v1/bootstrap": () => boot.promise });
+  renderPage("/transactions", <TransactionsPage />, "/transactions?range=custom&start=2026-11-02&end=2026-11-03");
+  await waitFor(() => expect(calls.some(c => c.path.includes("startDate=2026-11-02&endDate=2026-11-03"))).toBe(true));
+  boot.resolve(bootstrap);
+  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  expect(calls.filter(c => c.path.includes("transactions/search"))).toHaveLength(1);
+});
+
+test("typing debounces Activity search and cancels the superseded GET", async () => {
+  const pending = deferred<{ transactions: Transaction[]; nextCursor: null }>();
+  let first: AbortSignal | null | undefined;
+  const calls = serve({
+    "GET /api/v1/transactions/search": (call: Call, init: RequestInit) => {
+      if (call.path.includes("query=coffee")) return { transactions: rows, nextCursor: null, totals };
+      first = init.signal;
+      return pending.promise;
+    },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  await waitFor(() => expect(first?.aborted).toBe(false));
+  const search = screen.getByLabelText("Search transactions");
+  fireEvent.change(search, { target: { value: "co" } });
+  fireEvent.change(search, { target: { value: "coffee" } });
+  expect(first?.aborted).toBe(false);
+  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  expect(first?.aborted).toBe(true);
+  expect(calls.filter(c => c.path.includes("transactions/search"))).toHaveLength(2);
+  pending.resolve({ transactions: [], nextCursor: null });
 });

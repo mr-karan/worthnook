@@ -17,7 +17,7 @@ test("setup claims the one owner once, signs in, and stores only a hash of the t
   });
   const claimed = await send(app, "POST", "/api/v1/auth/setup", owner);
   expect(claimed.status).toBe(201);
-  expect(claimed.body.user).toEqual({ id: "owner", username: "karan", name: "Karan S" });
+  expect(claimed.body.user).toEqual({ id: expect.stringMatching(/^[a-f0-9-]{36}$/), role: "owner", username: "karan", name: "Karan S" });
   expect(claimed.body.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
   const cookie = claimed.headers.get("set-cookie")!;
   expect(cookie).toContain("worthnook_session=");
@@ -28,12 +28,12 @@ test("setup claims the one owner once, signs in, and stores only a hash of the t
   const stored = db.select().from(schema.sessions).all();
   expect(stored).toHaveLength(1);
   expect(stored[0]!.tokenHash).not.toBe(claimed.body.token);
-  expect(db.select().from(schema.owner).get()!.passwordHash).toMatch(/^\$argon2id\$/);
+  expect(db.select().from(schema.users).get()!.passwordHash).toMatch(/^\$argon2id\$/);
 
   const second = await send(app, "POST", "/api/v1/auth/setup", { ...owner, username: "intruder" });
   expect(second.status).toBe(409);
   expect(second.body.code).toBe("already_setup");
-  expect(db.select().from(schema.owner).all()).toHaveLength(1);
+  expect(db.select().from(schema.users).all()).toHaveLength(1);
 });
 
 test("a cookie or a Bearer token opens the API; nothing else does", async () => {
@@ -45,7 +45,7 @@ test("a cookie or a Bearer token opens the API; nothing else does", async () => 
   const login = await send(app, "POST", "/api/v1/auth/login", { username: "KARAN", password: owner.password }, { "user-agent": "Worthnook-iOS" });
   expect(login.status).toBe(200);
   const bearer = { authorization: `Bearer ${login.body.token}` };
-  expect((await send(app, "GET", "/api/v1/auth/me", undefined, bearer)).body).toEqual({ id: "owner", username: "karan", name: "Karan S" });
+  expect((await send(app, "GET", "/api/v1/auth/me", undefined, bearer)).body).toEqual({ id: claimed.body.user.id, role: "owner", username: "karan", name: "Karan S" });
   expect((await send(app, "GET", "/api/v1/auth/status", undefined, bearer)).body).toMatchObject({
     setupRequired: false, loggedIn: true, owner: { username: "karan", name: "Karan S" },
   });

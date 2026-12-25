@@ -1,18 +1,18 @@
 // Owner recovery on the host. A password comes from an echo-off prompt or one line on stdin, never argv or env.
 
-import { passwordField, readOwner, setOwnerPassword } from "../src/auth/owner.ts";
+import { hashPassword, passwordField, userFields } from "../src/auth/owner.ts";
 import { revokeSessions } from "../src/auth/sessions.ts";
 import { loadConfig } from "../src/config.ts";
 import { getDb, getSqliteConnection } from "../src/db/index.ts";
 import { migrateAndLog } from "../src/db/migrate.ts";
-import { sessions } from "../src/db/schema.ts";
+import { sessions, users } from "../src/db/schema.ts";
 import { ensureLedgerSettings } from "../src/ledger/settings.ts";
 import { nowMs } from "../src/time.ts";
-import { gt } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 
 const USAGE = `Usage:
   bun scripts/users.ts status
-  bun scripts/users.ts passwd [--password-stdin]`;
+  bun scripts/users.ts passwd [username] [--password-stdin]`;
 
 /** Reads one line with echo off; Ctrl-C aborts. */
 async function readHiddenLine(prompt: string): Promise<string> {
@@ -45,7 +45,7 @@ async function readNewPassword(fromStdin: boolean): Promise<string> {
     if (password.includes("\n")) throw new Error("Send one line on stdin. Nothing was changed.");
   } else {
     if (!process.stdin.isTTY) throw new Error("Refusing to read a password from a pipe without --password-stdin.");
-    password = await readHiddenLine("New owner password: ");
+    password = await readHiddenLine("New password: ");
     if (await readHiddenLine("Type it again: ") !== password) throw new Error("The two entries differ. Nothing was changed.");
   }
   const checked = passwordField.safeParse(password);
@@ -61,14 +61,27 @@ ensureLedgerSettings(db, config);
 
 try {
   if (command === "status") {
-    const owner = readOwner(db);
-    const live = db.select().from(sessions).where(gt(sessions.expiresAt, nowMs())).all().length;
-    console.log(owner ? `owner ${owner.username} (${owner.name}), ${live} live session(s)` : "no owner yet: open /app/ to set one up");
+    const household = db.select(userFields).from(users).all();
+    if (!household.length) console.log("no owner yet: open /app/ to set one up");
+    for (const user of household) {
+      const live = db.select().from(sessions).where(and(eq(sessions.userId, user.id), gt(sessions.expiresAt, nowMs()))).all();
+      console.log(`${user.role} ${user.username} (${user.name}), ${live.length} live session(s)`);
+    }
   } else if (command === "passwd") {
-    if (!readOwner(db)) throw new Error("No owner yet: open /app/ to set one up.");
-    await setOwnerPassword(db, await readNewPassword(rest.includes("--password-stdin")));
-    revokeSessions(db);
-    console.error("Password changed. Every session was signed out.");
+    const names = rest.filter(arg => arg !== "--password-stdin");
+    if (names.length > 1) throw new Error(USAGE);
+    const candidates = db.select(userFields).from(users)
+      .where(names[0] ? eq(users.username, names[0].toLowerCase()) : eq(users.role, "owner")).all();
+    const user = candidates[0];
+    if (!user || candidates.length !== 1) throw new Error("Specify one existing username. Run status to list the household.");
+    const passwordHash = await hashPassword(await readNewPassword(rest.includes("--password-stdin")));
+    db.transaction(tx => {
+      if (!tx.update(users).set({ passwordHash, updatedAt: nowMs() }).where(eq(users.id, user.id)).returning().get()) {
+        throw new Error("User no longer exists.");
+      }
+      revokeSessions(tx, user.id);
+    });
+    console.error(`Password changed. Signed out all sessions for ${user.username}.`);
   } else {
     console.error(USAGE);
     process.exitCode = 2;

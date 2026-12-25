@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2, WalletCards } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { fmtCents } from "@/lib/money";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";

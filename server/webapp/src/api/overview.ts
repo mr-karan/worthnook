@@ -27,6 +27,6 @@ export interface OverviewResponse {
 export function useOverview(asOf?: string) {
   return useQuery({
     queryKey: [LEDGER, "overview", asOf ?? "today"],
-    queryFn: () => api.get<OverviewResponse>(`/api/v1/overview${asOf ? `?${new URLSearchParams({ asOf })}` : ""}`),
+    queryFn: ({ signal }) => api.get<OverviewResponse>(`/api/v1/overview${asOf ? `?${new URLSearchParams({ asOf })}` : ""}`, signal),
   });
 }

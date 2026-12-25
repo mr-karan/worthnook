@@ -11,7 +11,7 @@ import { type DbOrTx, newId, recordCommand } from "../repos/command.ts";
 import { createdJson, nameField, textField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
-const groupCreateSchema = z.strictObject({
+export const groupCreateSchema = z.strictObject({
   name: nameField,
   isIncome: z.boolean().default(false),
   sortOrder: z.number().int().default(0),
@@ -22,7 +22,7 @@ const groupPatchSchema = z.strictObject({
   sortOrder: z.number().int().optional(),
 });
 
-const categoryCreateSchema = z.strictObject({
+export const categoryCreateSchema = z.strictObject({
   name: nameField,
   groupId: z.string().min(1),
   color: z.number().int().nullable().optional(),
@@ -39,7 +39,7 @@ const categoryPatchSchema = z.strictObject({
   sortOrder: z.number().int().optional(),
 });
 
-function requireUserGroup(id: string) {
+export function requireUserGroup(id: string) {
   if (id === canonicalCreditCardPaymentsGroupId()) {
     throw new DomainError("Manage card payment categories through Accounts.", 409, "card_payment_category");
   }

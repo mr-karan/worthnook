@@ -68,6 +68,11 @@ export interface Owner {
   name: string;
 }
 
+export interface HouseholdUser extends Owner {
+  id: string;
+  role: "owner" | "member";
+}
+
 export interface LedgerSettings {
   currencyCode: string;
   minorDigits: number;
@@ -79,6 +84,12 @@ export interface AuthStatus extends LedgerSettings {
   setupRequired: boolean;
   loggedIn: boolean;
   owner?: Owner;
+  user?: HouseholdUser;
+  authenticated?: boolean;
+  recoverySession?: boolean;
+  hasPassword?: boolean;
+  hasPasskeys?: boolean;
+  passkeysAvailable?: boolean;
   aiEnabled: boolean;
   demo?: { username: string; password: string };
 }
@@ -90,7 +101,7 @@ export type TargetBehavior = "set_aside" | "refill";
 export type CategoryTarget =
   | { kind: "monthly"; behavior: TargetBehavior; amountCents: number; dueDay: number | null }
   | { kind: "weekly"; behavior: TargetBehavior; amountCents: number; weekday: number }
-  | { kind: "by_date"; amountCents: number; dueDate: string; repeatMonths: number | null };
+  | { kind: "by_date"; countPurchases?: boolean; amountCents: number; dueDate: string; repeatMonths: number | null };
 
 export interface TargetProgress {
   neededCents: number;

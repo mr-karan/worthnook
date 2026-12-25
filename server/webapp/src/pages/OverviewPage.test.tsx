@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { authStatus, bootstrap, mockServer, stubMatchMedia, renderPage } from "@/test/harness";
+import { authStatus, bootstrap, deferred, mockServer, stubMatchMedia, renderPage } from "@/test/harness";
 import { OverviewPage } from "./OverviewPage";
 import { Standing } from "./overview/NeedsAction";
 
@@ -80,4 +80,36 @@ test("an overdue bill leads once, with its shortfall, and the next occurrence re
   expect(lead.getAttribute("href")).toBe("/bills");
   expect(screen.getAllByRole("link", { name: /Laundry/ })).toHaveLength(2);
   expect(screen.getByRole("link", { name: /Laundry.*due in 6 days/ })).toBeTruthy();
+});
+
+test("the everyday estimate takes the lead without hiding payday or the account floors", async () => {
+  stubMatchMedia();
+  mockServer({ "GET /api/v1/auth/status": authStatus, "GET /api/v1/reports/spending-room": {
+    through: "2026-12-09", payday: "2026-12-10", days: 4, availableCents: 200000, everydayCents: 200000,
+    dailyCents: 50000, shortfallCents: 0, accounts: [{ name: "Current", lowCents: 750000 }],
+  } });
+  const data = structuredClone(bootstrap);
+  data.budget.groups[0].categories[1].status = "funded";
+  renderPage("/overview", <Standing data={data} />);
+  expect(await screen.findByText("₹500.00 a day · 4 days left")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Plan payday/ })).toBeTruthy();
+  expect(screen.getByText("₹7,500.00")).toBeTruthy();
+});
+
+test("the spending estimate starts before bootstrap finishes", async () => {
+  stubMatchMedia();
+  const boot = deferred<typeof bootstrap>();
+  const calls = mockServer({
+    "GET /api/v1/auth/status": authStatus,
+    "GET /api/v1/bootstrap": () => boot.promise,
+    "GET /api/v1/reports/spending-room": {
+      through: "2026-12-09", payday: null, days: 4, availableCents: 200000, everydayCents: 200000,
+      dailyCents: 50000, shortfallCents: 0, accounts: [],
+    },
+  });
+  renderPage("/overview", <OverviewPage />);
+  await waitFor(() => expect(calls.some(c => c.path.endsWith("/reports/spending-room"))).toBe(true));
+  boot.resolve(bootstrap);
+  await screen.findByText(/for everyday spending through/);
+  expect(calls.filter(c => c.path.endsWith("/reports/spending-room"))).toHaveLength(1);
 });

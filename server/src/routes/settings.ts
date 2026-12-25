@@ -11,7 +11,7 @@ import { nowMs } from "../time.ts";
 import { operation } from "./operation.ts";
 
 // The currency is locked at first boot, so it is read-only here.
-const patchBody = z.strictObject({
+export const patchBody = z.strictObject({
   salaryDay: z.number().int().min(1).max(28).optional(),
   timezone: z.string().min(1).max(64).transform((value, ctx) => {
     try {

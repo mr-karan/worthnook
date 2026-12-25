@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import { and, eq, gt, lte, ne } from "drizzle-orm";
 import type { Context, MiddlewareHandler } from "hono";
@@ -6,9 +6,12 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
 import type { AppEnv } from "../app.ts";
 import type { DbOrTx } from "../repos/command.ts";
-import { sessions } from "../db/schema.ts";
-import { jsonError } from "../errors.ts";
+import { sessions, users } from "../db/schema.ts";
+import { DomainError, jsonError } from "../errors.ts";
 import { newId } from "../repos/command.ts";
+import { hashToken, resolveToken } from "./tokens.ts";
+import { publicOrigin } from "./origin.ts";
+import { userFields, type User } from "./owner.ts";
 import { nowMs } from "../time.ts";
 
 export const SESSION_COOKIE = "worthnook_session";
@@ -19,12 +22,11 @@ export function isLedgerRead(method: string, path: string) {
 }
 const READ_ONLY_PREFIX = "read.";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-// A rolling session writes at most once a day, not on every read.
+export const RECENT_SESSION_MS = 10 * 60_000;
+// A rolling session writes at most once a day.
 const ROLL_AFTER_MS = 24 * 60 * 60 * 1000;
 
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+export { hashToken };
 
 export interface IssuedSession {
   id: string;
@@ -32,7 +34,7 @@ export interface IssuedSession {
   expiresAt: number;
 }
 
-export function createSession(db: DbOrTx, userAgent: string | undefined, scope: "owner" | "read-only" = "owner"): IssuedSession {
+export function createSession(db: DbOrTx, userId: string, userAgent?: string, scope: "owner" | "read-only" = "owner", recovery = false): IssuedSession {
   // The full token, including its scope, is hashed. Existing base64url tokens never contain a dot.
   const token = (scope === "read-only" ? READ_ONLY_PREFIX : "") + randomBytes(32).toString("base64url");
   const id = newId();
@@ -40,7 +42,7 @@ export function createSession(db: DbOrTx, userAgent: string | undefined, scope: 
   const expiresAt = at + SESSION_TTL_MS;
   db.delete(sessions).where(lte(sessions.expiresAt, at)).run();
   db.insert(sessions).values({
-    id,
+    id, userId, recovery,
     tokenHash: hashToken(token),
     expiresAt,
     userAgent: userAgent?.slice(0, 200) ?? null,
@@ -49,16 +51,53 @@ export function createSession(db: DbOrTx, userAgent: string | undefined, scope: 
   return { id, token, expiresAt };
 }
 
+export interface LiveSession {
+  id: string;
+  user: User;
+  createdAt: number;
+  recovery: boolean;
+}
+
+export function signedIn(c: Context<AppEnv>) {
+  const session = c.get("session");
+  if (!session) throw new DomainError("Sign in to continue.", 401, "unauthorized");
+  return session;
+}
+
+export function assertLive(db: DbOrTx, session: LiveSession) {
+  if (!db.select({ id: sessions.id }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(eq(sessions.id, session.id), gt(sessions.expiresAt, nowMs()), eq(users.disabled, false))).get()) {
+    throw new DomainError("Sign in again.", 401, "unauthorized");
+  }
+}
+
+export async function reauthenticate(c: Context<AppEnv>, password?: string, reset = false) {
+  const session = signedIn(c);
+  const db = c.get("db");
+  const row = db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, session.user.id)).get();
+  if (password) {
+    if (!row?.hash || !await Bun.password.verify(password, row.hash)) {
+      throw new DomainError("The current password is wrong.", 403, "invalid_credentials");
+    }
+  } else if (nowMs() - session.createdAt > RECENT_SESSION_MS || (reset && row?.hash && !session.recovery)) {
+    throw new DomainError("Enter your current password or sign in again.", 403, "reauth_required");
+  }
+  assertLive(db, session);
+  return session;
+}
+
 /** The live session for a token, its expiry pushed out when a day has passed since the last push. */
-export function resolveSession(db: DbOrTx, token: string): { id: string } | null {
+export function resolveSession(db: DbOrTx, token: string): LiveSession | null {
   const at = nowMs();
-  const row = db.select({ id: sessions.id, expiresAt: sessions.expiresAt }).from(sessions)
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, at))).get();
+  const row = db.select({ id: sessions.id, expiresAt: sessions.expiresAt, user: userFields,
+    createdAt: sessions.createdAt, recovery: sessions.recovery }).from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(eq(users.disabled, false), eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, at))).get();
   if (!row) return null;
   if (row.expiresAt - at < SESSION_TTL_MS - ROLL_AFTER_MS) {
     db.update(sessions).set({ expiresAt: at + SESSION_TTL_MS }).where(eq(sessions.id, row.id)).run();
   }
-  return { id: row.id };
+  return row;
 }
 
 export function deleteSessionByToken(db: DbOrTx, token: string): void {
@@ -66,8 +105,8 @@ export function deleteSessionByToken(db: DbOrTx, token: string): void {
 }
 
 /** Every session but `keepId`, or all of them. */
-export function revokeSessions(db: DbOrTx, keepId?: string | null): void {
-  db.delete(sessions).where(keepId ? ne(sessions.id, keepId) : undefined).run();
+export function revokeSessions(db: DbOrTx, userId: string, keepId?: string): void {
+  db.delete(sessions).where(and(eq(sessions.userId, userId), keepId ? ne(sessions.id, keepId) : undefined)).run();
 }
 
 type Credential = { token: string; via: "bearer" | "cookie" };
@@ -82,7 +121,7 @@ export function requestCredential(c: Context<AppEnv>): Credential | null {
 }
 
 function isHttps(c: Context<AppEnv>): boolean {
-  return new URL(c.req.url).protocol === "https:" || c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
+  return publicOrigin(c).protocol === "https:" || c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
 }
 
 export function setSessionCookie(c: Context<AppEnv>, session: IssuedSession): void {
@@ -106,7 +145,16 @@ export const PUBLIC_API_PATHS = new Set([
   "/api/v1/auth/setup",
   "/api/v1/auth/login",
   "/api/v1/auth/logout",
+  "/api/v1/auth/recovery/login",
+  "/api/v1/auth/passkeys/login/options",
+  "/api/v1/auth/passkeys/login/verify",
 ]);
+
+export function isPublicApi(method: string, path: string) {
+  return PUBLIC_API_PATHS.has(path) ||
+    (method === "GET" && /^\/api\/v1\/auth\/invites\/[^/]+$/.test(path)) ||
+    (method === "POST" && /^\/api\/v1\/auth\/invites\/[^/]+\/accept$/.test(path));
+}
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -116,7 +164,10 @@ function crossSiteWrite(c: Context<AppEnv>): boolean {
   const origin = c.req.header("origin");
   if (!origin) return false;
   try {
-    return new URL(origin).host !== (c.req.header("x-forwarded-host") ?? c.req.header("host"));
+    const parsed = new URL(origin);
+    if (parsed.origin === publicOrigin(c).origin) return false;
+    const forwardedHost = c.req.header("x-forwarded-host")?.split(",")[0]?.trim();
+    return !forwardedHost || parsed.host !== forwardedHost;
   } catch {
     return true;
   }
@@ -128,10 +179,32 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
     const path = c.req.path;
     if (!path.startsWith("/api/")) return next();
     const credential = requestCredential(c);
+    const tokenAdmin = path === "/api/v1/tokens" || path.startsWith("/api/v1/tokens/");
+    const admin = tokenAdmin || path.startsWith("/api/v1/auth/");
+    if (admin) c.header("Cache-Control", "no-store");
+    const forbidden = () => jsonError(c, 403, "forbidden", "An owner session is required.");
+    const unauthorized = () => jsonError(c, 401, "unauthorized", "Sign in to continue.");
+    // Existing session secrets are 43 characters and can start with wnk_ by chance.
+    if (credential?.token.startsWith("wnk_") && credential.token.length > 43) {
+      if (credential.via !== "bearer") return unauthorized();
+      const token = resolveToken(c.get("db"), credential.token);
+      if (!token) return unauthorized();
+      if (token.paused) return jsonError(c, 403, "token_paused", "This token is paused.");
+      if (admin) return forbidden();
+      if (token.scope === "read-only" && path !== REVIEW_ENDPOINT &&
+          (path.startsWith("/api/v1/mcp") || !isLedgerRead(c.req.method, path))) {
+        return jsonError(c, 403, "read_only", "This token can only read ledger data.");
+      }
+      if (token.scope === "full" && path === REVIEW_ENDPOINT) {
+        return jsonError(c, 403, "review_token_required", "Use a read-only token.");
+      }
+      c.set("sessionId", token.id);
+      return next();
+    }
     if (credential) {
       const session = resolveSession(c.get("db"), credential.token);
       if (session && credential.token.startsWith(READ_ONLY_PREFIX)) {
-        const read = (SAFE_METHODS.has(c.req.method) || isLedgerRead(c.req.method, path)) && !path.startsWith("/api/v1/auth/");
+        const read = (SAFE_METHODS.has(c.req.method) || isLedgerRead(c.req.method, path)) && !admin && !path.startsWith("/api/v1/mcp");
         const logout = path === "/api/v1/auth/logout" && c.req.method === "POST";
         if (credential.via !== "bearer" || !(read || logout || path === REVIEW_ENDPOINT)) {
           return jsonError(c, 403, "read_only", "This token can only read ledger data.");
@@ -139,12 +212,21 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
       } else if (session && credential.via === "bearer" && path === REVIEW_ENDPOINT) {
         return jsonError(c, 403, "review_token_required", "Sign in with read-only scope to use this connection.");
       }
-      if (session && credential.via === "cookie" && crossSiteWrite(c)) {
-        return jsonError(c, 403, "cross_site_request", "This request came from another site.");
-      }
+      c.set("session", session);
       c.set("sessionId", session?.id ?? null);
     }
-    if (!requireAuth || c.get("sessionId") !== null || PUBLIC_API_PATHS.has(path)) return next();
+    if (credential?.via !== "bearer" && (admin || credential) && crossSiteWrite(c)) {
+      return jsonError(c, 403, "cross_site_request", "This request came from another site.");
+    }
+    if (isPublicApi(c.req.method, path)) return next();
+    if (admin) {
+      const session = c.get("session");
+      if (!session) return unauthorized();
+      const ownerOnly = tokenAdmin || path.startsWith("/api/v1/auth/invites") ||
+        (c.req.method === "DELETE" && path.startsWith("/api/v1/auth/members/"));
+      if (ownerOnly && session.user.role !== "owner") return forbidden();
+    }
+    if (!requireAuth || c.get("sessionId") !== null) return next();
     return jsonError(c, 401, "unauthorized", "Sign in to continue.");
   };
 }

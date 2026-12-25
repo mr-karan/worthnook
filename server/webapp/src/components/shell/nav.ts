@@ -1,4 +1,4 @@
-import { CalendarClock, Landmark, LayoutDashboard, Settings, Wallet, WalletCards, type LucideIcon } from "lucide-react";
+import { ChartNoAxesCombined, Target, CalendarClock, Landmark, LayoutDashboard, Settings, Wallet, WalletCards, type LucideIcon } from "lucide-react";
 
 import type { Account } from "@/lib/types";
 
@@ -14,6 +14,11 @@ export const PRIMARY_NAV: NavItem[] = [
   { to: "/transactions", label: "Activity", icon: Landmark },
   { to: "/bills", label: "Bills", icon: CalendarClock },
   { to: "/accounts", label: "Accounts", icon: WalletCards },
+];
+
+export const OUTLOOK_NAV: NavItem[] = [
+  { to: "/goals", label: "Goals", icon: Target },
+  { to: "/reports", label: "Reports", icon: ChartNoAxesCombined },
 ];
 
 export const SETTINGS_NAV: NavItem = { to: "/settings", label: "Settings", icon: Settings };

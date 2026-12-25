@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AUTH_STATUS_KEY, authApi, useAuthStatus } from "@/api/auth";
+import { passkeyLogin } from "@/api/passkeys";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { setActiveCurrencyMetadata } from "@/lib/money";
 import type { Owner } from "@/lib/types";
@@ -23,35 +24,31 @@ export function useSession() {
 
   const refreshStatus = useCallback(() => client.invalidateQueries({ queryKey: AUTH_STATUS_KEY }), [client]);
 
-  const logIn = useCallback(async (username: string, password: string) => {
-    await authApi.login(username, password);
+  async function refreshAfter<T>(request: Promise<T>) {
+    const result = await request;
     resetLedger();
     await refreshStatus();
-  }, [resetLedger, refreshStatus]);
+    return result;
+  }
 
-  const setUp = useCallback(async (body: { username: string; name: string; password: string }) => {
-    await authApi.setup(body);
-    resetLedger();
-    await refreshStatus();
-  }, [resetLedger, refreshStatus]);
-
-  // Only the server can delete an HttpOnly cookie, so a logout that did not reach it fails.
-  const logOut = useCallback(async () => {
-    await authApi.logout();
-    resetLedger();
-    await refreshStatus();
-  }, [resetLedger, refreshStatus]);
+  const logIn = (username: string, password: string) => refreshAfter(authApi.login(username, password));
+  const recover = (username: string, code: string) => refreshAfter(authApi.recover(username, code));
+  const logInWithPasskey = () => refreshAfter(passkeyLogin());
+  const setUp = (body: { username: string; name: string; password: string }, invite?: string) =>
+    refreshAfter(authApi.setup(body, invite));
+  const logOut = () => refreshAfter(authApi.logout());
 
   // Stable per login, so effects keyed on the session run once per sign-in, not once per render.
   const data = status.data;
-  const kind = data === undefined ? (status.isError ? "signedOut" : "checking") : data.loggedIn && data.owner ? "signedIn" : "signedOut";
-  const username = data?.owner?.username;
-  const name = data?.owner?.name;
+  const user = data?.user ?? data?.owner;
+  const kind = data === undefined ? (status.isError ? "signedOut" : "checking") : data.loggedIn && user ? "signedIn" : "signedOut";
+  const username = user?.username;
+  const name = user?.name;
   const session = useMemo<SessionState>(
     () => (kind === "signedIn" && username !== undefined && name !== undefined ? { kind, user: { username, name } } : { kind: kind === "signedIn" ? "signedOut" : kind }),
     [kind, username, name],
   );
-  return { session, status, logIn, setUp, logOut };
+  return { session, status, logIn, logInWithPasskey, recover, setUp, logOut };
 }
 
 /** Mounted once: keeps the money formatter on the server's currency and turns a 401 into a status refetch. */

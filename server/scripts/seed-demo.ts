@@ -3,7 +3,7 @@
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 
-import { claimOwner } from "../src/auth/owner.ts";
+import { createUser, hashPassword, signup } from "../src/auth/owner.ts";
 import { uuidv5, WORTHNOOK_ID_NAMESPACE } from "../src/canonical_ids.ts";
 import { loadConfig } from "../src/config.ts";
 import { getDb, getSqliteConnection } from "../src/db/index.ts";
@@ -17,7 +17,7 @@ import { periodFlows } from "../src/repos/overview.ts";
 import { anchorFor, stepDue } from "../src/bills/schedule.ts";
 import { addDays, addMonths } from "../src/time.ts";
 import { learnPayeeCategory } from "../src/transactions/payee_memory.ts";
-import { DEV_PASSWORD, DEV_USERNAME } from "./dev-login.ts";
+import { DEV_NAME, DEV_PASSWORD, DEV_USERNAME } from "./dev-login.ts";
 
 const args = process.argv.slice(2);
 const force = args.includes("--force");
@@ -253,7 +253,7 @@ db.transaction((tx) => {
     { categoryId: cat("rent"), kind: "monthly", behavior: "set_aside", amountCents: rs(32_000), dueDay: 3 },
     { categoryId: cat("groceries"), kind: "monthly", behavior: "refill", amountCents: rs(9_000) },
     { categoryId: cat("emergency"), kind: "by_date", amountCents: rs(3_00_000), dueDate: `${addMonths(currentMonth, 18)}-01` },
-    { categoryId: cat("vacation"), kind: "by_date", amountCents: rs(1_04_000), dueDate: `${addMonths(currentMonth, 6)}-15`, repeatMonths: 12 },
+    { categoryId: cat("vacation"), kind: "by_date", behavior: "spend", amountCents: rs(1_04_000), dueDate: `${addMonths(currentMonth, 6)}-15`, repeatMonths: 12 },
   ]).run();
   tx.insert(schema.budgets).values(budgetRows).run();
   tx.insert(schema.recurrences).values(recurrenceRows).run();
@@ -267,8 +267,12 @@ db.transaction((tx) => {
   validateProjectedState(tx);
 });
 
-if (demoLogin && db.select().from(schema.owner).get() === undefined) {
-  await claimOwner(db, { username: demoLogin.username, name: "Dev", password: demoLogin.password });
+if (demoLogin && db.select().from(schema.users).get() === undefined) {
+  const input = signup.parse({ ...demoLogin, name: DEV_NAME });
+  const hash = await hashPassword(input.password);
+  db.transaction(tx => {
+    if (!tx.select().from(schema.users).get()) createUser(tx, input, hash, "owner");
+  }, { behavior: "immediate" });
 }
 
 const { flows } = periodFlows(db, monthWindow(currentMonth, startDay).startDate, today);

@@ -14,7 +14,7 @@ export function useTransaction(id: string | null) {
     queryKey: [LEDGER, "transaction", id],
     enabled: id !== null,
     retry: false,
-    queryFn: () => api.get<{ transaction: Transaction }>(`/api/v1/transactions/${encodeURIComponent(id ?? "")}`),
+    queryFn: ({ signal }) => api.get<{ transaction: Transaction }>(`/api/v1/transactions/${encodeURIComponent(id ?? "")}`, signal),
     select: (d) => d.transaction,
   });
 }
@@ -69,7 +69,7 @@ export function useTransactionPages(range: DateRange, filters: string, query?: s
     queryKey: [LEDGER, "transaction-search", range, filters, search, metric],
     enabled,
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api.get<TransactionSearchResponse>(transactionSearchPath(range, filters, search, metric, pageParam)),
+    queryFn: ({ pageParam, signal }) => api.get<TransactionSearchResponse>(transactionSearchPath(range, filters, search, metric, pageParam), signal),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const transactions = useMemo(() => result.data?.pages.flatMap((page) => page.transactions) ?? [], [result.data]);
@@ -96,7 +96,7 @@ export function useCreateTransaction() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: createTransaction,
-    onSuccess: () => invalidateLedger(client),
+    onSuccess: () => { void invalidateLedger(client); },
   });
 }
 
@@ -104,14 +104,19 @@ export function useBulkSetCategory() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (vars: { ids: string[]; categoryId: string | null }) => {
-      const results = await Promise.allSettled(
-        vars.ids.map((id) => api.patch(`/api/v1/transactions/${id}`, { categoryId: vars.categoryId })),
-      );
-      const succeeded = results.filter((result) => result.status === "fulfilled").length;
-      if (succeeded !== results.length) {
-        throw new Error(`Categorised ${succeeded} of ${results.length} transactions. Refresh and try the rest again.`);
+      const remaining = vars.ids.values();
+      const failed: string[] = [];
+      async function worker() {
+        for (const id of remaining) {
+          try {
+            await api.patch(`/api/v1/transactions/${id}`, { categoryId: vars.categoryId });
+          } catch {
+            failed.push(id);
+          }
+        }
       }
-      return succeeded;
+      await Promise.all(Array.from({ length: Math.min(6, vars.ids.length) }, worker));
+      return failed;
     },
     onSettled: () => invalidateLedger(client),
   });
@@ -142,7 +147,7 @@ export function useAccountActivity(range: DateRange | undefined) {
   return useQuery({
     queryKey: [LEDGER, "account-activity", range],
     enabled: params !== null,
-    queryFn: () => api.get<{ totals: AccountActivity[] }>(`/api/v1/transactions/search?${params}`),
+    queryFn: ({ signal }) => api.get<{ totals: AccountActivity[] }>(`/api/v1/transactions/search?${params}`, signal),
     select: (d) => d.totals,
   });
 }

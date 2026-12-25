@@ -6,7 +6,7 @@ import { AppEntry } from "@/components/shell/AppEntry";
 import { useAuthStatus } from "@/api/auth";
 import { LoginPage, SessionPending } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { SetupPage } from "@/pages/SetupPage";
+import { InviteAcceptPage, SetupPage } from "@/pages/SetupPage";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 
 function lazyPage<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -15,6 +15,8 @@ function lazyPage<K extends string>(loader: () => Promise<Record<K, ComponentTyp
 
 const AppShell = lazyPage(() => import("@/components/shell/AppShell"), "AppShell");
 const AccountsPage = lazyPage(() => import("@/pages/AccountsPage"), "AccountsPage");
+const GoalsPage = lazyPage(() => import("@/pages/GoalsPage"), "GoalsPage");
+const ReportsPage = lazyPage(() => import("@/pages/ReportsPage"), "ReportsPage");
 const BillsPage = lazyPage(() => import("@/pages/BillsPage"), "BillsPage");
 const BudgetPage = lazyPage(() => import("@/pages/BudgetPage"), "BudgetPage");
 const OverviewPage = lazyPage(() => import("@/pages/OverviewPage"), "OverviewPage");
@@ -36,6 +38,7 @@ export function App() {
           <Route element={<AuthShell />}>
             <Route index element={<AppEntry />} />
             <Route path="login" element={<LoginPage />} />
+            <Route path="invite/:token" element={<InviteAcceptPage />} />
             <Route path="setup" element={<SetupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
@@ -43,6 +46,8 @@ export function App() {
             <Route path="overview" element={<OverviewPage />} />
             <Route path="budget" element={<BudgetPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
+            <Route path="goals" element={<GoalsPage />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="bills" element={<BillsPage />} />
             <Route path="accounts" element={<AccountsPage />} />
             <Route path="settings" element={<SettingsPage />} />

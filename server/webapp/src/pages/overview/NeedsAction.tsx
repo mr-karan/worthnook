@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowRight, CalendarDays } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
+import { useReport } from "@/api/reports";
 import { Figure } from "@/components/Figure";
 import { Badge } from "@/components/ui/badge";
 import { shiftMonth } from "@/lib/dates";
 import { fmtCents } from "@/lib/money";
 import type { Bootstrap, BudgetCategoryPlan, DueBill } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { WeeklyBalanceCheck } from "../accounts/WeeklyBalanceCheck";
 import { isOverspent } from "../budget/planStatus";
 import { formatPeriodDate } from "./periodDates";
@@ -74,13 +76,27 @@ function DailyBalances({ envelopes }: { envelopes: BudgetCategoryPlan[] }) {
   </div>;
 }
 
-export function Standing({ data }: { data: Bootstrap }) {
+export function Standing({ data }: { data?: Bootstrap }) {
+  const room = useReport("spending-room");
+  if (!data) return <>
+    <Skeleton role="status" aria-label="Loading where you stand" className="h-52 w-full rounded-2xl" />
+    <Skeleton className="h-52 w-full rounded-2xl" />
+  </>;
   const envelopes = data.budget.groups.flatMap(group => group.categories);
   const deficits = envelopes.filter(row => isOverspent(row.status)).sort((a, b) => a.availableCents - b.availableCents);
-  const focus = nextDecision(data, envelopes, deficits[0]);
+  const decision = nextDecision(data, envelopes, deficits[0]);
+  const spending = decision?.kind === "setup" || room.isError ? undefined : room.data;
+  const focus = !room.isError && decision?.kind === "payday" ? null : decision;
+  const waiting = decision?.kind === "payday" && room.isLoading;
   return <>
     <div className={cn("flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 @2xl/page:p-6",
       focus?.urgent ? "bg-money-out-soft text-foreground" : "valley bg-panel text-panel-foreground")}>
+      {waiting && <span role="status" className="min-h-28 text-sm text-panel-muted">Checking available balances…</span>}
+      {spending && !focus && <div className="grid gap-1">
+        <h3 className="eyebrow text-panel-muted">{spending.payday ? "Available until " + formatPeriodDate(spending.payday) + " deposit" : "Available through " + formatPeriodDate(spending.through)}</h3>
+        <strong className="text-[clamp(1.85rem,1rem+5cqi,3rem)]"><Figure cents={spending.availableCents} /></strong>
+        <p className="text-sm">{fmtCents(spending.dailyCents)} a day · {plural(spending.days, "day", "days")} left</p>
+      </div>}
       {focus ? <Link to={focus.to} data-slot="standing-ready"
         className="focus-ring group flex flex-col items-start gap-2 rounded-lg active:opacity-80">
         <h3 className={cn("eyebrow wrap-anywhere", !focus.urgent && "text-panel-muted")}>{focus.label}</h3>
@@ -89,7 +105,22 @@ export function Standing({ data }: { data: Bootstrap }) {
         <span className="inline-flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm font-semibold text-foreground group-hover:underline">
           {focus.action} <ArrowRight className="size-4" aria-hidden="true" />
         </span>
-      </Link> : <DailyBalances envelopes={envelopes} />}
+      </Link> : !waiting && !spending && <DailyBalances envelopes={envelopes} />}
+      {spending && <details className="text-sm">
+        <summary className="focus-ring cursor-pointer rounded-sm font-semibold hover:underline active:opacity-75">
+          {focus ? fmtCents(spending.availableCents) + " for everyday spending through " + formatPeriodDate(spending.through) : "How this works"}
+        </summary>
+        <div className="grid gap-2 pbs-2">
+          <p>{fmtCents(spending.everydayCents)} across categories without a dated goal, bill or card payment. We hold back any shortfall in the plan and exclude future income and unassigned cash.</p>
+          <p>Lowest planned balances through {formatPeriodDate(spending.through)} before new spending</p>
+          {spending.accounts.map((a, i) => <p key={i} className="flex flex-wrap justify-between gap-2"><span className="wrap-anywhere">{a.name}</span><strong>{fmtCents(a.lowCents)}</strong></p>)}
+          <Link className="focus-ring underline active:opacity-75" to="/budget">Check category balances</Link>
+        </div>
+      </details>}
+      {spending && spending.shortfallCents > 0 && <Link className="focus-ring text-sm font-semibold underline active:opacity-75" to={spending.accounts.some(a => a.lowCents < 0) ? "/accounts?view=calendar" : "/budget"}>
+        Check a {fmtCents(spending.shortfallCents)} shortfall
+      </Link>}
+      {decision?.kind !== "setup" && room.isError && <button onClick={() => void room.refetch()} className="focus-ring self-start text-sm underline active:opacity-75">Retry spending estimate</button>}
       <Link to="/bills" className="focus-ring flex flex-wrap items-baseline justify-between gap-2 border-bs border-current/20 pbs-4 text-sm hover:underline active:opacity-80">
         <span>Unpaid bills this month</span>
         <strong className="text-base tabular-nums">{fmtCents(data.bills.totals.unpaidCents)}</strong>

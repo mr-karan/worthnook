@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { type BillInput, useDeleteBill, useSaveBill } from "@/api/bills";
+import type { SuggestedBill } from "@/api/reports";
 import { useBootstrap } from "@/api/ledger";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { DateField } from "@/components/DateField";
@@ -22,7 +23,8 @@ export const CADENCE_LABEL: Record<BillCadence, string> = { weekly: "Weekly", mo
 const CADENCES = Object.keys(CADENCE_LABEL) as BillCadence[];
 
 /** An existing schedule always keeps its original direction. */
-export function BillDialog({ bill, newDeposit, onClose }: {
+export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
+  suggestion?: SuggestedBill;
   bill: Bill | null;
   newDeposit?: { accountId?: string };
   onClose: () => void;
@@ -37,13 +39,14 @@ export function BillDialog({ bill, newDeposit, onClose }: {
   const save = useSaveBill();
   const remove = useDeleteBill();
   const [confirming, setConfirming] = useState(false);
-  const [name, setName] = useState(bill?.name ?? "");
-  const [payeeName, setPayeeName] = useState(bill?.payeeName ?? "");
-  const [amount, setAmount] = useState(bill ? formatMajorUnits(Math.abs(bill.amountCents)) : "");
+  const [name, setName] = useState(bill?.name ?? suggestion?.payeeName ?? "");
+  const [payeeName, setPayeeName] = useState(bill?.payeeName ?? suggestion?.payeeName ?? "");
+  const initial = bill ?? suggestion;
+  const [amount, setAmount] = useState(initial ? formatMajorUnits(Math.abs(initial.amountCents)) : "");
   const [cadence, setCadence] = useState<BillCadence>(bill?.cadence ?? "monthly");
-  const [nextDueDate, setNextDueDate] = useState(bill?.nextDueDate ?? data?.today ?? "");
-  const [accountId, setAccountId] = useState(bill?.accountId ?? newDeposit?.accountId ?? accounts[0]?.id ?? "");
-  const [categoryId, setCategoryId] = useState<string | null>(bill?.categoryId ?? null);
+  const [nextDueDate, setNextDueDate] = useState(bill?.nextDueDate ?? suggestion?.nextDueDate ?? data?.today ?? "");
+  const [accountId, setAccountId] = useState(bill?.accountId ?? suggestion?.accountId ?? newDeposit?.accountId ?? accounts[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState<string | null>(bill?.categoryId ?? suggestion?.categoryId ?? null);
   const [autopay, setAutopay] = useState(bill?.autopay ?? false);
   const [remindDays, setRemindDays] = useState(String(bill?.remindDaysBefore ?? 2));
   const [submitted, setSubmitted] = useState(false);
