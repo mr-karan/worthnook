@@ -17,7 +17,6 @@ of at least one-sixth of the mark's width. At small sizes, omit the wordmark.
 | Ink | `#17211E` |
 
 These are brand colors. Product tokens own UI state and contrast.
-The [iPhone app](../ios/) is built and installed through Xcode for now.
 
 ## Describing Worthnook
 

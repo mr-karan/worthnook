@@ -55,12 +55,10 @@ _dev-db:
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 
-# Typecheck and test the server, web client, and design tokens.
+# Typecheck and test the server and web client.
 check:
     cd server && bun run typecheck && bun run test
     cd server/webapp && bun run typecheck && bun run test
-    bun test ./tools/export-design-tokens.test.ts
-    bun tools/export-design-tokens.ts --check
 
 # Typecheck every package without running tests.
 typecheck:
@@ -112,26 +110,3 @@ db-restore from to:
 # Apply pending migrations to the dev ledger.
 dev-migrate:
     cd server && {{dev_env}} bun run db:migrate
-
-# ── iPhone ───────────────────────────────────────────────────────────────────
-
-# Regenerate iPhone palette from the web token source.
-ios-tokens:
-    bun tools/export-design-tokens.ts
-
-# Refresh typed iPhone API fixtures from an isolated seeded server.
-ios-fixtures:
-    bun ios/scripts/generate-fixtures.mjs
-
-# Build the iPhone app and its extensions for any installed iOS simulator.
-ios-build:
-    xcodebuild -project ios/Worthnook.xcodeproj -scheme Worthnook -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/worthnook-dd CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build
-    ios/scripts/sign-simulator.sh /tmp/worthnook-dd
-
-# Test the shared kit.
-ios-test:
-    cd ios/WorthnookKit && swift test
-
-# Run the live server integration test for WorthnookKit.
-ios-integration:
-    ios/scripts/run-session-integration.sh

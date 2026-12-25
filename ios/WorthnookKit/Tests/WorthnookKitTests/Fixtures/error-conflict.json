@@ -1,4 +1,0 @@
-{
-  "error": "Category group still contains categories; move or delete them first",
-  "code": "group_not_empty"
-}
