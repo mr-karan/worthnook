@@ -20,8 +20,6 @@ export function householdMonth(today: string, startDay: number, selected?: strin
   };
 }
 
-export type HouseholdMonth = ReturnType<typeof householdMonth>;
-
 // Same key as monthContaining without date() on every row: a day before startDay belongs to the previous month.
 export function monthKeySql(date: SQLWrapper, startDay: number) {
   if (startDay === 1) return sql<string>`substr(${date}, 1, 7)`;

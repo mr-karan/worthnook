@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { todayInTimezone } from "../time.ts";
-import { computeAgeOfMoney } from "./age_of_money.ts";
+import { ageOfMoneyAt } from "./age_of_money.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { testApp } from "../test_support.ts";
 
@@ -44,17 +44,17 @@ test("simple inflow then outflow yields the day gap", () => {
   addTxn(db, { id: "in", accountId: "a1", amountCents: 100_00, date: "2026-01-01" });
   addTxn(db, { id: "out", accountId: "a1", amountCents: -50_00, date: "2026-01-11" });
 
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: 10 });
+  expect(ageOfMoneyAt(db, [now]).get(now)).toBe(10);
 });
 
 test("null when no outflow can be fully covered", () => {
   const db = makeDb();
   addAccount(db, "a1");
   addTxn(db, { id: "in", accountId: "a1", amountCents: 100_00, date: "2026-01-01" });
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: null });
+  expect(ageOfMoneyAt(db, [now]).get(now)).toBe(null);
 
   addTxn(db, { id: "early-out", accountId: "a1", amountCents: -10_00, date: "2025-12-01" });
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: null });
+  expect(ageOfMoneyAt(db, [now]).get(now)).toBe(null);
 });
 
 test("average of covered outflow ages (multiple batches)", () => {
@@ -67,7 +67,7 @@ test("average of covered outflow ages (multiple batches)", () => {
   addTxn(db, { id: "in3", accountId: "a1", amountCents: 100_00, date: "2026-01-25" });
   addTxn(db, { id: "out3", accountId: "a1", amountCents: -100_00, date: "2026-02-09" });
 
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: 10 });
+  expect(ageOfMoneyAt(db, [now]).get(now)).toBe(10);
 });
 
 test("card purchases do not age cash; paying the card does", () => {
@@ -79,7 +79,7 @@ test("card purchases do not age cash; paying the card does", () => {
   addTxn(db, { id: "pay-out", accountId: "bank", amountCents: -40_00, date: "2026-01-31", transferGroupId: "p", transferAccountId: "card" });
   addTxn(db, { id: "pay-in", accountId: "card", amountCents: 40_00, date: "2026-01-31", transferGroupId: "p", transferAccountId: "bank" });
   // Only the payment spends cash.
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: 30 });
+  expect(ageOfMoneyAt(db, [now]).get(now)).toBe(30);
 });
 
 test("excludes transfers between cash accounts", () => {
@@ -89,7 +89,7 @@ test("excludes transfers between cash accounts", () => {
   addTxn(db, { id: "xfer", accountId: "a1", amountCents: -40_00, date: "2026-01-03", transferGroupId: "g" });
   addTxn(db, { id: "out", accountId: "a1", amountCents: -50_00, date: "2026-01-21" });
 
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: 20 });
+  expect(ageOfMoneyAt(db, [now]).get(now)).toBe(20);
 });
 
 test("household today includes an outflow after midnight IST", () => {
@@ -98,8 +98,8 @@ test("household today includes an outflow after midnight IST", () => {
   addTxn(db, { id: "income", accountId: "bank", amountCents: 1000, date: "2026-09-01" });
   addTxn(db, { id: "spend", accountId: "bank", amountCents: -500, date: "2026-09-11" });
   const today = todayInTimezone("Asia/Kolkata", new Date("2026-09-10T19:00:00Z"));
-  expect(computeAgeOfMoney(db, today)).toEqual({ days: 10 });
-  expect(computeAgeOfMoney(db, "2026-09-10")).toEqual({ days: null });
+  expect(ageOfMoneyAt(db, [today]).get(today)).toBe(10);
+  expect(ageOfMoneyAt(db, ["2026-09-10"]).get("2026-09-10")).toBe(null);
 });
 
 test("the age-of-money endpoint uses the household date near midnight", async () => {

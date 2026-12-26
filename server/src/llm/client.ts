@@ -1,17 +1,5 @@
-import {
-  reasoningFormatForModel,
-  type AppConfig,
-  type ModelReasoningEffort,
-} from "../config.ts";
+import { reasoningFormatForModel, type AppConfig } from "../config.ts";
 import { observedCall } from "./observed.ts";
-
-/** The body was not usable JSON: callers retry with a corrective nudge, unlike transport and timeout errors. */
-export class LlmOutputError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "LlmOutputError";
-  }
-}
 
 /** A non-2xx: the model never judged the input, so callers treat it as operational and retryable. */
 export class LlmHttpError extends Error {
@@ -24,19 +12,11 @@ export class LlmHttpError extends Error {
   }
 }
 
-export interface ChatJsonOptions {
-  /** Names the calling feature for the per-call AI log line (e.g. "sms_parse"). */
+interface ChatJsonOptions {
+  /** Names the calling feature for the per-call AI log line. */
   route: string;
   system: string;
   user: string;
-  history?: { role: string; content: string }[];
-  imageBase64?: string;
-  imageMimeType?: string;
-  temperature?: number;
-  /** OpenRouter reserves the full output window against the balance when unset, so small replies 402. */
-  maxTokens?: number;
-  /** Override the server's parser default for an exceptional extraction call. */
-  reasoningEffort?: ModelReasoningEffort;
   /** Provider-enforced shape when available; callers still validate the decoded answer. */
   jsonSchema?: { name: string; schema: Record<string, unknown> };
 }
@@ -46,21 +26,9 @@ export async function chatJson<T = unknown>(
   opts: ChatJsonOptions,
 ): Promise<T> {
   const url = `${stripTrailingSlash(config.modelBaseUrl)}/chat/completions`;
-  const userContent: unknown = opts.imageBase64
-    ? [
-        { type: "text", text: opts.user },
-        {
-          type: "image_url",
-          image_url: {
-            url: `data:${opts.imageMimeType ?? "image/jpeg"};base64,${opts.imageBase64}`,
-          },
-        },
-      ]
-    : opts.user;
-  const messages: { role: string; content: unknown }[] = [
+  const messages = [
     { role: "system", content: opts.system },
-    ...(opts.history ?? []).map((h) => ({ role: h.role, content: h.content })),
-    { role: "user", content: userContent },
+    { role: "user", content: opts.user },
   ];
 
   const schema = opts.jsonSchema && supportsJsonSchema(new URL(config.modelBaseUrl)) ? opts.jsonSchema : undefined;
@@ -73,16 +41,17 @@ export async function chatJson<T = unknown>(
     },
     body: JSON.stringify(buildRequest(config, {
       model: config.modelId,
-      max_tokens: opts.maxTokens ?? 2048,
+      // OpenRouter reserves the full output window against the balance when unset, so small replies 402.
+      max_tokens: 2048,
       response_format: responseFormat,
       messages,
-    }, opts)),
+    })),
     signal,
   });
   return observedCall({
     event: "ai_call",
     name: "LLM request",
-    // Bound every call so a hung upstream cannot pin the request; generous because vision calls are slow.
+    // Bound every call so a hung upstream cannot pin the request.
     timeoutMs: config.modelTimeoutMs,
     fields: { route: opts.route, model: config.modelId },
     send: async (signal) => {
@@ -111,17 +80,13 @@ function supportsJsonSchema(url: URL): boolean {
   return /(^|\.)api\.openai\.com$/.test(url.hostname) || isOpenRouter(url) || url.port === "11434";
 }
 
-function buildRequest(
-  config: AppConfig,
-  base: Record<string, unknown>,
-  opts: ChatJsonOptions,
-): Record<string, unknown> {
+function buildRequest(config: AppConfig, base: Record<string, unknown>): Record<string, unknown> {
   const format = reasoningFormatForModel(config);
-  const effort = opts.reasoningEffort ?? config.modelParserReasoningEffort;
+  const effort = config.modelParserReasoningEffort;
   if (!format) {
     // Models that think by default (Claude Haiku 5.5) otherwise spend the output budget on unrequested reasoning.
     const reasoning = isOpenRouter(new URL(config.modelBaseUrl)) ? { reasoning: { effort } } : {};
-    return { ...base, ...reasoning, temperature: opts.temperature ?? 0.1 };
+    return { ...base, ...reasoning, temperature: 0.1 };
   }
 
   // GPT-5.6 owns sampling through reasoning mode, and OpenRouter exposes no temperature for Luna.
@@ -135,16 +100,13 @@ function parseJsonObject<T>(raw: string): T {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) {
-    throw new LlmOutputError(`LLM returned non-JSON: ${text.slice(0, 120)}`);
+    throw new Error(`LLM returned non-JSON: ${text.slice(0, 120)}`);
   }
   try {
     return JSON.parse(text.slice(start, end + 1)) as T;
   } catch (cause) {
-    // Re-prompt on malformed JSON such as an Indian-comma 6,275; a hand repair could log a wrong amount.
-    throw new LlmOutputError(
-      `LLM returned malformed JSON: ${text.slice(0, 200)}`,
-      { cause },
-    );
+    // Refuse malformed JSON such as an Indian-comma 6,275; a hand repair could log a wrong amount.
+    throw new Error(`LLM returned malformed JSON: ${text.slice(0, 200)}`, { cause });
   }
 }
 

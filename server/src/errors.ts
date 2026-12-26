@@ -23,17 +23,6 @@ export interface ErrorBody {
   [detail: string]: unknown;
 }
 
-const MACHINE_CODE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
-
-export function isMachineCode(value: string): boolean {
-  return MACHINE_CODE.test(value);
-}
-
-/** Human messages for routes that put the machine code in `error`; the phone and CLI key off these codes. */
-const CODE_MESSAGES: Record<string, string> = {
-  unsupported_currency: "This currency is not supported.",
-};
-
 const STATUS_CODES: Record<number, { code: string; message: string }> = {
   400: { code: "bad_request", message: "The request was invalid." },
   401: { code: "unauthorized", message: "Unauthorized." },
@@ -54,29 +43,19 @@ function statusFallback(status: number): { code: string; message: string } {
   return STATUS_CODES[status] ?? { code: `http_${status}`, message: `Request failed with HTTP ${status}.` };
 }
 
-/** Accepts `{error: sentence}`, `{error: machine_code, ...details}` and bodies with no `error`. */
+/** Bodies without a sentence in `error`, such as an MCP protocol error, get one from the status. */
 export function normalizeErrorBody(status: number, body: unknown): ErrorBody {
   const fallback = statusFallback(status);
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { error: fallback.message, code: fallback.code };
   }
   const { error, code, ...rest } = body as Record<string, unknown>;
-  const explicitCode = typeof code === "string" && code ? code : undefined;
-  const prose = [rest.message, rest.reason].find(
-    (v): v is string => typeof v === "string" && v.trim().length > 0 && !isMachineCode(v),
-  );
-
-  if (typeof error === "string" && error && isMachineCode(error)) {
-    return {
-      ...rest,
-      error: prose ?? CODE_MESSAGES[error] ?? fallback.message,
-      code: explicitCode ?? error,
-    };
-  }
-  const message = typeof error === "string" && error.trim() ? error : prose ?? fallback.message;
-  return { ...rest, error: message, code: explicitCode ?? fallback.code };
+  return {
+    ...rest,
+    error: typeof error === "string" && error.trim() ? error : fallback.message,
+    code: typeof code === "string" && code ? code : fallback.code,
+  };
 }
-
 
 /** A handler that can throw throws a DomainError instead, which app.onError sends through the same shape. */
 export function jsonError(

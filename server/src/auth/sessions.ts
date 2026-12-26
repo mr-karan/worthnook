@@ -28,8 +28,7 @@ const ROLL_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export { hashToken };
 
-export interface IssuedSession {
-  id: string;
+interface IssuedSession {
   token: string;
   expiresAt: number;
 }
@@ -37,18 +36,17 @@ export interface IssuedSession {
 export function createSession(db: DbOrTx, userId: string, userAgent?: string, scope: "owner" | "read-only" = "owner", recovery = false): IssuedSession {
   // The full token, including its scope, is hashed. Existing base64url tokens never contain a dot.
   const token = (scope === "read-only" ? READ_ONLY_PREFIX : "") + randomBytes(32).toString("base64url");
-  const id = newId();
   const at = nowMs();
   const expiresAt = at + SESSION_TTL_MS;
   db.delete(sessions).where(lte(sessions.expiresAt, at)).run();
   db.insert(sessions).values({
-    id, userId, recovery,
+    id: newId(), userId, recovery,
     tokenHash: hashToken(token),
     expiresAt,
     userAgent: userAgent?.slice(0, 200) ?? null,
     createdAt: at,
   }).run();
-  return { id, token, expiresAt };
+  return { token, expiresAt };
 }
 
 export interface LiveSession {

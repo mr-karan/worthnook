@@ -33,23 +33,6 @@ test("Luna parsers use OpenRouter reasoning none and omit temperature", async ()
   expect(body).not.toHaveProperty("temperature");
 });
 
-test("a direct OpenAI Luna request uses reasoning_effort", async () => {
-  const fetchMock = vi.fn().mockResolvedValue(
-    new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] })),
-  );
-  vi.stubGlobal("fetch", fetchMock);
-
-  await chatJson(
-    config({ modelBaseUrl: "https://api.openai.com/v1" }),
-    { route: "test", system: "system", user: "user", reasoningEffort: "low" },
-  );
-
-  const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-  const body = JSON.parse(String(init.body));
-  expect(body.reasoning_effort).toBe("low");
-  expect(body).not.toHaveProperty("temperature");
-});
-
 // Production's "low" rollout raises the parser default itself; assert the AppConfig effort reaches the wire on both transports.
 test("a configured parser default of low reaches OpenRouter as a nested reasoning object", async () => {
   const fetchMock = vi.fn().mockResolvedValue(
