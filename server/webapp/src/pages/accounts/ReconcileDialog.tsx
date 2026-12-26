@@ -58,7 +58,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
           <DialogTitle className="wrap-anywhere">Reconcile {account.name}</DialogTitle>
           <DialogDescription>Compare the posted balance with your statement. Leave pending payments unchecked.</DialogDescription>
         </DialogHeader>
-        {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
+        {query.isLoadingError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
           : !review || posted === undefined ? <Skeleton className="h-56" /> : <>
             <div className="flex flex-col gap-2 rounded-xl bg-muted p-3">
               <div className="flex flex-wrap justify-between gap-1">
@@ -70,12 +70,13 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                 <span className="tabular-nums">{balanceDisplay(card, review.balanceCents).text}</span>
               </div>
             </div>
+            {query.isRefetchError && <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />}
             <div className="grid gap-1">
               <label htmlFor="statement-balance">Statement balance ({currencySymbol()})</label>
               <div className="flex gap-2">
-                <Input id="statement-balance" autoFocus inputMode="decimal" placeholder="0" value={amount} disabled={busy}
+                <Input id="statement-balance" autoFocus inputMode="decimal" placeholder="0" value={amount} disabled={save.isPending}
                   onChange={e => setAmount(e.target.value)} />
-                <NativeSelect aria-label="Balance sign" value={negative ? "-" : "+"} disabled={busy} onChange={e => setNegative(e.target.value === "-")}>
+                <NativeSelect aria-label="Balance sign" value={negative ? "-" : "+"} disabled={save.isPending} onChange={e => setNegative(e.target.value === "-")}>
                   <NativeSelectOption value="+">{card ? "In credit" : "Positive"}</NativeSelectOption>
                   <NativeSelectOption value="-">{card ? "Owed" : "Negative"}</NativeSelectOption>
                 </NativeSelect>
@@ -92,7 +93,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                   const match = gap !== null && gap !== 0 && (checked ? -row.amountCents : row.amountCents) === gap;
                   return <li key={row.id}>
                     <label className="flex cursor-pointer items-center gap-3 py-2 pe-1">
-                      <input type="checkbox" className="ms-1 size-4 shrink-0 accent-primary" checked={checked} disabled={busy}
+                      <input type="checkbox" className="ms-1 size-4 shrink-0 accent-primary" checked={checked} disabled={save.isPending}
                         onChange={() => {
                           const next = new Set(changes);
                           if (!next.delete(row.id)) next.add(row.id);
@@ -117,7 +118,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                 save.reset();
                 void query.refetch();
               }}>Refresh entries</Button> :
-              <Button disabled={busy || gap !== 0} onClick={() => {
+              <Button disabled={busy || query.isError || gap !== 0} onClick={() => {
                 if (statement === null || busy || gap !== 0) return;
                 save.mutate({ revision: review.revision, statementBalanceCents: statement, transactionIds: [...changes] });
               }}>{save.isPending ? "Checking…" : "Reconcile"}</Button>}

@@ -31,7 +31,7 @@ export function GoalsPage() {
     <PageHeader title="Goals" actions={<Button size="sm" onClick={() => { setSelected(undefined); setCreating(true); }} disabled={!boot.data}>
       <Plus aria-hidden="true" /> New goal
     </Button>} />
-    {goals.isError || boot.isError ? <ErrorState title="Could not load goals." message={(goals.error ?? boot.error)!.message}
+    {goals.isLoadingError || boot.isLoadingError ? <ErrorState title="Could not load goals." message={(goals.error ?? boot.error)!.message}
       onRetry={() => { void goals.refetch(); void boot.refetch(); }} /> : !goals.data ? <Skeleton className="h-64" /> :
       goals.data.length === 0 ? <EmptyState title="What are you saving for?" icon={Target}
         hint="Choose a category, an amount and a date. Your goal will also appear in Plan." /> :

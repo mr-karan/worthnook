@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { SessionSync } from "@/hooks/useSession";
+import { authStatus, bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { AccountsPage } from "./AccountsPage";
 import { WeeklyBalanceCheck } from "./accounts/WeeklyBalanceCheck";
 
@@ -165,4 +166,52 @@ test("on narrow screens a card's positive amount owed confirms the signed bank b
   await waitFor(() => expect(calls.find(c => c.method === "POST")?.body).toEqual({
     revision: review.revision, statementBalanceCents: -300000, transactionIds: [],
   }));
+});
+
+test("live ledger changes refresh a visible statement without interrupting typing", async () => {
+  const streams: Stream[] = [];
+  class Stream extends EventTarget {
+    closed = false;
+    readonly url: string;
+    constructor(url: string) { super(); this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  }
+  vi.stubGlobal("EventSource", Stream);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  let name = "Lunch";
+  const path = "/api/v1/accounts/a-hdfc/reconcile";
+  const calls = serve({
+    "GET /api/v1/auth/status": authStatus,
+    ["GET " + path]: () => ({ ...review, entries: [{ ...review.entries[0], name }] }),
+  });
+  const { unmount } = renderPage("/accounts", <><SessionSync /><AccountsPage /></>);
+  fireEvent.click(await screen.findByRole("button", { name: "Reconcile HDFC Savings" }));
+  const input = await screen.findByLabelText<HTMLInputElement>("Statement balance (₹)");
+  input.focus();
+  fireEvent.change(input, { target: { value: "123." } });
+  expect(streams.map(s => s.url)).toEqual(["/api/v1/events"]);
+  const initialReads = calls.filter(c => c.path === path).length;
+  const first = streams[0]!;
+  first.dispatchEvent(new Event("ready"));
+  name = "Breakfast";
+  for (let i = 0; i < 10; i++) first.dispatchEvent(new Event("ledger"));
+  await screen.findByText(name);
+  expect(calls.filter(c => c.path === path)).toHaveLength(initialReads + 1);
+  name = "Dinner";
+  first.dispatchEvent(new Event("ready"));
+  await screen.findByText(name);
+  hidden.mockReturnValue(true);
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(first.closed).toBe(true);
+  name = "Supper";
+  hidden.mockReturnValue(false);
+  document.dispatchEvent(new Event("visibilitychange"));
+  streams[1]!.dispatchEvent(new Event("ready"));
+  await screen.findByText(name);
+  expect(calls.filter(c => c.path === path)).toHaveLength(initialReads + 3);
+  expect(document.activeElement).toBe(input);
+  expect(input.value).toBe("123.");
+  unmount();
+  expect(streams[1]!.closed).toBe(true);
+  hidden.mockRestore();
 });

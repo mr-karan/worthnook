@@ -138,7 +138,7 @@ export function BudgetPage() {
     setSearchParams(next, { replace: true });
   };
 
-  const failed = launch.isError ? launch : other.isError ? other : null;
+  const failed = launch.isLoadingError ? launch : other.isLoadingError ? other : null;
   if (failed) return <><PageHeader title="Plan" /><ErrorState message={failed.error?.message} onRetry={() => void failed.refetch()} /></>;
   if (!month || !plan) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
   const groups = (launch.data?.categoryGroups ?? []).filter((group) => !group.isIncome && !isCardPaymentGroupId(allGroups, group.id));

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AUTH_STATUS_KEY, authApi, useAuthStatus } from "@/api/auth";
+import { invalidateLedger } from "@/api/ledger";
 import { passkeyLogin } from "@/api/passkeys";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { setActiveCurrencyMetadata } from "@/lib/money";
@@ -63,6 +64,46 @@ export function SessionSync() {
     window.addEventListener(UNAUTHORIZED_EVENT, ended);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, ended);
   }, [client]);
+  useEffect(() => {
+    if (!data?.loggedIn || typeof EventSource === "undefined") return;
+    let stream: EventSource | undefined;
+    let timer: number | undefined;
+    function refresh() {
+      if (timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        void invalidateLedger(client);
+      }, 150);
+    }
+    function close() {
+      window.clearTimeout(timer);
+      timer = undefined;
+      stream?.close();
+      stream = undefined;
+    }
+    function connect() {
+      if (document.hidden) return close();
+      if (stream) return;
+      stream = new EventSource("/api/v1/events");
+      stream.addEventListener("ledger", refresh);
+      // EventSource reconnects on transient failures and stops on a 404.
+      let connected = false;
+      stream.addEventListener("ready", () => {
+        if (connected) refresh();
+        connected = true;
+      });
+    }
+    function visibilityChanged() {
+      connect();
+      if (!document.hidden) refresh();
+    }
+    connect();
+    document.addEventListener("visibilitychange", visibilityChanged);
+    return () => {
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      close();
+    };
+  }, [client, data?.loggedIn]);
   return null;
 }
 

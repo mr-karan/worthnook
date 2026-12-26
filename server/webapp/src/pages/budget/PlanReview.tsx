@@ -282,7 +282,7 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
           {badLink && <p role="alert">This proposal is invalid or belongs to another month.</p>}
           {comparison && <PinnedPrice pinned={comparison} current={result} amount={reading.ok ? reading.minor : null}
             onSlide={setAmount} onClear={() => setComparison(null)} />}
-          {preview.isFetching || (editing && scenario) ? <div role="status" className="flex items-center gap-2"><Spinner /> Checking your plan…</div>
+          {(preview.isFetching && !preview.data) || (editing && scenario) ? <div role="status" className="flex items-center gap-2"><Spinner /> Checking your plan…</div>
             : preview.isError ? <p role="alert" className="text-destructive">{preview.error.message}</p>
             : <>
               {options && <Options options={options} selected={choice} choose={setChoice} />}

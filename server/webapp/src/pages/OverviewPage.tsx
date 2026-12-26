@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Bootstrap } from "@/lib/types";
+import type { Bootstrap, Transaction } from "@/lib/types";
 import { cn } from "cn";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { activityEvidenceUrl } from "./overview/evidence";
@@ -99,8 +99,7 @@ function RecentActivity({ data, overview }: { data: Bootstrap; overview: Overvie
   const recent = overview.recentActivity;
   const isArchived = (id: string) => !data.accounts.some((account) => account.id === id);
   const accounts = useAccounts(recent.some((row) => isArchived(row.accountId) || !!row.transferAccountId && isArchived(row.transferAccountId)));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = recent.find((row) => row.id === selectedId) ?? null;
+  const [selected, setSelected] = useState<Transaction | null>(null);
   const blocks = useMemo(() => registerBlocks(groupByDate(recent)), [recent]);
   const categoryGroups = useMemo(() => buildCategoryGroups(data.categories, data.categoryGroups), [data.categories, data.categoryGroups]);
   const accountName = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? accounts.data?.find((a) => a.id === id)?.name ?? "Account unavailable";
@@ -115,11 +114,11 @@ function RecentActivity({ data, overview }: { data: Bootstrap; overview: Overvie
         <RegisterList compact title="Recent activity" blocks={blocks} categoryGroups={categoryGroups}
           categoryName={(id) => data.categories.find((c) => c.id === id)?.name ?? "Uncategorised"}
           accountName={accountName} showAccount entryCount={recent.length}
-          onTransactionDetails={(row) => setSelectedId(row.id)} />
+          onTransactionDetails={setSelected} />
       )}
       <Link to={activityEvidenceUrl(overview.period)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}>View all activity</Link>
       {selected ? <TransactionDetailDialog transaction={selected} accounts={accounts.data ?? data.accounts} categories={data.categories}
-        open onOpenChange={(open) => { if (!open) setSelectedId(null); }} onDeleted={() => setSelectedId(null)} /> : null}
+        open onOpenChange={(open) => { if (!open) setSelected(null); }} onDeleted={() => setSelected(null)} /> : null}
     </section>
   );
 }
