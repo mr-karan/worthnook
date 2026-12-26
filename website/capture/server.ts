@@ -1,0 +1,66 @@
+import { setSystemTime } from "bun:test";
+import { $ } from "bun";
+import { logPurchase } from "./agent.ts";
+import { DEV_USERNAME, DEV_PASSWORD } from "../../server/scripts/dev-login.ts";
+import { createApp } from "../../server/src/app.ts";
+import { loadConfig } from "../../server/src/config.ts";
+import { getDb } from "../../server/src/db/index.ts";
+
+const [name, route, theme, tmp, part] = process.argv.slice(2);
+if (!tmp || !name || !route || !theme) throw new Error("Use just capture-site");
+
+// Freeze only this new process. The public demo still follows the household clock.
+setSystemTime(new Date("2026-12-16T06:00:00Z"));
+await import("../../server/scripts/seed-demo.ts");
+const config = loadConfig();
+const db = getDb(config.dbPath);
+const app = createApp({ config, db });
+const server = Bun.serve({
+  hostname: "127.0.0.1", port: 0, idleTimeout: 255,
+  fetch: (request, server) => app.fetch(request, { server }),
+});
+
+// Cookies ignore ports. Use a different host from the developer's own ledger.
+const tab = "worthnook-" + crypto.randomUUID().slice(0, 10);
+const origin = `http://${tab}.localhost:${server.port}`;
+const phone = name === "phone-log";
+const viewport = JSON.stringify({ width: phone ? 390 : 1280, height: phone ? 844 : 800, deviceScaleFactor: 2, mobile: phone });
+const execute = (code: string) => $`browse execute --tab ${tab} ${code}`.quiet();
+const credentials = JSON.stringify({ username: DEV_USERNAME, password: DEV_PASSWORD });
+try {
+  await $`browse tabs --action new --id ${tab} --url ${origin}/api/v1/health --keepVisible`.quiet();
+  await $`browse emulate --tab ${tab} --viewport ${viewport} --colorScheme ${theme}`.quiet();
+  await execute(`
+    await page.evaluate(async () => {
+      const r = await fetch('/api/v1/auth/login', { method: 'POST', headers: {'content-type':'application/json'},
+        body: JSON.stringify(${credentials}) });
+      if (!r.ok) throw new Error('Demo login failed');
+      localStorage.setItem('worthnook_theme', '${theme}');
+    });
+    await page.goto('${origin}/app/${route}');
+    await page.waitForSelector('main h1');
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.waitForTimeout(500);
+  `).catch(() => { throw new Error("Could not open the demo"); });
+
+  const story = await Bun.file(import.meta.dir + "/stories.js").text();
+  const run = () => execute(`const name = "${name}", tmp = "${tmp}", part = "${part}";\n${story}`);
+  if (part === "still") {
+    await run();
+  } else {
+    await $`browse recording ${tab} start --path ${tmp}/clip.mkv --quality 97 --frameRate 30`.quiet();
+    if (name === "agent") {
+      await Bun.sleep(1350);
+      await logPurchase(db, new URL("/api/v1/mcp", server.url));
+    }
+    await run();
+    const result = await $`browse recording ${tab} stop`.json();
+    if (result.width !== (phone ? 780 : 2560) || result.height !== (phone ? 1688 : 1600)) {
+      throw new Error(`Expected a 2x recording, got ${result.width}x${result.height}`);
+    }
+    await Bun.write(tmp + "/duration", String(result.durationMs / 1000));
+  }
+} finally {
+  await $`browse tabs --action close --tab ${tab}`.quiet().nothrow();
+  server.stop(true);
+}

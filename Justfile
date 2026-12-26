@@ -99,3 +99,7 @@ db-restore from to:
 # Apply pending migrations to the dev ledger.
 dev-migrate:
     cd server && {{dev_env}} bun run db:migrate
+
+# Record the site in Chrome with OpenCode Browse. Optionally pass one media name.
+capture-site name="": build-web
+    cd server && bun ../website/capture/index.ts {{quote(name)}}
