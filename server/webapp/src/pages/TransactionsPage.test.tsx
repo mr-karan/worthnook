@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/types";
 import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { BULK_UPDATE_MAX } from "@/api/transactions";
 import { TransactionsPage } from "./TransactionsPage";
 
 const row = (overrides: Partial<Transaction>): Transaction => ({
@@ -82,7 +83,7 @@ test.each([false, true])("bulk categorisation excludes transfers on narrow and w
   const transfer = row({ id: "pair", payeeName: "Transfer", transferGroupId: "pair", transferAccountId: "a-card" });
   const calls = serve({
     "GET /api/v1/transactions/search": { transactions: [rows[0], transfer], nextCursor: null, totals },
-    "PATCH /api/v1/transactions/t-1": {},
+    "POST /api/v1/transactions/bulk-update": {},
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
@@ -90,7 +91,9 @@ test.each([false, true])("bulk categorisation excludes transfers on narrow and w
   expect(screen.queryByRole("checkbox", { name: "Select Transfer" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
-  await waitFor(() => expect(calls.filter((call) => call.method === "PATCH").map((c) => c.path)).toEqual(["/api/v1/transactions/t-1"]));
+  await waitFor(() => expect(calls.filter((call) => call.method !== "GET")).toEqual([
+    { method: "POST", path: "/api/v1/transactions/bulk-update", body: { transactionIds: ["t-1"], patch: { categoryId: "c-food" } } },
+  ]));
 });
 
 test("an Activity search link issues only its requested query", async () => {
@@ -165,17 +168,13 @@ test("a delayed refresh after saving one row preserves the next row's draft and 
   expect(screen.getByDisplayValue("Unfinished")).toBe(document.activeElement);
 });
 
-test("bulk categorisation runs at most six writes and retries only failed rows", async () => {
-  const batch = Array.from({ length: 8 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
-  const gate = deferred<void>();
+test("bulk categorisation sends whole batches and retries only the one that failed", async () => {
+  const batch = Array.from({ length: BULK_UPDATE_MAX + 1 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
+  const ids = batch.map(t => t.id);
   let attempts = 0;
   const calls = serve({
     "GET /api/v1/transactions/search": { transactions: batch, nextCursor: null, totals },
-    ...Object.fromEntries(batch.map(t => ["PATCH /api/v1/transactions/" + t.id, async () => {
-      await gate.promise;
-      if (t.id === "3" && ++attempts === 1) return Response.json({}, { status: 503 });
-      return { transaction: t };
-    }])),
+    "POST /api/v1/transactions/bulk-update": () => ++attempts === 2 ? Response.json({}, { status: 503 }) : {},
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
@@ -183,14 +182,12 @@ test("bulk categorisation runs at most six writes and retries only failed rows",
     fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
     fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   };
+  const sent = () => calls.filter(c => c.method === "POST").map(c => (c.body as { transactionIds: string[] }).transactionIds);
   await apply();
-  const writes = () => calls.filter(c => c.method === "PATCH");
-  await waitFor(() => expect(writes()).toHaveLength(6));
-  gate.resolve();
   await screen.findByText("1 selected");
-  expect(writes()).toHaveLength(8);
+  expect(sent()).toEqual([ids.slice(0, BULK_UPDATE_MAX), ids.slice(BULK_UPDATE_MAX)]);
   await apply();
-  await waitFor(() => expect(writes().slice(8).map(c => c.path)).toEqual(["/api/v1/transactions/3"]));
+  await waitFor(() => expect(sent().slice(2)).toEqual([ids.slice(BULK_UPDATE_MAX)]));
   await waitFor(() => expect(screen.queryByText("1 selected")).toBeNull());
 });
 
