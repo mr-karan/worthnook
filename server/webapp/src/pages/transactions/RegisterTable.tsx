@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { CircleAlert, PanelRightOpen } from "lucide-react";
 
 import { MoneyColumns } from "@/components/Figure";
@@ -76,6 +76,8 @@ export function RegisterTable({
   const tableRef = useRef<HTMLDivElement>(null);
 
   const rows = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows : []));
+  const amount = moneyColumn(rows.map(row => row.amountCents));
+  const columns = useMemo(() => ({ amount }), [amount]);
   const selectableIds = rows.filter((r) => !r.transferGroupId).map((r) => r.id);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selection.isSelected(id));
 
@@ -95,7 +97,7 @@ export function RegisterTable({
   }, []);
 
   return (
-    <MoneyColumns value={{ amount: moneyColumn(rows.map(row => row.amountCents)) }}>
+    <MoneyColumns value={columns}>
     <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
     <div ref={tableRef} role="table" aria-label="Register"
       className={cn("grid w-full min-w-0 overflow-clip rounded-2xl border bg-card px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>

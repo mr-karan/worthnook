@@ -192,10 +192,12 @@ export function TransactionsPage() {
   const accounts = useMemo(() => accountsQ.data ?? boot.data?.accounts ?? [], [accountsQ.data, boot.data?.accounts]);
   const activeAccounts = useMemo(() => accounts.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder), [accounts]);
   const categoryGroups = useMemo(() => buildCategoryGroups(boot.data?.categories ?? [], boot.data?.categoryGroups ?? []), [boot.data?.categories, boot.data?.categoryGroups]);
+  // Every save changes a balance, and a new accountName draws every row again, so it depends on the names alone.
+  const accountNames = JSON.stringify(accounts.map((a) => [a.id, a.name]));
   const accountName = useMemo(() => {
-    const map = new Map(accounts.map((a) => [a.id, a.name]));
+    const map = new Map<string, string>(JSON.parse(accountNames));
     return (id: string) => map.get(id) ?? "";
-  }, [accounts]);
+  }, [accountNames]);
   const categoryName = useMemo(() => {
     // A card payment envelope is a budget line, not a spending category.
     const envelopeGroups = new Set((boot.data?.categoryGroups ?? []).filter((g) => isCardPaymentGroup(g.name)).map((g) => g.id));
