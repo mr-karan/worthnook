@@ -1,6 +1,7 @@
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { forgetLastVisit } from "@/lib/lastVisit";
 import type { Bootstrap } from "@/lib/types";
 
 /** Every ledger read lives under this key, so one invalidation after a write refreshes them all. */
@@ -11,6 +12,7 @@ export let ledgerRefreshes = 0;
 
 export function invalidateLedger(client: QueryClient): Promise<void> {
   ledgerRefreshes += 1;
+  forgetLastVisit();
   // A read already under way may predate the write, and invalidating alone leaves a first load running.
   void client.cancelQueries({ queryKey: [LEDGER] });
   return client.invalidateQueries({ queryKey: [LEDGER] });

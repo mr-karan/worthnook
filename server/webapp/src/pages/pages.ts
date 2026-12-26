@@ -10,6 +10,7 @@ import { payeesQuery } from "@/api/payees";
 import { reportQuery } from "@/api/reports";
 import { accountActivityQuery, transactionPagesQuery } from "@/api/transactions";
 import { isMonthKey, shiftMonth } from "@/lib/dates";
+import { lastVisitDone } from "@/lib/lastVisit";
 import type { Bootstrap } from "@/lib/types";
 
 // Reads only what is missing or out of date after a write, and keeps it for an hour without a page showing it.
@@ -74,11 +75,12 @@ function pageAt(pathname: string) {
 
 /** Asks for the sign-in status, the first page's figures and its code at once, and resolves when the code is here. The server refuses a signed-out visitor's reads. */
 export async function start(client: QueryClient, { pathname, search }: Address) {
-  client.query(authStatusQuery).catch(() => undefined);
+  const status = client.query(authStatusQuery);
+  status.catch(() => undefined);
   const page = pageAt(pathname === "/app/" ? "/overview" : pathname);
   if (!page) return;
-  void Promise.allSettled([client.query({ ...bootstrapQuery, ...KEEP }), ...page.reads(client, new URLSearchParams(search))]);
-  await Promise.allSettled([AppShell.load(), page.load()]);
+  const figures = Promise.allSettled([client.query({ ...bootstrapQuery, ...KEEP }), ...page.reads(client, new URLSearchParams(search))]);
+  await Promise.allSettled([AppShell.load(), page.load(), lastVisitDone(status, figures)]);
 }
 
 /** Loads what a click on a link to this address will show. */
