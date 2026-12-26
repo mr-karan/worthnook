@@ -122,6 +122,29 @@ Append `reviewPath` to your server origin. Keep the link private. Its fragment c
 
 With full access, ask for confirmation before calling `apply_plan`. Pass only the chosen preview’s `month`, `scenario` and `revision` under `body`. Applying changes assignments together and never records a purchase. Send the returned `undo` as the body of another `apply_plan` to reverse it. If the budget changed, review a fresh preview.
 
+## Make several changes together
+
+`make_changes` runs up to 200 ledger writes as one. All are saved or none are. Each step names a tool and passes what that tool takes. Give a new row a name with `as`, then use `$name` for its ID in later steps.
+
+```json
+{
+  "body": {
+    "requestId": "0b0f6d53-6a0c-4f0e-9f57-0f5f5b1f7c11",
+    "month": "2027-01",
+    "steps": [
+      { "tool": "create_category", "as": "trip", "args": { "body": { "groupId": "group-id", "name": "Trip" } } },
+      { "tool": "assign_budget", "args": { "body": { "month": "2027-01", "categoryId": "$trip", "assignedCents": 4800000 } } }
+    ]
+  }
+}
+```
+
+1. Send `month` and `steps` to `preview_changes` first. It returns the totals before and after, how many rows each table would change and the first 100 rows. It saves nothing. Read-only connections can use it.
+2. After approval, send the same steps to `make_changes` with a new UUID as `requestId`. After a lost reply, repeat the same request. It is saved once.
+3. To reverse a change, pass its `id` to `undo_change`. Undo the undo to redo it. If a later change touched the same data, undo returns 409 and changes nothing.
+
+`list_changes` shows who made each change, how many rows it touched and the first five before and after. It covers every ledger write, from agents and the app, since 0.4.0. Deleted entries stay in this history.
+
 ## Follow ledger changes
 
 For a browser or script, use [GET /api/v1/events](README.md#follow-ledger-changes). This stream is separate from MCP.

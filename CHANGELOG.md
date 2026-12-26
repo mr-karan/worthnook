@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+Updating from 0.3.2 adds one table, for the change history. The history starts with the update.
+
+### Added
+
+- `preview_changes` shows the rows and totals a list of ledger writes would change, and saves nothing. Read-only agents can use it.
+- `make_changes` saves up to 200 ledger writes together. All are saved or none are, and a retry is saved once.
+- `list_changes` shows who made each change and what it touched, for agents and the app.
+- `undo_change` reverses any saved change, including a deleted account. It refuses if a later change touched the same data.
+
+### Fixed
+
+- A payment to Amazon Prime is suggested as Entertainment, not Shopping.
+
 ## [0.3.2] - 2026-12-26
 
 Updating from 0.3.1 adds one empty column to the ledger. Existing targets keep working.
