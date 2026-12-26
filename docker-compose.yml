@@ -7,6 +7,8 @@ services:
     image: ghcr.io/mr-karan/worthnook:0.3.0
     container_name: worthnook
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     ports:
       - "127.0.0.1:${WORTHNOOK_HOST_PORT:-8787}:8787"
     environment:
