@@ -42,8 +42,8 @@ export function useSetTarget() {
 }
 
 export function useClearTarget() {
-  return usePlanWrite((vars: { month: string; categoryId: string }) =>
-    api.del<BudgetPlan>(`/api/v1/budget/targets/${encodeURIComponent(vars.categoryId)}?month=${encodeURIComponent(vars.month)}`));
+  return usePlanWrite(({ categoryId, ...months }: { month: string; categoryId: string; startMonth?: string; endMonth?: string }) =>
+    api.del<BudgetPlan>(`/api/v1/budget/targets/${encodeURIComponent(categoryId)}?${new URLSearchParams(months)}`));
 }
 
 /** `categoryId: null` previews the whole month. */

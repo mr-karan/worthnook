@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import * as schema from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
 
@@ -117,4 +118,38 @@ test("a caller-supplied ID prevents duplicate purchases and transfer legs after 
     expect((await send(app, "GET", path + "/" + body.id)).body).toMatchObject({ transaction: created.body.transaction });
   }
   expect(db.select().from(schema.transactions).all()).toHaveLength(3);
+});
+
+test("a card payment envelope takes no purchases or bills, however they arrive", async () => {
+  const { app, db } = testApp();
+  const post = (path: string, body: object, method = "POST") => send(app, method, "/api/v1/" + path, body);
+  const bank = (await post("accounts", { name: "Bank" })).body.account.id;
+  const card = (await post("accounts", { name: "Card", kind: "credit_card" })).body.account.id;
+  const { group } = (await post("category-groups", { name: "Needs" })).body;
+  const food = (await post("categories", { name: "Food", groupId: group.id })).body.category.id;
+  const categoryId = canonicalCreditCardPaymentCategoryId(card);
+  const purchase = { accountId: bank, categoryId: food, amountCents: -500, date: "2026-10-03", payeeName: "Shop" };
+  const bill = { accountId: bank, categoryId: food, name: "Power", amountCents: -500, cadence: "monthly", nextDueDate: "2026-10-03" };
+  const { transaction } = (await post("transactions", purchase)).body;
+  const billId = (await post("bills", bill)).body.bill.id;
+  const steps = [{ tool: "create_transaction", args: { body: { ...purchase, categoryId } } }];
+  const count = db.select().from(schema.changes).all().length;
+  for (const [path, body, method] of [
+    ["transactions", { ...purchase, categoryId }],
+    ["transactions", { ...purchase, categoryId, accountId: card }],
+    ["transactions/" + transaction.id, { categoryId }, "PATCH"],
+    ["transactions/bulk-update", { transactionIds: [transaction.id], patch: { categoryId } }],
+    ["bills", { ...bill, categoryId }],
+    ["bills/" + billId, { categoryId }, "PATCH"],
+    ["changes/preview", { steps }],
+    ["changes", { requestId: crypto.randomUUID(), steps }],
+  ] as const) expect(await post(path, body, method), path).toMatchObject({ status: 409, body: { code: "card_payment_category" } });
+  expect(db.select().from(schema.changes).all()).toHaveLength(count);
+
+  // A row an older version saved can still be edited, moved out, and never blocks another write.
+  db.update(schema.transactions).set({ categoryId }).run();
+  expect((await post("transactions/" + transaction.id, { notes: "Old" }, "PATCH")).status).toBe(200);
+  expect((await post("transactions", purchase)).status).toBe(201);
+  expect((await post("transactions/" + transaction.id, { categoryId: food }, "PATCH")).status).toBe(200);
+  expect((await post("budget/assign", { month: "2026-10", categoryId, assignedCents: 100 })).status).toBe(200);
 });

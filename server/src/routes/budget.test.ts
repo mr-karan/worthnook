@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";
+import { clearCategoryTarget, setCategoryTarget } from "../repos/budget_targets.ts";
 import { testApp } from "../test_support.ts";
 
 function makeApp() {
@@ -394,4 +395,49 @@ test("Auto-Assign refuses an unknown strategy and an unknown category", async ()
   seed(db);
   expect((await send(app, "POST", "/auto-assign", { month: "2026-10", strategy: "everything" })).status).toBe(400);
   expect((await send(app, "POST", "/auto-assign", { month: "2026-10", strategy: "reset_assigned", categoryIds: ["nope"] })).status).toBe(404);
+});
+
+test("a target for January to April hands back to the one before it", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const read = async (month: string) => category((await (await send(app, "GET", "/plan?month=" + month)).json()) as Plan, "food");
+  const usual = { kind: "monthly", behavior: "set_aside", amountCents: 20_000_00, dueDay: null };
+  const trip = { ...usual, amountCents: 48_000_00, startMonth: "2027-01", endMonth: "2027-04" };
+  await send(app, "PUT", "/targets/food", { month: "2026-12", target: usual });
+  await send(app, "PUT", "/targets/food", { month: "2026-12", target: trip });
+  const before = { ...usual, endMonth: "2026-12" }, after = { ...usual, startMonth: "2027-05" };
+  expect(await read("2026-12")).toMatchObject({ target: before, laterTargets: [trip, after], targetProgress: { neededCents: 20_000_00 } });
+  for (const month of ["2027-01", "2027-04"]) expect(await read(month)).toMatchObject({ target: trip, laterTargets: [after], targetProgress: { neededCents: 48_000_00 } });
+  expect(await read("2027-05")).toMatchObject({ target: after, targetProgress: { neededCents: 20_000_00 } });
+  expect(await read("2027-05")).not.toHaveProperty("laterTargets");
+
+  expect((await send(app, "PUT", "/targets/food", { month: "2026-12", target: { ...trip, endMonth: "2026-12" } })).status).toBe(400);
+  await send(app, "DELETE", "/targets/food?month=2027-01&startMonth=2027-01&endMonth=2027-04");
+  expect(await read("2027-02")).toMatchObject({ target: after, targetProgress: null });
+  await send(app, "DELETE", "/targets/food?month=2027-01");
+  expect(db.select().from(schema.categoryTargets).all()).toEqual([]);
+});
+
+test("random target changes match a month-by-month list", () => {
+  const months = Array.from({ length: 14 }, (_, i) => `202${6 + Math.floor((i + 5) / 12)}-${String((i + 5) % 12 + 1).padStart(2, "0")}`);
+  let seedValue = 7;
+  const int = (n: number) => { seedValue = (seedValue * 1664525 + 1013904223) >>> 0; return Math.floor(seedValue / 2 ** 32 * n); };
+  const { db } = makeApp();
+  seed(db);
+  for (let run = 0; run < 40; run++) {
+    clearCategoryTarget(db, "food");
+    const expected = new Map<string, number>();
+    for (let step = 1; step <= 12; step++) {
+      // The first and last months stand for everything before and after.
+      const from = int(3) ? 1 + int(12) : 0, to = int(3) ? from + int(13 - from) : 13;
+      const range = { ...(from > 0 && { startMonth: months[from] }), ...(to < 13 && { endMonth: months[to] }) };
+      const clear = int(4) === 0;
+      if (clear) clearCategoryTarget(db, "food", range);
+      else setCategoryTarget(db, "food", { ...range, kind: "monthly", behavior: "set_aside", amountCents: step, dueDay: null });
+      months.slice(from, to + 1).forEach(month => { if (clear) expected.delete(month); else expected.set(month, step); });
+      const saved = db.select().from(schema.categoryTargets).all();
+      const actual = months.map(month => saved.filter(row => row.startMonth <= month && (row.endMonth === null || row.endMonth >= month)).map(row => row.amountCents));
+      expect(actual, `run ${run} step ${step}`).toEqual(months.map(month => expected.has(month) ? [expected.get(month)] : []));
+    }
+  }
 });

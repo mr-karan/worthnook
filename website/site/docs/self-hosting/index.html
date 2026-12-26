@@ -66,7 +66,7 @@ docker compose up -d --wait
   -v worthnook-data:/data \
   -e WORTHNOOK_DEFAULT_CURRENCY=INR \
   -e WORTHNOOK_TIMEZONE=Asia/Kolkata \
-  ghcr.io/mr-karan/worthnook:0.5.0
+  ghcr.io/mr-karan/worthnook:0.6.0
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>The sections below use Compose. With <code>docker run</code>, use <code>docker exec</code> for <code>docker compose exec</code> and <code>docker cp</code> for <code>docker compose cp</code>.</p>
 <h2 id="choose-an-image-tag">Choose an image tag</h2>
@@ -76,8 +76,8 @@ docker compose up -d --wait
 <tr><th>Tag</th><th>What you get</th></tr>
 </thead>
 <tbody>
-<tr><td><code>0.5.0</code></td><td>This release only, as in the Compose file</td></tr>
-<tr><td><code>0.5</code></td><td>The newest 0.5 release, until the next minor version is out</td></tr>
+<tr><td><code>0.6.0</code></td><td>This release only, as in the Compose file</td></tr>
+<tr><td><code>0.6</code></td><td>The newest 0.6 release, until the next minor version is out</td></tr>
 <tr><td><code>latest</code></td><td>The newest release</td></tr>
 </tbody>
 </table>
@@ -123,7 +123,7 @@ docker compose run --rm worthnook bun run db:restore -- \
   --to /data/worthnook.db --force
 docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>With <code>docker run</code>, use <code>docker stop worthnook</code>, then <code>docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.5.0</code> in place of <code>docker compose run --rm worthnook</code>, then <code>docker start worthnook</code>.</p>
+<p>With <code>docker run</code>, use <code>docker stop worthnook</code>, then <code>docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.6.0</code> in place of <code>docker compose run --rm worthnook</code>, then <code>docker start worthnook</code>.</p>
 <p>The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in <strong>Settings</strong>, under <strong>Agents</strong>.</p>
 <p>To restore on a new machine, install Worthnook there with the same currency. Copy <code>worthnook-backups</code> beside <code>docker-compose.yml</code>, run these commands, then restore as above.</p>
 <div class="copyable"><pre><code class="language-sh">docker compose cp ./worthnook-backups/. worthnook:/data/backups

@@ -4,8 +4,8 @@ import { addMonths, dayDiff, lastDayOfMonth, monthsBetween } from "../time.ts";
 /** `set_aside` adds the amount regardless; `refill` tops the balance up to it. */
 export type TargetBehavior = "set_aside" | "refill";
 
-/** Months before `startMonth` ignore the target. Without it the target applies to every month. */
-export type CategoryTarget = { startMonth?: string } & (
+/** Applies from `startMonth` through `endMonth`. Without either it applies to every month. */
+export type CategoryTarget = { startMonth?: string; endMonth?: string } & (
   | { kind: "monthly"; behavior: TargetBehavior; amountCents: number; dueDay: number | null }
   | { kind: "weekly"; behavior: TargetBehavior; amountCents: number; weekday: number }
   | { kind: "by_date"; countPurchases?: boolean; amountCents: number; dueDate: string; repeatMonths: number | null });
@@ -139,33 +139,35 @@ export interface CategoryTargetRow {
   dueDay: number | null;
   dueDate: string | null;
   repeatMonths: number | null;
-  startMonth: string | null;
+  /** Empty for every month up to the end. */
+  startMonth: string;
+  endMonth: string | null;
 }
 
 /** `validateProjectedState` refuses unparseable rows, so a failure here is a programming error. */
 export function targetFromRow(row: CategoryTargetRow): CategoryTarget {
   const behavior = row.behavior === "set_aside" || row.behavior === "refill" ? row.behavior : null;
-  const start = row.startMonth !== null && { startMonth: row.startMonth };
+  const months = { ...(row.startMonth && { startMonth: row.startMonth }), ...(row.endMonth && { endMonth: row.endMonth }) };
   if (row.kind === "monthly" && behavior !== null) {
-    return { ...start, kind: "monthly", behavior, amountCents: row.amountCents, dueDay: row.dueDay };
+    return { ...months, kind: "monthly", behavior, amountCents: row.amountCents, dueDay: row.dueDay };
   }
   if (row.kind === "weekly" && behavior !== null && row.dueDay !== null) {
-    return { ...start, kind: "weekly", behavior, amountCents: row.amountCents, weekday: row.dueDay };
+    return { ...months, kind: "weekly", behavior, amountCents: row.amountCents, weekday: row.dueDay };
   }
   if (row.kind === "by_date" && row.dueDate !== null) {
-    return { ...start, kind: "by_date", ...(row.behavior === "spend" && { countPurchases: true }), amountCents: row.amountCents, dueDate: row.dueDate, repeatMonths: row.repeatMonths };
+    return { ...months, kind: "by_date", ...(row.behavior === "spend" && { countPurchases: true }), amountCents: row.amountCents, dueDate: row.dueDate, repeatMonths: row.repeatMonths };
   }
   throw new Error(`category_targets row has an impossible shape: ${JSON.stringify(row)}`);
 }
 
 export function targetToRow(target: CategoryTarget): CategoryTargetRow {
-  const startMonth = target.startMonth ?? null;
+  const months = { startMonth: target.startMonth ?? "", endMonth: target.endMonth ?? null };
   switch (target.kind) {
     case "monthly":
-      return { kind: "monthly", behavior: target.behavior, amountCents: target.amountCents, dueDay: target.dueDay, dueDate: null, repeatMonths: null, startMonth };
+      return { kind: "monthly", behavior: target.behavior, amountCents: target.amountCents, dueDay: target.dueDay, dueDate: null, repeatMonths: null, ...months };
     case "weekly":
-      return { kind: "weekly", behavior: target.behavior, amountCents: target.amountCents, dueDay: target.weekday, dueDate: null, repeatMonths: null, startMonth };
+      return { kind: "weekly", behavior: target.behavior, amountCents: target.amountCents, dueDay: target.weekday, dueDate: null, repeatMonths: null, ...months };
     case "by_date":
-      return { kind: "by_date", behavior: target.countPurchases ? "spend" : null, amountCents: target.amountCents, dueDay: null, dueDate: target.dueDate, repeatMonths: target.repeatMonths, startMonth };
+      return { kind: "by_date", behavior: target.countPurchases ? "spend" : null, amountCents: target.amountCents, dueDay: null, dueDate: target.dueDate, repeatMonths: target.repeatMonths, ...months };
   }
 }
