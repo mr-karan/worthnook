@@ -4,31 +4,44 @@
 
 ## Read your plan
 
-Use a local address or HTTPS. This example uses Python 3 to prompt for credentials and curl and jq to read the budget. It keeps the password out of shell history.
+Run this in the Compose directory after setup. Choose a different name for each integration. For a remote server, use HTTPS.
 
 ```sh
-export API=http://127.0.0.1:8787/api/v1
-export WORTHNOOK_SCOPE=read-only
-WORTHNOOK_TOKEN=$(python3 - <<'PY'
-import getpass, json, os, urllib.request
-credentials = {"scope": os.environ["WORTHNOOK_SCOPE"], "username": getpass.getpass("Username: "), "password": getpass.getpass()}
-request = urllib.request.Request(os.environ["API"] + "/auth/login",
-    data=json.dumps(credentials).encode(), headers={"Content-Type": "application/json"})
-print(json.load(urllib.request.urlopen(request))["token"])
-PY
-)
-export WORTHNOOK_TOKEN
+API=http://127.0.0.1:8787/api/v1
+WORTHNOOK_TOKEN=$(docker compose exec -T worthnook bun run --silent token:create --name "Budget review" --scope read-only)
 worthnook() {
   printf 'Authorization: Bearer %s\n' "$WORTHNOOK_TOKEN" | curl -sS --fail-with-body -H @- "$@"
 }
 worthnook "$API/budget/plan" | jq '{month, readyToAssign}'
 ```
 
-The example requests read-only access. For purchases or other changes, sign in again with `WORTHNOOK_SCOPE=owner`. Keep either token private. It expires after 30 days with rolling renewal. Browser sessions use an HttpOnly cookie. Sign in separately for each integration so you can end that session independently.
+The token also works with the [read-only MCP endpoint](MCP.md). To make changes, issue a separate token with `--scope full`. Owners can pause or revoke tokens in **Settings → Agents**. Clearing a shell variable leaves the token active.
+
+## Follow ledger changes
+
+Use a signed-in browser session or either Bearer scope. For a script, use the helper above.
+
+```sh
+worthnook -N "$API/events"
+```
+
+`GET /api/v1/events` streams Server-Sent Events. Each connection starts with `ready`. Each committed change sends a `ledger` event.
+
+```text
+event: ready
+data: {}
+
+event: ledger
+data: {"operation":"create_transaction"}
+```
+
+The operation is null if unknown. Events contain no amounts, names or IDs. Refresh the relevant reads on each event, including after reconnecting. There is no replay. Keepalive comments arrive every 15 seconds. Disable proxy buffering.
+
+A paused, expired or revoked credential closes the stream on the next event or keepalive. The server accepts 8 streams per credential and 64 overall. A full pool returns 503.
 
 ## Try a purchase before you log it
 
-Use the read-only session above. For the [birthday dinner example](https://worthnook.app/docs/#what-if), this command previews ₹9,000 on an INR ledger with an Eating out category. It asks Worthnook to suggest funding. Change the name and amount for your own budget.
+Use the read-only token above. For the [birthday dinner example](https://worthnook.app/docs/#what-if), this command previews ₹9,000 on an INR ledger with an Eating out category. It asks Worthnook to suggest funding. Change the name and amount for your own budget.
 
 ```sh
 request=$(worthnook "$API/budget/snapshot" | jq -e '
@@ -44,12 +57,12 @@ The price is positive. The response shows available amounts after the hypothetic
 
 ## Log a purchase
 
-Use an owner session. Get an account ID with `worthnook "$API/accounts" | jq '.accounts[] | {id, name}'`. The following example writes a ₹340 expense on an INR ledger. Replace the account ID first.
+Use a full token. Get an account ID with `worthnook "$API/accounts" | jq '.accounts[] | {id, name}'`. The following example writes a ₹340 expense on an INR ledger. Replace the account ID first.
 
 ```sh
 ACCOUNT_ID=replace-me
 TODAY=$(worthnook "$API/bootstrap" | jq -r .today)
-ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
+ID=$(uuidgen)
 worthnook "$API/transactions" --json "$(jq -n --arg id "$ID" --arg accountId "$ACCOUNT_ID" --arg date "$TODAY" \
   '{id:$id, accountId:$accountId, date:$date, payeeName:"Swiggy", amountCents:-34000}')"
 worthnook "$API/transactions/$ID" | jq .transaction
@@ -83,15 +96,6 @@ Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) fro
 | Review recurring charges | `GET /reports/recurring` |
 | Check a period | `GET /reports/period?startDate=2026-12-01&endDate=2026-12-12` |
 
-## Connect an agent
-
-See [MCP setup, permissions and examples](MCP.md). To end this session, revoke it before clearing the environment variable.
-
-```sh
-worthnook -X POST "$API/auth/logout"
-unset WORTHNOOK_TOKEN
-```
-
 ## Backups
 
 Compose stores `/data/worthnook.db` and keeps 14 automatic backups by default, one every 24 hours. Copy a complete backup generation, including its manifest, to separate storage. Test restoration into an empty location.
@@ -105,6 +109,8 @@ For a local restore test with Bun installed, run `just db-restore /absolute/path
 
 ## Configuration
 
-See [the environment template](.env.example) and [loader](src/config.ts). The server applies its database migrations on startup. Keep the server private, use TLS for remote clients and leave authentication enabled. To recover access on your own host run `docker compose exec worthnook bun run user:passwd`.
+Compose reads `.env` beside [docker-compose.yml](../docker-compose.yml). Empty values use defaults. Set `WORTHNOOK_DEFAULT_CURRENCY` (INR) and `WORTHNOOK_TIMEZONE` (Asia/Kolkata) before first start. The currency locks on first start. Change the time zone in Settings afterwards. `WORTHNOOK_HOST_PORT` changes the localhost port only. The container listens on 8787.
 
-AI is optional. Configure `WORTHNOOK_MODEL_API_KEY` through your secret manager. Check `WORTHNOOK_MODEL_BASE_URL`, `WORTHNOOK_PARSE_MODEL` and `WORTHNOOK_ASK_MODEL` before sending any ledger data. Ask streams `tool`, `delta`, `done` or `error` events and cannot write.
+For a reverse proxy, set `WORTHNOOK_PUBLIC_URL` to the external origin. Enable `WORTHNOOK_TRUST_PROXY` only if the proxy replaces forwarded headers. See [the environment template](.env.example) for direct Bun settings. The server applies its database migrations on startup. Keep the server private, use TLS for remote clients and leave authentication enabled. To recover access on your own host run `docker compose exec worthnook bun run user:passwd`.
+
+AI is optional. Configure `WORTHNOOK_MODEL_API_KEY` through your secret manager. Check `WORTHNOOK_MODEL_BASE_URL`, `WORTHNOOK_MODEL_ID`, `WORTHNOOK_PARSE_MODEL` and `WORTHNOOK_ASK_MODEL` before sending any ledger data. Ask streams `tool`, `delta`, `done` or `error` events and cannot write.

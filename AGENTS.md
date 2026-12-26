@@ -23,6 +23,14 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 
 Register each ledger operation once with its strict validator. HTTP, OpenAPI and MCP share the implementation. Keep owner administration out of MCP. The read-only endpoint exposes local reads only. Exercise the official client in `server/src/api.test.ts`.
 
+- For installation, follow [MCP setup](server/MCP.md). Let the owner create their login in the browser. Never request their password. Keep `token:create` stdout limited to the token and a newline.
+- Keep `read_skill`, prompts and skill resources identical for each scope. Edit [the skill registry](server/src/mcp_skills.ts) once.
+- MCP subscriptions and `GET /api/v1/events` share `onLedgerChange`. Notify only after commit. The HTTP stream carries only the operation name or null and stays outside MCP.
+
+## Releases
+
+Keep both package versions and the Compose image tag aligned. Run `just check` and `just build-web`. The release workflow checks the Git tag and reads the matching `## [version]` section in `CHANGELOG.md` before publishing.
+
 ## Built-in AI
 
 - The LLM has exactly two jobs: parsing a quick-entry line (`POST /api/v1/ai/parse`) into an unsaved draft, and answering read-only financial questions (`POST /api/v1/ai/ask`, streaming SSE `tool`, `delta`, `done`, `error` frames).
