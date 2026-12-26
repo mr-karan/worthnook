@@ -150,6 +150,26 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("update_settings", { body: { salaryDay: 1 } });
     await call("period_report", { startDate: today, endDate: today });
     await call("spending_breakdown", { accountId: [accountId, card], categoryId: [categoryId] });
+    // One change: a new category, its target and money, by names instead of IDs.
+    const steps = [
+      { tool: "create_category", as: "trip", args: { body: { groupId, name: "Trip" } } },
+      { tool: "set_target", args: { categoryId: "$trip", body: { month, target: goal } } },
+      { tool: "assign_budget", args: { body: { month, categoryId: "$trip", assignedCents: 5000 } } },
+    ];
+    const totals: any = await call("preview_changes", { body: { steps } });
+    const change = { body: { requestId: crypto.randomUUID(), steps } };
+    const made: any = await call("make_changes", change);
+    expect(made).toMatchObject({ repeated: false, after: totals.after, rowCounts: { categories: 1, category_targets: 1, budgets: 1 } });
+    expect(await call("make_changes", change)).toMatchObject({ id: made.id, repeated: true, rowCounts: { categories: 1, category_targets: 1, budgets: 1 } });
+    await call("make_changes", { body: { ...change.body, steps: steps.slice(0, 1) } }, true);
+    expect(await call("list_changes", { limit: 1 })).toMatchObject({ changes: [{ id: made.id, actor: "owner", operation: "make_changes" }] });
+    await call("undo_change", { body: { id: made.id } });
+    await call("undo_change", { body: { id: made.id } }, true);
+    expect(JSON.stringify(await read("categories"))).not.toContain("Trip");
+    await expect(client.callTool({ name: "make_changes", arguments: { body: { requestId: crypto.randomUUID(),
+      steps: [steps[0], { tool: "assign_budget", args: { body: { month, categoryId: "gone", assignedCents: 1 } } }] } } }))
+      .resolves.toMatchObject({ isError: true, structuredContent: { step: 2 } });
+    expect(JSON.stringify(await read("categories"))).not.toContain("Trip");
     for (const t of tools) if (t.annotations?.readOnlyHint && remaining.has(t.name)) await call(t.name);
 
     await call("clear_target", { categoryId, month });
@@ -209,7 +229,7 @@ test("read-only MCP exposes a compact live snapshot, resources and prompts witho
     const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
     for (const [path, methods] of Object.entries<object>(spec.paths)) {
       for (const method of Object.keys(methods)) {
-        if (method === "get" || ["/api/v1/auth/logout", "/api/v1/budget/preview", "/api/v1/budget/compare"].includes(path)) continue;
+        if (method === "get" || ["/api/v1/auth/logout", "/api/v1/budget/preview", "/api/v1/budget/compare", "/api/v1/changes/preview"].includes(path)) continue;
         const response = await app.request(path.replace(/\{\w+\}/g, "sample"), { method: method.toUpperCase(), headers: auth });
         expect(response.status, method + " " + path).toBe(403);
       }

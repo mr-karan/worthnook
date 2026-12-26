@@ -1,16 +1,22 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { inArray, sql } from "drizzle-orm";
-import { transactions } from "../db/schema.ts";
+import { inArray } from "drizzle-orm";
+import { changes, transactions } from "../db/schema.ts";
 import type { Db } from "../db/index.ts";
 import { type TransactionScope, validateProjectedState } from "../db/integrity.ts";
+import { readJournal, startJournal } from "../ledger/journal.ts";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type DbOrTx = Db | Tx;
 
 type CommandContext = { tx: DbOrTx; scope?: TransactionScope };
-export const ledgerOperation = new AsyncLocalStorage<string>();
+interface LedgerOperation {
+  name: string;
+  actor: () => string | null;
+  change?: { requestId: string; requestHash: string } | { undoes: number };
+}
+export const ledgerOperation = new AsyncLocalStorage<LedgerOperation>();
 type Listener = (operation?: string) => void;
 const observers = new WeakMap<DbOrTx, Set<Listener>>();
 
@@ -19,10 +25,6 @@ export function onLedgerChange(db: DbOrTx, listener: Listener) {
   observers.set(db, listeners);
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
-
-function changeCount(db: DbOrTx) {
-  return db.all<{ n: number }>(sql`SELECT total_changes() AS n`)[0]!.n;
 }
 
 // Save old groups too, so detaching a leg cannot leave an unchecked orphan.
@@ -103,19 +105,24 @@ export function recordCommand<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?
     return runInCommand(parent.tx, callback);
   }
   const listeners = observers.get(db);
-  const before = listeners?.size ? changeCount(db) : undefined;
+  let changed = false;
+  startJournal(db);
   const result = db.transaction(tx => {
     const context: CommandContext = { tx, scope: { transactionIds: [] } };
     includeScope(context, scope);
     return commandContext.run(context, () => {
       const value = runInCommand(tx, callback);
       validateProjectedState(tx, context.scope);
+      const rows = readJournal(tx);
+      changed = rows.length > 0;
+      const operation = ledgerOperation.getStore();
+      if (changed) tx.insert(changes).values({ ...operation?.change, actor: operation?.actor(), operation: operation?.name, rows }).run();
       return value;
     });
   });
-  if (listeners && before !== undefined && changeCount(db) !== before) {
+  if (listeners && changed) {
     for (const notify of listeners) {
-      try { notify(ledgerOperation.getStore()); } catch { /* A disconnected observer cannot undo a commit. */ }
+      try { notify(ledgerOperation.getStore()?.name); } catch { /* A disconnected observer cannot undo a commit. */ }
     }
   }
   return result;

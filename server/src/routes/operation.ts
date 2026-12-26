@@ -2,6 +2,7 @@ import type { Context, Handler, Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
+import { actorName } from "../auth/sessions.ts";
 import { ledgerOperation } from "../repos/command.ts";
 import { readJson } from "./_fields.ts";
 
@@ -14,6 +15,7 @@ interface Options {
 }
 
 interface Definition extends Options {
+  handle: (c: Context<AppEnv, any>, input: any) => Response | Promise<Response>;
   name: string;
   description: string;
   schema: z.ZodType | null;
@@ -24,6 +26,15 @@ const empty = z.strictObject({});
 
 export function isQuery(method: string) {
   return method === "GET" || method === "HEAD" || method === "DELETE";
+}
+
+/** An MCP tool's arguments: the path ID and query fields, or the request under `body`. */
+export function toolInput({ method, param, schema, agentBody }: Pick<Operation, "method" | "param" | "schema" | "agentBody">) {
+  const fields: Record<string, z.ZodType> = {};
+  if (param) fields[param] = z.string().regex(/^[a-zA-Z0-9_-]+$/);
+  if (schema instanceof z.ZodObject && isQuery(method)) Object.assign(fields, schema.shape);
+  else if (schema) fields.body = agentBody ?? schema;
+  return z.strictObject(fields);
 }
 
 /** Register the validator with its handler. HTTP, OpenAPI and MCP use this same definition. */
@@ -41,9 +52,9 @@ export function operation<P extends string, S extends z.ZodType | null>(
       : await readJson(c, options.optionalBody);
     const input = schema?.parse(raw) as z.output<S>;
     if (method === "GET") return handle(c, input);
-    return ledgerOperation.run(name, () => handle(c, input));
+    return ledgerOperation.run({ name, actor: () => actorName(c) }, () => handle(c, input));
   };
-  definitions.set(handler, { name, description, schema, ...options });
+  definitions.set(handler, { name, description, schema, handle, ...options });
   router.on(method, path, handler);
 }
 
