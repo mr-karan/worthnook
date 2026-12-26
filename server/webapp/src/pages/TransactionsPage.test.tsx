@@ -191,6 +191,29 @@ test("bulk categorisation sends whole batches and retries only the one that fail
   await waitFor(() => expect(screen.queryByText("1 selected")).toBeNull());
 });
 
+test("a selected row deleted elsewhere leaves the selection, so the retry succeeds", async () => {
+  let listed = [row({ id: "gone", payeeName: "Uber" }), row({ id: "kept", payeeName: "Rapido" })];
+  const calls = serve({
+    "GET /api/v1/transactions/search": () => ({ transactions: listed, nextCursor: null, totals }),
+    "POST /api/v1/transactions/bulk-update": ({ body }: Call) => {
+      if (!(body as { transactionIds: string[] }).transactionIds.includes("gone")) return {};
+      listed = listed.filter(t => t.id !== "gone");
+      return Response.json({ code: "transaction_not_found" }, { status: 404 });
+    },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  const apply = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+    fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
+  };
+  await apply();
+  await screen.findByText("1 selected");
+  await apply();
+  await screen.findByText("Set 1 transaction to Dining out");
+  expect(calls.filter(c => c.method === "POST").map(c => (c.body as { transactionIds: string[] }).transactionIds)).toEqual([["gone", "kept"], ["kept"]]);
+});
+
 test("a complete custom range starts loading while bootstrap is pending", async () => {
   const boot = deferred<typeof bootstrap>();
   const calls = serve({ "GET /api/v1/bootstrap": () => boot.promise });
