@@ -253,6 +253,12 @@ export const changes = sqliteTable("changes", {
   rows: text("rows", { mode: "json" }).$type<RowChange[]>().notNull(),
 });
 
+// Alerts already sent and still true.
+export const sentAlerts = sqliteTable("sent_alerts", {
+  id: text("id").primaryKey(),
+  sentAt: integer("sent_at").notNull().default(now),
+});
+
 // The last category a person saved for a payee, keyed by normalizePayeeKey().
 export const payeeCategories = sqliteTable("payee_categories", {
   normalizedPayee: text("normalized_payee").primaryKey(),

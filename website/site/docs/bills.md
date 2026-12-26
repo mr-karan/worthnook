@@ -10,6 +10,27 @@
 
 If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. **Recurring charges** lists prices that moved more than 5% and charges that stopped.
 
+## Get alerts on your phone
+
+Worthnook can message you on Telegram when:
+
+- A bill or card payment is coming up or late. **Remind days before** on each bill sets how early.
+- An account will run short in the next 14 days.
+- A category is overspent, or you have assigned more than you have.
+
+It checks every hour from 9am to 9pm and sends each alert once.
+
+1. In Telegram, message **@BotFather**, send `/newbot` and copy the token.
+2. Send your new bot any message. Then open `https://api.telegram.org/bot<token>/getUpdates` and copy the number after `"chat":{"id":`.
+3. Add both to the `.env` file next to `docker-compose.yml`, then run `docker compose up -d --wait`.
+
+```sh
+WORTHNOOK_TELEGRAM_BOT_TOKEN=123456:your-token
+WORTHNOOK_TELEGRAM_CHAT_ID=123456789
+```
+
+`docker compose logs worthnook` shows `alerts_ready` once the bot can reach you. Telegram can read these messages, which include names and amounts.
+
 ## Check cash flow
 
 1. In **Accounts**, choose **Cash flow** and pick the account that pays.

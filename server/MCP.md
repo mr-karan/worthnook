@@ -159,4 +159,6 @@ Both MCP endpoints accept individual JSON-RPC POST requests without a session he
 
 The server keeps up to 64 sessions across both endpoints and up to 8 per credential. A full pool returns 503. Sessions expire after 30 minutes without a request. After a restart or a 404, initialize again, subscribe and reread the resources. Events have no replay history.
 
-The live JSON resources are `worthnook://bootstrap`, `worthnook://budget/current`, `worthnook://budget/plan`, `worthnook://bills/current`, `worthnook://accounts`, `worthnook://categories`, `worthnook://overview`, `worthnook://goals` and `worthnook://reports/review`.
+`list_alerts` returns what needs attention now, the same list Worthnook sends to [Telegram](https://worthnook.app/docs/bills/#get-alerts-on-your-phone). An agent that isn’t connected gets no events, so use Telegram to reach a person.
+
+The live JSON resources are `worthnook://alerts`, `worthnook://bootstrap`, `worthnook://budget/current`, `worthnook://budget/plan`, `worthnook://bills/current`, `worthnook://accounts`, `worthnook://categories`, `worthnook://overview`, `worthnook://goals` and `worthnook://reports/review`.

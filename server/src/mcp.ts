@@ -43,6 +43,7 @@ const resources = new Map([
   ["budget_snapshot", "worthnook://budget/current"],
   ["budget_plan", "worthnook://budget/plan"],
   ["bills_summary", "worthnook://bills/current"],
+  ["list_alerts", "worthnook://alerts"],
 ]);
 
 // Cross-cutting writes (bootstrap, account deletion, settings) and repository
@@ -61,7 +62,7 @@ function affected(operation: string | undefined, uri: string) {
     case "update_bill":
     case "delete_bill":
       return ["worthnook://bootstrap", "worthnook://bills/current", "worthnook://budget/current",
-        "worthnook://budget/plan", "worthnook://overview"].includes(uri);
+        "worthnook://budget/plan", "worthnook://overview", "worthnook://alerts"].includes(uri);
     case "create_transaction":
     case "update_transaction":
     case "bulk_update_transactions":

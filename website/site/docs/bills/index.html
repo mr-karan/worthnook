@@ -30,7 +30,7 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
-<li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
+<li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#get-alerts-on-your-phone">Get alerts on your phone</a></li><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
@@ -40,7 +40,7 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
-<li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
+<li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#get-alerts-on-your-phone">Get alerts on your phone</a></li><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
@@ -56,6 +56,23 @@
 </ol>
 <figure data-clip="bills"><div class="shot bills"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/bills-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/bills-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/bills-dark.webp"><img src="/media/bills.webp" alt="" loading="lazy"></picture></div><figcaption>Mark paid lowers what is left to pay</figcaption></figure>
 <p>If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. <strong>Recurring charges</strong> lists prices that moved more than 5% and charges that stopped.</p>
+<h2 id="get-alerts-on-your-phone">Get alerts on your phone</h2>
+<p>Worthnook can message you on Telegram when:</p>
+<ul>
+<li>A bill or card payment is coming up or late. <strong>Remind days before</strong> on each bill sets how early.</li>
+<li>An account will run short in the next 14 days.</li>
+<li>A category is overspent, or you have assigned more than you have.</li>
+</ul>
+<p>It checks every hour from 9am to 9pm and sends each alert once.</p>
+<ol>
+<li>In Telegram, message <strong>@BotFather</strong>, send <code>/newbot</code> and copy the token.</li>
+<li>Send your new bot any message. Then open <code>https://api.telegram.org/bot&lt;token&gt;/getUpdates</code> and copy the number after <code>&quot;chat&quot;:{&quot;id&quot;:</code>.</li>
+<li>Add both to the <code>.env</code> file next to <code>docker-compose.yml</code>, then run <code>docker compose up -d --wait</code>.</li>
+</ol>
+<div class="copyable"><pre><code class="language-sh">WORTHNOOK_TELEGRAM_BOT_TOKEN=123456:your-token
+WORTHNOOK_TELEGRAM_CHAT_ID=123456789
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p><code>docker compose logs worthnook</code> shows <code>alerts_ready</code> once the bot can reach you. Telegram can read these messages, which include names and amounts.</p>
 <h2 id="check-cash-flow">Check cash flow</h2>
 <ol>
 <li>In <strong>Accounts</strong>, choose <strong>Cash flow</strong> and pick the account that pays.</li>

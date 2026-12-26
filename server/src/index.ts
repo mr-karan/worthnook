@@ -1,3 +1,4 @@
+import { startAlerts } from "./alerts/telegram.ts";
 import { createApp } from "./app.ts";
 import { readOwner } from "./auth/owner.ts";
 import { startBackupScheduler } from "./backup/scheduler.ts";
@@ -56,6 +57,8 @@ const backups = config.backup
   ? await startBackupScheduler({ dbPath: config.dbPath, schedule: config.backup })
   : null;
 if (!backups) log.info("backup_scheduler_disabled");
+
+void startAlerts(db, config);
 
 // A killed backup leaves its lock file behind and every later run refuses to start.
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
