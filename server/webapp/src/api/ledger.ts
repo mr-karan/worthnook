@@ -1,4 +1,4 @@
-import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import type { Bootstrap } from "@/lib/types";
@@ -20,12 +20,12 @@ export const budgetKey = (month: string) => [LEDGER, "budget", month] as const;
 
 export const bootstrapKey = [LEDGER, "bootstrap"] as const;
 
-export function useBootstrap() {
-  return useQuery({
-    queryKey: bootstrapKey,
-    queryFn: ({ signal }) => api.get<Bootstrap>("/api/v1/bootstrap", signal),
-  });
-}
+export const bootstrapQuery = queryOptions({
+  queryKey: bootstrapKey,
+  queryFn: ({ signal }) => api.get<Bootstrap>("/api/v1/bootstrap", signal),
+});
+
+export const useBootstrap = () => useQuery(bootstrapQuery);
 
 /** One household month's window, for ranges the bootstrap does not carry. */
 export function useHouseholdMonth(month: string | undefined) {
