@@ -16,9 +16,9 @@ import { nowMs } from "../time.ts";
 
 export const SESSION_COOKIE = "worthnook_session";
 export const REVIEW_ENDPOINT = "/api/v1/mcp/read-only";
-// Preview and compare take a request body but never apply a plan.
+// Previews take a request body but never save.
 export function isLedgerRead(method: string, path: string) {
-  return method === "GET" || (method === "POST" && (path === "/api/v1/budget/preview" || path === "/api/v1/budget/compare"));
+  return method === "GET" || (method === "POST" && (path === "/api/v1/budget/preview" || path === "/api/v1/budget/compare" || path === "/api/v1/changes/preview"));
 }
 const READ_ONLY_PREFIX = "read.";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -71,6 +71,12 @@ export function active(db: DbOrTx, id: string) {
   const token = db.select({ paused: apiTokens.paused, expiresAt: apiTokens.expiresAt })
     .from(apiTokens).where(eq(apiTokens.id, id)).get();
   return token && !token.paused && (token.expiresAt === null || token.expiresAt > Date.now());
+}
+
+/** Who is writing, by the name shown in Settings. */
+export function actorName(c: Context<AppEnv>) {
+  const id = c.get("sessionId");
+  return c.get("session")?.user.name ?? (id && c.get("db").select({ name: apiTokens.name }).from(apiTokens).where(eq(apiTokens.id, id)).get()?.name) ?? null;
 }
 
 export function assertLive(db: DbOrTx, session: LiveSession) {

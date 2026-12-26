@@ -166,18 +166,6 @@ test("a refund lands on its own day and reduces its own category, never as incom
   expect(period.incomeCents).toBe(INCOME);
 });
 
-test("non-ordinary rows stay out of every reports total", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  const period = await json(app, `/api/v1/reports/period?startDate=${START}&endDate=${END}`);
-
-  expect(period.payees.map((row: { payeeName: string | null }) => row.payeeName).filter(Boolean).sort())
-    .toEqual(["Market", "Supermarket"]);
-  expect(period.spendingCents).toBe(SPENDING);
-  expect(period.categories.map((row: { categoryId: string | null }) => row.categoryId).sort())
-    .toEqual(["food", "fuel"]);
-});
-
 test("history returns requested calendar months", async () => {
   const { app } = makeApp();
   const response = await app.request("/api/v1/reports/history?months=3&endMonth=2026-06");

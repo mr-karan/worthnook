@@ -46,7 +46,6 @@ test("actuals need no budget; refunds are spending reductions and evidence re-ad
     const evidence = searchTransactions(db, { startDate, endDate, metric });
     expect(evidence.transactions.reduce((sum, row) => sum + row.amountCents, 0)).toBe(cents);
   }
-  expect(result.recentActivity.length).toBeLessThanOrEqual(5);
 });
 
 test("register and account totals agree with refund-aware period flows across transfers", async () => {

@@ -33,7 +33,7 @@
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
-<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
+<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
     </details>
     <div class="page">
@@ -43,7 +43,7 @@
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
-<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
+<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
@@ -73,6 +73,14 @@
 <li>&quot;Log ₹340 at Swiggy on the HDFC card yesterday.&quot;</li>
 <li>&quot;My salary came in. Plan payday.&quot;</li>
 </ul>
+<h2 id="undo-a-change">Undo a change</h2>
+<p>Worthnook keeps a history of every change, with who made it. Ask your agent:</p>
+<ul>
+<li>&quot;Show me what you'd change first.&quot;</li>
+<li>&quot;What changed in my budget today?&quot;</li>
+<li>&quot;Undo that.&quot;</li>
+</ul>
+<p>Undo works even after deleting an account. If something newer touched the same data, undo that first. Deleted entries stay in the history.</p>
 <h2 id="stop-an-agent">Stop an agent</h2>
 <p>In <strong>Settings</strong>, open <strong>Agents</strong>. <strong>Pause</strong> blocks the token until you resume it. <strong>Revoke</strong> ends it for good.</p>
 <p>The <a href="https://github.com/mr-karan/worthnook/blob/main/server/MCP.md">MCP guide</a> lists the endpoints and skills. Scripts can use the <a href="https://github.com/mr-karan/worthnook/blob/main/server/README.md">HTTP API</a>.</p>

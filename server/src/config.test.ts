@@ -33,6 +33,9 @@ const KEYS = [
   "WORTHNOOK_BACKUP_DIR",
   "WORTHNOOK_BACKUP_INTERVAL_HOURS",
   "WORTHNOOK_BACKUP_KEEP",
+  "WORTHNOOK_HTTP_API_KEY",
+  "WORTHNOOK_TELEGRAM_BOT_TOKEN",
+  "WORTHNOOK_TELEGRAM_CHAT_ID",
 ];
 let saved: Record<string, string | undefined> = {};
 beforeEach(() => {
@@ -156,6 +159,16 @@ test("an operator can still run open on a reachable bind, and the log says so", 
 });
 
 // The removed owner key may linger in an operator's env file; it must neither fail boot nor change the posture.
+test("a leftover WORTHNOOK_HTTP_API_KEY is ignored", () => {
+  process.env.WORTHNOOK_HTTP_API_KEY = "k";
+  process.env.WORTHNOOK_HOST = "127.0.0.1";
+  const open = loadConfig();
+  expect(open.requireAuth).toBe(false);
+  expect(Object.values(open)).not.toContain("k");
+  process.env.WORTHNOOK_HOST = "0.0.0.0";
+  expect(loadConfig().requireAuth).toBe(true);
+});
+
 test("the release version comes from package.json, and the revision from the build", () => {
   // Health must distinguish a release from the exact build revision.
   expect(loadConfig().version).toBe(packageJson.version);
@@ -241,4 +254,13 @@ test("an ambient OpenAI key points at OpenAI and still needs a model name", () =
   expect(() => loadConfig()).toThrow(/WORTHNOOK_MODEL_ID/);
   process.env.WORTHNOOK_MODEL_ID = "gpt-5.6-mini";
   expect(loadConfig().modelBaseUrl).toBe("https://api.openai.com/v1");
+});
+
+test("Telegram alerts need both the bot token and the chat", () => {
+  expect(loadConfig().telegram).toBeUndefined();
+  process.env.WORTHNOOK_TELEGRAM_BOT_TOKEN = "123:secret";
+  expect(() => loadConfig()).toThrow("or neither");
+  process.env.WORTHNOOK_TELEGRAM_CHAT_ID = "42";
+  expect(loadConfig().telegram).toEqual({ botToken: "123:secret", chatId: "42" });
+  expect(JSON.stringify(summarizeConfig(loadConfig()))).not.toContain("secret");
 });

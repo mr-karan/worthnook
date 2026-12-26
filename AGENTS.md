@@ -14,6 +14,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 
 - Money uses signed integer minor units (`amountCents`). Negative is money out (spending, outgoing bill). Positive is money in (income, refund). Dates are `YYYY-MM-DD`, timestamps epoch ms, entity IDs UUID text.
 - Every financial write runs inside `recordCommand` (`server/src/repos/command.ts`), which opens one SQLite transaction and runs `validateProjectedState` (`server/src/db/integrity.ts`) before committing. An illegal projected state returns 422 `projection_invalid`.
+- `recordCommand` also saves each changed row, before and after, in `changes` (`server/src/ledger/journal.ts`). Add a new ledger table to its `TABLES`, or undo will miss it.
 - Spending is gross minus refunds, and a refund is never income. `periodFlows()` in `server/src/repos/overview.ts` is the single implementation shared by `/api/v1/overview` and `/api/v1/reports/*`.
 - An investing group cannot be income. Report net contributions separately as `investingCents` and exclude them from spending. They still count in budgets, bills and cash flow.
 - Card payments are two-leg transfers. `server/src/transactions/card_payments/` holds the shared classifier and fixtures.

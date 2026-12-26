@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+Updating from 0.4.0 adds one empty table, which remembers the alerts already sent. Download the new `docker-compose.yml` to use alerts.
+
+### Added
+
+- Telegram alerts for bills and card payments due or late, accounts about to run short, overspent categories, and more money assigned than you have. Set `WORTHNOOK_TELEGRAM_BOT_TOKEN` and `WORTHNOOK_TELEGRAM_CHAT_ID`. Without them, nothing is sent.
+- `list_alerts` and the `worthnook://alerts` resource give agents the same list.
+
+### Fixed
+
+- **Remind days before** on a bill now sends a reminder, once Telegram is set up.
+
+## [0.4.0] - 2026-12-26
+
+Updating from 0.3.2 adds one table, for the change history. The history starts with the update.
+
+### Added
+
+- `preview_changes` shows the rows and totals a list of ledger writes would change, and saves nothing. Read-only agents can use it.
+- `make_changes` saves up to 200 ledger writes together. All are saved or none are, and a retry is saved once.
+- `list_changes` shows who made each change and what it touched, for agents and the app.
+- `undo_change` reverses any saved change, including a deleted account. It refuses if a later change touched the same data.
+
+### Fixed
+
+- A payment to Amazon Prime is suggested as Entertainment, not Shopping.
+
 ## [0.3.2] - 2026-12-26
 
 Updating from 0.3.1 adds one empty column to the ledger. Existing targets keep working.

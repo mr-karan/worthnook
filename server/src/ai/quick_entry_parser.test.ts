@@ -74,30 +74,6 @@ describe("quick-entry account resolution", () => {
 });
 
 describe("quick-entry category resolution", () => {
-  test("a learned payee→category mapping outranks the model's own hint", async () => {
-    mockChat.mockResolvedValue({
-      amount_minor: 45000,
-      is_income: false,
-      payee: "blinkit",
-      category_hint: "Shopping",
-      confidence: 0.9,
-    });
-    const r = await parseQuickEntry(
-      cfg,
-      baseReq({
-        text: "blinkit 450",
-        categories: [
-          { id: "c1", name: "Groceries" },
-          { id: "c2", name: "Shopping" },
-        ],
-        payees: [{ name: "blinkit", categoryId: "c1" }],
-      }),
-    );
-    expect(r.categoryId).toBe("c1");
-    expect(r.categoryHint).toBe("Groceries");
-    expect(r.categorySource).toBe("payee_memory");
-  });
-
   const categories = [
     { id: "groc", name: "Groceries" },
     { id: "food", name: "Eating out" },
@@ -107,7 +83,7 @@ describe("quick-entry category resolution", () => {
   test("memory names the payee in the person's own spelling, whatever the model wrote", async () => {
     mockChat.mockResolvedValue({ amount_minor: 34000, payee: "SWIGGY  ", category_hint: "Entertainment", confidence: 0.9 });
     const r = await parseQuickEntry(cfg, baseReq({ text: "340 swiggy", categories, payees: [{ name: "Swiggy", categoryId: "food" }] }));
-    expect(r).toMatchObject({ payeeName: "Swiggy", payeeSource: "payee_memory", categoryId: "food", categorySource: "payee_memory" });
+    expect(r).toMatchObject({ payeeName: "Swiggy", payeeSource: "payee_memory", categoryId: "food", categoryHint: "Eating out", categorySource: "payee_memory" });
   });
 
   test("without memory, the merchant dictionary outranks the model's hint", async () => {

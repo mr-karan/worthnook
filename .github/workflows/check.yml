@@ -1,8 +1,7 @@
 name: Release checks
 on:
   push:
-    branches: ["**"]
-    tags-ignore: ["v*"]
+    branches: [main] # A pull request runs its own checks.
   workflow_call:
   pull_request:
   workflow_dispatch:

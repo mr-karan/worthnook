@@ -11,6 +11,8 @@ import {
 // Money is integer minor units, dates YYYY-MM-DD text, timestamps epoch ms.
 // References are checked by validateProjectedState (db/integrity.ts), which answers 422 instead of a constraint error.
 
+import type { RowChange } from "../ledger/journal.ts";
+
 const now = sql`(unixepoch() * 1000)`;
 
 const inList = (values: readonly string[]) => sql.raw(`(${values.map((v) => `'${v}'`).join(", ")})`);
@@ -236,6 +238,26 @@ export const recurrences = sqliteTable("recurrences", {
   check("recurrences_cadence_valid", sql`${t.cadence} IN ${inList(RECURRENCE_CADENCES)}`),
   index("idx_recurrences_next_due").on(t.nextDueDate),
 ]);
+
+// Every committed ledger write: who, what, and each row before and after. Undo reads it.
+export const changes = sqliteTable("changes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  at: integer("at").notNull().default(now),
+  // The person's or token's name at the time; either may be removed later.
+  actor: text("actor"),
+  operation: text("operation"),
+  undoes: integer("undoes"),
+  // Sent by make_changes, so a retry finds what it already saved.
+  requestId: text("request_id").unique(),
+  requestHash: text("request_hash"),
+  rows: text("rows", { mode: "json" }).$type<RowChange[]>().notNull(),
+});
+
+// Alerts already sent and still true.
+export const sentAlerts = sqliteTable("sent_alerts", {
+  id: text("id").primaryKey(),
+  sentAt: integer("sent_at").notNull().default(now),
+});
 
 // The last category a person saved for a payee, keyed by normalizePayeeKey().
 export const payeeCategories = sqliteTable("payee_categories", {
