@@ -54,7 +54,7 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
                 Uncategorised{value === null ? <Check className="ms-auto" /> : null}
               </CommandItem>
             </CommandGroup>
-            {open && <CategoryOptions groups={groups} value={value} choose={choose} />}
+            <CategoryOptions groups={groups} value={value} choose={choose} />
           </CommandList>
           {!hasCategories ? (
             <p data-slot="category-empty" className="border-t px-3 py-3 text-sm text-muted-foreground">
