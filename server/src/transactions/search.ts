@@ -84,6 +84,7 @@ export type RegisterTotals = {
   netCents: number;
   metricCents: number | null;
   incomeCents: number;
+  investingCents: number;
   spendingCents: number;
   refundsCents: number;
   incomeAfterSpendingCents: number;
@@ -357,6 +358,7 @@ function registerTotals(db: Db, conditions: SQL[], raw: TransactionSearchParams)
   const days = db.select({
     date: transactions.date,
     incomeCents: metricSum("income"),
+    investingCents: sql<number>`-${metricSum("investing")}`,
     spendingCents: sql<number>`-${metricSum("spending")}`,
     refundsCents: metricSum("refunds"),
     entryCount: sql<number>`count(*)`,
@@ -385,7 +387,7 @@ function registerTotals(db: Db, conditions: SQL[], raw: TransactionSearchParams)
   return {
     inflowCents: total((day) => day.inflowCents),
     outflowCents: total((day) => day.outflowCents),
-    incomeCents, spendingCents,
+    incomeCents, spendingCents, investingCents: total(day => day.investingCents),
     refundsCents: total((day) => day.refundsCents),
     incomeAfterSpendingCents: safeTotal(incomeCents - spendingCents),
     groupNets, monthNets,

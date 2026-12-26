@@ -63,3 +63,50 @@ test("SIPs in an ordinary group preserve the original report and plan responses"
   }, 2);
   await expect(original).toMatchFileSnapshot("./fixtures/sip-ledger.json");
 });
+
+test("investing changes reporting retroactively without changing the budget, bills or cash flow", async () => {
+  const { request, planning, groupId, categoryId } = await sipLedger();
+  const before = await planning();
+  const recurring = await request("reports/recurring");
+  expect(recurring.suggestions).toMatchObject([{ payeeName: "Index" }]);
+  await request("category-groups/" + groupId, { isInvesting: true }, "PATCH");
+  expect(await planning()).toEqual(before);
+  expect(await request("reports/recurring")).toEqual(recurring);
+  expect((await request("payees/suggestions")).suggestions).toContainEqual(expect.objectContaining({ payeeName: "Index" }));
+  expect((await request("budget/snapshot")).categories).toContainEqual(expect.objectContaining({ id: categoryId, isInvesting: true }));
+  const totals = { investingCents: 13000, spendingCents: 900, incomeCents: 60000, refundsCents: 0 };
+  expect(await request("overview")).toMatchObject({
+    flows: { ...totals, grossCents: 900 }, comparison: { previousSpendingCents: 0, deltaCents: null },
+    categories: [{ name: "Uncategorised", cents: 900 }], otherCategoryCents: 0,
+  });
+  expect(await request("reports/review")).toMatchObject({
+    ...totals, previous: null, netCents: 59100, payees: [{ payeeName: "Lunch" }],
+  });
+  const dates = "startDate=2026-10-01&endDate=2026-10-16";
+  expect(await request("reports/period?" + dates)).toMatchObject({ ...totals, netCents: 59100 });
+  const search = "transactions/search?totals=register&" + dates;
+  expect((await request(search)).totals).toMatchObject({ ...totals, incomeAfterSpendingCents: 59100 });
+  expect((await request(search + "&metric=investing")).totals).toMatchObject({ entryCount: 3, metricCents: 13000 });
+  expect((await request(search + "&filterFlow=spend")).totals.entryCount).toBe(1);
+  expect(await request("reports/breakdown")).toMatchObject({ spendingCents: 900, stats: { largestOutflow: { payeeName: "Lunch" } } });
+  expect(await request("reports/trends")).toMatchObject({ totalCents: 900, categories: [{ name: "Uncategorised" }] });
+  expect(await request("reports/income-expense")).toMatchObject({
+    investing: { cells: [10000, 10000, 12500] }, netIncome: { cells: [0, 0, 59100] },
+  });
+  expect(await request("reports/history?months=1")).toMatchObject([{ ...totals, investingCents: 12500 }]);
+  expect(await request("reports/period?startDate=2026-10-07&endDate=2026-10-07"))
+    .toMatchObject({ investingCents: -2000, spendingCents: 0, incomeCents: 0, refundsCents: 0 });
+});
+
+test("income and investing are exclusive on create, bootstrap and partial updates", async () => {
+  const { app, request, groupId } = await sipLedger();
+  const both = { name: "Invalid", isIncome: true, isInvesting: true };
+  expect((await send(app, "POST", "/api/v1/category-groups", both)).status).toBe(400);
+  expect((await send(app, "POST", "/api/v1/bootstrap/apply", {
+    id: crypto.randomUUID(), categoryGroups: [{ key: "invalid", ...both }],
+  })).status).toBe(400);
+  const path = "/api/v1/category-groups/" + groupId;
+  await request("category-groups/" + groupId, { isInvesting: true }, "PATCH");
+  expect((await send(app, "PATCH", path, { isIncome: true })).status).toBe(400);
+  expect((await send(app, "PATCH", path, { isIncome: true, isInvesting: false })).status).toBe(409);
+});

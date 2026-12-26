@@ -39,7 +39,7 @@ test("actuals need no budget; refunds are spending reductions and evidence re-ad
   add("card-in", 5000, { accountId: "card", transferGroupId: "payment", transferAccountId: "bank" });
   add("future", -999999, { date: "2026-09-06" });
   const result = computeOverview(db, startDate, endDate);
-  expect(result.flows).toEqual({ grossCents: 10000, refundsCents: 2000, spendingCents: 8000, incomeCents: 50000,
+  expect(result.flows).toEqual({ investingCents: 0, grossCents: 10000, refundsCents: 2000, spendingCents: 8000, incomeCents: 50000,
     unclassifiedInflowCents: 0, transfersCents: 0, repaymentsCents: 5000 });
   expect(result.categories).toEqual([{ categoryId: "food", name: "Food", cents: 8000 }]);
   for (const [metric, cents] of [["spending", -8000], ["income", 50000], ["refunds", 2000], ["repayments", -5000]] as const) {
@@ -229,7 +229,7 @@ test("a reversal in an income category reduces income and is never spending", ()
   // An uncategorised outflow stays gross spending so unknown money is not swallowed.
   add("uncategorised-out", -1500);
   const result = computeOverview(db, startDate, endDate);
-  expect(result.flows).toEqual({ grossCents: 11500, refundsCents: 2000, spendingCents: 9500, incomeCents: 30000,
+  expect(result.flows).toEqual({ investingCents: 0, grossCents: 11500, refundsCents: 2000, spendingCents: 9500, incomeCents: 30000,
     unclassifiedInflowCents: 0, transfersCents: 0, repaymentsCents: 0 });
   expect(result.categories).toEqual([
     { categoryId: "food", name: "Food", cents: 8000 },

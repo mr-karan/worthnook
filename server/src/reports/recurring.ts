@@ -8,7 +8,7 @@ import type { Db } from "../db/index.ts";
 import { accounts, type Recurrence, type RecurrenceCadence, recurrences, transactions } from "../db/schema.ts";
 import { billLedger, CADENCE_MONTHS, type Cadence, stepDue } from "../bills/schedule.ts";
 import { addDays, addMonths, dayDiff, todayInTimezone } from "../time.ts";
-import { activityMetricPredicate } from "../transactions/activity_metrics.ts";
+import { activityBucket, outgoingPayment } from "../transactions/activity_metrics.ts";
 
 const UPCOMING_DAYS = 30;
 const HISTORY_MONTHS = 12;
@@ -79,7 +79,7 @@ function monthlyHistory(db: Db, outflows: Recurrence[], asOf: string): Recurring
     cents: sql<number>`-coalesce(sum(${transactions.amountCents}), 0)`,
   }).from(transactions).where(and(
     gte(transactions.date, monthWindow(firstMonth, startDay).startDate), lte(transactions.date, asOf),
-    activityMetricPredicate("spending"), match,
+    sql`${activityBucket} in ('gross', 'refunds', 'investing')`, match,
   )).groupBy(monthKeySql(transactions.date, startDay)).all().map((row) => [row.month, row.cents]));
   return Array.from({ length: HISTORY_MONTHS }, (_, index) => {
     const month = addMonths(firstMonth, index);
@@ -92,7 +92,7 @@ function monthlyHistory(db: Db, outflows: Recurrence[], asOf: string): Recurring
 function latestCharges(db: Db, asOf: string, ambiguous: string[]) {
   const latest = (predicate: SQL) => sql`(
     SELECT id FROM transactions WHERE ${predicate}
-      AND ${transactions.date} <= ${asOf} AND ${activityMetricPredicate("gross")}
+      AND ${transactions.date} <= ${asOf} AND ${outgoingPayment}
     ORDER BY date DESC, created_at DESC, id DESC LIMIT 1)`;
   const linked = latest(sql`recurrence_id = r.id`);
   const unlinked = latest(sql`recurrence_id IS NULL AND account_id = r.account_id AND payee_name = r.payee_name
@@ -160,7 +160,7 @@ function suggestions(db: Db, schedules: Recurrence[], asOf: string): SuggestedBi
   const charges = db.select({ accountId: transactions.accountId, categoryId: transactions.categoryId,
     payeeName: transactions.payeeName, amountCents: transactions.amountCents, date: transactions.date })
     .from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .where(and(eq(accounts.archived, false), isNull(transactions.recurrenceId), activityMetricPredicate("gross"),
+    .where(and(eq(accounts.archived, false), isNull(transactions.recurrenceId), outgoingPayment,
       gte(transactions.date, addDays(asOf, -100)), lte(transactions.date, asOf)))
     .orderBy(desc(transactions.date)).all();
   const results: SuggestedBill[] = [];

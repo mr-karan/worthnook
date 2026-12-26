@@ -74,6 +74,10 @@ worthnook "$API/transactions/$ID" | jq .transaction
 
 ## Find an operation
 
+For a SIP or another investment contribution, set `isInvesting` to `true` on `POST /category-groups`, `PATCH /category-groups/:id` or a group in `POST /bootstrap/apply`. The default is `false`. A group cannot also have `isIncome: true`. The change applies to past entries too. Check the category flags in `GET /budget/snapshot`.
+
+Overview flows, period reports, monthly history, monthly review and register totals report `investingCents` separately. An outgoing contribution increases it. Money coming back reduces it. Net income remains income less spending. Filter `GET /transactions/search` by `metric=investing` for both directions. Assignments and cash flow still include these payments.
+
 Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) from your instance. It describes the routes, authentication, request fields and status codes. The budget snapshot, preview and comparison include response schemas. See [route tests](src/routes/) for other responses.
 
 | Task | Request relative to `/api/v1` |

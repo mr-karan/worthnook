@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
 import { planAndBills } from "../bills/summary.ts";
-import { ACCOUNT_KINDS, accounts } from "../db/schema.ts";
+import { ACCOUNT_KINDS, accounts, categoryGroups } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
 import { applyInput, compareInput, comparisonResult, planPreview, previewInput } from "../planning.ts";
@@ -46,7 +46,7 @@ const snapshot = z.strictObject({
   readyToAssign: z.int().describe("Unassigned money in minor units. Category balances are separate."),
   accounts: z.array(z.strictObject({ ...identity, kind: z.enum(ACCOUNT_KINDS) })),
   categories: z.array(z.strictObject({
-    ...identity, group: z.string(), availableCents: z.int(), assignedCents: z.int(), isCreditCardPayment: z.boolean(),
+    ...identity, group: z.string(), isInvesting: z.boolean(), availableCents: z.int(), assignedCents: z.int(), isCreditCardPayment: z.boolean(),
   })),
   unpaidCents: z.int().nonnegative(),
   bills: z.array(z.strictObject({
@@ -63,12 +63,15 @@ operation(budgetRouter, "GET", "/snapshot", "budget_snapshot",
   const today = householdToday(db);
   const month = input.month ?? monthContaining(today, salaryDay);
   const { budget, bills } = planAndBills(db, month, today);
+  const investing = new Set(db.select({ id: categoryGroups.id }).from(categoryGroups)
+    .where(eq(categoryGroups.isInvesting, true)).all().map(group => group.id));
   return c.json({
     today, month, currencyCode, minorDigits, period: budget.period, readyToAssign: budget.readyToAssign,
     accounts: db.select({ id: accounts.id, name: accounts.name, kind: accounts.kind }).from(accounts)
       .where(eq(accounts.archived, false)).orderBy(accounts.sortOrder, accounts.createdAt).all(),
     categories: budget.groups.flatMap(group => group.categories.map(row => ({
-      id: row.categoryId, name: row.categoryName, group: group.groupName, availableCents: row.availableCents,
+      id: row.categoryId, name: row.categoryName, group: group.groupName, isInvesting: investing.has(group.groupId),
+      availableCents: row.availableCents,
       assignedCents: row.assignedCents, isCreditCardPayment: row.isCreditCardPayment,
     }))),
     unpaidCents: bills.totals.unpaidCents,

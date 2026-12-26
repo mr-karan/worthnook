@@ -183,9 +183,9 @@ test("history returns requested calendar months", async () => {
   const response = await app.request("/api/v1/reports/history?months=3&endMonth=2026-06");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual([
-    { month: "2026-04", startDate: "2026-04-01", endDate: "2026-04-30", incomeCents: 0, refundsCents: 0, spendingCents: 0 },
-    { month: "2026-05", startDate: "2026-05-01", endDate: "2026-05-31", incomeCents: 0, refundsCents: 0, spendingCents: 0 },
-    { month: "2026-06", startDate: "2026-06-01", endDate: "2026-06-30", incomeCents: 0, refundsCents: 0, spendingCents: 0 },
+    { month: "2026-04", startDate: "2026-04-01", endDate: "2026-04-30", investingCents: 0, incomeCents: 0, refundsCents: 0, spendingCents: 0 },
+    { month: "2026-05", startDate: "2026-05-01", endDate: "2026-05-31", investingCents: 0, incomeCents: 0, refundsCents: 0, spendingCents: 0 },
+    { month: "2026-06", startDate: "2026-06-01", endDate: "2026-06-30", investingCents: 0, incomeCents: 0, refundsCents: 0, spendingCents: 0 },
   ]);
 });
 

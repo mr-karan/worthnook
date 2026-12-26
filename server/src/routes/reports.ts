@@ -71,6 +71,7 @@ function periodReport(db: Db, startDate: string, endDate: string) {
     refundsCents: flows.refundsCents,
     spendingCents: flows.spendingCents,
     incomeCents: flows.incomeCents,
+    investingCents: flows.investingCents,
     netCents: flows.incomeCents - flows.spendingCents,
     days: dateRange(startDate, endDate).map((date) => {
       const row = daily.get(date);
@@ -199,7 +200,7 @@ operation(reportsRouter, "GET", "/review", "monthly_review",
         .where(and(eq(budgets.month, month), eq(categoryTargets.kind, "by_date"), sql`${budgets.assignedCents} <> 0`))
         .orderBy(categories.name).all(),
       month, startDate: report.startDate, endDate: end, incomeCents: report.incomeCents,
-      spendingCents: report.spendingCents, refundsCents: report.refundsCents, netCents: report.netCents,
+      investingCents: report.investingCents, spendingCents: report.spendingCents, refundsCents: report.refundsCents, netCents: report.netCents,
       previous, categories: [...now.values()].map(row => ({
         ...row, deltaCents: previous ? row.spendingCents - (previousAmounts.get(row.categoryId) ?? 0) : null,
       })),

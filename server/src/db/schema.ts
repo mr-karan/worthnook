@@ -144,6 +144,7 @@ export const categoryGroups = sqliteTable("category_groups", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   isIncome: integer("is_income", { mode: "boolean" }).notNull().default(false),
+  isInvesting: integer("is_investing", { mode: "boolean" }).notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 

@@ -98,9 +98,8 @@ function share(cents: number, totalCents: number): number | null {
   return totalCents > 0 ? cents / totalCents : null;
 }
 
-function spendingRows(db: Db, range: InsightsRange, filter: FlowFilter) {
-  const rows = periodFlowsByMonthAndCategory(db, range.startDate, range.endDate, salaryDay(db), filter);
-  return { spending: rows.filter((row) => row.kind === "spending"), income: rows.filter((row) => row.kind === "income") };
+function flowRows(db: Db, range: InsightsRange, filter: FlowFilter) {
+  return periodFlowsByMonthAndCategory(db, range.startDate, range.endDate, salaryDay(db), filter);
 }
 
 function assertTotal(label: string, parts: number, total: number): void {
@@ -128,7 +127,7 @@ function groupSpending(rows: Array<CategoryMeta & { spendingCents: number }>) {
 export function spendingBreakdown(db: Db, range: InsightsRange, filter: FlowFilter) {
   const { flows } = periodFlows(db, range.startDate, range.endDate, filter);
   const catalog = categoryCatalog(db);
-  const perCategory = categorySpending(catalog, spendingRows(db, range, filter).spending);
+  const perCategory = categorySpending(catalog, flowRows(db, range, filter).filter(row => row.kind === "spending"));
   assertTotal("breakdown", perCategory.reduce((total, row) => total + row.spendingCents, 0), flows.spendingCents);
   const total = flows.spendingCents;
   // Most Frequent counts rows, refunds included; ties go to the larger spender.
@@ -155,7 +154,7 @@ export function spendingBreakdown(db: Db, range: InsightsRange, filter: FlowFilt
 
 export function spendingTrends(db: Db, range: InsightsRange, filter: FlowFilter) {
   const catalog = categoryCatalog(db);
-  const { spending } = spendingRows(db, range, filter);
+  const spending = flowRows(db, range, filter).filter(row => row.kind === "spending");
   const perCategory = categorySpending(catalog, spending);
   const totals = monthlyTotals(spending);
   const months = range.months.map(span => ({ span, cents: totals(span.month).spendingCents }));
@@ -197,7 +196,9 @@ function lineFromCells(range: InsightsRange, cells: number[]): GridLine {
 
 export function incomeExpense(db: Db, range: InsightsRange, filter: FlowFilter) {
   const catalog = categoryCatalog(db);
-  const { spending, income } = spendingRows(db, range, filter);
+  const rows = flowRows(db, range, filter);
+  const spending = rows.filter(row => row.kind === "spending");
+  const income = rows.filter(row => row.kind === "income");
   const present = (rows: MonthCategoryFlow[]) => catalog.filter((meta) =>
     rows.some((row) => row.categoryId === meta.categoryId && (row.cents !== 0 || row.count > 0)));
   const incomeRows = present(income).map((meta) => ({
@@ -218,7 +219,7 @@ export function incomeExpense(db: Db, range: InsightsRange, filter: FlowFilter) 
     Object.assign(group, lineFromCells(range, range.months.map((_, index) =>
       group.categories.reduce((total, category) => total + (category.cells[index] ?? 0), 0))));
   }
-  const totals = monthlyTotals([...spending, ...income]);
+  const totals = monthlyTotals(rows);
   const flows = range.months.map(span => totals(span.month));
   const incomeTotals = lineFromCells(range, flows.map((month) => month.incomeCents));
   const expenseTotals = lineFromCells(range, flows.map((month) => month.spendingCents));
@@ -229,6 +230,7 @@ export function incomeExpense(db: Db, range: InsightsRange, filter: FlowFilter) 
     months: range.months,
     income: { rows: incomeRows, totals: incomeTotals },
     expenses: { groups, totals: expenseTotals },
+    investing: lineFromCells(range, flows.map(month => month.investingCents)),
     netIncome: lineFromCells(range, flows.map((month) => month.incomeCents - month.spendingCents)),
   };
 }

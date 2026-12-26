@@ -44,6 +44,7 @@ export interface MonthReview {
   startDate: string;
   endDate: string;
   incomeCents: number;
+  investingCents: number;
   spendingCents: number;
   refundsCents: number;
   netCents: number;
@@ -51,7 +52,7 @@ export interface MonthReview {
   previous: { startDate: string; endDate: string } | null;
   categories: { categoryId: string | null; name: string; spendingCents: number; deltaCents: number | null }[];
   payees: { payeeName: string | null; spendingCents: number }[];
-  history: { month: string; startDate: string; endDate: string; incomeCents: number; spendingCents: number }[];
+  history: { month: string; startDate: string; endDate: string; incomeCents: number; investingCents: number; spendingCents: number }[];
 }
 
 export interface SuggestedBill {

@@ -1,0 +1,1 @@
+ALTER TABLE `category_groups` ADD `is_investing` integer DEFAULT false NOT NULL;

@@ -43,6 +43,7 @@ export function periodFlows(db: Db, startDate: string, endDate: string, filter: 
     flows: {
       grossCents, refundsCents, spendingCents,
       incomeCents: amount("income"),
+      investingCents: safe(-amount("investing")),
       unclassifiedInflowCents: safe(buckets.find((row) => row.bucket === "income")?.unclassified ?? 0),
       transfersCents: safe(-amount("transfers")),
       repaymentsCents: safe(-amount("repayments")),
@@ -54,8 +55,7 @@ export function periodFlows(db: Db, startDate: string, endDate: string, filter: 
 export interface MonthCategoryFlow {
   month: string;
   categoryId: string | null;
-  /** `spending` (gross minus refunds, positive while money left) or `income`. */
-  kind: "spending" | "income";
+  kind: "spending" | "income" | "investing";
   cents: number;
   count: number;
   refundsCents: number;
@@ -72,16 +72,16 @@ export function periodFlowsByMonthAndCategory(db: Db, startDate: string, endDate
     count: sql<number>`count(*)`,
     cents: sql<number>`coalesce(sum(${transactions.amountCents}), 0)`,
   }).from(transactions).where(and(flowRange(startDate, endDate, filter),
-    sql`${activityBucket} in ('gross', 'refunds', 'income')`))
+    sql`${activityBucket} in ('gross', 'refunds', 'income', 'investing')`))
     .groupBy(month, transactions.categoryId, activityBucket).all();
   const merged = new Map<string, MonthCategoryFlow>();
   for (const row of rows) {
     safe(row.cents);
-    const kind = row.bucket === "income" ? "income" : "spending";
+    const kind = row.bucket === "income" || row.bucket === "investing" ? row.bucket : "spending";
     const key = `${row.month}|${row.categoryId ?? ""}|${kind}`;
     const entry = merged.get(key) ?? { month: row.month, categoryId: row.categoryId, kind, cents: 0, count: 0, refundsCents: 0 };
     if (row.bucket === "refunds") entry.refundsCents = safe(row.cents);
-    entry.cents = safe(entry.cents + (kind === "spending" ? -row.cents : row.cents));
+    entry.cents = safe(entry.cents + (kind === "income" ? row.cents : -row.cents));
     entry.count += row.count;
     merged.set(key, entry);
   }
@@ -89,10 +89,12 @@ export function periodFlowsByMonthAndCategory(db: Db, startDate: string, endDate
 }
 
 export function monthlyTotals(rows: readonly MonthCategoryFlow[]) {
-  const totals = new Map<string, { spendingCents: number; incomeCents: number; refundsCents: number }>();
+  const empty = { spendingCents: 0, incomeCents: 0, investingCents: 0, refundsCents: 0 };
+  const totals = new Map<string, typeof empty>();
   for (const row of rows) {
-    const total = totals.get(row.month) ?? { spendingCents: 0, incomeCents: 0, refundsCents: 0 };
+    const total = totals.get(row.month) ?? { ...empty };
     if (row.kind === "income") total.incomeCents = safe(total.incomeCents + row.cents);
+    else if (row.kind === "investing") total.investingCents = safe(total.investingCents + row.cents);
     else {
       total.spendingCents = safe(total.spendingCents + row.cents);
       total.refundsCents = safe(total.refundsCents + row.refundsCents);
@@ -100,7 +102,7 @@ export function monthlyTotals(rows: readonly MonthCategoryFlow[]) {
     }
     totals.set(row.month, total);
   }
-  return (month: string) => totals.get(month) ?? { spendingCents: 0, incomeCents: 0, refundsCents: 0 };
+  return (month: string) => totals.get(month) ?? { ...empty };
 }
 
 /** Most negative gross contribution, latest first on a tie. A refund is never an outflow. */

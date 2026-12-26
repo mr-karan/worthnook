@@ -15,6 +15,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 - Money uses signed integer minor units (`amountCents`). Negative is money out (spending, outgoing bill). Positive is money in (income, refund). Dates are `YYYY-MM-DD`, timestamps epoch ms, entity IDs UUID text.
 - Every financial write runs inside `recordCommand` (`server/src/repos/command.ts`), which opens one SQLite transaction and runs `validateProjectedState` (`server/src/db/integrity.ts`) before committing. An illegal projected state returns 422 `projection_invalid`.
 - Spending is gross minus refunds, and a refund is never income. `periodFlows()` in `server/src/repos/overview.ts` is the single implementation shared by `/api/v1/overview` and `/api/v1/reports/*`.
+- An investing group cannot be income. Report net contributions separately as `investingCents` and exclude them from spending. They still count in budgets, bills and cash flow.
 - Card payments are two-leg transfers. `server/src/transactions/card_payments/` holds the shared classifier and fixtures.
 - Envelope rollover lives in `server/src/budget/rollover.ts`. Only positive Available carries forward. Cash overspending reduces next month's Ready to Assign. Credit card overspending remains card debt and never moves into the card payment envelope.
 - Marking a bill paid (`POST /api/v1/bills/:id/mark-paid`) books or links the transaction (`recurrenceId`) and advances `nextDueDate` (clamping `anchorDay`) inside one `recordCommand` transaction. Send the displayed `dueDate` and reuse the payment `id` on retry.
@@ -43,4 +44,4 @@ Keep both package versions and the Compose image tag aligned. Run `just check` a
 
 ## Out of scope
 
-Sync engines, CRDTs, multi-tenant separate ledgers, OAuth servers, bank SMS Shortcuts capture, PDF/CSV/XLSX statement extraction, multi-stage rules engines, tags, investment tracking, and a separate CLI.
+Sync engines, CRDTs, multi-tenant separate ledgers, OAuth servers, bank SMS Shortcuts capture, PDF/CSV/XLSX statement extraction, multi-stage rules engines, tags, investment tracking (holdings, prices or returns), and a separate CLI.

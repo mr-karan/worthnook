@@ -81,7 +81,10 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     }
     const read = async (path: string) => (await send(app, "GET", "/api/v1/" + path, undefined, auth)).body;
     const { today, month } = await read("bootstrap");
-    await call("bootstrap_ledger", { body: { id: crypto.randomUUID(), accounts: [{ key: "bank", name: "Bank", openingBalanceCents: 1000000 }] } });
+    await call("bootstrap_ledger", { body: { id: crypto.randomUUID(),
+      categoryGroups: [{ key: "sip", name: "SIP", isInvesting: true }],
+      accounts: [{ key: "bank", name: "Bank", openingBalanceCents: 1000000 }] } });
+    expect((await read("category-groups")).groups).toMatchObject([{ name: "SIP", isInvesting: true }]);
     await call("create_account", { body: { name: "Card", kind: "credit_card" } });
     const { accounts } = await read("accounts");
     const accountId = accounts.find((a: { name: string }) => a.name === "Bank").id;

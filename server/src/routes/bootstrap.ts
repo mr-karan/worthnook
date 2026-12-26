@@ -68,7 +68,7 @@ const inputSchema = z.strictObject({
   month: monthField.optional(),
   settings: settingsPatch.optional(),
   accounts: z.array(account.extend({ key })).max(200).default([]),
-  categoryGroups: z.array(groupCreateSchema.extend({ key })).max(200).default([]),
+  categoryGroups: z.array(groupCreateSchema.safeExtend({ key })).max(200).default([]),
   categories: z.array(categoryCreateSchema.extend({
     key, groupId: existing, groupKey: key.optional(), target: targetSchema.optional(),
   })).max(500).default([]),

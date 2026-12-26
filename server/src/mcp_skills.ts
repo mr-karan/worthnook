@@ -4,7 +4,7 @@ export const skills = {
     "Read bootstrap. Check settings.currencyCode, settings.minorDigits and settings.timezone. If rows exist, ask what to keep before proposing additions.",
     "Ask in short turns. Which accounts and balances today, including card debt? What net income arrives where and when? Which fixed bills, paying accounts, amounts, cadences and next dates? How much for everyday spending? What one goal, amount and date?",
     "Show one proposal. Assign only cash on hand. After approval call bootstrap_ledger once with body.id (new UUID). Omit month for the current period. settings.salaryDay sets the budget start (1 to 28).",
-    "Give accounts, categoryGroups, categories and bills distinct local keys in key. Use negative openingBalanceCents for debt. Link categories by groupKey. Mark the income group isIncome: true. Set a one-time category target with kind by_date, positive amountCents, dueDate and repeatMonths null.",
+    "Give accounts, categoryGroups, categories and bills distinct local keys in key. Use negative openingBalanceCents for debt. Link categories by groupKey. Mark the income group isIncome: true. For SIPs, use a separate group with isInvesting: true. Never set both flags. Set a one-time category target with kind by_date, positive amountCents, dueDate and repeatMonths null.",
     "Use assignments with categoryKey and total assignedCents. Schedule bills with accountKey, categoryKey, cadence, nextDueDate and signed amountCents (negative outgoing, positive income). Reuse the exact body on retry. Check returned bootstrap.budget.readyToAssign and bills.",
   ],
   log_purchases: [
@@ -16,7 +16,7 @@ export const skills = {
   review_budget: [
     "Review available money and shortfalls",
     "Read budget_snapshot, then budget_plan and bills_summary for its month. Separate readyToAssign from category balances. Snapshot bills show positive costs.",
-    "List overdue bills and possible payment matches. Order target gaps by due date. Explain cash overspending and card debt separately. Suggest options without moving money.",
+    "List overdue bills and possible payment matches. Order target gaps by due date. Show investingCents separately from income less spending. Money returned from investments reduces Invested. Explain cash overspending and card debt separately. Suggest options without moving money.",
   ],
   plan_payday: [
     "Allocate money after payday",
@@ -38,6 +38,6 @@ export const skills = {
     "Reconcile accounts and review a month",
     "Read budget_snapshot and confirm the month. For each account call review_account with id. Ask for the posted balance excluding pending entries. Card debt is negative.",
     "After approval call reconcile_account with id and body {revision, statementBalanceCents, transactionIds}. Use the reviewed revision and only IDs whose cleared flag must flip. Recheck review_account.",
-    "Read monthly_review, bills_summary and budget_plan with month. Explain cash overspending and card debt. Use get_month with month, then preview_plan with body {month: nextMonth, scenario: {kind: 'payday'}}. Leave it for review.",
+    "Read monthly_review, bills_summary and budget_plan with month. Show investingCents separately from income less spending. Money returned from investments reduces Invested. Explain cash overspending and card debt. Use get_month with month, then preview_plan with body {month: nextMonth, scenario: {kind: 'payday'}}. Leave it for review.",
   ],
 } as const;

@@ -8,7 +8,7 @@ import { accounts, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday } from "../ledger/settings.ts";
 import { addDays } from "../time.ts";
-import { activityMetricPredicate } from "../transactions/activity_metrics.ts";
+import { outgoingPayment } from "../transactions/activity_metrics.ts";
 import { payeeNames } from "../transactions/payees.ts";
 import { operation } from "./operation.ts";
 
@@ -39,7 +39,7 @@ type EntrySuggestion = { kind: "frequent" | "recent"; text: string; payeeName: s
 
 /** Starting lines for Log expense from the person's own spending: frequent is a payee and account used together twice in 90 days, recent is a payee from the newest spending. The text is a line the Quick Entry parser reads. */
 function entrySuggestions(db: Db, today: string): EntrySuggestion[] {
-  const spending = and(activityMetricPredicate("gross"), isNotNull(transactions.payeeName),
+  const spending = and(outgoingPayment, isNotNull(transactions.payeeName),
     sql`trim(${transactions.payeeName}) <> ''`, eq(accounts.archived, false));
   const frequent = db.select({
     payeeName: sql<string>`trim(${transactions.payeeName})`,

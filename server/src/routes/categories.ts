@@ -14,11 +14,13 @@ import { operation } from "./operation.ts";
 export const groupCreateSchema = z.strictObject({
   name: nameField,
   isIncome: z.boolean().default(false),
+  isInvesting: z.boolean().optional(),
   sortOrder: z.number().int().default(0),
-});
+}).refine(group => !(group.isIncome && group.isInvesting), "An investing group cannot be income.");
 const groupPatchSchema = z.strictObject({
   name: nameField.optional(),
   isIncome: z.boolean().optional(),
+  isInvesting: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
 });
 
@@ -65,9 +67,9 @@ operation(groups, "GET", "/", "list_category_groups",
 }));
 
 operation(groups, "POST", "/", "create_category_group",
-  "Add a group for income or expenses.", groupCreateSchema, (c, input) => {
+  "Add a spending, income or investing group.", groupCreateSchema, (c, input) => {
   const db = c.get("db");
-  const row = { id: newId(), ...input };
+  const row = { id: newId(), ...input, isInvesting: input.isInvesting ?? false };
   recordCommand(db, (tx) => { tx.insert(categoryGroups).values(row).run(); });
   return createdJson(c, `/api/v1/category-groups/${row.id}`, { group: row });
 });
@@ -79,6 +81,9 @@ operation(groups, "PATCH", "/:id", "update_category_group",
   requireUserGroup(id);
   const existing = readGroup(db, id);
   const next = { ...existing, ...partial };
+  if (next.isIncome && next.isInvesting) {
+    throw new DomainError("An investing group cannot be income.", 400, "validation_failed");
+  }
   if (!existing.isIncome && next.isIncome && hasBudgetHistory(db, eq(categories.groupId, id))) {
     throw new DomainError("A group with assignments or targets cannot become income.", 409, "budget_history");
   }
