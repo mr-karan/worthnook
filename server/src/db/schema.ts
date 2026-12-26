@@ -161,18 +161,21 @@ export const categories = sqliteTable("categories", {
 }, (t) => [index("idx_categories_group").on(t.groupId)]);
 
 // One funding target per envelope; it never moves money. `kind` picks the columns, shapes in src/budget/targets.ts.
+// One row per run of months, so a category's target can change over time. A category's rows never overlap.
 export const categoryTargets = sqliteTable("category_targets", {
-  categoryId: text("category_id").primaryKey(),
+  categoryId: text("category_id").notNull(),
   kind: text("kind").notNull(),
   behavior: text("behavior"),
   amountCents: integer("amount_cents").notNull(),
   dueDay: integer("due_day"),
   dueDate: text("due_date"),
   repeatMonths: integer("repeat_months"),
-  // Months before it ignore the target. Null applies to every month.
-  startMonth: text("start_month"),
+  // Empty means every month up to the end.
+  startMonth: text("start_month").notNull().default(""),
+  // The last month, or null for no end.
+  endMonth: text("end_month"),
   updatedAt: integer("updated_at").notNull().default(now),
-});
+}, (t) => [primaryKey({ columns: [t.categoryId, t.startMonth] })]);
 
 // Rollover is derived (budget/rollover.ts), never stored.
 export const budgets = sqliteTable("budgets", {

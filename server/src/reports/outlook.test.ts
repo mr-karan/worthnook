@@ -41,6 +41,11 @@ test("a goal that starts later is paced from its first month", () => {
   expect(goals(db, "trip", 40000)[0]?.completion).toBe("2026-08-01");
   db.update(s.categoryTargets).set({ startMonth: "2026-04" }).run();
   expect(goals(db)[0]).toMatchObject({ starts: "2026-04-10", requiredCents: 5000 });
+
+  // A monthly target until then does not hide the goal.
+  db.update(s.categoryTargets).set({ startMonth: "2026-08" }).run();
+  db.insert(s.categoryTargets).values({ categoryId: "trip", kind: "monthly", behavior: "set_aside", amountCents: 100, endMonth: "2026-07" }).run();
+  expect(goals(db)).toMatchObject([{ starts: "2026-08-01", requiredCents: 10000 }]);
 });
 
 test("funding a trip keeps ticket purchases in progress, refunds net out and replenishing counts only cash", async () => {

@@ -137,6 +137,27 @@ test("a target that starts later says so, and editing it keeps its start", async
   expect(sent()[1]).not.toHaveProperty("startMonth");
 });
 
+test("a temporary target names what follows it, and Save and Remove touch only its months", async () => {
+  const usual = { kind: "monthly", behavior: "set_aside", amountCents: 20_000_00, dueDay: null };
+  const target = { ...usual, amountCents: 48_000_00, startMonth: "2026-11", endMonth: "2027-02" };
+  const budget = { ...plan, groups: plan.groups.map(g => ({ ...g, categories: g.categories.map(c => c.categoryName === "Rent" ? { ...c, target, laterTargets: [{ ...usual, startMonth: "2027-03" }] } : c) })) };
+  const calls = serve({ "GET /api/v1/bootstrap": { ...bootstrap, budget }, "PUT /api/v1/budget/targets/c-rent": budget, "DELETE /api/v1/budget/targets/c-rent": budget });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByText("Rent", { selector: "[data-slot=plan-category-name]" }));
+  const edit = async () => fireEvent.click(within(await screen.findByRole("region", { name: "Target" })).getByRole("button", { name: "Edit" }));
+  const { textContent } = await screen.findByRole("region", { name: "Target" });
+  expect(textContent).toContain("From March 2027: Set aside ₹20,000 each month");
+  expect(textContent).not.toContain("Ends after");
+  await edit();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find(c => c.method === "PUT")?.body).toMatchObject({ target }));
+  await edit();
+  fireEvent.change(screen.getByRole("combobox", { name: "Starts" }), { target: { value: "2027-05" } });
+  expect((screen.getByRole("combobox", { name: "Last month" }) as HTMLSelectElement).value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(calls.find(c => c.method === "DELETE")?.path).toMatch(/c-rent\?month=[-\d]+&startMonth=2026-11&endMonth=2027-02$/));
+});
+
 test("the selected month can change without retaining a stale assignment editor", async () => {
   const next = { ...plan, month: "2027-01", readyToAssign: 1_100_00 };
   const calls = serve({ "GET /api/v1/budget/plan": next });

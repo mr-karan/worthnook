@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
 import {
@@ -58,7 +58,10 @@ export interface BudgetCategoryPlan {
   cashOverspentCents: number;
   /** The part of a negative Available caused by card spending; it stays card debt and never reaches the payment envelope. */
   creditOverspentCents: number;
+  /** The target for this month, or the next one to start. */
   target: CategoryTarget | null;
+  /** Targets that follow it, earliest first. */
+  laterTargets?: CategoryTarget[];
   targetProgress: TargetProgress | null;
   status: CategoryStatus;
   spend: SpendProgress;
@@ -222,12 +225,15 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
     byMonth.set(m, (byMonth.get(m) ?? 0) + cents);
   };
 
-  const targetByCat = new Map(
-    db.select().from(categoryTargets).all().map((row) => [row.categoryId, targetFromRow(row)]),
-  );
+  // Each category's targets from this month on, earliest first.
+  const targetsByCat = new Map<string, CategoryTarget[]>();
+  for (const row of db.select().from(categoryTargets)
+    .where(or(isNull(categoryTargets.endMonth), gte(categoryTargets.endMonth, month))).orderBy(categoryTargets.startMonth).all()) {
+    targetsByCat.set(row.categoryId, [...targetsByCat.get(row.categoryId) ?? [], targetFromRow(row)]);
+  }
   // Extend the same grouped read for history and purchases before the first assignment.
   // Only the months array controls when rollover starts.
-  const countPurchases = [...targetByCat.values()].some(t => t.kind === "by_date" && t.countPurchases);
+  const countPurchases = [...targetsByCat.values()].flat().some(t => t.kind === "by_date" && t.countPurchases);
   const historyStart = addMonths(month, -12);
   const from = countPurchases ? "0001-01" : budgetStartMonth < historyStart ? budgetStartMonth : historyStart;
   const flows = categoryMonthFlows(db, from, month, startDay);
@@ -294,7 +300,7 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
     .get()?.cents ?? 0;
 
   return { month, today, startDay, startDate, endDate, cashCents, laterAssignedCents, catRows, upcomingByCat,
-    targetByCat, paymentCategories, months, assigned, activity, cashSpend, cardSpend, payments, flows } as const;
+    targetsByCat, paymentCategories, months, assigned, activity, cashSpend, cardSpend, payments, flows } as const;
 }
 
 export function computeBudgetPlan(db: Db, month: string, today: string, openBills?: Occurrence[], overrides?: ReadonlyMap<string, number>) {
@@ -303,7 +309,7 @@ export function computeBudgetPlan(db: Db, month: string, today: string, openBill
 
 export function projectPlan(inputs: ReturnType<typeof loadPlanInputs>, overrides?: ReadonlyMap<string, number>): BudgetPlan {
   const { month, today, startDay, startDate, endDate, cashCents, laterAssignedCents, catRows, upcomingByCat,
-    targetByCat, paymentCategories, months, activity, cashSpend, cardSpend, payments } = inputs;
+    targetsByCat, paymentCategories, months, activity, cashSpend, cardSpend, payments } = inputs;
   const assigned = new Map(inputs.assigned);
   overrides?.forEach((cents, id) => assigned.set(id, new Map(assigned.get(id)).set(month, cents)));
   const rolled = rollEnvelopes({
@@ -335,7 +341,7 @@ export function projectPlan(inputs: ReturnType<typeof loadPlanInputs>, overrides
     totals.availableCents += availableCents;
 
     const upcomingCents = upcomingByCat.get(row.categoryId) ?? 0;
-    const target = targetByCat.get(row.categoryId) ?? null;
+    const [target = null, ...laterTargets] = targetsByCat.get(row.categoryId) ?? [];
     const progress = target === null || !hasStarted(target, month)
       ? null
       : targetProgress(target, targetPeriod, { assignedCents, activityCents, availableCents }, first => {
@@ -381,6 +387,7 @@ export function projectPlan(inputs: ReturnType<typeof loadPlanInputs>, overrides
       cashOverspentCents: envelope?.cashOverspentCents ?? 0,
       creditOverspentCents: envelope?.creditOverspentCents ?? 0,
       target,
+      ...(laterTargets.length > 0 && { laterTargets }),
       targetProgress: progress,
       status: categoryStatus(availableCents, {
         cashOverspentCents: envelope?.cashOverspentCents ?? 0,

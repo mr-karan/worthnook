@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+Updating from 0.5.0 rebuilds the table of targets and keeps every target as it was. To go back to an older version afterwards, restore the backup you took before updating.
+
+### Added
+
+- Targets can last for a range of months. Set `startMonth` and `endMonth` on a target, or **Starts** and **Last month** in **Plan**. After the last month, the earlier target resumes.
+- `clear_target` takes the same two fields, to remove a target from some months only.
+- `laterTargets` lists the targets that follow the current one.
+
+### Changed
+
+- A target with a start month leaves the earlier target in place until then. Before, earlier months lost theirs.
+
+### Fixed
+
+- Purchases and bills can no longer be filed under a card's payment category, which made unassigned money too low. Entries already there stay until you move them.
+- Quick entry no longer suggests those categories.
+
 ## [0.5.0] - 2026-12-26
 
 Updating from 0.4.0 adds one empty table, which remembers the alerts already sent. Download the new `docker-compose.yml` to use alerts.

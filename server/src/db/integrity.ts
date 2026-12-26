@@ -17,6 +17,9 @@ const isMoney = (column: string) => `(typeof(${column}) = 'integer' AND ${column
 const isYmd = (column: string) =>
   `(${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(${column}, '+0 days') IS ${column})`;
 
+const isMonth = (column: string) =>
+  `(${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' AND substr(${column}, 1, 4) <> '0000' AND substr(${column}, 6, 2) BETWEEN '01' AND '12')`;
+
 // Each query returns the first broken row's reason, or nothing.
 const GLOBAL_CHECKS = [
   `SELECT 'categories/' || r.id || '.groupId references missing entity ' || r.group_id AS reason
@@ -26,8 +29,7 @@ const GLOBAL_CHECKS = [
     FROM budgets r LEFT JOIN categories p ON p.id = r.category_id
     WHERE p.id IS NULL LIMIT 1`,
   `SELECT CASE
-      WHEN r.month NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
-        OR substr(r.month, 1, 4) = '0000' OR substr(r.month, 6, 2) NOT BETWEEN '01' AND '12'
+      WHEN NOT ${isMonth("r.month")}
         THEN 'budgets/' || r.category_id || '/' || r.month || '.month is not a real YYYY-MM month'
       WHEN NOT ${isMoney("r.assigned_cents")}
         THEN 'budgets/' || r.category_id || '/' || r.month || '.assignedCents must be a whole number of minor units'
@@ -36,9 +38,10 @@ const GLOBAL_CHECKS = [
     FROM category_targets r LEFT JOIN categories p ON p.id = r.category_id
     WHERE p.id IS NULL LIMIT 1`,
   `SELECT CASE
-      WHEN r.start_month IS NOT NULL AND (r.start_month NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
-          OR substr(r.start_month, 1, 4) = '0000' OR substr(r.start_month, 6, 2) NOT BETWEEN '01' AND '12')
+      WHEN r.start_month <> '' AND NOT ${isMonth("r.start_month")}
         THEN 'category_targets/' || r.category_id || '.startMonth is not a real YYYY-MM month'
+      WHEN r.end_month IS NOT NULL AND (NOT ${isMonth("r.end_month")} OR r.end_month < r.start_month)
+        THEN 'category_targets/' || r.category_id || '.endMonth is not a real YYYY-MM month on or after its start'
       WHEN typeof(r.amount_cents) <> 'integer' OR r.amount_cents < 1 OR r.amount_cents > 9007199254740991
         THEN 'category_targets/' || r.category_id || '.amountCents must be a positive whole number of minor units'
       WHEN r.kind = 'monthly' AND (r.behavior IS NULL OR r.behavior NOT IN ('set_aside', 'refill')
@@ -54,6 +57,9 @@ const GLOBAL_CHECKS = [
       WHEN r.kind NOT IN ('monthly', 'weekly', 'by_date')
         THEN 'category_targets/' || r.category_id || '.kind is invalid'
     END AS reason FROM category_targets r WHERE reason IS NOT NULL LIMIT 1`,
+  `SELECT 'category_targets/' || r.category_id || ' has two targets for the same month' AS reason
+    FROM category_targets r JOIN category_targets l ON l.category_id = r.category_id AND l.start_month > r.start_month
+    WHERE r.end_month IS NULL OR r.end_month >= l.start_month LIMIT 1`,
   `SELECT CASE
       WHEN NOT ${isMoney("r.opening_balance_cents")} THEN 'accounts/' || r.id || '.openingBalanceCents must be a whole number of minor units'
       WHEN r.kind <> 'credit_card' AND (r.statement_day IS NOT NULL OR r.payment_due_day IS NOT NULL)

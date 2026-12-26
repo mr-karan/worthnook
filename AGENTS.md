@@ -19,6 +19,8 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 - An investing group cannot be income. Report net contributions separately as `investingCents` and exclude them from spending. They still count in budgets, bills and cash flow.
 - Card payments are two-leg transfers. `server/src/transactions/card_payments/` holds the shared classifier and fixtures.
 - Envelope rollover lives in `server/src/budget/rollover.ts`. Only positive Available carries forward. Cash overspending reduces next month's Ready to Assign. Credit card overspending remains card debt and never moves into the card payment envelope.
+- A category's targets are rows covering runs of months that never overlap. Write them through `server/src/repos/budget_targets.ts`, which trims the rows a new one covers.
+- `checkCommand` refuses purchases, bills and payee memories filed under a card's payment envelope. It checks only the rows a command changed, so older entries never block a write.
 - Marking a bill paid (`POST /api/v1/bills/:id/mark-paid`) books or links the transaction (`recurrenceId`) and advances `nextDueDate` (clamping `anchorDay`) inside one `recordCommand` transaction. Send the displayed `dueDate` and reuse the payment `id` on retry.
 
 ## HTTP and MCP
