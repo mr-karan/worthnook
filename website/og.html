@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Source for site/assets/og.png. Copy it to site/_og.html, serve site/ as the root, screenshot /_og.html at 1200x630 in light mode, then delete the copy. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Worthnook social card</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+      body { inline-size: 1200px; block-size: 630px; overflow: clip; }
+      .card { display: grid; grid-template-columns: 1fr 29rem; align-items: center; gap: 4rem; block-size: 100%; padding: 3rem 4.5rem 3rem 3.5rem; }
+      .card .intro { gap: 1.4rem; }
+      .card h1 { font-size: 6rem; }
+      .card .intro p:last-child { font-size: 1.45rem; color: var(--ink); max-inline-size: 24ch; }
+      .card .brand { display: inline-flex; align-items: center; margin: 0; font-size: 1.6rem; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="intro">
+        <span class="brand">Worthnook</span>
+        <p class="kicker">Open source · Self-hosted</p>
+        <h1>What if I<br> <em>buy it?</em></h1>
+        <p>A budget you host yourself. See what a purchase does to your bills and savings before you pay.</p>
+      </div>
+      <div class="example">
+        <figure class="ledger">
+          <figcaption><strong>Birthday dinner</strong><span>Sample budget</span></figcaption>
+          <fieldset class="choices">
+            <legend>Dinner is <strong>₹9,000</strong>. You’ve set aside <strong>₹5,832</strong>.</legend>
+            <label><input type="radio" name="dinner" value="trip" checked>Take from Vacation <strong>₹3,168</strong></label>
+            <label><input type="radio" name="dinner" value="cash">Use unassigned cash <strong>₹3,168</strong></label>
+            <label><input type="radio" name="dinner" value="less">Pick the ₹5,000 menu <strong>₹0 extra</strong></label>
+          </fieldset>
+          <div class="outcome">
+            <div id="trip-result">
+              <strong>About 15 more days of saving</strong>
+              <p>Vacation drops from ₹60,000 to ₹56,832. The estimate assumes you keep saving ₹7,000 a month.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </body>
+</html>

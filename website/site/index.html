@@ -4,50 +4,52 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>Worthnook · Plan before you spend</title>
-    <meta name="description" content="Try a purchase, see what it changes for your bills and savings, and decide before you pay. Open-source budgeting for web and iPhone, hosted on your server.">
+    <title>Worthnook · A budget you host yourself</title>
+    <meta name="description" content="Worthnook is an open-source budget you run on your own computer or server. Try a price and see what it does to your bills and savings before you pay. Install it with Docker Compose or one prompt to your coding agent.">
     <link rel="canonical" href="https://worthnook.app/">
+    <link rel="alternate" type="text/markdown" href="/install.md" title="Install guide for agents">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Worthnook">
     <meta property="og:title" content="Worthnook · What if I buy it?">
-    <meta property="og:description" content="Would a birthday dinner delay your holiday? Compare ways to pay before you book. Worthnook is a self-hosted budgeting app for web and iPhone.">
+    <meta property="og:description" content="A budget you host yourself. See what a purchase does to your bills and savings before you pay.">
     <meta property="og:url" content="https://worthnook.app/">
     <meta property="og:image" content="https://worthnook.app/assets/og.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Comparing the cost of a birthday dinner with the time it takes to save for a trip">
+    <meta property="og:image:alt" content="A birthday dinner costs ₹9,000. Taking the difference from Vacation means about 15 more days of saving.">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/styles.css?v=6">
-    <script src="/app.js?v=5" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=8">
+    <script src="/app.js?v=6" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <a class="brand" href="/">Worthnook</a>
       <nav aria-label="Main">
-        <a href="#apps">Web &amp; iPhone</a>
-        <a href="#agents">MCP &amp; API</a>
-        <a href="#self-host">Self-hosting</a>
+        <a class="wide" href="#apps">The app</a>
+        <a href="#agents">For agents</a>
+        <a class="wide" href="#compose">Docker Compose</a>
+        <a href="/docs/">Docs</a>
       </nav>
-      <a class="docs-link" href="/docs/">Docs</a>
       <button id="theme" hidden type="button" aria-label="Switch theme">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
       </button>
-      <a class="button outline" href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>
+      <a class="button outline demo-link" href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>
     </header>
 
     <main id="main">
       <section class="hero split" aria-labelledby="title">
         <div class="intro">
-          <p class="kicker">Open source · Web &amp; iPhone</p>
+          <p class="kicker">Open source · Self-hosted</p>
           <h1 id="title">What if I<br> <em>buy it?</em></h1>
-          <p>Worthnook is a self-hosted budgeting app. Before you book the table, see what tonight’s dinner would mean for next summer’s trip.</p>
-          <div class="links">
+          <p>Worthnook is a budget you run on your own computer or server. Before you pay for something, try the price and see what it does to your bills and savings.</p>
+          <div class="routes">
             <a class="button" href="https://demo.worthnook.app/app/login">Try the demo <span aria-hidden="true">↗</span></a>
-            <a href="/docs/">How it works <span aria-hidden="true">→</span></a>
+            <a class="button ink" href="#agents">Install with your agent <span aria-hidden="true">↓</span></a>
           </div>
+          <p class="aside">No agent? <a href="#compose">Use Docker Compose</a>.</p>
         </div>
 
         <div class="example">
@@ -77,69 +79,76 @@
         </div>
       </section>
 
-      <section class="apps" id="apps" aria-label="Worthnook on the web and iPhone">
+      <section class="apps" id="apps" aria-label="Worthnook on a computer and a phone">
         <article>
-          <h2>Start with payday</h2>
-          <p>Review what your money can cover. Worthnook starts with bills, shortfalls and goals, then uses past spending to suggest amounts for everyday expenses. <a href="/docs/#payday">Adjust the plan</a> before you apply it.</p>
-          <a href="/assets/plan.png" aria-label="See the full web plan">
-            <img src="/assets/plan.png" width="1440" height="960" loading="lazy" alt="December plan with categories for credit card payments, rent, electricity and subscriptions">
+          <h2>Plan the month on a big screen</h2>
+          <p>Split your money across bills, spending and savings. See which bills are covered and what each account will hold over the next 30 or 90 days. <a href="/docs/#payday">Plan payday</a></p>
+          <a href="/assets/plan.png" aria-label="See the full Plan screen">
+            <img src="/assets/plan.png" width="1440" height="960" loading="lazy" alt="The Plan screen for December, with money assigned, spent and available in each category">
           </a>
         </article>
         <article>
-          <h2>At the checkout</h2>
-          <p>Keep a category balance on your Lock Screen. After you pay, <a href="/docs/#iphone">share a receipt or dictate the expense</a> on iPhone.</p>
-          <a href="/assets/log.png" aria-label="See the full iPhone entry">
-            <img src="/assets/log.png" width="1206" height="2622" loading="lazy" alt="A ₹340 Swiggy expense ready to review on iPhone">
+          <h2>Check it on your phone</h2>
+          <p>Add it to your home screen from the browser. Entries save straight to your server. <a href="/docs/#phone">Install on a phone</a></p>
+          <a href="/assets/phone.png" aria-label="See the full phone screen">
+            <img src="/assets/phone.png" width="780" height="1688" loading="lazy" alt="Overview on a phone: what you can spend each day until the next deposit, and what needs action">
           </a>
         </article>
       </section>
 
-      <section class="bills split" aria-labelledby="bills-title">
-        <div class="intro">
-          <p class="kicker">Cash flow</p>
-          <h2 id="bills-title">Rent is due Friday.<br> Payday is Monday.</h2>
-          <p>Monday’s balance looks fine. On Friday, the account that pays rent is ₹6,000 short. Check each account over the next 30 or 90 days. Try skipping a paycheck to see what would change.</p>
-          <p><a href="/docs/#cash-flow">Check cash flow</a> or <a href="/docs/#reports">compare a rent increase over 12 months</a> in Reports on the web.</p>
-        </div>
-        <dl class="statement">
-          <div><dt>Bank balance <small>Thursday</small></dt><dd>₹12,000</dd></div>
-          <div><dt>Rent <small>Friday</small></dt><dd>−₹18,000</dd></div>
-          <div class="short"><dt>Friday shortfall</dt><dd>₹6,000</dd></div>
-          <div><dt>Paycheck <small>Monday</small></dt><dd>+₹25,000</dd></div>
-          <div><dt>Monday balance</dt><dd>₹19,000</dd></div>
-        </dl>
-      </section>
-
-      <section class="split" id="agents" aria-labelledby="agents-title">
-        <div class="intro">
-          <p class="kicker">Built-in MCP &amp; HTTP API</p>
-          <h2 id="agents-title">“Show me three ways to pay for dinner.”</h2>
-          <p>Give your agent read-only access. It can check your actual balances and send you a link to compare plans in Worthnook. You choose whether to move the money.</p>
-          <p>Applying a plan sets money aside. You still decide whether to book the table.</p>
-          <div class="links">
-            <a href="/docs/#agents">Connect an agent <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/mr-karan/worthnook/blob/main/server/README.md">HTTP API <span aria-hidden="true">↗</span></a>
+      <section class="agents" id="agents" aria-labelledby="agents-title">
+        <div class="setup">
+          <p class="kicker">For agents</p>
+          <h2 id="agents-title">Install it with one prompt</h2>
+          <p>Paste this into Claude Code, Codex or another coding agent that can run commands on the machine where Worthnook should live. That machine needs Docker.</p>
+          <div class="copyable prompt">
+            <code>Install Worthnook on this machine and set up my budget with me. Follow https://worthnook.app/install.md</code>
+            <button class="copy" type="button" hidden>Copy</button>
           </div>
+          <h3>What happens next</h3>
+          <ol class="steps">
+            <li><span class="who">Agent</span>It checks Docker, asks your currency and time zone, and starts the Worthnook container.</li>
+            <li><span class="who you">You</span>You create your login in the browser. The agent waits.</li>
+            <li><span class="who">Agent</span>It makes its own access token and connects itself.</li>
+            <li><span class="who">Agent</span>It asks about your accounts and bills, then shows you one plan.</li>
+            <li><span class="who you">You</span>You approve the plan. Your budget fills in on screen while you watch.</li>
+          </ol>
+          <p><a href="/install.md">Read the steps the agent follows</a></p>
         </div>
-        <a class="comparison" href="/assets/compare.png" aria-label="See the full plan comparison">
-          <img src="/assets/compare.png" width="390" height="844" loading="lazy" alt="Three ways to fund dinner. Taking ₹3,168 from Vacation would put the goal about 15 days behind.">
-        </a>
+        <div class="panel">
+          <h3>What the agent can do</h3>
+          <ul>
+            <li>Each agent gets its own token. A read-only token can look and compare plans. A full token can also log purchases and move money.</li>
+            <li>You can pause or revoke a token in <strong>Settings → Agents</strong>. It stops working at its next request.</li>
+            <li>It never sees your password. A token cannot change logins, invite people or make more tokens.</li>
+          </ul>
+          <h3>Things to ask it</h3>
+          <ul class="asks">
+            <li>“What can I still spend on eating out this month?”</li>
+            <li>“Log ₹340 at Swiggy on the HDFC card.”</li>
+            <li>“Which bills are due before payday, and are they covered?”</li>
+            <li>“Compare paying for the dinner from Vacation or from unassigned cash.”</li>
+            <li>“Which subscriptions went up this year?”</li>
+          </ul>
+          <p><a href="/docs/#agents">Connect an agent you already use</a></p>
+        </div>
       </section>
 
-      <section class="split" id="self-host" aria-labelledby="setup-title">
+      <section class="compose" id="compose" aria-labelledby="compose-title">
         <div class="intro">
-          <p class="kicker">Self-hosting</p>
-          <h2 id="setup-title">Run Worthnook at home.</h2>
-          <p>The web app and API run in one Docker container. Your budget lives in a SQLite file on your server.</p>
+          <p class="kicker">Docker Compose</p>
+          <h2 id="compose-title">Or run it yourself</h2>
+          <p>You need Docker with Compose. Choose your currency before the first start. It can’t change later.</p>
         </div>
         <div class="instructions">
-          <h3>Start with Docker Compose</h3>
-          <p><a href="https://github.com/mr-karan/worthnook#run-it-yourself">Get Worthnook from GitHub</a> and choose your currency in <code>docker-compose.yml</code> before the first run. The default is INR.</p>
-          <div class="command">
-            <code>docker compose up -d --build</code>
-            <button id="copy" type="button" aria-live="polite" hidden>Copy</button>
+          <div class="copyable">
+            <pre><code>mkdir worthnook &amp;&amp; cd worthnook
+curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
+printf 'WORTHNOOK_DEFAULT_CURRENCY=INR\nWORTHNOOK_TIMEZONE=Asia/Kolkata\n' &gt; .env
+docker compose up -d --wait</code></pre>
+            <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <p>Open Worthnook in your browser and <a href="/docs/#start">set up your first budget</a>. The iPhone app requires Xcode and iOS 26.</p>
+          <p>Open <code>http://localhost:8787</code> and create your login. It listens on this machine only. To use it from a phone, <a href="/docs/#hosting">put HTTPS in front of it</a>.</p>
         </div>
       </section>
 
@@ -151,25 +160,20 @@
             <p>Each category gets its own share of your money. A ₹340 lunch comes out of Eating out. Your grocery budget stays the same.</p>
           </details>
           <details name="faq">
-            <summary>Does buying flights put my trip behind schedule?</summary>
-            <p>With <a href="/docs/#goals">Goals</a>, your tickets can count toward the trip. Spend ₹25,000 from ₹60,000 saved and you still have ₹60,000 of the trip covered, with ₹35,000 left to spend.</p>
-          </details>
-          <details name="faq">
-            <summary>What if I’ve already logged a bill?</summary>
-            <p>One clear match on account, merchant and amount counts as paid. If the amount changes or two charges look alike, choose the existing payment under <strong>Mark paid</strong>. Missed several weeks? Settle the oldest date first.</p>
-          </details>
-          <details name="faq">
             <summary>Does it connect to my bank?</summary>
-            <p>No. Log a purchase once, then <a href="/docs/#reconcile">check your balance against your statement</a>. Worthnook can point out pending entries that explain the difference.</p>
+            <p>No. Log a purchase once, then <a href="/docs/#reconcile">check your balance against your statement</a>. Worthnook points out entries that explain a difference.</p>
+          </details>
+          <details name="faq">
+            <summary>Can my household share it?</summary>
+            <p>Yes. The owner creates an invite link in <strong>Settings</strong>. Everyone works in the same budget and signs in with a passkey or a password. <a href="/docs/#household">Share with your household</a></p>
           </details>
           <details name="faq">
             <summary>Can I use it without AI?</summary>
-            <p>Yes. AI is optional. If you turn it on, Quick Log can draft an expense from “Swiggy 340 yesterday” and Ask can answer budget questions. Both send relevant data to your chosen provider.</p>
+            <p>Yes. Everything in the budget works with AI off. If you add a model key, Worthnook can draft an expense from “Swiggy 340 yesterday” and answer questions about your budget. Both send the relevant data to the provider you choose.</p>
           </details>
           <details name="faq">
             <summary>Where does my data live?</summary>
-            <p>Your ledger and automatic backups live in a Docker volume on your server. Keep an extra backup on a separate device. Both apps need a connection to save changes.</p>
-            <p>Your iPhone reads receipts and transcribes supported languages on device. Nearby uses Apple Maps when you request it. The ledger stores the expense details, without the photo, audio or coordinates.</p>
+            <p>In one SQLite file inside a Docker volume on your machine, with automatic daily backups beside it. Keep a copy of a backup on another device. The app needs the server to save anything.</p>
           </details>
         </div>
       </section>
@@ -178,6 +182,7 @@
     <footer>
       <a class="brand" href="/">Worthnook</a>
       <a href="/docs/">Docs</a>
+      <a href="/install.md">install.md</a>
       <a href="https://github.com/mr-karan/worthnook">GitHub</a>
       <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a>
       <a href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>

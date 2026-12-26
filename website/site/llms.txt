@@ -1,0 +1,21 @@
+# Worthnook
+
+> Worthnook is an open-source budgeting app you host yourself. One Docker container runs the web app, the HTTP API and an MCP server over one SQLite ledger.
+
+To install it and set up a person's first budget, follow install.md. It covers Docker Compose, the login handover, the agent's token and the first budget write.
+
+## Install
+
+- [install.md](https://worthnook.app/install.md): the step-by-step runbook for an agent with shell access on macOS or Linux
+
+## Use
+
+- [User guide](https://worthnook.app/docs/): budgeting tasks in the web app, installing on a phone, household sharing and connecting an agent
+- [MCP guide](https://github.com/mr-karan/worthnook/blob/main/server/MCP.md): endpoints, token scopes, tools, skills and live updates
+- [HTTP API guide](https://github.com/mr-karan/worthnook/blob/main/server/README.md): money units, idempotent writes, backups and common requests
+- OpenAPI 3.1: `GET /api/v1/openapi.json` on a running server
+
+## Source
+
+- [Repository](https://github.com/mr-karan/worthnook)
+- [Release notes](https://github.com/mr-karan/worthnook/blob/main/CHANGELOG.md)

@@ -23,17 +23,19 @@ theme.addEventListener("click", () => {
   try { localStorage.setItem(key, root.dataset.theme); } catch { /* Use this page only. */ }
 });
 
-const copy = document.querySelector("#copy");
-if (copy && navigator.clipboard) {
-  copy.hidden = false;
-  copy.addEventListener("click", async () => {
-    const command = document.querySelector(".command code");
-    try {
-      await navigator.clipboard.writeText(command.textContent);
-      copy.textContent = "Copied";
-    } catch {
-      getSelection()?.selectAllChildren(command);
-      copy.textContent = "Selected";
-    }
-  });
+if (navigator.clipboard) {
+  for (const copy of document.querySelectorAll(".copy")) {
+    const code = copy.parentElement.querySelector("code");
+    copy.hidden = false;
+    copy.setAttribute("aria-live", "polite");
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.textContent = "Copied";
+      } catch {
+        getSelection()?.selectAllChildren(code);
+        copy.textContent = "Selected";
+      }
+    });
+  }
 }
