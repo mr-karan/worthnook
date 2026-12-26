@@ -1,14 +1,11 @@
-import { eq } from "drizzle-orm";
 import { createMcpHandler, isInitializeRequest, McpServer, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
 import type { Hono } from "hono";
 import { z } from "zod";
 
-import type { Db } from "./db/index.ts";
-import { apiTokens, sessions, users } from "./db/schema.ts";
 import { onLedgerChange } from "./repos/command.ts";
 import { skills } from "./mcp_skills.ts";
 import type { AppEnv } from "./app.ts";
-import { isLedgerRead, requestCredential, REVIEW_ENDPOINT } from "./auth/sessions.ts";
+import { active, isLedgerRead, requestCredential, REVIEW_ENDPOINT } from "./auth/sessions.ts";
 import type { AppConfig } from "./config.ts";
 import { jsonError } from "./errors.ts";
 import { isQuery, type Operation } from "./routes/operation.ts";
@@ -88,15 +85,6 @@ const idleMs = 30 * 60_000;
 const maxSessions = 64;
 const maxSessionsPerOwner = 8;
 
-function active(db: Db, id: string) {
-  const session = db.select({ expiresAt: sessions.expiresAt, disabled: users.disabled }).from(sessions)
-    .innerJoin(users, eq(users.id, sessions.userId)).where(eq(sessions.id, id)).get();
-  if (session) return !session.disabled && session.expiresAt > Date.now();
-  const token = db.select({ paused: apiTokens.paused, expiresAt: apiTokens.expiresAt })
-    .from(apiTokens).where(eq(apiTokens.id, id)).get();
-  return token && !token.paused && (token.expiresAt === null || token.expiresAt > Date.now());
-}
-
 function bearer(request?: Request) {
   const authorization = request?.headers.get("authorization");
   if (!authorization) throw new Error("Missing session.");
@@ -108,7 +96,7 @@ export function mountMcp(app: Hono<AppEnv>, operations: Operation[], config: App
   const live = new Map<string, {
     owner: string; path: string; transport: WebStandardStreamableHTTPServerTransport; touch: () => void;
   }>();
-  const tools = operations.filter(op => !op.path.startsWith("/api/v1/tokens") && !op.path.startsWith("/api/v1/auth/") && op.name !== "health" &&
+  const tools = operations.filter(op => !op.path.startsWith("/api/v1/tokens") && !op.path.startsWith("/api/v1/auth/") && op.name !== "health" && op.name !== "events" &&
     (config.ai.enabled || !op.path.startsWith("/api/v1/ai/"))).map(op => ({ op, inputSchema: toolInput(op) }));
 
   function endpoint(path: string, readOnly: boolean) {

@@ -23,6 +23,7 @@ import { authRouter } from "./routes/auth.ts";
 import { budgetRouter } from "./routes/budget.ts";
 import { cashFlowRouter } from "./routes/cash_flow.ts";
 import { categoriesRouter } from "./routes/categories.ts";
+import { mountEvents } from "./routes/events.ts";
 import { healthRouter } from "./routes/health.ts";
 import { monthRouter } from "./routes/month.ts";
 import { overviewRouter } from "./routes/overview.ts";
@@ -135,6 +136,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/overview", overviewRouter);
   app.route("/api/v1/month", monthRouter);
   app.route("/api/v1/ai", aiRouter);
+  mountEvents(app);
   const api = operations(app);
   let spec: ReturnType<typeof openApi> | undefined;
   app.get("/api/v1/openapi.json", c => c.json(spec ??= openApi(api, config.version)));

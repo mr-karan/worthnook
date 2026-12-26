@@ -6,7 +6,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
 import type { AppEnv } from "../app.ts";
 import type { DbOrTx } from "../repos/command.ts";
-import { sessions, users } from "../db/schema.ts";
+import { apiTokens, sessions, users } from "../db/schema.ts";
 import { DomainError, jsonError } from "../errors.ts";
 import { newId } from "../repos/command.ts";
 import { hashToken, resolveToken } from "./tokens.ts";
@@ -62,6 +62,15 @@ export function signedIn(c: Context<AppEnv>) {
   const session = c.get("session");
   if (!session) throw new DomainError("Sign in to continue.", 401, "unauthorized");
   return session;
+}
+
+export function active(db: DbOrTx, id: string) {
+  const session = db.select({ expiresAt: sessions.expiresAt, disabled: users.disabled }).from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId)).where(eq(sessions.id, id)).get();
+  if (session) return !session.disabled && session.expiresAt > Date.now();
+  const token = db.select({ paused: apiTokens.paused, expiresAt: apiTokens.expiresAt })
+    .from(apiTokens).where(eq(apiTokens.id, id)).get();
+  return token && !token.paused && (token.expiresAt === null || token.expiresAt > Date.now());
 }
 
 export function assertLive(db: DbOrTx, session: LiveSession) {

@@ -17,8 +17,8 @@ function describe({ name, description, schema, method, path, param, optionalBody
   const created = name.startsWith("create_") || name === "setup_owner" || name === "accept_invite";
   const response = output ? z.toJSONSchema(output) : name === "monthly_history"
     ? { type: "array", items: { type: "object" } } : { type: "object" };
-  const success = name === "ask"
-    ? { description: "Answer frames", content: { "text/event-stream": { schema: { type: "string" } } } }
+  const success = name === "ask" || name === "events"
+    ? { description: "Server-sent events", content: { "text/event-stream": { schema: { type: "string" } } } }
     : { description: "Success", content: json(response) };
   return {
     operationId: name, summary: description, parameters,

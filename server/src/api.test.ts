@@ -65,7 +65,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const { tools } = await client.listTools();
     const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
     const expected = Object.entries<Record<string, { operationId: string }>>(spec.paths)
-      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.includes("/ai/") && !path.endsWith("/health"))
+      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.includes("/ai/") && !path.endsWith("/health") && !path.endsWith("/events"))
       .flatMap(([, methods]) => Object.values(methods).map(op => op.operationId));
     expect(tools.map(tool => tool.name).sort()).toEqual(expected.sort());
     const resultSchema = spec.paths["/api/v1/budget/snapshot"].get.responses["200"].content["application/json"].schema;
@@ -321,4 +321,49 @@ test("the MCP session cap is shared, bound to credentials and released by idle e
     vi.advanceTimersByTime(30 * 60_000);
     expect((await close(auth)).status).toBe(404);
   } finally { vi.useRealTimers(); }
+});
+
+test("events report only committed operations and stop when the credential loses access", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const path = "/api/v1/events";
+  expect((await app.request(path)).status).toBe(401);
+  const setup = await send(app, "POST", "/api/v1/auth/setup", { username: "owner", password: "local fixture password" });
+  const owner = { cookie: setup.headers.get("set-cookie")! };
+  const { body } = await send(app, "POST", "/api/v1/tokens", { name: "Review", scope: "read-only" }, owner);
+  const response = await app.request(path, { headers: { authorization: "Bearer " + body.token, "accept-encoding": "gzip" } });
+  expect(response.headers.get("content-type")).toContain("text/event-stream");
+  expect(response.headers.get("content-encoding")).toBeNull();
+  const reader = response.body!.getReader();
+  const frame = async () => new TextDecoder().decode((await reader.read()).value);
+  expect(await frame()).toBe("event: ready\ndata: {}\n\n");
+  const bad = await send(app, "POST", "/api/v1/accounts", { name: "Bad", statementDay: 1 }, owner);
+  expect(bad.status).toBe(422);
+  const plan = { id: crypto.randomUUID(), accounts: [{ key: "bank", name: "Bank", openingBalanceCents: 500 }] };
+  for (let i = 0; i < 2; i++) expect((await send(app, "POST", "/api/v1/bootstrap/apply", plan, owner)).status).toBe(200);
+  expect(await frame()).toBe('event: ledger\ndata: {"operation":"bootstrap_ledger"}\n\n');
+  expect((await send(app, "PATCH", "/api/v1/tokens/" + body.id, { paused: true }, owner)).status).toBe(200);
+  await send(app, "POST", "/api/v1/accounts", { name: "Cash" }, owner);
+  expect((await reader.read()).done).toBe(true);
+  vi.useFakeTimers();
+  try {
+    const session = await app.request(path, { headers: owner });
+    const events = session.body!.getReader();
+    expect((await events.read()).done).toBe(false);
+    await send(app, "POST", "/api/v1/auth/logout", undefined, owner);
+    vi.advanceTimersByTime(30_000);
+    expect((await events.read()).done).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+test("disconnecting frees an event stream slot", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const setup = await send(app, "POST", "/api/v1/auth/setup", { username: "owner", password: "local fixture password" });
+  const headers = { cookie: setup.headers.get("set-cookie")! };
+  const open = () => app.request("/api/v1/events", { headers });
+  const streams = await Promise.all(Array.from({ length: 8 }, open));
+  expect((await open()).status).toBe(503);
+  await streams.pop()!.body!.cancel();
+  const replacement = await open();
+  expect(replacement.status).toBe(200);
+  await Promise.all([...streams, replacement].map(response => response.body!.cancel()));
 });
