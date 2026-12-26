@@ -4,177 +4,229 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>Worthnook · A budget you host yourself</title>
-    <meta name="description" content="Worthnook is an open-source budget you run on your own computer or server. Try a price and see what it does to your bills and savings before you pay. Install it with Docker Compose or one prompt to your coding agent.">
+    <title>Worthnook · The budget app you host yourself</title>
+    <meta name="description" content="An open source budget app you run on your own computer or server. Give every rupee a job, log what you spend, and always see what is left.">
     <link rel="canonical" href="https://worthnook.app/">
     <link rel="alternate" type="text/markdown" href="/install.md" title="Install guide for agents">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Worthnook">
-    <meta property="og:title" content="Worthnook · What if I buy it?">
-    <meta property="og:description" content="A budget you host yourself. See what a purchase does to your bills and savings before you pay.">
+    <meta property="og:title" content="Worthnook · The budget app you host yourself">
+    <meta property="og:description" content="Give every rupee a job, log what you spend, and always see what is left. Open source, and it works with AI off.">
     <meta property="og:url" content="https://worthnook.app/">
     <meta property="og:image" content="https://worthnook.app/assets/og.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="A birthday dinner costs ₹9,000. Taking the difference from Vacation means about 15 more days of saving.">
+    <meta property="og:image:alt" content="The budget app you host yourself, above the Worthnook Overview screen with ₹17,071 available until the next deposit.">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/styles.css?v=8">
+    <link rel="stylesheet" href="/styles.css?v=9">
     <script src="/app.js?v=6" defer></script>
+    <script src="/landing.js?v=1" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header>
       <a class="brand" href="/">Worthnook</a>
       <nav aria-label="Main">
-        <a class="wide" href="#apps">The app</a>
-        <a href="#agents">For agents</a>
-        <a class="wide" href="#compose">Docker Compose</a>
         <a href="/docs/">Docs</a>
+        <a href="https://github.com/mr-karan/worthnook">GitHub</a>
       </nav>
       <button id="theme" hidden type="button" aria-label="Switch theme">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
       </button>
-      <a class="button outline demo-link" href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>
     </header>
 
     <main id="main">
-      <section class="hero split" aria-labelledby="title">
-        <div class="intro">
-          <p class="kicker">Open source · Self-hosted</p>
-          <h1 id="title">What if I<br> <em>buy it?</em></h1>
-          <p>Worthnook is a budget you run on your own computer or server. Before you pay for something, try the price and see what it does to your bills and savings.</p>
-          <div class="routes">
-            <a class="button" href="https://demo.worthnook.app/app/login">Try the demo <span aria-hidden="true">↗</span></a>
-            <a class="button ink" href="#agents">Install with your agent <span aria-hidden="true">↓</span></a>
+      <section class="hero" aria-labelledby="title" data-clip="hero">
+        <h1 id="title">The budget app you host yourself</h1>
+        <p>Give every rupee a job, log what you spend, and always see what is left. It is open source, an AI agent can install and run it, and it works with AI off.</p>
+        <div class="actions">
+          <a class="button" href="https://demo.worthnook.app/app/login">Try the demo</a>
+          <a class="button plain" href="#install">Install</a>
+        </div>
+        <div class="shot hero-shot">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/hero-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/hero-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/hero-dark.webp">
+            <img src="/media/hero.webp" width="2560" height="1600" fetchpriority="high" alt="The Overview screen, with ₹17,071 available until the next deposit, unpaid bills, spending and income">
+          </picture>
+        </div>
+        <div class="caption" hidden>
+          <p>Log a purchase and see what is left go down.</p>
+        </div>
+      </section>
+
+      <section class="feature" id="payday" aria-labelledby="payday-title" data-clip="payday">
+        <div class="words">
+          <h2 id="payday-title">Plan payday</h2>
+          <p>When your salary arrives, Worthnook suggests how to split it across your categories, and you apply the plan or change it.</p>
+        </div>
+        <div class="shot payday">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/payday-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/payday-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/payday-dark.webp">
+            <img src="/media/payday.webp" width="2048" height="1600" loading="lazy" alt="The Plan screen with ₹12,500 ready to assign, a Plan payday button, and what each bill category has left">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature" id="what-if" aria-labelledby="what-if-title" data-clip="what-if">
+        <div class="words">
+          <h2 id="what-if-title">Try a price before you pay</h2>
+          <p>Enter a ₹9,000 dinner, choose where the money comes from, and see how long it delays your vacation.</p>
+        </div>
+        <div class="shot what-if">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/what-if-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/what-if-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/what-if-dark.webp">
+            <img src="/media/what-if.webp" width="2048" height="1600" loading="lazy" alt="What if I spend ₹9,000 on eating out. Vacation goes from ₹60,000 to ₹56,832, about 15 days later">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature" id="bills" aria-labelledby="bills-title" data-clip="bills">
+        <div class="words">
+          <h2 id="bills-title">Keep up with bills</h2>
+          <p>See what is left to pay this month and mark each bill paid.</p>
+        </div>
+        <div class="shot bills">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/bills-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/bills-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/bills-dark.webp">
+            <img src="/media/bills.webp" width="2048" height="1600" loading="lazy" alt="The Bills screen with what is left to pay this month and a Mark paid button on each bill">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature" id="cash-flow" aria-labelledby="cash-flow-title">
+        <div class="words">
+          <h2 id="cash-flow-title">Look ahead</h2>
+          <p>See what each account will hold after the bills due in the next 30 or 90 days.</p>
+        </div>
+        <div class="shot cash-flow">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/cash-flow-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/cash-flow-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/cash-flow-dark.webp">
+            <img src="/media/cash-flow.webp" width="2048" height="1600" loading="lazy" alt="Cash flow for a savings account over 30 days. The lowest balance is ₹4,01,999, after a ₹25,000 investment on 1 January">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature" id="goals" aria-labelledby="goals-title" data-clip="goals">
+        <div class="words">
+          <h2 id="goals-title">Save for something</h2>
+          <p>Change the monthly amount and see when you will reach the goal.</p>
+        </div>
+        <div class="shot goals">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/goals-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/goals-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/goals-dark.webp">
+            <img src="/media/goals.webp" width="2048" height="1600" loading="lazy" alt="A vacation goal at ₹60,000 of ₹1,02,000. At ₹14,000 a month it is funded by 1 March 2027">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature" id="reports" aria-labelledby="reports-title">
+        <div class="words">
+          <h2 id="reports-title">Review the month</h2>
+          <p>See what you earned, spent and invested, and what changed since last month.</p>
+        </div>
+        <div class="shot reports">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/reports-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/reports-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/reports-dark.webp">
+            <img src="/media/reports.webp" width="2048" height="1600" loading="lazy" alt="Monthly review with income ₹1,15,000, spending ₹51,192 and ₹25,000 invested">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature" id="phone" aria-labelledby="phone-title" data-clip="phone-log">
+        <div class="words">
+          <h2 id="phone-title">Use it on your phone</h2>
+          <p>Add it to your home screen and log a purchase while you are still at the shop.</p>
+        </div>
+        <div class="phones">
+          <div class="shot phone">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="/media/phone-log-dark.webp">
+              <img src="/media/phone-log.webp" width="780" height="1688" loading="lazy" alt="Logging ₹340 at Swiggy on a phone">
+            </picture>
           </div>
-          <p class="aside">No agent? <a href="#compose">Use Docker Compose</a>.</p>
-        </div>
-
-        <div class="example">
-          <figure class="ledger">
-            <figcaption><strong>Birthday dinner</strong><span>Sample budget</span></figcaption>
-            <fieldset class="choices">
-              <legend>Dinner is <strong>₹9,000</strong>. You’ve set aside <strong>₹5,832</strong>.</legend>
-              <label><input type="radio" name="dinner" value="trip" checked aria-describedby="trip-result">Take from Vacation <strong>₹3,168</strong></label>
-              <label><input type="radio" name="dinner" value="cash" aria-describedby="cash-result">Use unassigned cash <strong>₹3,168</strong></label>
-              <label><input type="radio" name="dinner" value="less" aria-describedby="less-result">Pick the ₹5,000 menu <strong>₹0 extra</strong></label>
-            </fieldset>
-            <div class="outcome">
-              <div id="trip-result">
-                <strong>About 15 more days of saving</strong>
-                <p>Vacation drops from ₹60,000 to ₹56,832. The estimate assumes you keep saving ₹7,000 a month.</p>
-              </div>
-              <div id="cash-result">
-                <strong>Your trip stays on track</strong>
-                <p>The ₹3,168 comes from money you haven’t assigned yet. All ₹60,000 stays in Vacation.</p>
-              </div>
-              <div id="less-result">
-                <strong>₹832 left for eating out</strong>
-                <p>Dinner fits the money you’ve set aside. You keep your vacation savings and your unassigned cash.</p>
-              </div>
-            </div>
-          </figure>
+          <div class="shot phone extra">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="/media/bills-sm-dark.webp">
+              <img src="/media/bills-sm.webp" width="780" height="1688" loading="lazy" alt="Bills on a phone, with ₹1,828 left to pay">
+            </picture>
+          </div>
+          <div class="shot phone extra">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="/media/reports-sm-dark.webp">
+              <img src="/media/reports-sm.webp" width="780" height="1688" loading="lazy" alt="The monthly review on a phone">
+            </picture>
+          </div>
         </div>
       </section>
 
-      <section class="apps" id="apps" aria-label="Worthnook on a computer and a phone">
-        <article>
-          <h2>Plan the month on a big screen</h2>
-          <p>Split your money across bills, spending and savings. See which bills are covered and what each account will hold over the next 30 or 90 days. <a href="/docs/#payday">Plan payday</a></p>
-          <a href="/assets/plan.png" aria-label="See the full Plan screen">
-            <img src="/assets/plan.png" width="1440" height="960" loading="lazy" alt="The Plan screen for December, with money assigned, spent and available in each category">
-          </a>
-        </article>
-        <article>
-          <h2>Check it on your phone</h2>
-          <p>Add it to your home screen from the browser. Entries save straight to your server. <a href="/docs/#phone">Install on a phone</a></p>
-          <a href="/assets/phone.png" aria-label="See the full phone screen">
-            <img src="/assets/phone.png" width="780" height="1688" loading="lazy" alt="Overview on a phone: what you can spend each day until the next deposit, and what needs action">
-          </a>
-        </article>
+      <section class="feature" id="household" aria-labelledby="household-title">
+        <div class="words">
+          <h2 id="household-title">Share it at home</h2>
+          <p>Invite the people you live with to the same budget, each with their own login.</p>
+        </div>
+        <div class="shot household">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/household-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/household-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/household-dark.webp">
+            <img src="/media/household.webp" width="2048" height="1600" loading="lazy" alt="Household settings with two people, Dev Rao and Mira Rao, and an Invite member button">
+          </picture>
+        </div>
       </section>
 
-      <section class="agents" id="agents" aria-labelledby="agents-title">
-        <div class="setup">
-          <p class="kicker">For agents</p>
-          <h2 id="agents-title">Install it with one prompt</h2>
-          <p>Paste this into Claude Code, Codex or another coding agent that can run commands on the machine where Worthnook should live. That machine needs Docker.</p>
-          <div class="copyable prompt">
-            <code>Install Worthnook on this machine and set up my budget with me. Follow https://worthnook.app/install.md</code>
+      <section class="feature" id="agent" aria-labelledby="agent-title" data-clip="agent">
+        <div class="words">
+          <h2 id="agent-title">Use it from your agent</h2>
+          <p>Tell Claude or Codex:</p>
+          <p class="said">“Log ₹340 at Swiggy.”</p>
+          <p>The purchase appears in your budget. Give each agent <span class="nowrap">read-only</span> or full access, and revoke it whenever you like.</p>
+        </div>
+        <div class="shot agent">
+          <picture>
+            <source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/agent-sm-dark.webp" width="780" height="1688">
+            <source media="(width < 40rem)" srcset="/media/agent-sm.webp" width="780" height="1688">
+            <source media="(prefers-color-scheme: dark)" srcset="/media/agent-dark.webp">
+            <img src="/media/agent.webp" width="2048" height="1600" loading="lazy" alt="The Activity screen, with ₹340 at Swiggy at the top of the list">
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature install" id="install" aria-labelledby="install-title">
+        <div class="words">
+          <h2 id="install-title">Install it</h2>
+          <p>You need a computer or server with Docker.</p>
+        </div>
+        <div class="ways">
+          <h3>Ask your agent</h3>
+          <div class="command">
+            <pre><code>Install Worthnook on this machine and set up my budget with me. Follow https://worthnook.app/install.md</code></pre>
             <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <h3>What happens next</h3>
-          <ol class="steps">
-            <li><span class="who">Agent</span>It checks Docker, asks your currency and time zone, and starts the Worthnook container.</li>
-            <li><span class="who you">You</span>You create your login in the browser. The agent waits.</li>
-            <li><span class="who">Agent</span>It makes its own access token and connects itself.</li>
-            <li><span class="who">Agent</span>It asks about your accounts and bills, then shows you one plan.</li>
-            <li><span class="who you">You</span>You approve the plan. Your budget fills in on screen while you watch.</li>
-          </ol>
-          <p><a href="/install.md">Read the steps the agent follows</a></p>
-        </div>
-        <div class="panel">
-          <h3>What the agent can do</h3>
-          <ul>
-            <li>Each agent gets its own token. A read-only token can look and compare plans. A full token can also log purchases and move money.</li>
-            <li>You can pause or revoke a token in <strong>Settings → Agents</strong>. It stops working at its next request.</li>
-            <li>It never sees your password. A token cannot change logins, invite people or make more tokens.</li>
-          </ul>
-          <h3>Things to ask it</h3>
-          <ul class="asks">
-            <li>“What can I still spend on eating out this month?”</li>
-            <li>“Log ₹340 at Swiggy on the HDFC card.”</li>
-            <li>“Which bills are due before payday, and are they covered?”</li>
-            <li>“Compare paying for the dinner from Vacation or from unassigned cash.”</li>
-            <li>“Which subscriptions went up this year?”</li>
-          </ul>
-          <p><a href="/docs/#agents">Connect an agent you already use</a></p>
-        </div>
-      </section>
-
-      <section class="compose" id="compose" aria-labelledby="compose-title">
-        <div class="intro">
-          <p class="kicker">Docker Compose</p>
-          <h2 id="compose-title">Or run it yourself</h2>
-          <p>You need Docker with Compose. Choose your currency before the first start. It can’t change later.</p>
-        </div>
-        <div class="instructions">
-          <div class="copyable">
+          <h3>Or use Docker Compose</h3>
+          <div class="command">
             <pre><code>mkdir worthnook &amp;&amp; cd worthnook
 curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
 printf 'WORTHNOOK_DEFAULT_CURRENCY=INR\nWORTHNOOK_TIMEZONE=Asia/Kolkata\n' &gt; .env
 docker compose up -d --wait</code></pre>
             <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <p>Open <code>http://localhost:8787</code> and create your login. It listens on this machine only. To use it from a phone, <a href="/docs/#hosting">put HTTPS in front of it</a>.</p>
-        </div>
-      </section>
-
-      <section class="questions split" id="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Before you start</h2>
-        <div>
-          <details name="faq">
-            <summary>How does envelope budgeting work?</summary>
-            <p>Each category gets its own share of your money. A ₹340 lunch comes out of Eating out. Your grocery budget stays the same.</p>
-          </details>
-          <details name="faq">
-            <summary>Does it connect to my bank?</summary>
-            <p>No. Log a purchase once, then <a href="/docs/#reconcile">check your balance against your statement</a>. Worthnook points out entries that explain a difference.</p>
-          </details>
-          <details name="faq">
-            <summary>Can my household share it?</summary>
-            <p>Yes. The owner creates an invite link in <strong>Settings</strong>. Everyone works in the same budget and signs in with a passkey or a password. <a href="/docs/#household">Share with your household</a></p>
-          </details>
-          <details name="faq">
-            <summary>Can I use it without AI?</summary>
-            <p>Yes. Everything in the budget works with AI off. If you add a model key, Worthnook can draft an expense from “Swiggy 340 yesterday” and answer questions about your budget. Both send the relevant data to the provider you choose.</p>
-          </details>
-          <details name="faq">
-            <summary>Where does my data live?</summary>
-            <p>In one SQLite file inside a Docker volume on your machine, with automatic daily backups beside it. Keep a copy of a backup on another device. The app needs the server to save anything.</p>
-          </details>
+          <p>Set your currency before the first start, because it can’t change later. Then open <a href="http://localhost:8787">localhost:8787</a> and create your login.</p>
         </div>
       </section>
     </main>
@@ -184,8 +236,9 @@ docker compose up -d --wait</code></pre>
       <a href="/docs/">Docs</a>
       <a href="/install.md">install.md</a>
       <a href="https://github.com/mr-karan/worthnook">GitHub</a>
-      <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a>
-      <a href="https://demo.worthnook.app/app/login">Live demo <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/mr-karan/worthnook/blob/main/LICENSE">AGPL-3.0</a>
     </footer>
+
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
   </body>
 </html>
