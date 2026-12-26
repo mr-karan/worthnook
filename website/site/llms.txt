@@ -11,7 +11,7 @@ To install it and set up a person's first budget, follow install.md. It covers D
 - [Set up your first budget](https://worthnook.app/docs/index.md): Enter your balances once, then log what you spend. Worthnook shows what each category has left. It doesn't connect to your bank.
 - [Plan your money](https://worthnook.app/docs/plan.md): Plan payday, Try a purchase, Fix an overspent category
 - [Log what you spend](https://worthnook.app/docs/log.md): Match your bank statement
-- [Bills and cash flow](https://worthnook.app/docs/bills.md): Check cash flow
+- [Bills and cash flow](https://worthnook.app/docs/bills.md): Get alerts on your phone, Check cash flow
 - [Goals and reports](https://worthnook.app/docs/goals.md): Review a month, Try a higher rent
 - [Household and phone](https://worthnook.app/docs/household.md): Sign in without a password, Install it on a phone
 - [Connect an agent](https://worthnook.app/docs/agents.md): Ask it something, Undo a change, Stop an agent

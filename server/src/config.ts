@@ -104,6 +104,8 @@ export interface AppConfig {
   /** Trust X-Forwarded-For for rate-limit keying; set only behind a proxy. */
   trustProxy: boolean;
   ai: { enabled: boolean };
+  /** Unset sends no alerts. */
+  telegram?: { botToken: string; chatId: string };
   /** Null when WORTHNOOK_BACKUP_INTERVAL_HOURS=0. */
   backup: BackupSchedule | null;
 }
@@ -239,6 +241,8 @@ export function loadConfig(): AppConfig {
     }
     demo = { username, password };
   }
+  const botToken = getOptionalEnv("WORTHNOOK_TELEGRAM_BOT_TOKEN"), chatId = getOptionalEnv("WORTHNOOK_TELEGRAM_CHAT_ID");
+  if (!botToken !== !chatId) throw new Error("config: set both WORTHNOOK_TELEGRAM_BOT_TOKEN and WORTHNOOK_TELEGRAM_CHAT_ID, or neither");
   const backupDir = getEnv("WORTHNOOK_BACKUP_DIR", `${dataDir}/backups`);
   const backupIntervalHours = getIntEnv("WORTHNOOK_BACKUP_INTERVAL_HOURS", 24);
   const backupKeep = getIntEnv("WORTHNOOK_BACKUP_KEEP", 14);
@@ -281,6 +285,7 @@ export function loadConfig(): AppConfig {
     },
     trustProxy: getBooleanEnv("WORTHNOOK_TRUST_PROXY", false),
     ai: { enabled: Boolean(realModelApiKey) },
+    telegram: botToken && chatId ? { botToken, chatId } : undefined,
     backup:
       backupIntervalHours === 0
         ? null

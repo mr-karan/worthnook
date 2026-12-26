@@ -34,6 +34,8 @@ const KEYS = [
   "WORTHNOOK_BACKUP_INTERVAL_HOURS",
   "WORTHNOOK_BACKUP_KEEP",
   "WORTHNOOK_HTTP_API_KEY",
+  "WORTHNOOK_TELEGRAM_BOT_TOKEN",
+  "WORTHNOOK_TELEGRAM_CHAT_ID",
 ];
 let saved: Record<string, string | undefined> = {};
 beforeEach(() => {
@@ -252,4 +254,13 @@ test("an ambient OpenAI key points at OpenAI and still needs a model name", () =
   expect(() => loadConfig()).toThrow(/WORTHNOOK_MODEL_ID/);
   process.env.WORTHNOOK_MODEL_ID = "gpt-5.6-mini";
   expect(loadConfig().modelBaseUrl).toBe("https://api.openai.com/v1");
+});
+
+test("Telegram alerts need both the bot token and the chat", () => {
+  expect(loadConfig().telegram).toBeUndefined();
+  process.env.WORTHNOOK_TELEGRAM_BOT_TOKEN = "123:secret";
+  expect(() => loadConfig()).toThrow("or neither");
+  process.env.WORTHNOOK_TELEGRAM_CHAT_ID = "42";
+  expect(loadConfig().telegram).toEqual({ botToken: "123:secret", chatId: "42" });
+  expect(JSON.stringify(summarizeConfig(loadConfig()))).not.toContain("secret");
 });

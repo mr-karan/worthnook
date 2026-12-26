@@ -29,7 +29,7 @@ docker run -d --name worthnook --restart unless-stopped \
   -v worthnook-data:/data \
   -e WORTHNOOK_DEFAULT_CURRENCY=INR \
   -e WORTHNOOK_TIMEZONE=Asia/Kolkata \
-  ghcr.io/mr-karan/worthnook:0.4.0
+  ghcr.io/mr-karan/worthnook:0.5.0
 ```
 
 The sections below use Compose. With `docker run`, use `docker exec` for `docker compose exec` and `docker cp` for `docker compose cp`.
@@ -40,8 +40,8 @@ Images are at `ghcr.io/mr-karan/worthnook` for `linux/amd64` and `linux/arm64`.
 
 | Tag | What you get |
 | --- | --- |
-| `0.4.0` | This release only, as in the Compose file |
-| `0.4` | The newest 0.4 release, until the next minor version is out |
+| `0.5.0` | This release only, as in the Compose file |
+| `0.5` | The newest 0.5 release, until the next minor version is out |
 | `latest` | The newest release |
 
 Pin the exact version, so that an update waits until you have a backup.
@@ -113,7 +113,7 @@ docker compose run --rm worthnook bun run db:restore -- \
 docker compose up -d --wait
 ```
 
-With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.4.0` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
+With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.5.0` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
 
 The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in **Settings**, under **Agents**.
 
@@ -176,6 +176,8 @@ Put these in `.env` beside `docker-compose.yml`, then run `docker compose up -d 
 | `WORTHNOOK_MODEL_ID` | `anthropic/claude-haiku-5.5` | Required if you change the API address |
 | `WORTHNOOK_PARSE_MODEL` | the model ID above | Model that turns a typed line into a draft |
 | `WORTHNOOK_ASK_MODEL` | the model ID above | Model that answers questions |
+| `WORTHNOOK_TELEGRAM_BOT_TOKEN` | none | Bot that sends [alerts](bills.md#get-alerts-on-your-phone) |
+| `WORTHNOOK_TELEGRAM_CHAT_ID` | none | Chat that receives them |
 
 Built-in AI sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions in **Assistant**.
 
