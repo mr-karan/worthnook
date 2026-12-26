@@ -2,7 +2,7 @@ import type { DateRange } from "@/lib/dates";
 
 export const METRIC_LABELS = {
   spending: "Net spending", gross: "Gross spending", refunds: "Refunds", income: "Income",
-  transfers: "Transfers", repayments: "Debt repayments",
+  investing: "Invested", transfers: "Transfers", repayments: "Debt repayments",
 } as const;
 export type ActivityMetric = keyof typeof METRIC_LABELS;
 

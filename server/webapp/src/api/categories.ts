@@ -8,7 +8,7 @@ import { invalidateLedger } from "./ledger";
 export function useCreateCategoryGroup() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { name: string; isIncome?: boolean; sortOrder?: number }) =>
+    mutationFn: (vars: { name: string; isIncome?: boolean; isInvesting?: boolean; sortOrder?: number }) =>
       api.post<{ group: CategoryGroup }>("/api/v1/category-groups", vars),
     onSuccess: () => invalidateLedger(client),
   });
@@ -17,7 +17,7 @@ export function useCreateCategoryGroup() {
 export function useUpdateCategoryGroup() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: { id: string; name?: string; sortOrder?: number }) =>
+    mutationFn: ({ id, ...patch }: { id: string; name?: string; isIncome?: boolean; isInvesting?: boolean; sortOrder?: number }) =>
       api.patch<{ group: CategoryGroup }>(`/api/v1/category-groups/${id}`, patch),
     onSuccess: () => invalidateLedger(client),
   });

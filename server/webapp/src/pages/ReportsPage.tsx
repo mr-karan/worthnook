@@ -41,6 +41,7 @@ function Review({ month }: { month?: string }) {
   if (query.isError) return <ErrorState title="Could not load the review." message={query.error.message} onRetry={() => void query.refetch()} />;
   if (!r) return <Skeleton className="h-64" />;
   const next = shiftMonth(r.month, 1);
+  const investing = boot.data?.categoryGroups.some(g => g.isInvesting);
   const changes = r.categories.filter(c => c.deltaCents).sort((a, b) => b.deltaCents! - a.deltaCents!);
   const goalAmount = moneyColumn(r.goalAssignments.map(goal => goal.assignedCents));
   const highlights = [changes.find(c => c.deltaCents! > 0), [...changes].reverse().find(c => c.deltaCents! < 0)];
@@ -53,8 +54,12 @@ function Review({ month }: { month?: string }) {
         {boot.data && next <= boot.data.month && <Link className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Next month" to={"/reports?month=" + next}><ChevronRight /></Link>}
       </nav>
     </div>
-    <section className="grid gap-4 rounded-2xl bg-panel p-5 text-panel-foreground @2xl/page:grid-cols-[minmax(0,1.2fr)_repeat(2,minmax(0,1fr))] @2xl/page:p-6">
-      {([["net", "Income less spending", r.netCents], ["income", "Income", r.incomeCents],
+    <section className={"grid gap-4 rounded-2xl bg-panel p-5 text-panel-foreground @2xl/page:p-6 " + (investing
+      ? "grid-cols-2 @3xl/page:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]"
+      : "@2xl/page:grid-cols-[minmax(0,1.2fr)_repeat(2,minmax(0,1fr))]")}>
+      {([["net", "Income less spending", r.netCents],
+        ...(investing ? [["investing", "Invested", r.investingCents] as const] : []),
+        ["income", "Income", r.incomeCents],
         ["spending", "Net spending", r.spendingCents]] as const).map(([key, label, cents]) => <Link key={key} to={activityEvidenceUrl(r, key === "net" ? undefined : key)}
         className="focus-ring @container grid min-w-0 grid-cols-[minmax(0,1fr)] content-center gap-1 rounded-lg hover:underline active:opacity-75">
         <span className="eyebrow text-panel-muted">{label}</span>

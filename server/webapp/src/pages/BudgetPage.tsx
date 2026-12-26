@@ -141,7 +141,9 @@ export function BudgetPage() {
   const failed = launch.isLoadingError ? launch : other.isLoadingError ? other : null;
   if (failed) return <><PageHeader title="Plan" /><ErrorState message={failed.error?.message} onRetry={() => void failed.refetch()} /></>;
   if (!month || !plan) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
-  const groups = (launch.data?.categoryGroups ?? []).filter((group) => !group.isIncome && !isCardPaymentGroupId(allGroups, group.id));
+  const userGroups = (launch.data?.categoryGroups ?? []).filter(group => !isCardPaymentGroupId(allGroups, group.id));
+  const groups = userGroups.filter(group => !group.isIncome);
+  const offPlan = userGroups.filter(group => !allGroups.some(row => row.groupId === group.id));
   const firstGroup = groups[0];
   const preview = searchParams.get("preview");
   const review: Review | null = isReviewLink(hash) ? { kind: "proposal", input: parseReview(hash) }
@@ -175,6 +177,9 @@ export function BudgetPage() {
                 <DropdownMenuItem onClick={() => setEdit({ kind: "group", group: null })}>
                   <FolderPlus /> Add group
                 </DropdownMenuItem>
+                {offPlan.map(group => <DropdownMenuItem key={group.id} onClick={() => setEdit({ kind: "group", group })}>
+                  <Pencil /> Edit group {group.name}
+                </DropdownMenuItem>)}
               </DropdownMenuContent>
             </DropdownMenu>
           }

@@ -51,7 +51,7 @@ export function OverviewPage() {
         to={"/reports?month=" + period.month}>Monthly review <ArrowRight className="size-4" aria-hidden="true" /></Link>}
     </div>
     {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
-    {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <Actuals data={query.data} /> : null}
+    {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <Actuals data={query.data} investing={!!boot.data?.categoryGroups.some(g => g.isInvesting)} /> : null}
     <div className="grid min-w-0 gap-4 @3xl/page:grid-cols-2 @3xl/page:items-start">
       {query.data && <CategoryBreakdown data={query.data} />}
       {boot.data && query.data && <RecentActivity data={boot.data} overview={query.data} />}
@@ -79,7 +79,7 @@ function FirstAccount() {
   </>;
 }
 
-function Actuals({ data }: { data: OverviewResponse }) {
+function Actuals({ data, investing }: { data: OverviewResponse; investing: boolean }) {
   const { period, flows } = data;
   const range = { startDate: period.startDate, endDate: period.endDate };
   return (
@@ -107,6 +107,16 @@ function Actuals({ data }: { data: OverviewResponse }) {
         </Link>
         <SpendingComparison data={data} />
       </div>
+      {investing && <div className="mt-2 flex flex-wrap gap-x-10 gap-y-3 border-bs pt-4">
+        <div className="grid gap-1">
+          <span className="eyebrow">Income less spending</span>
+          <strong className="text-xl"><Figure cents={flows.incomeCents - flows.spendingCents} /></strong>
+        </div>
+        <Link className="focus-ring grid gap-1 rounded-lg hover:underline" to={activityEvidenceUrl(range, "investing")}>
+          <span className="eyebrow inline-flex items-center gap-1">Invested <ArrowRight className="size-3.5" aria-hidden /></span>
+          <strong className="text-xl"><Figure cents={flows.investingCents} /></strong>
+        </Link>
+      </div>}
     </section>
   );
 }

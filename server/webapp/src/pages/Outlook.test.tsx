@@ -36,6 +36,7 @@ test("review uses the recorded range for merchants and the comparison range for 
   } });
   renderPage("/reports", <ReportsPage />);
   const merchant = await screen.findByRole("link", { name: /Tea & Co/ });
+  expect(screen.queryByText("Invested")).toBeNull();
   expect(merchant.getAttribute("href")).toBe("/transactions?range=custom&start=2026-12-01&end=2026-12-06&metric=spending&payee=Tea%20%26%20Co");
   expect(screen.getByRole("link", { name: /5 less/ }).getAttribute("href")).toContain("start=2026-11-01&end=2026-11-06&metric=spending&category=food");
 });
@@ -126,4 +127,14 @@ test("the monthly review mounts additional merchants only while expanded", async
   await screen.findByText("Shop 499");
   fireEvent.click(summary);
   await waitFor(() => expect(screen.queryByText("Shop 499")).toBeNull());
+});
+
+test("a month without contributions still links to investment activity when the group exists", async () => {
+  mockServer({ ...base, "GET /api/v1/bootstrap": { ...bootstrap, categoryGroups: [{ isInvesting: true }] },
+    "GET /api/v1/reports/review": { month: "2026-12", startDate: "2026-12-01", endDate: "2026-12-06",
+      netCents: 6000, spendingCents: 4000, incomeCents: 10000, investingCents: 0, refundsCents: 0,
+      history: [], goalAssignments: [], previous: null, categories: [], payees: [] } });
+  renderPage("/reports", <ReportsPage />);
+  expect((await screen.findByRole("link", { name: /Invested.*0/ })).getAttribute("href")).toContain("metric=investing");
+  expect(screen.getByRole("link", { name: /Income less spending.*60/ })).toBeTruthy();
 });

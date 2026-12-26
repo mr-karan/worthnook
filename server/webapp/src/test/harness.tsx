@@ -122,7 +122,7 @@ export const bootstrap: Bootstrap = {
     { ...account, id: "a-hdfc", name: "HDFC Savings", kind: "savings", last4: "4321", sortOrder: 0, balanceCents: 40_000_00, clearedBalanceCents: 40_000_00 },
     { ...account, id: "a-card", name: "Amex", kind: "credit_card", last4: "1005", sortOrder: 1, balanceCents: -3_000_00, clearedBalanceCents: -3_000_00 },
   ],
-  categoryGroups: [{ id: "g-bills", name: "Bills", isIncome: false, sortOrder: 0 }],
+  categoryGroups: [{ id: "g-bills", name: "Bills", isIncome: false, isInvesting: false, sortOrder: 0 }],
   categories: [
     { id: "c-rent", groupId: "g-bills", name: "Rent", color: null, icon: null, hidden: false, sortOrder: 0 },
     { id: "c-food", groupId: "g-bills", name: "Dining out", color: null, icon: null, hidden: false, sortOrder: 1 },

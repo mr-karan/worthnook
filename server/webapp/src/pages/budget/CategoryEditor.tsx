@@ -25,6 +25,8 @@ export function CategoryEditor({ edit, groups, onClose }: { edit: CategoryEdit; 
   const existing = edit.kind === "group" ? edit.group : edit.category;
   const [name, setName] = useState(existing?.name ?? "");
   const [groupId, setGroupId] = useState(edit.kind === "category" ? edit.groupId : "");
+  const group = edit.kind === "group" ? edit.group : null;
+  const [type, setType] = useState(group?.isIncome ? "income" : group?.isInvesting ? "investing" : "spending");
   const [error, setError] = useState<string | null>(null);
   const createGroup = useCreateCategoryGroup();
   const updateGroup = useUpdateCategoryGroup();
@@ -46,8 +48,9 @@ export function CategoryEditor({ edit, groups, onClose }: { edit: CategoryEdit; 
     if (!trimmed) return setError(`Name the ${noun}.`);
     setError(null);
     if (edit.kind === "group") {
-      if (edit.group) updateGroup.mutate({ id: edit.group.id, name: trimmed }, { onSuccess: () => done("Group renamed."), onError: fail });
-      else createGroup.mutate({ name: trimmed, sortOrder: groups.length }, { onSuccess: () => done(`Added ${trimmed}.`), onError: fail });
+      const fields = { name: trimmed, isIncome: type === "income", isInvesting: type === "investing" };
+      if (edit.group) updateGroup.mutate({ id: edit.group.id, ...fields }, { onSuccess: () => done("Group saved."), onError: fail });
+      else createGroup.mutate({ ...fields, sortOrder: groups.length }, { onSuccess: () => done(`Added ${trimmed}.`), onError: fail });
     } else if (edit.category) {
       updateCategory.mutate({ id: edit.category.id, name: trimmed, groupId }, { onSuccess: () => done("Category saved."), onError: fail });
     } else {
@@ -87,7 +90,20 @@ export function CategoryEditor({ edit, groups, onClose }: { edit: CategoryEdit; 
                   {groups.map((group) => <NativeSelectOption key={group.id} value={group.id}>{group.name}</NativeSelectOption>)}
                 </NativeSelect>
               </Field>
-            ) : null}
+            ) : (
+              <Field>
+                <FieldLabel htmlFor="group-type">Group type</FieldLabel>
+                <NativeSelect id="group-type" value={type} disabled={busy} onChange={event => setType(event.target.value)}>
+                  <NativeSelectOption value="spending">Spending</NativeSelectOption>
+                  <NativeSelectOption value="income">Income</NativeSelectOption>
+                  <NativeSelectOption value="investing">Investing</NativeSelectOption>
+                </NativeSelect>
+                <p className="text-sm text-muted-foreground">
+                  {type === "income" ? "Income groups stay out of the spending plan."
+                    : "Investing keeps the same budget and shows past and future contributions separately from spending."}
+                </p>
+              </Field>
+            )}
           </FieldGroup>
           <DialogFooter className="mt-6 flex-row items-center sm:justify-between">
             {existing ? (

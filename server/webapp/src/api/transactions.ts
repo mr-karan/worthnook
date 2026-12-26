@@ -25,7 +25,7 @@ export interface RegisterTotals {
   outflowCents: number;
   netCents: number;
   metricCents: number | null;
-  incomeCents: number;
+  incomeCents: number; investingCents: number;
   spendingCents: number;
   refundsCents: number;
   incomeAfterSpendingCents: number;

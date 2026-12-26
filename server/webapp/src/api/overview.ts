@@ -16,7 +16,7 @@ export interface OverviewResponse {
     | { available: false; reason: string };
   currencyCode: string;
   flows: {
-    grossCents: number; refundsCents: number; spendingCents: number; incomeCents: number;
+    grossCents: number; refundsCents: number; spendingCents: number; incomeCents: number; investingCents: number;
     unclassifiedInflowCents: number; transfersCents: number; repaymentsCents: number;
   };
   categories: Array<{ categoryId: string | null; name: string; cents: number }>;

@@ -381,3 +381,15 @@ test("Plan aligns a mixed column without adding decimals to the other columns", 
   expect(within(dining).getByText("-₹500")).toBeTruthy();
   expect(screen.getByText("₹25,000.05")).toBeTruthy();
 });
+
+test("the group editor saves one type and clears the other flag", async () => {
+  const calls = serve({ "PATCH /api/v1/category-groups/g-bills": {} });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit group Bills" }));
+  const field = await screen.findByLabelText<HTMLSelectElement>("Group type");
+  expect(field.value).toBe("spending");
+  fireEvent.change(field, { target: { value: "investing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find(c => c.method === "PATCH")?.body)
+    .toEqual({ name: "Bills", isIncome: false, isInvesting: true }));
+});

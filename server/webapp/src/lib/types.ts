@@ -23,6 +23,7 @@ export interface CategoryGroup {
   id: string;
   name: string;
   isIncome: boolean;
+  isInvesting: boolean;
   sortOrder: number;
 }
 
