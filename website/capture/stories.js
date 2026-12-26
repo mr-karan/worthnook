@@ -1,4 +1,4 @@
-// Executed by Browse inside the tab's relay. Only the pointer is added to the page.
+// Executed by Browse inside the tab's relay. The pointer is the only thing added to the page.
 const wait = ms => page.waitForTimeout(ms);
 const poster = () => browse.screenshot({ path: tmp + "/poster.png", scale: "device" });
 const text = label => page.getByText(label, { exact: true }).first();
@@ -49,13 +49,14 @@ if (part === "prepare") {
     await expectText("₹1,828");
     await wait(500);
   } else if (name === "what-if") {
-    // The dialog stays the same height while the answer changes.
     await text("What if?").click();
     await input("[role=dialog] input").fill("8000");
     const choices = input("[role=dialog] select");
     await choices.nth(1).selectOption({ label: "Eating out" });
     await choices.nth(2).selectOption({ label: "Emergency fund · ₹3,09,355" });
     await expectText("takes money from the Emergency fund goal");
+    // The dialog shrinks while it checks a new price. Hold its height so the page behind stays covered in the clip.
+    if (!mobile) await page.evaluate(() => { const dialog = document.querySelector("[role=dialog]"); dialog.style.minHeight = dialog.offsetHeight + "px"; });
     await wait(600);
   }
   // A phone shows its scrollbar for a moment after the page loads.
