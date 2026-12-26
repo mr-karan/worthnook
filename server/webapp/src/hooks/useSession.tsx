@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { AUTH_STATUS_KEY, authApi, useAuthStatus } from "@/api/auth";
+import { AUTH_STATUS_KEY, authApi, authStatusQuery, useAuthStatus } from "@/api/auth";
 import { invalidateLedger, ledgerRefreshes } from "@/api/ledger";
 import { passkeyLogin } from "@/api/passkeys";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
-import { setActiveCurrencyMetadata } from "@/lib/money";
 import type { Owner } from "@/lib/types";
 
 export type SessionState =
@@ -52,15 +51,13 @@ export function useSession() {
   return { session, status, logIn, logInWithPasskey, recover, setUp, logOut };
 }
 
-/** Mounted once: keeps the money formatter on the server's currency and turns a 401 into a status refetch. */
+/** Mounted once: turns a 401 into a status refetch and refreshes the ledger after a change elsewhere. */
 export function SessionSync() {
   const client = useQueryClient();
   const { data } = useAuthStatus();
   useEffect(() => {
-    if (data) setActiveCurrencyMetadata(data.currencyCode, data.minorDigits);
-  }, [data]);
-  useEffect(() => {
-    const ended = () => void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
+    // The first reads are sent before the status is known, so a signed-out visitor's are refused too.
+    const ended = () => { if (client.getQueryData(authStatusQuery.queryKey)?.loggedIn !== false) void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY }); };
     window.addEventListener(UNAUTHORIZED_EVENT, ended);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, ended);
   }, [client]);

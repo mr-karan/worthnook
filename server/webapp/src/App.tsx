@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { Route, Routes } from "react-router";
 
 import { AuthShell } from "@/components/shell/AuthShell";
@@ -8,9 +8,7 @@ import { LoginPage, SessionPending } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { InviteAcceptPage, SetupPage } from "@/pages/SetupPage";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
-import { PAGES } from "@/pages/pages";
-
-const AppShell = lazy(() => import("@/components/shell/AppShell").then((module) => ({ default: module.AppShell })));
+import { AppShell, PAGES } from "@/pages/pages";
 
 export function App() {
   const { data } = useAuthStatus();
@@ -31,7 +29,7 @@ export function App() {
             <Route path="setup" element={<SetupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-          <Route element={<Suspense fallback={<SessionPending />}><AppShell /></Suspense>}>
+          <Route element={<Suspense fallback={<SessionPending />}><AppShell.Page /></Suspense>}>
             {Object.entries(PAGES).map(([path, { Page }]) => <Route key={path} path={path} element={<Page />} />)}
           </Route>
         </Routes>

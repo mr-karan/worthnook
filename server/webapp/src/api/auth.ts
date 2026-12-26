@@ -1,13 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { setActiveCurrencyMetadata } from "@/lib/money";
 import type { AuthStatus, Owner } from "@/lib/types";
 
 export const AUTH_STATUS_KEY = ["auth", "status"] as const;
 
-export function useAuthStatus() {
-  return useQuery({ queryKey: AUTH_STATUS_KEY, queryFn: ({ signal }) => api.get<AuthStatus>("/api/v1/auth/status", signal), retry: false });
-}
+export const authStatusQuery = queryOptions({
+  queryKey: AUTH_STATUS_KEY,
+  queryFn: async ({ signal }) => {
+    const status = await api.get<AuthStatus>("/api/v1/auth/status", signal);
+    // Before anything can draw: the figures may already be here.
+    setActiveCurrencyMetadata(status.currencyCode, status.minorDigits);
+    return status;
+  },
+  retry: false,
+});
+
+export const useAuthStatus = () => useQuery(authStatusQuery);
 
 export const authApi = {
   login: (username: string, password: string) => api.post<{ user: Owner }>("/api/v1/auth/login", { username, password }),

@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toast";
 import { queryClient } from "@/lib/query";
 import { recoverFromStaleBuild } from "@/lib/staleBuildRecovery";
 import { SessionSync } from "@/hooks/useSession";
+import { start } from "@/pages/pages";
 import { UndoProvider } from "@/undo/UndoProvider";
 import { appRoutes } from "./router";
 
@@ -21,7 +22,8 @@ window.addEventListener("vite:preloadError", (event) => {
   void recoverFromStaleBuild();
 });
 
-createRoot(document.getElementById("root")!).render(
+// index.html says it is loading until then.
+void start(queryClient, window.location).then(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -34,4 +36,4 @@ createRoot(document.getElementById("root")!).render(
       </QueryClientProvider>
     </AppErrorBoundary>
   </StrictMode>,
-);
+));
