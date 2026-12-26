@@ -82,7 +82,7 @@ const _rules: ReadonlyArray<{ patterns: RegExp[]; category: string }> = [
   },
   {
     patterns: [
-      /\bamazon\b/i,
+      /\bamazon\b(?!\s*prime\b)/i, // Prime is Entertainment, below.
       /\bflipkart\b/i,
       /\bmyntra\b/i,
       /\bajio\b/i,
