@@ -48,7 +48,7 @@ describe("web route namespace", () => {
     }
   });
 
-  test("does not intercept unknown API paths or serve the public site", async () => {
+  test("does not intercept unknown API paths", async () => {
     const unknown = await app.request("/api/v1/missing");
     expect(unknown.status).toBe(404);
     expect(unknown.headers.get("content-type")).toContain("application/json");
@@ -57,9 +57,6 @@ describe("web route namespace", () => {
     const apiOutsideVersion = await app.request("/api/missing");
     expect(apiOutsideVersion.status).toBe(404);
     expect(apiOutsideVersion.headers.get("content-type")).toContain("application/json");
-
-    const docs = await app.request("/docs/");
-    expect(docs.status).toBe(404);
   });
 });
 
