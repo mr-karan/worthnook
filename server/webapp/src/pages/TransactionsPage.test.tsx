@@ -242,3 +242,35 @@ test("typing debounces Activity search and cancels the superseded GET", async ()
   expect(calls.filter(c => c.path.includes("transactions/search"))).toHaveLength(2);
   pending.resolve({ transactions: [], nextCursor: null });
 });
+
+test("a save closes the editor on the confirmed row and the totals follow when the refresh lands", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  const refresh = deferred<unknown>();
+  let saved = false;
+  serve({
+    "GET /api/v1/transactions/search": () => (saved ? refresh.promise : { transactions: rows, nextCursor: "next", totals }),
+    "PATCH /api/v1/transactions/t-1": () => { saved = true; return { transaction: row({ amountCents: -500_00 }) }; },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  const shown = await screen.findByRole("button", { name: "Edit Swiggy" });
+  expect(shown.closest("[data-row-id]")?.textContent).toContain("500");
+  const strip = within(screen.getByRole("region", { name: "Register totals" }));
+  expect(strip.getByText("₹340")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Load more" }).disabled).toBe(true);
+  refresh.resolve({ transactions: [row({ amountCents: -500_00 }), rows[1]], nextCursor: null, totals: { ...totals, spendingCents: 500_00 } });
+  expect(await strip.findByText("₹500")).toBeTruthy();
+});
+
+test("a refused save keeps the editor open with its error and the draft", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  serve({ "PATCH /api/v1/transactions/t-1": Response.json({ error: "This month is closed." }, { status: 422 }) });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("This month is closed.")).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("500");
+});
