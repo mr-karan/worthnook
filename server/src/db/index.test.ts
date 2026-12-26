@@ -44,7 +44,7 @@ function pragma(sqlite: Database, name: string): unknown {
 }
 
 describe("server SQLite runtime", () => {
-  test("uses WAL, five-second waits, foreign keys, full sync and modern ALTER TABLE", () => {
+  test("uses WAL, five-second waits, foreign keys, full sync, a 64 MB page cache and modern ALTER TABLE", () => {
     const sqlite = fileDatabase();
     configureSqliteConnection(sqlite);
 
@@ -52,6 +52,7 @@ describe("server SQLite runtime", () => {
     expect(pragma(sqlite, "busy_timeout")).toBe(5000);
     expect(pragma(sqlite, "foreign_keys")).toBe(1);
     expect(pragma(sqlite, "synchronous")).toBe(2);
+    expect(pragma(sqlite, "cache_size")).toBe(-65536);
     expect(pragma(sqlite, "legacy_alter_table")).toBe(0);
   });
 
