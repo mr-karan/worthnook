@@ -9,7 +9,7 @@
     <link rel="canonical" href="https://worthnook.app/docs/self-hosting/">
     <link rel="alternate" type="text/markdown" href="/docs/self-hosting.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/docs.css?v=8c05014">
+    <link rel="stylesheet" href="/docs.css?v=cceaf504">
     <script src="/app.js?v=6" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
   </head>
@@ -19,9 +19,8 @@
       <a class="brand" href="/">Worthnook</a>
       <a href="/docs/">Docs</a>
       <a href="https://github.com/mr-karan/worthnook">GitHub</a>
-      <a class="wide" href="https://demo.worthnook.app/app/login">Live demo</a>
       <button id="theme" hidden type="button" aria-label="Switch theme">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
       </button>
     </header>
     <details class="menu">
@@ -112,11 +111,14 @@ WORTHNOOK_TRUST_PROXY=true
 docker compose cp worthnook:/data/backups/. ./worthnook-backups
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <h2 id="restore">Restore</h2>
-<p>A restore replaces the current ledger. Put a name from the first command in place of <code>BACKUP</code>.</p>
+<p>List your backups:</p>
 <div class="copyable"><pre><code class="language-sh">docker compose exec worthnook ls /data/backups/generations
-docker compose stop
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>Put one of those names in place of <code>BACKUP</code>. The restore replaces the current ledger.</p>
+<div class="copyable"><pre><code class="language-sh">docker compose stop
 docker compose run --rm worthnook bun run db:restore -- \
-  --from /data/backups/generations/BACKUP --to /data/worthnook.db --force
+  --from /data/backups/generations/BACKUP \
+  --to /data/worthnook.db --force
 docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>With <code>docker run</code>, use <code>docker stop worthnook</code>, then <code>docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.3.0</code> in place of <code>docker compose run --rm worthnook</code>, then <code>docker start worthnook</code>.</p>
@@ -140,9 +142,10 @@ docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>With <code>docker run</code>, use <code>docker rm -f worthnook</code>, then <code>docker volume rm worthnook-data</code>.</p>
 <h2 id="reset-a-lost-password">Reset a lost password</h2>
-<p>This asks for a new password and signs out every device. Add a username for anyone but the owner.</p>
-<div class="copyable"><pre><code class="language-sh">docker compose exec worthnook bun run user:passwd
+<p>Run this, type the new password and press Enter. Nothing shows as you type. It signs out every device.</p>
+<div class="copyable"><pre><code class="language-sh">read -rs PW &amp;&amp; printf '%s\n' &quot;$PW&quot; | docker compose exec -T worthnook bun run user:passwd --password-stdin; unset PW
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>This resets the owner. For anyone else, add their username after <code>user:passwd</code>.</p>
 <h2 id="settings">Settings</h2>
 <p>Put these in <code>.env</code> beside <code>docker-compose.yml</code>, then run <code>docker compose up -d --wait</code>.</p>
 <table class="variables">

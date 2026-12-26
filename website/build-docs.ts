@@ -112,9 +112,8 @@ function layout(page: Page, pages: Page[], assets: Record<"css" | "js" | "app", 
       <a class="brand" href="/">Worthnook</a>
       <a href="/docs/">Docs</a>
       <a href="https://github.com/mr-karan/worthnook">GitHub</a>
-      <a class="wide" href="https://demo.worthnook.app/app/login">Live demo</a>
       <button id="theme" hidden type="button" aria-label="Switch theme">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
       </button>
     </header>
     <details class="menu">

@@ -1,5 +1,5 @@
 /* The docs pages only. They load no other stylesheet, so a change to the landing page can't reach them.
-   Fonts and palette match styles.css. */
+   Fonts, palette and header match styles.css. */
 @font-face {
   font-family: "Geist";
   font-display: swap;
@@ -24,15 +24,14 @@
 
 :root {
   color-scheme: light dark;
-  --paper: light-dark(oklch(98.4% 0.008 95), oklch(18% 0.015 185));
-  --ink: light-dark(oklch(22% 0.027 185), oklch(98% 0.008 95));
-  --text: color-mix(in oklch, var(--ink) 86%, var(--paper));
-  --muted: color-mix(in oklch, var(--ink) 70%, var(--paper));
-  --line: color-mix(in oklch, var(--ink) 15%, var(--paper));
-  --tint: color-mix(in oklch, var(--ink) 6%, var(--paper));
-  --accent: light-dark(oklch(41% 0.075 190), oklch(84% 0.095 175));
-  --gutter: clamp(1rem, 0.3rem + 3vw, 2.5rem);
-  font: 430 1.0625rem / 1.65 "Geist", system-ui, sans-serif;
+  --ground: light-dark(oklch(97.8% 0.005 172), oklch(17% 0.013 198));
+  --card: light-dark(oklch(100% 0 0), oklch(21.5% 0.016 198));
+  --ink: light-dark(oklch(25% 0.026 190), oklch(94% 0.006 240));
+  --muted: light-dark(oklch(46% 0.02 202), oklch(74% 0.011 240));
+  --line: light-dark(oklch(91% 0.009 182), oklch(27% 0.009 240));
+  --accent: light-dark(oklch(44% 0.087 173), oklch(80% 0.09 197));
+  --gutter: clamp(1rem, 4vw, 5rem);
+  font: 400 1.0625rem / 1.65 "Geist", system-ui, sans-serif;
   scroll-padding-block-start: 1.5rem;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
@@ -51,29 +50,30 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; min-inline-size: 0; }
-body { margin: 0; background: var(--paper); color: var(--text); }
+body { margin: 0; background: var(--ground); color: var(--ink); text-wrap: pretty; }
 [hidden] { display: none !important; }
 a { color: inherit; }
 button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 0.25rem; }
-.skip { position: absolute; inset-inline-start: 1rem; padding: 0.5rem 1rem; background: var(--paper); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.skip { position: absolute; inset-inline-start: 1rem; padding: 0.75rem; background: var(--card); }
 .skip:not(:focus) { clip-path: inset(50%); }
 
-header, .menu, .page { inline-size: min(68rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
-header { display: flex; align-items: center; gap: 1.5rem; padding-block: 1rem; font-size: 0.95rem; }
-header a { display: inline-flex; align-items: center; min-block-size: 2.75rem; text-decoration: none; }
-.brand { gap: 0.4rem; margin-inline-end: auto; color: var(--ink); font-size: 1.2rem; font-weight: 640; letter-spacing: -0.04em; }
+header, .menu, .page { inline-size: min(80rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+header { display: flex; align-items: center; gap: 1.75rem; block-size: 4.5rem; }
+header a { display: inline-flex; align-items: center; min-block-size: 2.75rem; font-weight: 500; line-height: 1.5; text-decoration: none; }
+.brand { gap: 0.5rem; margin-inline-end: auto; font-size: 1.3125rem; font-weight: 650 !important; letter-spacing: -0.045em; }
 .brand::before {
   content: "";
   inline-size: 1.75rem;
   aspect-ratio: 1;
+  margin-inline-start: -0.3rem;
   mask: url("/assets/brand/worthnook-mark.svg") center / contain no-repeat;
   background: var(--accent);
 }
-#theme { display: inline-grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; margin-inline-end: -0.75rem; }
-#theme svg { inline-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#theme { display: grid; place-items: center end; inline-size: 2.75rem; block-size: 2.75rem; margin-inline-start: -1rem; }
+#theme svg { display: block; inline-size: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; }
 
-.page { display: grid; grid-template-columns: 14rem minmax(0, 43rem); gap: 4rem; align-items: start; padding-block: 1.5rem 5rem; }
+.page { display: grid; grid-template-columns: 14rem minmax(0, 44rem); gap: 4rem; align-items: start; padding-block: 1.5rem 5rem; }
 .side { position: sticky; inset-block-start: 1.5rem; max-block-size: calc(100dvh - 3rem); overflow-y: auto; font-size: 0.95rem; }
 nav ul { margin: 0; padding: 0; list-style: none; }
 nav a { display: block; padding-block: 0.3rem; color: var(--muted); line-height: 1.4; text-decoration: none; }
@@ -81,51 +81,51 @@ nav [aria-current] { color: var(--accent); font-weight: 600; }
 nav ul ul { margin-block: 0.15rem 0.6rem; padding-inline-start: 0.9rem; border-inline-start: 1px solid var(--line); font-size: 0.9rem; }
 .menu { display: none; }
 
-h1, h2 { color: var(--ink); font-weight: 620; line-height: 1.2; letter-spacing: -0.03em; text-wrap: balance; }
+h1, h2 { font-weight: 640; line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
 h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 1.6rem + 1.2vw, 2.5rem); }
 h2 { margin: 3rem 0 0.75rem; font-size: 1.45rem; }
 article > :is(p, ul, ol, figure, table, .copyable) { margin: 0 0 1.15rem; }
 article :is(ul, ol) { padding-inline-start: 1.4rem; }
 article li + li { margin-block-start: 0.5rem; }
 article li::marker { color: var(--accent); font-weight: 600; }
-article strong { color: var(--ink); font-weight: 620; }
+article strong { font-weight: 600; }
 article a, .after a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 code { font-family: "Geist Mono", ui-monospace, monospace; font-size: 0.88em; }
-:is(p, li, td) code { padding: 0.1em 0.3em; border-radius: 0.3rem; background: var(--tint); overflow-wrap: anywhere; }
+:is(p, li, td) code { padding: 0.1em 0.3em; border-radius: 0.3rem; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; }
 
-figure :is(img, video) { max-inline-size: 100%; max-block-size: 37rem; inline-size: auto; block-size: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
+figure :is(img, video) { vertical-align: top; max-inline-size: 100%; max-block-size: 37rem; inline-size: auto; block-size: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
 
-.copyable { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-radius: 0.75rem; background: var(--tint); }
+.copyable { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-radius: 0.875rem; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .copyable pre { margin: 0; padding: 0.85rem 0 0.85rem 1rem; overflow-x: auto; line-height: 1.6; tab-size: 4; }
+.copyable code { font-size: 0.84rem; }
 .copyable .language-text { white-space: pre-wrap; }
 .copy { min-inline-size: 5rem; min-block-size: 2.75rem; color: var(--accent); font-size: 0.875rem; font-weight: 560; }
 
 table { inline-size: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.5; }
 :is(th, td) { padding: 0.6rem 1rem 0.6rem 0; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
-th { color: var(--ink); font-weight: 600; }
+th { font-weight: 600; }
 td:first-child code { white-space: nowrap; }
-.variables code { padding: 0; background: none; font-size: 0.82rem; }
+.variables code { padding: 0; background: none; box-shadow: none; font-size: 0.82rem; }
 .variables td:nth-child(2) { inline-size: 24%; }
 
 .after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; margin-block: 3.5rem 0; padding-block-start: 1.25rem; border-block-start: 1px solid var(--line); }
 
 @media (hover: hover) {
-  nav a:hover, header a:hover, .copy:hover { color: var(--ink); }
+  nav a:hover { color: var(--ink); }
+  header a:hover, .copy:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 }
 @media (width < 56rem) {
   .page { display: block; padding-block: 1.5rem 3.5rem; }
   .side { display: none; }
   .menu { display: block; border-block: 1px solid var(--line); }
-  .menu summary { display: flex; align-items: center; min-block-size: 3rem; color: var(--ink); font-weight: 560; cursor: pointer; }
+  .menu summary { display: flex; align-items: center; min-block-size: 3rem; font-weight: 560; cursor: pointer; }
   .menu summary::after { content: "+"; margin-inline-start: auto; color: var(--accent); font-size: 1.3rem; }
   .menu[open] summary::after { content: "−"; }
   .menu nav { padding-block-end: 0.75rem; }
   .menu nav a { padding-block: 0.6rem; }
 }
 @media (width < 40rem) {
-  header { gap: 1.1rem; }
-  .wide { display: none !important; }
-  .copyable { font-size: 0.95rem; }
+  header { gap: 1.25rem; }
   .variables thead { display: none; }
   .variables :is(tbody, tr, td) { display: block; inline-size: auto !important; }
   .variables tr { padding-block: 0.75rem; border-block-end: 1px solid var(--line); }

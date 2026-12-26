@@ -97,13 +97,19 @@ docker compose cp worthnook:/data/backups/. ./worthnook-backups
 
 ## Restore
 
-A restore replaces the current ledger. Put a name from the first command in place of `BACKUP`.
+List your backups:
 
 ```sh
 docker compose exec worthnook ls /data/backups/generations
+```
+
+Put one of those names in place of `BACKUP`. The restore replaces the current ledger.
+
+```sh
 docker compose stop
 docker compose run --rm worthnook bun run db:restore -- \
-  --from /data/backups/generations/BACKUP --to /data/worthnook.db --force
+  --from /data/backups/generations/BACKUP \
+  --to /data/worthnook.db --force
 docker compose up -d --wait
 ```
 
@@ -146,11 +152,13 @@ With `docker run`, use `docker rm -f worthnook`, then `docker volume rm worthnoo
 
 ## Reset a lost password
 
-This asks for a new password and signs out every device. Add a username for anyone but the owner.
+Run this, type the new password and press Enter. Nothing shows as you type. It signs out every device.
 
 ```sh
-docker compose exec worthnook bun run user:passwd
+read -rs PW && printf '%s\n' "$PW" | docker compose exec -T worthnook bun run user:passwd --password-stdin; unset PW
 ```
+
+This resets the owner. For anyone else, add their username after `user:passwd`.
 
 ## Settings
 
