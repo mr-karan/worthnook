@@ -100,10 +100,9 @@ test("removing a card keeps other accounts’ rows and bills that referenced its
   const card = (await send(app, "POST", "/api/v1/accounts", { name: "Card", kind: "credit_card" })).body.account.id;
   const categoryId = canonicalCreditCardPaymentCategoryId(card);
   const row = { accountId: bank, categoryId, amountCents: -2500 };
-  expect((await send(app, "POST", "/api/v1/transactions", { ...row, date: "2026-09-03" })).status).toBe(201);
-  expect((await send(app, "POST", "/api/v1/bills", {
-    ...row, name: "Monthly charge", cadence: "monthly", nextDueDate: "2026-10-03",
-  })).status).toBe(201);
+  // Worthnook 0.5.0 and older saved these.
+  db.insert(schema.transactions).values({ ...row, id: "old", date: "2026-09-03" }).run();
+  db.insert(schema.recurrences).values({ ...row, id: "old", name: "Monthly charge", cadence: "monthly", nextDueDate: "2026-10-03" }).run();
   expect((await send(app, "PATCH", "/api/v1/accounts/" + card, { kind: "checking" })).status).toBe(409);
   expect((await send(app, "DELETE", "/api/v1/accounts/" + card)).status).toBe(200);
   expect(db.select().from(schema.transactions).all()).toMatchObject([{ ...row, categoryId: null }]);

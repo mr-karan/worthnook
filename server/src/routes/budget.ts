@@ -25,8 +25,8 @@ const changedCategories = (ids: (args: any) => (string | null)[]) => (data: unkn
   const changed = new Set(ids(args));
   return { month, readyToAssign, targetsNeededCents, underfundedCents, categories: groups.flatMap(group => group.categories)
     .filter(row => changed.has(row.categoryId))
-    .map(({ categoryId, categoryName, assignedCents, activityCents, availableCents, target, targetProgress, status }) =>
-      ({ categoryId, categoryName, assignedCents, activityCents, availableCents, target, targetProgress, status })) };
+    .map(({ categoryId, categoryName, assignedCents, activityCents, availableCents, target, laterTargets, targetProgress, status }) =>
+      ({ categoryId, categoryName, assignedCents, activityCents, availableCents, target, laterTargets, targetProgress, status })) };
 };
 
 const assignSchema = z.strictObject({
@@ -126,32 +126,35 @@ operation(budgetRouter, "POST", "/move", "move_budget",
 
 const amountField = z.number().int().positive();
 const behaviorField = z.enum(["set_aside", "refill"]);
-const startMonth = monthField.optional().describe("First month the target applies to. Omit it to apply to every month.");
+const targetMonths = {
+  startMonth: monthField.optional().describe("First month it applies to. Omit it to cover all earlier months too."),
+  endMonth: monthField.optional().describe("Last month it applies to. The target it replaced resumes after it. Omit it for no end."),
+};
 export const targetSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("monthly"), behavior: behaviorField, amountCents: amountField,
-    dueDay: z.number().int().min(1).max(31).nullable(), startMonth,
+    dueDay: z.number().int().min(1).max(31).nullable(), ...targetMonths,
   }),
   z.strictObject({
     kind: z.literal("weekly"), behavior: behaviorField, amountCents: amountField,
-    weekday: z.number().int().min(0).max(6), startMonth,
+    weekday: z.number().int().min(0).max(6), ...targetMonths,
   }),
   z.strictObject({
     kind: z.literal("by_date"), countPurchases: z.boolean().optional(), amountCents: amountField, dueDate: ymdField,
-    repeatMonths: z.number().int().min(1).max(120).nullable(), startMonth,
+    repeatMonths: z.number().int().min(1).max(120).nullable(), ...targetMonths,
   }),
 ]);
-const planMonth = monthField.describe("The month whose figures come back. It does not limit the target: use startMonth for that.");
+const planMonth = monthField.describe("The month whose figures come back. It does not limit the target: use startMonth and endMonth for that.");
 const targetBody = z.strictObject({ month: planMonth, target: targetSchema });
 const targetsBody = z.strictObject({
   month: planMonth,
   targets: z.array(z.strictObject({ categoryId: z.string().min(1), target: targetSchema })).min(1).max(200)
     .refine(rows => new Set(rows.map(row => row.categoryId)).size === rows.length, "Set each category once."),
 });
-const targetDeleteQuery = z.strictObject({ month: monthField });
+const targetDeleteQuery = z.strictObject({ month: planMonth, ...targetMonths });
 
 operation(budgetRouter, "PUT", "/targets/:categoryId", "set_target",
-  "Set a weekly, monthly or date-based goal for a category, replacing its goal in every month. Set target.startMonth to start it later.", targetBody, (c, { month, target }) => {
+  "Set a weekly, monthly or date-based goal for a category, from startMonth through endMonth. Other months keep the goal they had. Without either it replaces the goal in every month.", targetBody, (c, { month, target }) => {
   const db = c.get("db");
   setCategoryTarget(db, c.req.param("categoryId"), target);
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
@@ -165,9 +168,9 @@ operation(budgetRouter, "PUT", "/targets", "set_targets",
 }, { agentReply: changedCategories(({ body }) => body.targets.map((row: { categoryId: string }) => row.categoryId)) });
 
 operation(budgetRouter, "DELETE", "/targets/:categoryId", "clear_target",
-  "Remove a category goal and return the updated plan.", targetDeleteQuery, (c, { month }) => {
+  "Remove a category goal and return the updated plan. Without startMonth or endMonth it removes the goal from every month.", targetDeleteQuery, (c, { month, ...months }) => {
   const db = c.get("db");
-  clearCategoryTarget(db, c.req.param("categoryId"));
+  clearCategoryTarget(db, c.req.param("categoryId"), months);
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
 }, { agentReply: changedCategories(({ categoryId }) => [categoryId]) });
 

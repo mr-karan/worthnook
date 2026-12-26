@@ -23,7 +23,7 @@ import { currencySymbol, fmtCents, fmtExact, formatMajorUnits, moneyColumn, pars
 import { useUndo } from "@/undo/UndoProvider";
 import { fundedPercent, ordinal, targetSentence, weekdayName } from "./planStatus";
 
-const startTitle = (month: string) => monthTitle(new Date(`${month}-01T12:00:00`));
+const titleOf = (month: string) => monthTitle(new Date(`${month}-01T12:00:00`));
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "Could not save. Try again.");
 
 /** The amount to assign comes from the server's Auto-Assign; the browser computes no funding figure. */
@@ -53,6 +53,12 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
 
   const format = moneyColumn([category.assignedCents, progress?.neededCents ?? 0, progress?.toGoCents ?? 0]);
   const percent = fundedPercent(category) ?? 0;
+  const later = category.laterTargets ?? [];
+  const changes = [
+    ...(progress === null && target.startMonth ? [`Starts in ${titleOf(target.startMonth)}.`] : []),
+    ...(target.endMonth && later[0]?.startMonth !== shiftMonth(target.endMonth, 1) ? [`Ends after ${titleOf(target.endMonth)}.`] : []),
+    ...later.map(next => `From ${titleOf(next.startMonth!)}: ${targetSentence(next)}`),
+  ];
   return (
     <section className="flex flex-col gap-3 rounded-lg border bg-card p-4" aria-label="Target">
       <div className="flex items-start justify-between gap-2">
@@ -96,7 +102,8 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
             </Button>
           ) : null}
         </>
-      ) : target.startMonth ? <p className="text-sm text-muted-foreground">Starts in {startTitle(target.startMonth)}.</p> : null}
+      ) : null}
+      {changes.length > 0 ? <ul className="flex flex-col gap-1 text-sm text-muted-foreground">{changes.map(line => <li key={line}>{line}</li>)}</ul> : null}
     </section>
   );
 }
@@ -128,21 +135,22 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
   const [countPurchases, setCountPurchases] = useState(initial?.kind === "by_date" && !!initial.countPurchases);
   const [repeat, setRepeat] = useState(initial?.kind === "by_date" && initial.repeatMonths !== null ? String(initial.repeatMonths) : "");
   const [startMonth, setStartMonth] = useState(initial?.startMonth ?? "");
-  const startMonths = [...new Set([...(initial?.startMonth ? [initial.startMonth] : []), ...Array.from({ length: 12 }, (_, i) => shiftMonth(month, i + 1))])].sort();
+  const [endMonth, setEndMonth] = useState(initial?.endMonth ?? "");
+  const monthsFrom = (first: string, chosen?: string) => [...new Set([...(chosen ? [chosen] : []), ...Array.from({ length: 12 }, (_, i) => shiftMonth(first, i))])].sort();
   const clearTarget = useClearTarget();
 
   const build = (): CategoryTarget | string => {
     const amountCents = parseMajorUnits(amount);
     if (amountCents === null) return "Enter an amount greater than zero.";
-    const start = startMonth !== "" && { startMonth };
+    const months = { ...(startMonth && { startMonth }), ...(endMonth && { endMonth }) };
     switch (kind) {
       case "monthly":
-        return { ...start, kind, behavior, amountCents, dueDay: dueDay === "" ? null : Number(dueDay) };
+        return { ...months, kind, behavior, amountCents, dueDay: dueDay === "" ? null : Number(dueDay) };
       case "weekly":
-        return { ...start, kind, behavior, amountCents, weekday: Number(weekday) };
+        return { ...months, kind, behavior, amountCents, weekday: Number(weekday) };
       case "by_date":
         if (!isIsoDate(dueDate)) return "Choose the date the money is needed by.";
-        return { ...start, kind, ...(countPurchases && { countPurchases }), amountCents, dueDate, repeatMonths: repeat === "" ? null : Number(repeat) };
+        return { ...months, kind, ...(countPurchases && { countPurchases }), amountCents, dueDate, repeatMonths: repeat === "" ? null : Number(repeat) };
     }
   };
 
@@ -157,7 +165,9 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
       onError: (error) => toast.add({ title: errorMessage(error), type: "error" }),
     });
   };
-  const remove = () => clearTarget.mutate({ month, categoryId: category.categoryId }, {
+  const remove = () => clearTarget.mutate({
+    month, categoryId: category.categoryId, ...(initial?.startMonth && { startMonth: initial.startMonth }), ...(initial?.endMonth && { endMonth: initial.endMonth }),
+  }, {
     onSuccess: onDone,
     onError: (error) => toast.add({ title: errorMessage(error), type: "error" }),
   });
@@ -236,9 +246,19 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
         ) : null}
         <Field>
           <FieldLabel htmlFor="target-start">Starts</FieldLabel>
-          <NativeSelect id="target-start" className="w-full" value={startMonth} onChange={(event) => setStartMonth(event.target.value)}>
+          <NativeSelect id="target-start" className="w-full" value={startMonth} onChange={(event) => {
+            setStartMonth(event.target.value);
+            if (event.target.value > endMonth) setEndMonth("");
+          }}>
             <NativeSelectOption value="">Now</NativeSelectOption>
-            {startMonths.map((option) => <NativeSelectOption key={option} value={option}>{startTitle(option)}</NativeSelectOption>)}
+            {monthsFrom(shiftMonth(month, 1), initial?.startMonth).map((option) => <NativeSelectOption key={option} value={option}>{titleOf(option)}</NativeSelectOption>)}
+          </NativeSelect>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="target-end">Last month</FieldLabel>
+          <NativeSelect id="target-end" className="w-full" value={endMonth} onChange={(event) => setEndMonth(event.target.value)}>
+            <NativeSelectOption value="">No end</NativeSelectOption>
+            {monthsFrom(startMonth || month, initial?.endMonth).map((option) => <NativeSelectOption key={option} value={option}>{titleOf(option)}</NativeSelectOption>)}
           </NativeSelect>
         </Field>
       </FieldGroup>

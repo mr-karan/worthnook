@@ -5,14 +5,13 @@ import type { Context, Hono } from "hono";
 import { z, ZodError } from "zod";
 
 import type { AppEnv } from "../app.ts";
-import { validateProjectedState } from "../db/integrity.ts";
 import { changes } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { describeRow, readJournal, restoreRows, type RowChange } from "../ledger/journal.ts";
+import { describeRow, restoreRows, type RowChange } from "../ledger/journal.ts";
 import { householdToday, salaryDay } from "../ledger/settings.ts";
 import { monthContaining } from "../month.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
-import { ledgerOperation, recordCommand } from "../repos/command.ts";
+import { checkCommand, ledgerOperation, recordCommand } from "../repos/command.ts";
 import { monthField } from "./_fields.ts";
 import { isQuery, type Operation, operation, operations, toolInput } from "./operation.ts";
 
@@ -78,8 +77,7 @@ export function mountChanges(app: Hono<AppEnv>) {
       try {
         return recordCommand(db, tx => {
           const result = run(c, input);
-          validateProjectedState(tx);
-          throw new Preview({ ...result, ...summary(readJournal(tx), 100) });
+          throw new Preview({ ...result, ...summary(checkCommand(tx), 100) });
         });
       } catch (error) {
         if (error instanceof Preview) return c.json(error.result);
