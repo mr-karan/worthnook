@@ -250,6 +250,8 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
   const { trackTxnEdit } = useUndo();
   const formRef = useRef<HTMLFormElement>(null);
 
+  // The row can change on another device while this editor is open, so send only what differs from the row it opened on.
+  const [opened] = useState(committed);
   const [date, setDate] = useState(committed.date);
   const [payeeName, setPayeeName] = useState(committed.payeeName ?? "");
   const [categoryId, setCategoryId] = useState(committed.categoryId);
@@ -277,7 +279,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
   const save = async () => {
     if (busy) return;
     if (!date) return setError("Choose a date.");
-    const patch = rowPatch(committed, { date, payeeName, accountId: committed.accountId, categoryId, notes, amountCents: signedAmount() });
+    const patch = rowPatch(opened, { date, payeeName, accountId: opened.accountId, categoryId, notes, amountCents: signedAmount() });
     if (patch === null) return setError("Enter an amount.");
     if (Object.keys(patch).length === 0) return onDone();
     setError(null);
@@ -291,11 +293,11 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
   };
 
   const unsavedEdits = (): UnsavedRowEdits => ({
-    ...(date !== committed.date ? { date } : {}),
-    ...(payeeName !== (committed.payeeName ?? "") ? { payeeName } : {}),
-    ...(categoryId !== committed.categoryId ? { categoryId } : {}),
-    ...(notes !== (committed.notes ?? "") ? { notes } : {}),
-    ...(amount !== initialAmount || sign !== (committed.amountCents > 0 ? "in" : "out") ? { amount, direction: sign } : {}),
+    ...(date !== opened.date ? { date } : {}),
+    ...(payeeName !== (opened.payeeName ?? "") ? { payeeName } : {}),
+    ...(categoryId !== opened.categoryId ? { categoryId } : {}),
+    ...(notes !== (opened.notes ?? "") ? { notes } : {}),
+    ...(amount !== initialAmount || sign !== (opened.amountCents > 0 ? "in" : "out") ? { amount, direction: sign } : {}),
   });
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {

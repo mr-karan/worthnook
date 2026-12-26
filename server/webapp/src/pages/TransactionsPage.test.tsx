@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/types";
 import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { SessionSync } from "@/hooks/useSession";
 import { TransactionsPage } from "./TransactionsPage";
 
 const row = (overrides: Partial<Transaction>): Transaction => ({
@@ -65,6 +66,25 @@ test("picking a category from the row saves it on the transaction", async () => 
     method: "PATCH", path: "/api/v1/transactions/t-1", body: { categoryId: "c-food" },
   }));
   expect(calls.some((call) => call.path.includes("/budget/plan"))).toBe(false);
+});
+
+test("saving notes keeps an amount another device changed while the editor was open", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  let stream!: EventTarget;
+  vi.stubGlobal("EventSource", class extends EventTarget { constructor() { super(); stream = this; } close() {} });
+  let amountCents = -340_00;
+  const calls = serve({
+    "GET /api/v1/transactions/search": () => ({ transactions: [row({ amountCents })], nextCursor: null, totals: { ...totals, spendingCents: -amountCents } }),
+    "PATCH /api/v1/transactions/t-1": { transaction: row({ amountCents: -500_00, notes: "Lunch" }) },
+  });
+  renderPage("/transactions", <><SessionSync /><TransactionsPage /></>);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  amountCents = -500_00;
+  stream.dispatchEvent(new Event("ledger"));
+  await within(screen.getByRole("region", { name: "Register totals" })).findByText("₹500");
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Lunch" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ notes: "Lunch" }));
 });
 
 test("an account link scopes the register and shows its working balance", async () => {
