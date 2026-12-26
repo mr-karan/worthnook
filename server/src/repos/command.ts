@@ -138,7 +138,8 @@ export function recordCommand<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?
       if (changed) tx.insert(changes).values({ ...operation?.change, actor: operation?.actor(), operation: operation?.name, rows }).run();
       return value;
     });
-  });
+    // Take the write lock before the first read. A command that reads first fails at once if another process writes in between.
+  }, { behavior: "immediate" });
   if (listeners && changed) {
     for (const notify of listeners) {
       try { notify(ledgerOperation.getStore()?.name); } catch { /* A disconnected observer cannot undo a commit. */ }
