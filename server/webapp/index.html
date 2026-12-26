@@ -27,6 +27,20 @@
   <body>
     <!-- Shown until the app bundle renders over it; on a slow link that takes many seconds. -->
     <div id="root"><p role="status" style="margin: 0; padding: 1.5rem; font: 0.875rem/1.5 system-ui, sans-serif; color: #6b7280">Loading Worthnook…</p></div>
+    <!-- What Overview showed last time, dated and out of reach, until the server answers. src/lib/lastVisit.ts saves it. -->
+    <script>
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem("worthnook_last_visit"));
+          if (!saved || !saved.html || saved.build !== document.querySelector("script[type=module]").src || saved.width !== innerWidth
+            || (location.pathname !== "/app/" && location.pathname !== "/app/overview") || (location.search && location.search !== "?source=pwa")) return;
+          var root = document.getElementById("root");
+          root.innerHTML = '<div data-last-visit><div inert style="opacity: 0.55">' + saved.html + '</div><p role="status" class="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit rounded-full border bg-popover px-4 py-2 text-sm shadow-lg"></p></div>';
+          root.firstChild.dataset.lastVisit = saved.who;
+          root.firstChild.lastChild.textContent = "Figures from " + new Date(saved.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) + ". Getting the latest…";
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

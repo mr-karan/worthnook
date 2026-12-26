@@ -5,6 +5,7 @@ import { AUTH_STATUS_KEY, authApi, authStatusQuery, useAuthStatus } from "@/api/
 import { invalidateLedger, ledgerRefreshes } from "@/api/ledger";
 import { passkeyLogin } from "@/api/passkeys";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { forgetLastVisit, keepLastVisit } from "@/lib/lastVisit";
 import type { Owner } from "@/lib/types";
 
 export type SessionState =
@@ -20,6 +21,7 @@ export function useSession() {
   const resetLedger = useCallback(() => {
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== AUTH_STATUS_KEY[0] });
     client.getMutationCache().clear();
+    forgetLastVisit(true);
   }, [client]);
 
   const refreshStatus = useCallback(() => client.invalidateQueries({ queryKey: AUTH_STATUS_KEY }), [client]);
@@ -55,6 +57,9 @@ export function useSession() {
 export function SessionSync() {
   const client = useQueryClient();
   const { data } = useAuthStatus();
+  useEffect(() => {
+    if (data?.loggedIn === false) forgetLastVisit(true);
+  }, [data?.loggedIn]);
   useEffect(() => {
     // The first reads are sent before the status is known, so a signed-out visitor's are refused too.
     const ended = () => { if (client.getQueryData(authStatusQuery.queryKey)?.loggedIn !== false) void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY }); };
@@ -115,7 +120,8 @@ export function SessionSync() {
     }
     function visibilityChanged() {
       connect();
-      if (!document.hidden) refresh();
+      if (document.hidden) keepLastVisit(client);
+      else refresh();
     }
     connect();
     document.addEventListener("visibilitychange", visibilityChanged);
