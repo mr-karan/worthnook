@@ -24,6 +24,7 @@ Updating from 0.3.0 keeps your ledger. Download the new `docker-compose.yml`, be
 - `bun run user:passwd` works in a terminal again. It stopped at "Type it again" and kept the old password.
 - The sample data command refuses to run on anything but a demo server or a throwaway database. With `--force` it could wipe a real ledger.
 - Closing a dialog returns keyboard focus to the button that opened it.
+- Picking a category you searched for no longer flashes "No category found" as the menu closes.
 
 ## [0.3.0] - 2026-12-26
 

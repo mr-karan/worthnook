@@ -5,16 +5,17 @@ const text = label => page.getByText(label, { exact: true }).first();
 const input = selector => page.locator(selector);
 const expectText = label => page.waitForFunction(s => document.body.innerText.includes(s), label, { timeout: 3000 });
 
+// A phone has no pointer. Its clip shows only the tap.
+const touch = name === "phone-log";
 async function cursor(x, y, duration, click) {
-  // Stills taken on a phone have no pointer.
   if (part === "still") return;
-  await page.evaluate(async ({x, y, duration, click}) => {
+  await page.evaluate(async ({x, y, duration, click, touch}) => {
     let point = document.getElementById("demo-pointer");
     if (!point) {
       point = document.createElement("div");
       point.id = "demo-pointer";
       Object.assign(point.style, { position: "fixed", left: "0", top: "0", pointerEvents: "none", zIndex: "2147483647" });
-      point.innerHTML = '<svg width="25" height="30" viewBox="0 0 25 30"><path fill="#172325" stroke="white" stroke-width="2" stroke-linejoin="round" d="M2 2L3 24L9 18L14 28L19 25L14 16L23 15Z"/></svg>';
+      if (!touch) point.innerHTML = '<svg width="25" height="30" viewBox="0 0 25 30"><path fill="#172325" stroke="white" stroke-width="2" stroke-linejoin="round" d="M2 2L3 24L9 18L14 28L19 25L14 16L23 15Z"/></svg>';
       document.documentElement.append(point);
     }
     const transform = "translate(" + x + "px," + y + "px)";
@@ -28,7 +29,7 @@ async function cursor(x, y, duration, click) {
       point.prepend(ring);
       ring.animate([{transform:"scale(.25)", opacity:1}, {transform:"scale(1.35)", opacity:0}], 420).finished.then(() => ring.remove());
     }
-  }, {x, y, duration, click});
+  }, {x, y, duration, click, touch});
 }
 
 async function click(target, duration = 620, option) {
@@ -64,8 +65,6 @@ if (part === "prepare") {
 } else if (["plan", "cash-flow", "reports", "household"].includes(name)) {
   if (name === "cash-flow") {
     await page.selectOption('[aria-label="Account"]', { label: "HDFC Savings" });
-    await wait(350);
-    await page.selectOption('[aria-label="Expected income"]', "all");
     await page.click("main h1");
     await wait(450);
   }

@@ -13,7 +13,7 @@ If you log a charge with the bill's exact account, payee and amount, the bill co
 ## Check cash flow
 
 1. In **Accounts**, choose **Cash flow** and pick the account that pays.
-2. Keep **Without income** and look for **First projected shortfall**.
+2. Look for **First projected shortfall**. Income is left out until you include it.
 3. Choose **Schedule income** to add your salary, then **Include expected income**. Log the deposit when it arrives.
 
 ![Cash flow for one account over 30 days](https://worthnook.app/media/cash-flow.webp)

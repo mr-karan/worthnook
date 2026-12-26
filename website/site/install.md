@@ -33,7 +33,7 @@ test -e "$HOME/worthnook" && echo "directory ~/worthnook exists"
 true
 ```
 
-Check: the command prints nothing. If it prints any line, stop. Tell the person what you found and ask what they want. The volume may hold their only copy of a budget. If they say it is a running Worthnook they want you to connect to, skip to [step 5](#5-check-the-server) and run each command in that installation's Compose directory with `PORT` set to its port.
+Check: the command prints nothing. If it prints any line, stop. Tell the person what you found and ask what they want. The volume may hold their only copy of a budget. If they say it is a running Worthnook they want you to connect to, skip to [step 5](#5-check-the-server) and use that installation's Compose directory wherever a command says `$HOME/worthnook` or `~/worthnook`.
 
 Find a free port:
 
@@ -83,7 +83,7 @@ The first run downloads the image. Check: the command exits 0 and `docker compos
 ## 5. Check the server
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 curl -fsS "http://127.0.0.1:$PORT/api/v1/health"; echo
 curl -fsS "http://127.0.0.1:$PORT/api/v1/auth/status"; echo
 ```
@@ -101,7 +101,7 @@ You may open the page for them with `open http://localhost:8787` on macOS or `xd
 Wait for the login. This loop checks every 5 seconds for 2 minutes. Run it again until it prints `login created`:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 for i in $(seq 1 24); do
 	if curl -fsS "http://127.0.0.1:$PORT/api/v1/auth/status" | grep -q '"setupRequired":false'; then echo "login created"; break; fi
 	sleep 5
@@ -132,7 +132,7 @@ Use the endpoint `http://127.0.0.1:8787/api/v1/mcp` with your port. The read-onl
 For Claude Code:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 claude mcp add --transport http --scope user worthnook "http://127.0.0.1:$PORT/api/v1/mcp" --header "Authorization: Bearer $(cat "$HOME/worthnook/.token")"
 claude mcp get worthnook
 ```
@@ -142,7 +142,7 @@ Check: the output shows `Status: ✔ Connected` and `Authorization: [REDACTED]`.
 For Codex, the token comes from the `WORTHNOOK_TOKEN` environment variable:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 codex mcp add worthnook --url "http://127.0.0.1:$PORT/api/v1/mcp" --bearer-token-env-var WORTHNOOK_TOKEN
 ```
 
@@ -163,7 +163,7 @@ Many clients load a new MCP server only when they restart. Do not wait for a res
 Every request in this step uses the same helper. It sends the token on standard input, so the token never appears in the command line or the output:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
 wn "http://127.0.0.1:$PORT/api/v1/bootstrap"
 ```
@@ -256,7 +256,7 @@ Field rules:
 Save the body as `first-budget.json` with mode 0600, because it holds the person's balances. Send it once:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
 cd "$HOME/worthnook" && chmod 600 first-budget.json
 wn -H 'Content-Type: application/json' --data-binary @first-budget.json "http://127.0.0.1:$PORT/api/v1/bootstrap/apply"
@@ -277,7 +277,7 @@ After the write succeeds, delete `first-budget.json`.
 Skip this part if the person owes nothing on a card. Worthnook makes one category for each credit card, in the group **Credit card payments**. Set aside the money for the debt in that category. Find its `id` and the `month` with:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
 wn "http://127.0.0.1:$PORT/api/v1/budget/snapshot"
 ```
@@ -285,7 +285,7 @@ wn "http://127.0.0.1:$PORT/api/v1/budget/snapshot"
 The card's category has `"isCreditCardPayment": true`. Assign the amount owed, or the part the person approved, as a positive number:
 
 ```sh
-PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+PORT=$(docker port worthnook 8787 | head -1 | sed 's/.*://')
 wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
 wn -H 'Content-Type: application/json' -d '{"categoryId":"CATEGORY_ID","month":"2026-12","assignedCents":38000}' "http://127.0.0.1:$PORT/api/v1/budget/assign"
 ```
@@ -304,7 +304,7 @@ Tell the person, in a short message:
 ```sh
 cd ~/worthnook
 docker compose exec -T worthnook bun run db:backup -- --output-dir /data/backups
-docker compose cp worthnook:/data/backups ./worthnook-backups
+docker compose cp worthnook:/data/backups/. ./worthnook-backups
 ```
 
 - **How to update.** Back up first and read the [release notes](https://github.com/mr-karan/worthnook/releases). Then fetch the new Compose file and restart:

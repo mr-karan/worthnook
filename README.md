@@ -4,7 +4,7 @@ Worthnook is an open source budget app you host yourself. You give every rupee a
 
 [Try the demo](https://demo.worthnook.app/app/login) · [Docs](https://worthnook.app/docs/) · [Release notes](CHANGELOG.md)
 
-![Overview, with the money left to spend and recent purchases](website/site/media/hero.webp)
+![Overview, with the money left to spend, unpaid bills, spending and income](website/site/media/hero.webp)
 
 ## Install with your coding agent
 

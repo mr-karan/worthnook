@@ -42,10 +42,10 @@ header, main, footer { inline-size: min(75rem, 100% - 2 * var(--gutter)); margin
 header, footer, nav { display: flex; align-items: center; gap: 1.75rem; }
 header { block-size: 4.5rem; }
 header a, footer a { display: inline-flex; align-items: center; min-block-size: 2.75rem; font-weight: 500; }
-.brand { gap: 0.5rem; font-size: 1.3125rem; font-weight: 650 !important; letter-spacing: -0.045em; margin-inline-end: auto; }
+.brand { display: inline-flex; align-items: center; min-block-size: 2.75rem; gap: 0.5rem; font-size: 1.3125rem; font-weight: 650 !important; letter-spacing: -0.045em; margin-inline-end: auto; }
 .brand::before { content: ""; inline-size: 1.75rem; aspect-ratio: 1; margin-inline-start: -0.3rem; background: var(--accent); mask: url("/assets/brand/worthnook-mark.svg") center / contain no-repeat; }
 #theme { display: grid; place-items: center end; inline-size: 2.75rem; block-size: 2.75rem; margin-inline-start: -1rem; }
-.skip { position: absolute; inset: 0.5rem auto auto 0.5rem; padding: 0.75rem; background: var(--card); }
+.skip { z-index: 1; position: absolute; inset: 0.5rem auto auto 0.5rem; padding: 0.75rem; background: var(--card); }
 .skip:not(:focus) { clip-path: inset(50%); }
 
 .hero { display: grid; gap: 1.5rem; padding-block-start: clamp(1.75rem, 3.5vw, 3rem); }
@@ -63,6 +63,7 @@ header a, footer a { display: inline-flex; align-items: center; min-block-size: 
 .said { color: var(--ink); font-size: 1.1875rem; font-weight: 560; }
 .words > p { max-inline-size: 38rem; grid-column: 1; }
 .words > .pause { grid-column: 2; grid-row: 1 / 3; }
+:where(#agent) .words > .pause { grid-row: 1 / 5; }
 
 .ways { display: grid; gap: 1rem; }
 .ways h3:not(:first-child) { margin-block-start: 1.75rem; }
@@ -83,7 +84,7 @@ footer { flex-wrap: wrap; column-gap: 1.75rem; row-gap: 0; margin-block-start: v
   .actions { align-self: end; }
   .feature { grid-template-columns: calc(100% * 285 / 1280) 1fr; gap: 0; }
   .words { grid-template-columns: auto; align-content: start; justify-items: start; gap: 0.75rem; padding: 0.7rem 2rem 0 0; }
-  .words > .pause { grid-area: auto; margin-block-start: 0.5rem; }
+  .feature .words > .pause { grid-area: auto; margin-block-start: 0.5rem; }
   .install .words { padding-block-start: 0; }
   .what-if { inline-size: calc(100% * 476 / 966); }
 }

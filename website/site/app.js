@@ -30,7 +30,7 @@ if (navigator.clipboard) {
     copy.setAttribute("aria-live", "polite");
     copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(code.textContent);
+        await navigator.clipboard.writeText(code.textContent.trimEnd());
         copy.textContent = "Copied";
       } catch {
         getSelection()?.selectAllChildren(code);
