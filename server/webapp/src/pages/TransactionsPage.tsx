@@ -370,7 +370,8 @@ export function TransactionsPage() {
           {txnQ.hasNextPage && !txnQ.isFetchNextPageError ? (
             <div className="flex flex-wrap items-center justify-center gap-3 py-4">
               <span className="text-sm text-muted-foreground" role="status">Showing {rows.length} of {txnQ.totals?.entryCount ?? rows.length} entries</span>
-              <Button variant="outline" disabled={txnQ.isFetchingNextPage} onClick={() => void txnQ.fetchNextPage()}>
+              {/* Loading a page would cancel a refresh in progress and leave the older totals on screen. */}
+              <Button variant="outline" disabled={txnQ.isFetching} onClick={() => void txnQ.fetchNextPage()}>
                 {txnQ.isFetchingNextPage ? "Loading…" : "Load more"}
               </Button>
             </div>
