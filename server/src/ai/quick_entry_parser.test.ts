@@ -82,7 +82,7 @@ describe("quick-entry category resolution", () => {
 
   test("memory names the payee in the person's own spelling, whatever the model wrote", async () => {
     mockChat.mockResolvedValue({ amount_minor: 34000, payee: "SWIGGY  ", category_hint: "Entertainment", confidence: 0.9 });
-    const r = await parseQuickEntry(cfg, baseReq({ text: "swiggy 340", categories, payees: [{ name: "Swiggy", categoryId: "food" }] }));
+    const r = await parseQuickEntry(cfg, baseReq({ text: "340 swiggy", categories, payees: [{ name: "Swiggy", categoryId: "food" }] }));
     expect(r).toMatchObject({ payeeName: "Swiggy", payeeSource: "payee_memory", categoryId: "food", categoryHint: "Eating out", categorySource: "payee_memory" });
   });
 

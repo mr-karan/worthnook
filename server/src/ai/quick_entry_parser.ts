@@ -72,7 +72,7 @@ export interface QuickEntryContext {
   minorDigits: number;
   currencyCode: string;
   accounts: { id: string; name: string; last4: string | null }[];
-  categories: { id: string; name: string }[];
+  categories: { id: string; name: string; isIncome?: boolean }[];
   /** Payee memory: a display name and the category last saved for it. */
   payees: { name: string; categoryId: string }[];
 }
@@ -149,7 +149,39 @@ function resolveAccount(ctx: QuickEntryContext, hint: string | null): string | n
   return byLast4.length === 1 ? byLast4[0]!.id : null;
 }
 
+const AMOUNT_LAST_RE = /^(.+?)\s+(\d{1,3}(?:,\d{2,3})*,\d{3}|\d{1,9})(?:\.(\d{1,4}))?$/u;
+const MONEY_IN_RE = /\b(?:got|received|salary|refund(?:ed)?|cashback)\b/iu;
+
+/**
+ * Reads a line that is only a remembered payee, optionally one account's full name, and a plain amount: what a
+ * suggestion plus an amount gives. Any other word, a second match or possible income returns null, for the model to read.
+ */
+function readKnownLine(ctx: QuickEntryContext): QuickEntryResult | null {
+  const match = AMOUNT_LAST_RE.exec(ctx.text.trim());
+  if (!match || MONEY_IN_RE.test(ctx.text)) return null;
+  const [, words, whole, fraction = ""] = match;
+  if (fraction.length > ctx.minorDigits) return null;
+  const amountCents = Number(whole!.replace(/,/g, "") + fraction.padEnd(ctx.minorDigits, "0"));
+  if (amountCents === 0) return null;
+  const line = normalizePayeeKey(words);
+  const readings = ctx.payees.flatMap((payee) => [null, ...ctx.accounts]
+    .filter((account) => normalizePayeeKey(account ? `${payee.name} ${account.name}` : payee.name) === line)
+    .map((account) => ({ payee, account })));
+  if (readings.length !== 1) return null;
+  const { payee, account } = readings[0]!;
+  const category = ctx.categories.find((c) => c.id === payee.categoryId);
+  if (!category || category.isIncome) return null;
+  return {
+    amountCents, isIncome: false, payeeName: payee.name, payeeSource: "payee_memory",
+    accountHint: account?.name ?? null, accountId: account?.id ?? null,
+    categoryHint: category.name, categoryId: category.id, categorySource: "payee_memory",
+    notes: null, date: ctx.today, confidence: 1, confidenceLevel: "high", amountGrounding: "grounded",
+  };
+}
+
 export async function parseQuickEntry(config: AppConfig, ctx: QuickEntryContext): Promise<QuickEntryResult> {
+  const known = readKnownLine(ctx);
+  if (known) return known;
   const userLines = [
     `today: ${ctx.today}`,
     `minor_digits: ${ctx.minorDigits}`,

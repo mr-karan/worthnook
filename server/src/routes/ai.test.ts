@@ -59,11 +59,26 @@ test("a category saved on a row becomes the next draft's category, ahead of the 
   });
   expect(booked.status).toBe(201);
   mockChat.mockResolvedValue({ amount_minor: 52000, payee: "swiggy instamart", category_hint: "Eating out", confidence: 0.9 });
-  const res = await send(app, "POST", "/api/v1/ai/parse", { text: "swiggy instamart 520" });
+  const res = await send(app, "POST", "/api/v1/ai/parse", { text: "520 swiggy instamart" });
   expect(res.body).toMatchObject({
     payeeName: "Swiggy Instamart", payeeSource: "payee_memory", categoryId: "groc", categorySource: "payee_memory",
   });
   expect(mockChat.mock.calls[0]![1].user).toContain('"Swiggy Instamart"→"Groceries"');
+});
+
+test("a suggestion plus an amount is read from the ledger, unless the payee pays you", async () => {
+  const { app, db } = makeApp();
+  db.insert(schema.categoryGroups).values({ id: "in", name: "Income", isIncome: true }).run();
+  db.insert(schema.categories).values({ id: "salary", groupId: "in", name: "Salary" }).run();
+  for (const [payeeName, amountCents, categoryId] of [["Swiggy", -34000, "food"], ["Swiggy", -20000, "food"], ["Acme", 5000000, "salary"]] as const) {
+    expect((await send(app, "POST", "/api/v1/transactions", { accountId: "hdfc", amountCents, date: "2026-09-01", payeeName, categoryId })).status).toBe(201);
+  }
+  const { suggestions } = (await send(app, "GET", "/api/v1/payees/suggestions")).body;
+  const res = await send(app, "POST", "/api/v1/ai/parse", { text: `${suggestions[0].text} 520` });
+  expect(res.body).toMatchObject({ amountCents: 52000, payeeName: "Swiggy", categoryId: "food", isIncome: false });
+  expect(mockChat).not.toHaveBeenCalled();
+  mockChat.mockResolvedValue({ amount_minor: 5000000, is_income: true, payee: "Acme", confidence: 0.9 });
+  expect((await send(app, "POST", "/api/v1/ai/parse", { text: "Acme 50000" })).body.isIncome).toBe(true);
 });
 
 test("a foreign amount is a 422, never a draft", async () => {

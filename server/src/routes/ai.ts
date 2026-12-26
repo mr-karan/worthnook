@@ -6,7 +6,7 @@ import { UnsupportedForeignCurrencyError } from "../ai/currency.ts";
 import { parseQuickEntry, type QuickEntryContext, quickEntryRequest } from "../ai/quick_entry_parser.ts";
 import type { AppEnv } from "../app.ts";
 import type { Db } from "../db/index.ts";
-import { accounts, categories, payeeCategories, transactions } from "../db/schema.ts";
+import { accounts, categories, categoryGroups, payeeCategories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings } from "../ledger/settings.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
@@ -45,7 +45,8 @@ operation(aiRouter, "POST", "/parse", "parse_expense",
     currencyCode,
     accounts: db.select({ id: accounts.id, name: accounts.name, last4: accounts.last4 }).from(accounts)
       .where(eq(accounts.archived, false)).all(),
-    categories: db.select({ id: categories.id, name: categories.name }).from(categories)
+    categories: db.select({ id: categories.id, name: categories.name, isIncome: categoryGroups.isIncome }).from(categories)
+      .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
       .where(eq(categories.hidden, false)).all(),
     payees: payeeMemory(db),
   };
