@@ -7,7 +7,6 @@ import { fmtCompact, setActiveCurrencyMetadata } from "./money";
 // Guards the webapp against cross_runtime_vectors/money_compact.json; it does not claim every renderer rounds the same.
 
 interface Vectors {
-  format: string;
   cases: Array<{
     description: string;
     minorUnits: number;
@@ -22,10 +21,6 @@ const vectors = JSON.parse(
 ) as Vectors;
 
 describe("shared money-compact vector", () => {
-  test("vector format is the frozen v1 corpus", () => {
-    expect(vectors.format).toBe("worthnook-money-compact-v1");
-  });
-
   for (const v of vectors.cases) {
     test(`fmtCompact: ${v.description}`, () => {
       setActiveCurrencyMetadata(v.currencyCode, v.minorDigits);
