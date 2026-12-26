@@ -14,24 +14,28 @@ const USAGE = `Usage:
   bun scripts/users.ts status
   bun scripts/users.ts passwd [username] [--password-stdin]`;
 
-/** Reads one line with echo off; Ctrl-C aborts. */
-async function readHiddenLine(prompt: string): Promise<string> {
-  process.stderr.write(prompt);
+/** Reads one line per prompt with echo off. Ctrl-C aborts. One loop reads them all, because leaving it closes stdin. */
+async function readHiddenLines(...prompts: string[]): Promise<string[]> {
+  const lines = [""];
   process.stdin.setRawMode(true);
-  process.stdin.resume();
-  let line = "";
+  process.stderr.write(prompts[0]!);
   try {
     for await (const chunk of process.stdin) {
       for (const char of String(chunk)) {
+        const line = lines.at(-1)!;
         if (char === "\u0003") throw new Error("Cancelled. Nothing was changed.");
-        if (char === "\r" || char === "\n") return line;
-        line = char === "\u007f" ? line.slice(0, -1) : line + char;
+        if (char !== "\r" && char !== "\n") {
+          lines[lines.length - 1] = char === "\u007f" ? line.slice(0, -1) : line + char;
+        } else {
+          if (lines.length === prompts.length) return lines;
+          process.stderr.write("\n" + prompts[lines.length]);
+          lines.push("");
+        }
       }
     }
-    return line;
+    throw new Error("The terminal closed. Nothing was changed.");
   } finally {
     process.stdin.setRawMode(false);
-    process.stdin.pause();
     process.stderr.write("\n");
   }
 }
@@ -45,8 +49,9 @@ async function readNewPassword(fromStdin: boolean): Promise<string> {
     if (password.includes("\n")) throw new Error("Send one line on stdin. Nothing was changed.");
   } else {
     if (!process.stdin.isTTY) throw new Error("Refusing to read a password from a pipe without --password-stdin.");
-    password = await readHiddenLine("New password: ");
-    if (await readHiddenLine("Type it again: ") !== password) throw new Error("The two entries differ. Nothing was changed.");
+    const [typed, again] = await readHiddenLines("New password: ", "Type it again: ");
+    if (again !== typed) throw new Error("The two entries differ. Nothing was changed.");
+    password = typed!;
   }
   const checked = passwordField.safeParse(password);
   if (!checked.success) throw new Error(`Password: ${checked.error.issues[0]?.message}. Nothing was changed.`);
