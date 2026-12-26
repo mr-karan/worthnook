@@ -1,6 +1,10 @@
-# Connect Worthnook to an agent
+# Worthnook over MCP
 
-Finish owner setup in the browser yourself. Run the following commands in the Compose directory. Issue one token per client. For Codex, replace "Claude Code" with "Codex" in the token command. A full token can change or delete ledger data. Keep the file outside the checkout and never paste a token or password into chat.
+The quickest way to connect is in the app. [Connect an agent](https://worthnook.app/docs/agents/) shows the steps. This page is the reference for the command line, the endpoints, the skills and live updates. Scripts can use the [HTTP API](README.md).
+
+## Connect from the command line
+
+Finish owner setup in the browser yourself. Run these commands in the Compose directory. Issue one token per client. A full token can change or delete ledger data. Keep the file outside the checkout and never paste a token or password into chat.
 
 ```sh
 FILE=$(mktemp)
@@ -14,7 +18,7 @@ For Claude Code, run this command. Its private client configuration will contain
 claude mcp add --transport http --scope user worthnook "$URL" --header "Authorization: Bearer $(cat "$FILE")"
 ```
 
-For Codex, start the client with `WORTHNOOK_TOKEN` set each time.
+For Codex, use its name in the token command, and start the client with `WORTHNOOK_TOKEN` set each time.
 
 ```sh
 export WORTHNOOK_TOKEN="$(cat "$FILE")"

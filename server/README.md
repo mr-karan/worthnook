@@ -1,6 +1,6 @@
 # Worthnook HTTP API and MCP
 
-[Start the server](../README.md#run-it-yourself) and finish owner setup first. For a disposable ledger, `just dev` prints a sample login. The server hosts the browser app at `/app/` and the API at `/api/v1`.
+[Run a server](https://worthnook.app/docs/self-hosting/) and finish owner setup first. For a disposable ledger, `just dev` prints a sample login. The server hosts the browser app at `/app/` and the API at `/api/v1`. The [docs](https://worthnook.app/docs/) cover the app itself.
 
 ## Read your plan
 
@@ -41,7 +41,7 @@ A paused, expired or revoked credential closes the stream on the next event or k
 
 ## Try a purchase before you log it
 
-Use the read-only token above. For the [birthday dinner example](https://worthnook.app/docs/#what-if), this command previews ₹9,000 on an INR ledger with an Eating out category. It asks Worthnook to suggest funding. Change the name and amount for your own budget.
+Use the read-only token above. This is [What if?](https://worthnook.app/docs/plan/#try-a-purchase) over HTTP. The command previews ₹9,000 on an INR ledger with an Eating out category. It asks Worthnook to suggest funding. Change the name and amount for your own budget.
 
 ```sh
 request=$(worthnook "$API/budget/snapshot" | jq -e '
@@ -102,19 +102,13 @@ Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) fro
 
 ## Backups
 
-Compose stores `/data/worthnook.db` and keeps 14 automatic backups by default, one every 24 hours. Copy a complete backup generation, including its manifest, to separate storage. Test restoration into an empty location.
+[Back up](https://worthnook.app/docs/self-hosting/#back-up) and [restore](https://worthnook.app/docs/self-hosting/#restore) cover a Docker server. Without Docker, run these from the repository root. A restore refuses to replace an existing file.
 
 ```sh
-docker compose exec worthnook bun run db:backup -- --output-dir /data/backups
-docker compose cp worthnook:/data/backups ./worthnook-backups
+just db-backup /absolute/path/to/backups
+just db-restore /absolute/path/to/backups/generations/BACKUP /absolute/path/to/new.db
 ```
-
-For a local restore test with Bun installed, run `just db-restore /absolute/path/to/generation /absolute/path/to/new.db` from the repository root. Never point a restore test at the live file.
 
 ## Configuration
 
-Compose reads `.env` beside [docker-compose.yml](../docker-compose.yml). Empty values use defaults. Set `WORTHNOOK_DEFAULT_CURRENCY` (INR) and `WORTHNOOK_TIMEZONE` (Asia/Kolkata) before first start. The currency locks on first start. Change the time zone in Settings afterwards. `WORTHNOOK_HOST_PORT` changes the localhost port only. The container listens on 8787.
-
-For a reverse proxy, set `WORTHNOOK_PUBLIC_URL` to the external origin. Enable `WORTHNOOK_TRUST_PROXY` only if the proxy replaces forwarded headers. See [the environment template](.env.example) for direct Bun settings. The server applies its database migrations on startup. Keep the server private, use TLS for remote clients and leave authentication enabled. To recover access on your own host run `docker compose exec worthnook bun run user:passwd`.
-
-AI is optional. Configure `WORTHNOOK_MODEL_API_KEY` through your secret manager. Check `WORTHNOOK_MODEL_BASE_URL`, `WORTHNOOK_MODEL_ID`, `WORTHNOOK_PARSE_MODEL` and `WORTHNOOK_ASK_MODEL` before sending any ledger data. Ask streams `tool`, `delta`, `done` or `error` events and cannot write.
+The docs list [every setting and its default](https://worthnook.app/docs/self-hosting/#settings). For direct Bun runs, copy [the environment template](.env.example) to `server/.env`. The server applies its database migrations on startup.
