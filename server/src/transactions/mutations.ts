@@ -9,7 +9,7 @@ import { recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { autoConvertIfUnambiguousInCommand } from "./card_payments.ts";
 import { learnPayeeCategory } from "./payee_memory.ts";
-import { deletePair, deleteTxnFully, findSibling, propagateEdit } from "./transfers.ts";
+import { findSibling, propagateEdit } from "./transfers.ts";
 
 /** Every field `PATCH /transactions/{id}` accepts. */
 export type TransactionPatch = Partial<Pick<Transaction,
@@ -74,9 +74,9 @@ export function deleteTransaction(tx: DbOrTx, id: string): Transaction[] {
   return recordCommand(tx, (inner) => {
     const existing = inner.select().from(transactions).where(eq(transactions.id, id)).get();
     if (!existing) throw new TransactionNotFoundError(id);
-    const sibling = existing.transferGroupId ? findSibling(inner, existing) : undefined;
-    if (sibling) deletePair(inner, existing, sibling);
-    else deleteTxnFully(inner, id);
-    return [existing, ...(sibling ? [sibling] : [])];
+    const sibling = findSibling(inner, existing);
+    const removed = sibling ? [existing, sibling] : [existing];
+    for (const row of removed) inner.delete(transactions).where(eq(transactions.id, row.id)).run();
+    return removed;
   });
 }

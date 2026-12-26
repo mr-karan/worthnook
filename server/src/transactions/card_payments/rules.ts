@@ -181,6 +181,6 @@ export function resolveCounterpartAccount(
 ): string | null {
   const others = candidates.filter((a) => a.id !== row.accountId);
   if (signal.side === "bank_debit") return resolveCardAccount(signal.issuerHint, others);
-  const cash = others.filter((a) => a.kind !== "credit_card" && a.kind !== "loan");
+  const cash = others.filter((a) => a.kind !== "credit_card");
   return cash.length === 1 ? cash[0]!.id : null;
 }

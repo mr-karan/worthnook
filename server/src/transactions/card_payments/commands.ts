@@ -1,16 +1,13 @@
 import { and, eq, gte, isNull, lte, ne } from "drizzle-orm";
 
 import { accounts, transactions } from "../../db/schema.ts";
-import type { NewTransaction, Transaction } from "../../db/schema.ts";
+import type { Transaction } from "../../db/schema.ts";
 import type { DbOrTx } from "../../repos/command.ts";
 import { newId, recordCommand } from "../../repos/command.ts";
 import { addDays, dayDiff, nowMs } from "../../time.ts";
-import {
-  linkExistingTransferPair,
-  synthesiseTransferLeg,
-} from "../transfers.ts";
+import { linkTransferPair, synthesiseTransferLeg } from "../transfers.ts";
 import { detectCardPayment, resolveCounterpartAccount } from "./rules.ts";
-import type { AccountLite, CardPaymentSignal } from "./rules.ts";
+import type { CardPaymentSignal } from "./rules.ts";
 
 const COUNTERPART_WINDOW_DAYS = 3;
 
@@ -46,43 +43,42 @@ export interface CardPaymentHint {
   counterpartTransactionIds: string[];
 }
 
-export function cardPaymentHint(db: DbOrTx, row: Transaction): CardPaymentHint | null {
-  if (row.transferGroupId || row.recurrenceId) return null;
+/** The row's card-payment signal and the open account it points at, or null when it does not read like one. */
+function readCardPayment(db: DbOrTx, row: Transaction) {
   const accountRows = db.select().from(accounts).all();
   const account = accountRows.find((a) => a.id === row.accountId);
-  if (!account) return null;
-  const signal = detectCardPayment({
+  const signal = account && detectCardPayment({
     payeeName: row.payeeName,
     notes: row.notes,
     amountCents: row.amountCents,
     accountKind: account.kind,
   });
   if (!signal) return null;
-  const lite: AccountLite[] = accountRows
-    .filter((a) => !a.archived)
-    .map((a) => ({ id: a.id, name: a.name, kind: a.kind }));
-  const suggested = resolveCounterpartAccount(signal, row, lite);
-  return {
-    signal,
-    suggestedCounterpartAccountId: suggested,
-    counterpartTransactionIds: suggested ? findUnlinkedCounterparts(db, row, suggested).map((r) => r.id) : [],
+  return { signal, account, suggested: resolveCounterpartAccount(signal, row, accountRows.filter((a) => !a.archived)) };
+}
+
+export function cardPaymentHint(db: DbOrTx, row: Transaction): CardPaymentHint | null {
+  if (row.transferGroupId || row.recurrenceId) return null;
+  const read = readCardPayment(db, row);
+  return read && {
+    signal: read.signal,
+    suggestedCounterpartAccountId: read.suggested,
+    counterpartTransactionIds: read.suggested ? findUnlinkedCounterparts(db, row, read.suggested).map((r) => r.id) : [],
   };
 }
 
+type ConversionFailure = { ok: false; error: string; status: 400 | 404 | 409; candidates?: string[] };
+
 export type ConvertToTransferResult =
   | { ok: true; primary: Transaction; mirror: Transaction; linkedExisting: boolean }
-  | { ok: false; error: string; status: 400 | 404 | 409; candidates?: string[] };
-
-type ConversionPlan =
-  | { ok: true; row: Transaction; counterpart: Transaction | null }
-  | { ok: false; error: string; status: 400 | 404 | 409; candidates?: string[] };
+  | ConversionFailure;
 
 function planConversion(
   db: DbOrTx,
   transactionId: string,
   counterpartAccountId: string,
-  options: { counterpartTransactionId?: string },
-): ConversionPlan {
+  counterpartTransactionId: string | undefined,
+): ConversionFailure | { ok: true; row: Transaction; counterpart: Transaction | null } {
   const row = db.select().from(transactions).where(eq(transactions.id, transactionId)).get();
   if (!row) return { ok: false, error: "Transaction not found", status: 404 };
   if (row.recurrenceId) return { ok: false, error: "This transaction already pays a bill.", status: 409 };
@@ -100,8 +96,8 @@ function planConversion(
   }
 
   const candidates = findUnlinkedCounterparts(db, row, counterpartAccountId);
-  if (options.counterpartTransactionId) {
-    const named = candidates.find((c) => c.id === options.counterpartTransactionId);
+  if (counterpartTransactionId) {
+    const named = candidates.find((c) => c.id === counterpartTransactionId);
     if (!named) {
       return { ok: false, error: "Named counterpart is not an unlinked opposite leg within three days", status: 400 };
     }
@@ -118,15 +114,6 @@ function planConversion(
   return { ok: true, row, counterpart: candidates[0] ?? null };
 }
 
-function writeRows(tx: DbOrTx, updated: Transaction[], inserted: NewTransaction[]): void {
-  for (const row of updated) {
-    tx.update(transactions).set(row).where(eq(transactions.id, row.id)).run();
-  }
-  for (const row of inserted) {
-    tx.insert(transactions).values(row).run();
-  }
-}
-
 /** The synthesised mirror lets later card evidence match it; several candidates need a named one, since a guess makes duplicates. */
 export function convertToTransfer(
   db: DbOrTx,
@@ -134,74 +121,38 @@ export function convertToTransfer(
   counterpartAccountId: string,
   options: { counterpartTransactionId?: string } = {},
 ): ConvertToTransferResult {
-  return recordCommand(db, (tx) => convertToTransferInCommand(tx, transactionId, counterpartAccountId, options));
-}
-
-function convertToTransferInCommand(
-  tx: DbOrTx,
-  transactionId: string,
-  counterpartAccountId: string,
-  options: { counterpartTransactionId?: string } = {},
-): ConvertToTransferResult {
-  const plan = planConversion(tx, transactionId, counterpartAccountId, options);
-  if (!plan.ok) return plan;
-  if (plan.counterpart) {
-    const linked = linkExistingTransferPair(tx, plan.row.id, plan.counterpart.id);
-    if (!linked.ok) return { ok: false, error: linked.error, status: 409 };
-    return { ok: true, primary: linked.first, mirror: linked.second, linkedExisting: true };
-  }
-  const at = nowMs();
-  const groupId = newId();
-  const primary: Transaction = {
-    ...plan.row,
-    categoryId: null,
-    transferAccountId: counterpartAccountId,
-    transferGroupId: groupId,
-    updatedAt: at,
-  };
-  const mirror = synthesiseTransferLeg(plan.row, {
-    accountId: counterpartAccountId,
-    transferGroupId: groupId,
-    at,
+  return recordCommand(db, (tx) => {
+    const plan = planConversion(tx, transactionId, counterpartAccountId, options.counterpartTransactionId);
+    if (!plan.ok) return plan;
+    if (plan.counterpart) {
+      if (plan.row.amountCents === 0) return { ok: false, error: "Transfer amounts must be exact opposites", status: 409 };
+      const linked = linkTransferPair(tx, plan.row, plan.counterpart);
+      return { ok: true, primary: linked.first, mirror: linked.second, linkedExisting: true };
+    }
+    const at = nowMs();
+    const transferGroupId = newId();
+    const primary: Transaction = {
+      ...plan.row,
+      categoryId: null,
+      transferAccountId: counterpartAccountId,
+      transferGroupId,
+      updatedAt: at,
+    };
+    tx.update(transactions).set(primary).where(eq(transactions.id, primary.id)).run();
+    const mirror = tx.insert(transactions)
+      .values(synthesiseTransferLeg(plan.row, { accountId: counterpartAccountId, transferGroupId, at })).returning().get();
+    return { ok: true, primary, mirror, linkedExisting: false };
   });
-  writeRows(tx, [primary], [mirror]);
-  const stored = tx.select().from(transactions).where(eq(transactions.id, mirror.id)).get();
-  if (!stored) throw new Error("Synthesised transfer leg was not stored");
-  return { ok: true, primary, mirror: stored, linkedExisting: false };
 }
 
 /** In-command only: a second command could fail after the row it converts has committed. */
-export function autoConvertIfUnambiguousInCommand(
-  tx: DbOrTx,
-  transactionId: string,
-): ConvertToTransferResult | null {
+export function autoConvertIfUnambiguousInCommand(tx: DbOrTx, transactionId: string): ConvertToTransferResult | null {
   const row = tx.select().from(transactions).where(eq(transactions.id, transactionId)).get();
   if (!row) return null;
-  const counterpartAccountId = unambiguousCounterpart(tx, row);
-  if (!counterpartAccountId) return null;
-  const result = convertToTransfer(tx, transactionId, counterpartAccountId);
-  return result.ok ? result : null;
-}
-
-export function unambiguousCounterpart(
-  db: DbOrTx,
-  row: Pick<Transaction, "id" | "accountId" | "payeeName" | "notes" | "amountCents" | "date">,
-): string | null {
-  const accountRows = db.select().from(accounts).where(eq(accounts.archived, false)).all();
-  const account = accountRows.find((a) => a.id === row.accountId);
-  if (!account) return null;
-  const signal = detectCardPayment({
-    payeeName: row.payeeName,
-    notes: row.notes,
-    amountCents: row.amountCents,
-    accountKind: account.kind,
-  });
-  if (!signal || signal.confidence !== "strong") return null;
-  const counterpartAccountId = resolveCounterpartAccount(signal, row, accountRows);
-  if (!counterpartAccountId) return null;
-  const candidates = findUnlinkedCounterparts(db, row, counterpartAccountId);
-  if (candidates.length > 1) return null;
+  const read = readCardPayment(tx, row);
+  if (!read?.suggested || read.account.archived || read.signal.confidence !== "strong") return null;
+  const candidates = findUnlinkedCounterparts(tx, row, read.suggested);
   // A categorised candidate is a decision already made; leave it to the person.
-  if (candidates.some((c) => c.categoryId !== null)) return null;
-  return counterpartAccountId;
+  if (candidates.length > 1 || candidates.some((c) => c.categoryId !== null)) return null;
+  return convertToTransfer(tx, row.id, read.suggested);
 }
