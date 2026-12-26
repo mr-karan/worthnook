@@ -30,7 +30,7 @@ Register each ledger operation once with its strict validator. HTTP, OpenAPI and
 
 ## Releases
 
-Keep both package versions and the Compose image tag aligned. Run `just check` and `just build-web`. The release workflow checks the Git tag and reads the matching `## [version]` section in `CHANGELOG.md` before publishing.
+Keep both package versions and the Compose image tag aligned. Run `just docs` after a version bump, because the docs pages print the version, and commit its output. Run `just check` and `just build-web`. The release workflow checks the Git tag and reads the matching `## [version]` section in `CHANGELOG.md` before publishing.
 
 ## Built-in AI
 
