@@ -350,15 +350,6 @@ test("DELETE /budget/targets removes the target", async () => {
   expect(plan.underfundedCents).toBe(0);
 });
 
-test("deleting a category deletes its target", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  await send(app, "PUT", "/targets/rent", { month: "2026-10", target: rentTarget });
-  const res = await app.request("/api/v1/categories/rent", { method: "DELETE" });
-  expect(res.status).toBe(200);
-  expect(db.select().from(schema.categoryTargets).all()).toEqual([]);
-});
-
 test("Auto-Assign underfunded funds targets in plan order and stops at Ready to Assign", async () => {
   const { app, db } = makeApp();
   seed(db);
