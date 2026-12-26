@@ -245,9 +245,9 @@ test("typing debounces Activity search and cancels the superseded GET", async ()
 });
 
 test.each([
-  ["row editor", "Edit Swiggy"], ["details", "Transaction details for Swiggy"],
-])("a new amount in the %s stays spending, and a refused save keeps the draft and says why", async (_, open) => {
-  stubMatchMedia(query => query === "(min-width: 72rem)");
+  ["row editor", "Edit Swiggy", "72rem"], ["details", "Transaction details for Swiggy", "40rem"],
+])("a new amount in the %s stays spending, and a refused save keeps the draft and says why", async (_, open, width) => {
+  stubMatchMedia(query => query === `(min-width: ${width})`);
   const calls = serve({ "PATCH /api/v1/transactions/t-1": Response.json({ error: "The month is closed." }, { status: 422 }) });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("button", { name: open }));

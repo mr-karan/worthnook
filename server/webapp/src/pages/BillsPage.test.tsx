@@ -194,7 +194,7 @@ test("saving a schedule keeps income positive and a bill negative", async () => 
   for (const name of ["Salary", "Insurance"]) {
     fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
   }
   expect(calls.filter((c) => c.method === "PATCH").map((c) => (c.body as { amountCents: number }).amountCents)).toEqual([90_000_00, -12_000_00]);
 });

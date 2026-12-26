@@ -27,6 +27,8 @@ test("the published HTTP contract covers every mounted product route", async () 
   expect(post.requestBody.content["application/json"].schema.required).toEqual(["accountId", "amountCents", "date"]);
   expect(post.responses["201"]).toBeTruthy();
   expect(body.paths["/api/v1/budget/assign"].post.operationId).toBe("assign_budget");
+  expect(post.requestBody.required).toBe(true);
+  expect(body.paths["/api/v1/bills/{id}/mark-paid"].post.requestBody.required).toBe(false);
 });
 
 async function connect(app: ReturnType<typeof createApp>, suffix = "") {
