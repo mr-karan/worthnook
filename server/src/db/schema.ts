@@ -167,6 +167,8 @@ export const categoryTargets = sqliteTable("category_targets", {
   dueDay: integer("due_day"),
   dueDate: text("due_date"),
   repeatMonths: integer("repeat_months"),
+  // Months before it ignore the target. Null applies to every month.
+  startMonth: text("start_month"),
   updatedAt: integer("updated_at").notNull().default(now),
 });
 

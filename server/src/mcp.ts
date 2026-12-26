@@ -34,7 +34,8 @@ async function call(app: Hono<AppEnv>, op: Operation, args: Record<string, unkno
   const stream = res.headers.get("content-type")?.includes("text/event-stream");
   const events = stream ? text.trim().split("\n\n").map(line =>
     z.looseObject({ type: z.string() }).parse(JSON.parse(line.slice(6)))) : undefined;
-  const data: unknown = events ? { events } : JSON.parse(text);
+  const reply: unknown = events ? { events } : JSON.parse(text);
+  const data = res.ok && op.agentReply ? op.agentReply(reply, args) : reply;
   const structuredContent = Array.isArray(data) ? { rows: data } : z.record(z.string(), z.unknown()).parse(data);
   return { content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }], structuredContent,
     isError: !res.ok || events?.at(-1)?.type === "error" };
@@ -61,6 +62,7 @@ function affected(operation: string | undefined, uri: string) {
     case "apply_plan":
     case "auto_assign":
     case "set_target":
+    case "set_targets":
     case "clear_target":
       return !["worthnook://overview", "worthnook://accounts", "worthnook://categories"].includes(uri);
     case "create_bill":

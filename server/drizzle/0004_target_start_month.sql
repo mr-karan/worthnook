@@ -1,0 +1,1 @@
+ALTER TABLE `category_targets` ADD `start_month` text;

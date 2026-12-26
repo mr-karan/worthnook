@@ -294,6 +294,51 @@ test("PUT /budget/targets refuses unknown categories, bad shapes and unknown key
   expect((await send(app, "PUT", "/targets/rent", { month: "2026-10", target: { ...rentTarget, amountCents: 0 } })).status).toBe(400);
 });
 
+test("a target that starts in January leaves December alone, and a target without a start applies to both", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const read = async (month: string) => (await (await send(app, "GET", "/plan?month=" + month)).json()) as Plan;
+  const later = { ...rentTarget, startMonth: "2027-01" };
+  await send(app, "PUT", "/targets/rent", { month: "2027-01", target: later });
+  await send(app, "PUT", "/targets/food", { month: "2027-01", target: foodTarget });
+  const december = await read("2026-12");
+  expect(category(december, "rent")).toMatchObject({ status: "empty", targetProgress: null, target: later });
+  expect(category(december, "food").status).toBe("underfunded");
+  expect(december.underfundedCents).toBe(500_00);
+  expect((await read("2027-01")).underfundedCents).toBe(1_300_00);
+  const underfunded = async (month: string) => ((await (await send(app, "GET", `/auto-assign?month=${month}&categoryId=rent`)).json()) as
+    { strategies: { strategy: string; deltaCents: number }[] }).strategies.find(s => s.strategy === "underfunded")?.deltaCents;
+  expect([await underfunded("2026-12"), await underfunded("2027-01")]).toEqual([0, 800_00]);
+
+  await send(app, "PUT", "/targets/rent", { month: "2026-12", target: rentTarget });
+  expect((await read("2026-12")).underfundedCents).toBe(1_300_00);
+});
+
+test("a start month must be real and no later than a one-off due date", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const put = async (target: object) => (await send(app, "PUT", "/targets/rent", { month: "2026-12", target })).status;
+  const trip = { kind: "by_date", amountCents: 1_00, dueDate: "2027-08-15", repeatMonths: null };
+  expect(await put({ ...rentTarget, startMonth: "2027-13" })).toBe(400);
+  expect(await put({ ...trip, startMonth: "2027-09" })).toBe(400);
+  expect(await put({ ...trip, startMonth: "2027-08" })).toBe(200);
+  expect(await put({ ...trip, repeatMonths: 12, startMonth: "2027-09" })).toBe(200);
+});
+
+test("PUT /budget/targets saves every target or none", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const put = (targets: object[]) => send(app, "PUT", "/targets", { month: "2026-10", targets });
+  const rent = { categoryId: "rent", target: rentTarget };
+  expect((await put([rent, { categoryId: "gone", target: foodTarget }])).status).toBe(404);
+  expect((await put([rent, rent])).status).toBe(400);
+  expect((await put([])).status).toBe(400);
+  expect(db.select().from(schema.categoryTargets).all()).toEqual([]);
+  const res = await put([rent, { categoryId: "food", target: foodTarget }]);
+  expect(res.status).toBe(200);
+  expect(((await res.json()) as Plan).underfundedCents).toBe(1_300_00);
+});
+
 test("DELETE /budget/targets removes the target", async () => {
   const { app, db } = makeApp();
   seed(db);

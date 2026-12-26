@@ -117,7 +117,7 @@ function propose(state: ReturnType<typeof planningState>, input: PreviewInput): 
       // A target or bill is a better guide than past spending. For everything else,
       // only top up the part of a typical month that hasn't already been spent.
       for (const r of rows) {
-        if (r.isCreditCardPayment || r.target || reserved.has(r.categoryId)) continue;
+        if (r.isCreditCardPayment || r.targetProgress || reserved.has(r.categoryId)) continue;
         const typical = state.averageSpent().get(r.categoryId) ?? 0;
         fund(r, typical - Math.max(0, r.spendingCents) - r.availableCents - delta(r), "average");
       }

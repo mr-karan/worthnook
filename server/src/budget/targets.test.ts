@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { categoryStatus, targetFromRow, targetProgress, targetToRow, type CategoryTarget } from "./targets.ts";
+import { categoryStatus, hasStarted, targetFromRow, targetProgress, targetToRow, type CategoryTarget } from "./targets.ts";
 
 // The household's October runs 26 Oct to 25 Nov.
 const october = { month: "2026-10", startDay: 26, startDate: "2026-10-26", endDate: "2026-11-25" };
@@ -31,6 +31,20 @@ describe("monthly targets", () => {
     const t: CategoryTarget = { kind: "monthly", behavior: "refill", amountCents: 6_000_00, dueDay: null };
     expect(targetProgress(t, october, figures(1_000_00, 5_000_00, -4_000_00))).toMatchObject({ neededCents: 5_000_00, toGoCents: 0 });
   });
+});
+
+test("a start month survives storage and leaves earlier months out", () => {
+  for (const target of [
+    { kind: "monthly", behavior: "refill", amountCents: 1, dueDay: null },
+    { kind: "weekly", behavior: "refill", amountCents: 1, weekday: 0 },
+    { kind: "by_date", amountCents: 1, dueDate: "2027-08-31", repeatMonths: 12 },
+  ] satisfies CategoryTarget[]) {
+    expect(targetFromRow(targetToRow(target))).toEqual(target);
+    expect(hasStarted(target, "2020-01")).toBe(true);
+    const later: CategoryTarget = { ...target, startMonth: "2027-01" };
+    expect(targetFromRow(targetToRow(later))).toEqual(later);
+    expect(["2026-12", "2027-01", "2027-02"].map(month => hasStarted(later, month))).toEqual([false, true, true]);
+  }
 });
 
 describe("weekly targets", () => {

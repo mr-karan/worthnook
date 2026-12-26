@@ -18,11 +18,12 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toast } from "@/components/ui/toast";
-import { isIsoDate } from "@/lib/dates";
+import { isIsoDate, monthTitle, shiftMonth } from "@/lib/dates";
 import { currencySymbol, fmtCents, fmtExact, formatMajorUnits, moneyColumn, parseMajorUnits } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
 import { fundedPercent, ordinal, targetSentence, weekdayName } from "./planStatus";
 
+const startTitle = (month: string) => monthTitle(new Date(`${month}-01T12:00:00`));
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "Could not save. Try again.");
 
 /** The amount to assign comes from the server's Auto-Assign; the browser computes no funding figure. */
@@ -95,7 +96,7 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
             </Button>
           ) : null}
         </>
-      ) : null}
+      ) : target.startMonth ? <p className="text-sm text-muted-foreground">Starts in {startTitle(target.startMonth)}.</p> : null}
     </section>
   );
 }
@@ -126,19 +127,22 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
   const [dueDate, setDueDate] = useState(initial?.kind === "by_date" ? initial.dueDate : "");
   const [countPurchases, setCountPurchases] = useState(initial?.kind === "by_date" && !!initial.countPurchases);
   const [repeat, setRepeat] = useState(initial?.kind === "by_date" && initial.repeatMonths !== null ? String(initial.repeatMonths) : "");
+  const [startMonth, setStartMonth] = useState(initial?.startMonth ?? "");
+  const startMonths = [...new Set([...(initial?.startMonth ? [initial.startMonth] : []), ...Array.from({ length: 12 }, (_, i) => shiftMonth(month, i + 1))])].sort();
   const clearTarget = useClearTarget();
 
   const build = (): CategoryTarget | string => {
     const amountCents = parseMajorUnits(amount);
     if (amountCents === null) return "Enter an amount greater than zero.";
+    const start = startMonth !== "" && { startMonth };
     switch (kind) {
       case "monthly":
-        return { kind, behavior, amountCents, dueDay: dueDay === "" ? null : Number(dueDay) };
+        return { ...start, kind, behavior, amountCents, dueDay: dueDay === "" ? null : Number(dueDay) };
       case "weekly":
-        return { kind, behavior, amountCents, weekday: Number(weekday) };
+        return { ...start, kind, behavior, amountCents, weekday: Number(weekday) };
       case "by_date":
         if (!isIsoDate(dueDate)) return "Choose the date the money is needed by.";
-        return { kind, ...(countPurchases && { countPurchases }), amountCents, dueDate, repeatMonths: repeat === "" ? null : Number(repeat) };
+        return { ...start, kind, ...(countPurchases && { countPurchases }), amountCents, dueDate, repeatMonths: repeat === "" ? null : Number(repeat) };
     }
   };
 
@@ -230,11 +234,18 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
             </Field>
           </>
         ) : null}
+        <Field>
+          <FieldLabel htmlFor="target-start">Starts</FieldLabel>
+          <NativeSelect id="target-start" className="w-full" value={startMonth} onChange={(event) => setStartMonth(event.target.value)}>
+            <NativeSelectOption value="">Now</NativeSelectOption>
+            {startMonths.map((option) => <NativeSelectOption key={option} value={option}>{startTitle(option)}</NativeSelectOption>)}
+          </NativeSelect>
+        </Field>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-2">
         {initial ? <Button variant="ghost" className="text-destructive" disabled={clearTarget.isPending} onClick={remove}>Remove</Button> : null}
         <Button variant="outline" className="ms-auto" disabled={setTarget.isPending} onClick={onDone}>Cancel</Button>
-        <Button disabled={setTarget.isPending} onClick={save}>{goal ? "Save goal" : "Save target"}</Button>
+        <Button disabled={setTarget.isPending} onClick={save}>Save</Button>
       </div>
     </section>
   );

@@ -86,6 +86,7 @@ Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) fro
 | Search a register | `GET /transactions/search?query=Swiggy&limit=20`. Repeat `accountId` for multiple accounts and pass `nextCursor` as `cursor` for the next page. |
 | Transfer money | `POST /transactions` with a negative amount on the source account and a destination `transferAccountId`. Both legs save together. |
 | Set an assignment | `POST /budget/assign` with `month`, `categoryId` and the **total** `assignedCents` |
+| Set targets | `PUT /budget/targets` with `month` and up to 200 `targets`, each a `categoryId` and `target`. All are saved or none are. `target.startMonth` makes earlier months ignore it. `month` only picks which month’s figures come back. |
 | Plan payday | `POST /budget/preview` with `{"month":"2026-12","scenario":{"kind":"payday"}}`. Cover bills, overspending, card payments and targets first. Remaining cash can top up other categories to their average monthly spending over up to 12 prior months. |
 | Compare alternatives | `POST /budget/compare` with two or three [named scenarios](MCP.md#compare-plans). Both preview routes accept read-only tokens. |
 | Apply or undo a plan | `POST /budget/apply` with the selected `month`, `scenario` and `revision`. Submit the returned `undo` to the same route to reverse the batch. A 409 means review again. |

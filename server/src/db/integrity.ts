@@ -36,6 +36,9 @@ const GLOBAL_CHECKS = [
     FROM category_targets r LEFT JOIN categories p ON p.id = r.category_id
     WHERE p.id IS NULL LIMIT 1`,
   `SELECT CASE
+      WHEN r.start_month IS NOT NULL AND (r.start_month NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+          OR substr(r.start_month, 1, 4) = '0000' OR substr(r.start_month, 6, 2) NOT BETWEEN '01' AND '12')
+        THEN 'category_targets/' || r.category_id || '.startMonth is not a real YYYY-MM month'
       WHEN typeof(r.amount_cents) <> 'integer' OR r.amount_cents < 1 OR r.amount_cents > 9007199254740991
         THEN 'category_targets/' || r.category_id || '.amountCents must be a positive whole number of minor units'
       WHEN r.kind = 'monthly' AND (r.behavior IS NULL OR r.behavior NOT IN ('set_aside', 'refill')

@@ -34,6 +34,15 @@ test("protect bills, unassigned cash and goals once, even with future income alr
   expect(spendingRoom(db)).toMatchObject({ availableCents: 30000, days: 10, dailyCents: 3000, through: "2026-04-19" });
 });
 
+test("a goal that starts later is paced from its first month", () => {
+  const { db } = ledger();
+  db.insert(s.categoryTargets).values({ categoryId: "trip", kind: "by_date", dueDate: "2026-11-20", amountCents: 40000, startMonth: "2026-08" }).run();
+  expect(goals(db)[0]).toMatchObject({ dueDate: "2026-11-20", starts: "2026-08-01", requiredCents: 10000, gapCents: 40000, completion: "2026-11-01" });
+  expect(goals(db, "trip", 40000)[0]?.completion).toBe("2026-08-01");
+  db.update(s.categoryTargets).set({ startMonth: "2026-04" }).run();
+  expect(goals(db)[0]).toMatchObject({ starts: "2026-04-10", requiredCents: 5000 });
+});
+
 test("funding a trip keeps ticket purchases in progress, refunds net out and replenishing counts only cash", async () => {
   const { db, app, charge } = ledger();
   db.insert(s.budgets).values({ month: "2026-03", categoryId: "trip", assignedCents: 60000 }).run();

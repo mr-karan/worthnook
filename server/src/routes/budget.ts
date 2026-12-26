@@ -11,13 +11,23 @@ import { applyInput, compareInput, comparisonResult, planPreview, previewInput }
 import { applyPlan, assignmentUndo, planningState, comparePlans, previewPlan } from "../repos/planning.ts";
 import { monthContaining } from "../month.ts";
 import { AUTO_ASSIGN_STRATEGIES, applyAutoAssign, previewAutoAssign } from "../repos/auto_assign.ts";
-import { assignBudget, computeBudgetPlan, moveBudget } from "../repos/budget.ts";
+import { assignBudget, type BudgetPlan, computeBudgetPlan, moveBudget } from "../repos/budget.ts";
 import { recordCommand } from "../repos/command.ts";
-import { clearCategoryTarget, setCategoryTarget } from "../repos/budget_targets.ts";
+import { clearCategoryTarget, setCategoryTarget, setCategoryTargets } from "../repos/budget_targets.ts";
 import { monthField, ymdField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
 const planQuery = z.strictObject({ month: monthField.optional() });
+
+/** What an agent needs after a change: the categories it touched and the month's totals. */
+const changedCategories = (ids: (args: any) => (string | null)[]) => (data: unknown, args: Record<string, unknown>) => {
+  const { month, readyToAssign, targetsNeededCents, underfundedCents, groups } = data as BudgetPlan;
+  const changed = new Set(ids(args));
+  return { month, readyToAssign, targetsNeededCents, underfundedCents, categories: groups.flatMap(group => group.categories)
+    .filter(row => changed.has(row.categoryId))
+    .map(({ categoryId, categoryName, assignedCents, activityCents, availableCents, target, targetProgress, status }) =>
+      ({ categoryId, categoryName, assignedCents, activityCents, availableCents, target, targetProgress, status })) };
+};
 
 const assignSchema = z.strictObject({
   categoryId: z.string().min(1),
@@ -94,7 +104,7 @@ operation(budgetRouter, "POST", "/assign", "assign_budget",
   const db = c.get("db");
   assignBudget(db, { categoryId, month, assignedCents });
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
-});
+}, { agentReply: changedCategories(({ body }) => [body.categoryId]) });
 
 // `fromCategoryId === null` pulls from Ready to Assign, so only the destination row is written.
 const moveSchema = z.strictObject({
@@ -112,40 +122,54 @@ operation(budgetRouter, "POST", "/move", "move_budget",
   }
   moveBudget(db, { month, fromCategoryId, toCategoryId, amountCents });
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
-});
+}, { agentReply: changedCategories(({ body }) => [body.fromCategoryId, body.toCategoryId]) });
 
 const amountField = z.number().int().positive();
 const behaviorField = z.enum(["set_aside", "refill"]);
+const startMonth = monthField.optional().describe("First month the target applies to. Omit it to apply to every month.");
 export const targetSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("monthly"), behavior: behaviorField, amountCents: amountField,
-    dueDay: z.number().int().min(1).max(31).nullable(),
+    dueDay: z.number().int().min(1).max(31).nullable(), startMonth,
   }),
   z.strictObject({
     kind: z.literal("weekly"), behavior: behaviorField, amountCents: amountField,
-    weekday: z.number().int().min(0).max(6),
+    weekday: z.number().int().min(0).max(6), startMonth,
   }),
   z.strictObject({
     kind: z.literal("by_date"), countPurchases: z.boolean().optional(), amountCents: amountField, dueDate: ymdField,
-    repeatMonths: z.number().int().min(1).max(120).nullable(),
+    repeatMonths: z.number().int().min(1).max(120).nullable(), startMonth,
   }),
 ]);
-const targetBody = z.strictObject({ month: monthField, target: targetSchema });
+const planMonth = monthField.describe("The month whose figures come back. It does not limit the target: use startMonth for that.");
+const targetBody = z.strictObject({ month: planMonth, target: targetSchema });
+const targetsBody = z.strictObject({
+  month: planMonth,
+  targets: z.array(z.strictObject({ categoryId: z.string().min(1), target: targetSchema })).min(1).max(200)
+    .refine(rows => new Set(rows.map(row => row.categoryId)).size === rows.length, "Set each category once."),
+});
 const targetDeleteQuery = z.strictObject({ month: monthField });
 
 operation(budgetRouter, "PUT", "/targets/:categoryId", "set_target",
-  "Set a weekly, monthly or date-based goal for a category.", targetBody, (c, { month, target }) => {
+  "Set a weekly, monthly or date-based goal for a category, replacing its goal in every month. Set target.startMonth to start it later.", targetBody, (c, { month, target }) => {
   const db = c.get("db");
   setCategoryTarget(db, c.req.param("categoryId"), target);
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
-});
+}, { agentReply: changedCategories(({ categoryId }) => [categoryId]) });
+
+operation(budgetRouter, "PUT", "/targets", "set_targets",
+  "Set goals on up to 200 categories together after the owner approves the list. All are saved or none are.", targetsBody, (c, { month, targets }) => {
+  const db = c.get("db");
+  setCategoryTargets(db, targets);
+  return c.json(computeBudgetPlan(db, month, householdToday(db)));
+}, { agentReply: changedCategories(({ body }) => body.targets.map((row: { categoryId: string }) => row.categoryId)) });
 
 operation(budgetRouter, "DELETE", "/targets/:categoryId", "clear_target",
   "Remove a category goal and return the updated plan.", targetDeleteQuery, (c, { month }) => {
   const db = c.get("db");
   clearCategoryTarget(db, c.req.param("categoryId"));
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
-});
+}, { agentReply: changedCategories(({ categoryId }) => [categoryId]) });
 
 const strategyField = z.enum(AUTO_ASSIGN_STRATEGIES);
 const autoAssignQuery = z.strictObject({

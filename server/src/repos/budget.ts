@@ -31,6 +31,7 @@ import {
   categoryStatus,
   targetFromRow,
   targetProgress,
+  hasStarted,
 } from "../budget/targets.ts";
 
 /** A category that is missing or in an income group is not an envelope. */
@@ -335,7 +336,7 @@ export function projectPlan(inputs: ReturnType<typeof loadPlanInputs>, overrides
 
     const upcomingCents = upcomingByCat.get(row.categoryId) ?? 0;
     const target = targetByCat.get(row.categoryId) ?? null;
-    const progress = target === null
+    const progress = target === null || !hasStarted(target, month)
       ? null
       : targetProgress(target, targetPeriod, { assignedCents, activityCents, availableCents }, first => {
         // Envelopes exclude income groups. Their ordinary net is refunds minus purchases.

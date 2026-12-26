@@ -280,6 +280,7 @@ const invalidEdits = [
   "INSERT INTO budgets VALUES('gone','2026-01',10)",
   "INSERT INTO payee_categories(normalized_payee,category_id) VALUES('shop','gone')",
   "INSERT INTO category_targets(category_id,kind,amount_cents) VALUES('cat','monthly',-1)",
+  "INSERT INTO category_targets(category_id,kind,behavior,amount_cents,start_month) VALUES('cat','monthly','refill',1,'2026-13')",
   "INSERT INTO recurrences(id,name,account_id,amount_cents,cadence,next_due_date) VALUES('r','Test','gone',-1,'monthly','2026-07-22')",
 ];
 

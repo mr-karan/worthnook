@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-26
+
+Updating from 0.3.1 adds one empty column to the ledger. Existing targets keep working.
+
+### Added
+
+- A target can start in a later month, and earlier months ignore it. Choose **Starts** when you edit a target, or set `target.startMonth` over HTTP or MCP. Existing targets still apply to every month.
+- `set_targets` sets up to 200 targets in one step. All are saved or none are.
+
+### Changed
+
+- Over MCP, `assign_budget`, `move_budget`, `set_target` and `clear_target` reply with the changed categories and the month's totals instead of the whole plan. HTTP replies are unchanged.
+- Categorising a selection in Activity saves it in one request.
+
+### Fixed
+
+- `set_target` says that `month` only picks which month's figures come back. Use `startMonth` to delay a target.
+
 ## [0.3.1] - 2026-12-26
 
 Updating from 0.3.0 keeps your ledger. Download the new `docker-compose.yml`, because it also tightens what the container may do.

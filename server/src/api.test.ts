@@ -113,9 +113,17 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const applied = z.object({ undo: applyInput }).parse(await call("apply_plan", request));
     await call("apply_plan", request, true);
     await call("apply_plan", { body: applied.undo });
-    await call("assign_budget", { body: { month, categoryId, assignedCents: 80000 } });
+    // Agents get the changed category and totals. HTTP still returns the whole plan.
+    const reply = await call("assign_budget", { body: { month, categoryId, assignedCents: 80000 } });
+    expect(Object.keys(reply!)).toEqual(["month", "readyToAssign", "targetsNeededCents", "underfundedCents", "categories"]);
+    expect(reply).toMatchObject({ month, readyToAssign: 920000, categories: [{ categoryId, assignedCents: 80000 }] });
+    expect((await send(app, "POST", "/api/v1/budget/assign", { month, categoryId, assignedCents: 80000 }, auth)).body.groups).toBeDefined();
     await call("move_budget", { body: { month, fromCategoryId: null, toCategoryId: categoryId, amountCents: 1200 } });
     await call("set_target", { categoryId, body: { month, target: { kind: "monthly", behavior: "refill", amountCents: 85000, dueDay: 12 } } });
+    const goal = { kind: "monthly", behavior: "refill", amountCents: 85000, dueDay: 12 };
+    expect(await call("set_targets", { body: { month, targets: [{ categoryId, target: goal }] } }))
+      .toMatchObject({ underfundedCents: 3800, categories: [{ categoryId, target: goal, status: "underfunded" }] });
+    await call("set_targets", { body: { month, targets: [{ categoryId: "gone", target: goal }] } }, true);
     await call("preview_auto_assign", { month });
     await call("auto_assign", { body: { month, strategy: "underfunded", categoryIds: [categoryId] } });
 
