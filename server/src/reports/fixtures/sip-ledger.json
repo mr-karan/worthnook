@@ -1,0 +1,1161 @@
+{
+  "plan": {
+    "month": "2026-10",
+    "period": {
+      "startDate": "2026-10-01",
+      "endDate": "2026-10-31",
+      "elapsedDays": 16,
+      "totalDays": 31
+    },
+    "readyToAssign": 1019100,
+    "readyToAssignParts": {
+      "cashCents": 1031600,
+      "availableCents": 12500,
+      "creditOverspentCents": 0,
+      "laterAssignedCents": 0
+    },
+    "groups": [
+      {
+        "groupId": "00000000-0000-4000-8000-000000000005",
+        "groupName": "Funds",
+        "categories": [
+          {
+            "categoryId": "00000000-0000-4000-8000-000000000006",
+            "categoryName": "SIP",
+            "assignedCents": 20000,
+            "activityCents": -12500,
+            "availableCents": 7500,
+            "spendingCents": 12500,
+            "monthLeftCents": 7500,
+            "upcomingCents": 0,
+            "isCreditCardPayment": false,
+            "cashOverspentCents": 0,
+            "creditOverspentCents": 0,
+            "target": {
+              "kind": "monthly",
+              "behavior": "refill",
+              "amountCents": 15000,
+              "dueDay": 5
+            },
+            "targetProgress": {
+              "neededCents": 15000,
+              "toGoCents": 0,
+              "dueDate": null,
+              "expired": false
+            },
+            "status": "funded",
+            "spend": {
+              "budgetCents": 20000,
+              "percent": 63,
+              "state": "under"
+            }
+          }
+        ],
+        "totals": {
+          "assignedCents": 20000,
+          "activityCents": -12500,
+          "spendingCents": 12500,
+          "monthLeftCents": 7500,
+          "availableCents": 7500
+        }
+      },
+      {
+        "groupId": "03b8f156-4b83-522a-90ba-8ae8fc4867f6",
+        "groupName": "Credit card payments",
+        "categories": [
+          {
+            "categoryId": "5cb07513-2b1c-5042-8c9a-74357b71a122",
+            "categoryName": "Card",
+            "assignedCents": 0,
+            "activityCents": 5000,
+            "availableCents": 5000,
+            "spendingCents": 0,
+            "monthLeftCents": 0,
+            "upcomingCents": 0,
+            "isCreditCardPayment": true,
+            "cashOverspentCents": 0,
+            "creditOverspentCents": 0,
+            "target": null,
+            "targetProgress": null,
+            "status": "funded",
+            "spend": {
+              "budgetCents": 5000,
+              "percent": null,
+              "state": "none"
+            }
+          }
+        ],
+        "totals": {
+          "assignedCents": 0,
+          "activityCents": 5000,
+          "spendingCents": 0,
+          "monthLeftCents": 0,
+          "availableCents": 5000
+        }
+      }
+    ],
+    "totals": {
+      "assignedCents": 20000,
+      "activityCents": -7500,
+      "spendingCents": 12500,
+      "monthLeftCents": 7500,
+      "availableCents": 12500
+    },
+    "targetsNeededCents": 15000,
+    "underfundedCents": 0
+  },
+  "preview": {
+    "month": "2026-10",
+    "scenario": {
+      "kind": "payday"
+    },
+    "revision": "d7223c435b87ee0dfbde21ee38265d89463fc4141d33ee2c2bb9f5c3931f48f2",
+    "readyBeforeCents": 1019100,
+    "readyAfterCents": 1019100,
+    "changes": [],
+    "warnings": [
+      "Future deposits are excluded from suggestions until they arrive."
+    ],
+    "shortCents": 0,
+    "canApply": false,
+    "reviewPath": "/app/budget?month=2026-10#review=%7B%22month%22%3A%222026-10%22%2C%22scenario%22%3A%7B%22kind%22%3A%22payday%22%7D%7D"
+  },
+  "bills": {
+    "month": "2026-10",
+    "today": "2026-10-16",
+    "period": {
+      "startDate": "2026-10-01",
+      "endDate": "2026-10-31"
+    },
+    "totals": {
+      "committedCents": 0,
+      "unpaidCents": 0,
+      "paidCents": 0,
+      "overdueCents": 0,
+      "dueSoonCents": 0,
+      "upcomingCents": 0
+    },
+    "dueSoon": [],
+    "upcoming": [],
+    "paidThisMonth": [],
+    "otherBills": [
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "Fund",
+        "payeeName": null,
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "amountCents": -10000,
+        "cadence": "monthly",
+        "nextDueDate": "2026-11-05",
+        "anchorDay": 5,
+        "autopay": false,
+        "remindDaysBefore": 2,
+        "active": true,
+        "notes": null,
+        "createdAt": 1792152000000,
+        "updatedAt": 1792152000000,
+        "accountName": "Bank",
+        "categoryName": "SIP"
+      }
+    ],
+    "reminders": [
+      {
+        "id": "bill:00000000-0000-4000-8000-000000000007:2026-11-05",
+        "kind": "bill",
+        "sourceId": "00000000-0000-4000-8000-000000000007",
+        "title": "Fund",
+        "dueDate": "2026-11-05",
+        "remindDate": "2026-11-03",
+        "amountCents": 10000,
+        "covered": false,
+        "shortCents": 2500,
+        "categoryName": "SIP"
+      }
+    ]
+  },
+  "room": {
+    "days": 16,
+    "through": "2026-10-31",
+    "payday": null,
+    "everydayCents": 0,
+    "availableCents": 0,
+    "shortfallCents": 0,
+    "dailyCents": 0,
+    "accounts": [
+      {
+        "name": "Bank",
+        "lowCents": 1031100
+      }
+    ]
+  },
+  "cash": {
+    "today": "2026-10-16",
+    "through": "2026-11-15",
+    "accounts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Bank",
+        "kind": "checking",
+        "balanceCents": 1031100
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "Card",
+        "kind": "credit_card",
+        "balanceCents": -5000
+      }
+    ],
+    "events": [
+      {
+        "id": "00000000-0000-4000-8000-000000000023",
+        "kind": "transaction",
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "date": "2026-10-18",
+        "amountCents": 500,
+        "name": "Deposit",
+        "projectedBalanceCents": 1031600,
+        "withoutIncomeCents": 1031600
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "bill",
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "name": "Fund",
+        "date": "2026-11-05",
+        "amountCents": -10000,
+        "projectedBalanceCents": 1021600,
+        "withoutIncomeCents": 1021600
+      }
+    ]
+  },
+  "overview": {
+    "period": {
+      "kind": "month",
+      "month": "2026-10",
+      "startDate": "2026-10-01",
+      "endDate": "2026-10-16",
+      "cycleEnd": "2026-10-31",
+      "salaryDay": 1,
+      "today": "2026-10-16",
+      "isCurrent": true,
+      "previousAsOf": "2026-09-30",
+      "nextAsOf": null,
+      "comparison": {
+        "days": 16,
+        "shortened": false,
+        "current": {
+          "startDate": "2026-10-01",
+          "endDate": "2026-10-16"
+        },
+        "previous": {
+          "startDate": "2026-09-01",
+          "endDate": "2026-09-16"
+        }
+      }
+    },
+    "currencyCode": "INR",
+    "flows": {
+      "grossCents": 15900,
+      "refundsCents": 2000,
+      "spendingCents": 13900,
+      "incomeCents": 60000,
+      "unclassifiedInflowCents": 60000,
+      "transfersCents": 0,
+      "repaymentsCents": 0
+    },
+    "categories": [
+      {
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "name": "SIP",
+        "cents": 13000
+      },
+      {
+        "categoryId": null,
+        "name": "Uncategorised",
+        "cents": 900
+      }
+    ],
+    "otherCategoryCents": 0,
+    "recentActivity": [
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "categoryId": null,
+        "payeeName": null,
+        "amountCents": 60000,
+        "date": "2026-10-09",
+        "occurredAt": null,
+        "notes": null,
+        "cleared": true,
+        "origin": "manual",
+        "transferAccountId": null,
+        "transferGroupId": null,
+        "recurrenceId": null,
+        "createdAt": 1792152000000,
+        "updatedAt": 1792152000000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "categoryId": null,
+        "payeeName": "Lunch",
+        "amountCents": -900,
+        "date": "2026-10-08",
+        "occurredAt": null,
+        "notes": null,
+        "cleared": true,
+        "origin": "manual",
+        "transferAccountId": null,
+        "transferGroupId": null,
+        "recurrenceId": null,
+        "createdAt": 1792152000000,
+        "updatedAt": 1792152000000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "payeeName": null,
+        "amountCents": 2000,
+        "date": "2026-10-07",
+        "occurredAt": null,
+        "notes": null,
+        "cleared": true,
+        "origin": "manual",
+        "transferAccountId": null,
+        "transferGroupId": null,
+        "recurrenceId": null,
+        "createdAt": 1792152000000,
+        "updatedAt": 1792152000000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "accountId": "00000000-0000-4000-8000-000000000004",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "payeeName": "Fund",
+        "amountCents": -5000,
+        "date": "2026-10-06",
+        "occurredAt": null,
+        "notes": null,
+        "cleared": true,
+        "origin": "manual",
+        "transferAccountId": null,
+        "transferGroupId": null,
+        "recurrenceId": null,
+        "createdAt": 1792152000000,
+        "updatedAt": 1792152000000
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "payeeName": "Index",
+        "amountCents": -10000,
+        "date": "2026-10-05",
+        "occurredAt": null,
+        "notes": null,
+        "cleared": true,
+        "origin": "manual",
+        "transferAccountId": null,
+        "transferGroupId": null,
+        "recurrenceId": null,
+        "createdAt": 1792152000000,
+        "updatedAt": 1792152000000
+      }
+    ],
+    "comparison": {
+      "available": true,
+      "currentSpendingCents": 13900,
+      "previousSpendingCents": 10000,
+      "deltaCents": 3900
+    }
+  },
+  "period?startDate=2026-10-01&endDate=2026-10-16": {
+    "startDate": "2026-10-01",
+    "endDate": "2026-10-16",
+    "grossCents": 15900,
+    "refundsCents": 2000,
+    "spendingCents": 13900,
+    "incomeCents": 60000,
+    "netCents": 46100,
+    "days": [
+      {
+        "date": "2026-10-01",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-02",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-03",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-04",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-05",
+        "spendingCents": 10000,
+        "count": 1
+      },
+      {
+        "date": "2026-10-06",
+        "spendingCents": 5000,
+        "count": 1
+      },
+      {
+        "date": "2026-10-07",
+        "spendingCents": -2000,
+        "count": 1
+      },
+      {
+        "date": "2026-10-08",
+        "spendingCents": 900,
+        "count": 1
+      },
+      {
+        "date": "2026-10-09",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-10",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-11",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-12",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-13",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-14",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-15",
+        "spendingCents": 0,
+        "count": 0
+      },
+      {
+        "date": "2026-10-16",
+        "spendingCents": 0,
+        "count": 0
+      }
+    ],
+    "categories": [
+      {
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "name": "SIP",
+        "spendingCents": 13000,
+        "count": 3
+      },
+      {
+        "categoryId": null,
+        "name": "Uncategorised",
+        "spendingCents": 900,
+        "count": 1
+      }
+    ],
+    "payees": [
+      {
+        "payeeName": "Index",
+        "spendingCents": 10000,
+        "count": 1
+      },
+      {
+        "payeeName": "Fund",
+        "spendingCents": 5000,
+        "count": 1
+      },
+      {
+        "payeeName": "Lunch",
+        "spendingCents": 900,
+        "count": 1
+      },
+      {
+        "payeeName": null,
+        "spendingCents": -2000,
+        "count": 1
+      }
+    ]
+  },
+  "history": [
+    {
+      "month": "2026-05",
+      "startDate": "2026-05-01",
+      "endDate": "2026-05-31",
+      "spendingCents": 0,
+      "incomeCents": 0,
+      "refundsCents": 0
+    },
+    {
+      "month": "2026-06",
+      "startDate": "2026-06-01",
+      "endDate": "2026-06-30",
+      "spendingCents": 0,
+      "incomeCents": 0,
+      "refundsCents": 0
+    },
+    {
+      "month": "2026-07",
+      "startDate": "2026-07-01",
+      "endDate": "2026-07-31",
+      "spendingCents": 0,
+      "incomeCents": 0,
+      "refundsCents": 0
+    },
+    {
+      "month": "2026-08",
+      "startDate": "2026-08-01",
+      "endDate": "2026-08-31",
+      "spendingCents": 10000,
+      "incomeCents": 0,
+      "refundsCents": 0
+    },
+    {
+      "month": "2026-09",
+      "startDate": "2026-09-01",
+      "endDate": "2026-09-30",
+      "spendingCents": 10000,
+      "incomeCents": 0,
+      "refundsCents": 0
+    },
+    {
+      "month": "2026-10",
+      "startDate": "2026-10-01",
+      "endDate": "2026-10-31",
+      "spendingCents": 13400,
+      "incomeCents": 60000,
+      "refundsCents": 2500
+    }
+  ],
+  "breakdown": {
+    "startMonth": "2026-08",
+    "endMonth": "2026-10",
+    "startDate": "2026-08-01",
+    "endDate": "2026-10-31",
+    "monthCount": 3,
+    "dayCount": 92,
+    "grossCents": 35900,
+    "refundsCents": 2500,
+    "spendingCents": 33400,
+    "categories": [
+      {
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "name": "SIP",
+        "groupId": "00000000-0000-4000-8000-000000000005",
+        "groupName": "Funds",
+        "spendingCents": 32500,
+        "transactionCount": 6,
+        "share": 0.9730538922155688
+      },
+      {
+        "categoryId": null,
+        "name": "Uncategorised",
+        "groupId": null,
+        "groupName": "Uncategorised",
+        "spendingCents": 900,
+        "transactionCount": 1,
+        "share": 0.02694610778443114
+      }
+    ],
+    "groups": [
+      {
+        "groupId": "00000000-0000-4000-8000-000000000005",
+        "name": "Funds",
+        "spendingCents": 32500,
+        "share": 0.9730538922155688
+      },
+      {
+        "groupId": null,
+        "name": "Uncategorised",
+        "spendingCents": 900,
+        "share": 0.02694610778443114
+      }
+    ],
+    "stats": {
+      "averageMonthlyCents": 11133,
+      "averageDailyCents": 363,
+      "mostFrequentCategory": {
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "name": "SIP",
+        "transactionCount": 6
+      },
+      "largestOutflow": {
+        "transactionId": "00000000-0000-4000-8000-000000000013",
+        "date": "2026-10-05",
+        "payeeName": "Index",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "amountCents": -10000,
+        "categoryName": "SIP"
+      }
+    }
+  },
+  "trends": {
+    "startMonth": "2026-08",
+    "endMonth": "2026-10",
+    "startDate": "2026-08-01",
+    "endDate": "2026-10-31",
+    "monthCount": 3,
+    "dayCount": 92,
+    "totalCents": 33400,
+    "averageCents": 11133,
+    "categories": [
+      {
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "name": "SIP",
+        "groupId": "00000000-0000-4000-8000-000000000005",
+        "groupName": "Funds",
+        "spendingCents": 32500
+      },
+      {
+        "categoryId": null,
+        "name": "Uncategorised",
+        "groupId": null,
+        "groupName": "Uncategorised",
+        "spendingCents": 900
+      }
+    ],
+    "groups": [
+      {
+        "groupId": "00000000-0000-4000-8000-000000000005",
+        "name": "Funds",
+        "spendingCents": 32500
+      },
+      {
+        "groupId": null,
+        "name": "Uncategorised",
+        "spendingCents": 900
+      }
+    ],
+    "months": [
+      {
+        "month": "2026-08",
+        "startDate": "2026-08-01",
+        "endDate": "2026-08-31",
+        "spendingCents": 10000,
+        "changeFromAverageCents": -1133,
+        "categories": [
+          {
+            "categoryId": "00000000-0000-4000-8000-000000000006",
+            "spendingCents": 10000
+          }
+        ],
+        "groups": [
+          {
+            "groupId": "00000000-0000-4000-8000-000000000005",
+            "spendingCents": 10000
+          }
+        ]
+      },
+      {
+        "month": "2026-09",
+        "startDate": "2026-09-01",
+        "endDate": "2026-09-30",
+        "spendingCents": 10000,
+        "changeFromAverageCents": -1133,
+        "categories": [
+          {
+            "categoryId": "00000000-0000-4000-8000-000000000006",
+            "spendingCents": 10000
+          }
+        ],
+        "groups": [
+          {
+            "groupId": "00000000-0000-4000-8000-000000000005",
+            "spendingCents": 10000
+          }
+        ]
+      },
+      {
+        "month": "2026-10",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-31",
+        "spendingCents": 13400,
+        "changeFromAverageCents": 2267,
+        "categories": [
+          {
+            "categoryId": null,
+            "spendingCents": 900
+          },
+          {
+            "categoryId": "00000000-0000-4000-8000-000000000006",
+            "spendingCents": 12500
+          }
+        ],
+        "groups": [
+          {
+            "groupId": null,
+            "spendingCents": 900
+          },
+          {
+            "groupId": "00000000-0000-4000-8000-000000000005",
+            "spendingCents": 12500
+          }
+        ]
+      }
+    ]
+  },
+  "income-expense": {
+    "startMonth": "2026-08",
+    "endMonth": "2026-10",
+    "startDate": "2026-08-01",
+    "endDate": "2026-10-31",
+    "monthCount": 3,
+    "dayCount": 92,
+    "months": [
+      {
+        "month": "2026-08",
+        "startDate": "2026-08-01",
+        "endDate": "2026-08-31"
+      },
+      {
+        "month": "2026-09",
+        "startDate": "2026-09-01",
+        "endDate": "2026-09-30"
+      },
+      {
+        "month": "2026-10",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-31"
+      }
+    ],
+    "income": {
+      "rows": [
+        {
+          "categoryId": null,
+          "name": "Uncategorised",
+          "groupId": null,
+          "groupName": "Uncategorised",
+          "cells": [
+            0,
+            0,
+            60000
+          ],
+          "averageCents": 20000,
+          "totalCents": 60000
+        }
+      ],
+      "totals": {
+        "cells": [
+          0,
+          0,
+          60000
+        ],
+        "averageCents": 20000,
+        "totalCents": 60000
+      }
+    },
+    "expenses": {
+      "groups": [
+        {
+          "groupId": "00000000-0000-4000-8000-000000000005",
+          "name": "Funds",
+          "categories": [
+            {
+              "categoryId": "00000000-0000-4000-8000-000000000006",
+              "name": "SIP",
+              "cells": [
+                10000,
+                10000,
+                12500
+              ],
+              "averageCents": 10833,
+              "totalCents": 32500
+            }
+          ],
+          "cells": [
+            10000,
+            10000,
+            12500
+          ],
+          "averageCents": 10833,
+          "totalCents": 32500
+        },
+        {
+          "groupId": null,
+          "name": "Uncategorised",
+          "categories": [
+            {
+              "categoryId": null,
+              "name": "Uncategorised",
+              "cells": [
+                0,
+                0,
+                900
+              ],
+              "averageCents": 300,
+              "totalCents": 900
+            }
+          ],
+          "cells": [
+            0,
+            0,
+            900
+          ],
+          "averageCents": 300,
+          "totalCents": 900
+        }
+      ],
+      "totals": {
+        "cells": [
+          10000,
+          10000,
+          13400
+        ],
+        "averageCents": 11133,
+        "totalCents": 33400
+      }
+    },
+    "netIncome": {
+      "cells": [
+        -10000,
+        -10000,
+        46600
+      ],
+      "averageCents": 8867,
+      "totalCents": 26600
+    }
+  },
+  "age-of-money": {
+    "startMonth": "2026-08",
+    "endMonth": "2026-10",
+    "startDate": "2026-08-01",
+    "endDate": "2026-10-31",
+    "monthCount": 3,
+    "dayCount": 92,
+    "asOf": "2026-10-16",
+    "days": 1,
+    "months": [
+      {
+        "month": "2026-08",
+        "asOf": "2026-08-31",
+        "days": null
+      },
+      {
+        "month": "2026-09",
+        "asOf": "2026-09-30",
+        "days": null
+      },
+      {
+        "month": "2026-10",
+        "asOf": "2026-10-16",
+        "days": 1
+      }
+    ]
+  },
+  "recurring": {
+    "asOf": "2026-10-16",
+    "upcoming": [
+      {
+        "recurrenceId": "00000000-0000-4000-8000-000000000007",
+        "date": "2026-11-05",
+        "payeeName": null,
+        "amountCents": -10000,
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "accountName": "Bank",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "notes": null,
+        "cadence": "monthly"
+      }
+    ],
+    "monthly": [
+      {
+        "month": "2025-11",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2025-12",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-01",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-02",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-03",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-04",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-05",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-06",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-07",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-08",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-09",
+        "actualCents": 0,
+        "committedCents": 0
+      },
+      {
+        "month": "2026-10",
+        "actualCents": 0,
+        "committedCents": 0
+      }
+    ],
+    "suggestions": [
+      {
+        "accountId": "00000000-0000-4000-8000-000000000003",
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "payeeName": "Index",
+        "amountCents": -10000,
+        "nextDueDate": "2026-11-05",
+        "firstDate": "2026-08-05"
+      }
+    ],
+    "flags": []
+  },
+  "goals": [],
+  "forecast": {
+    "today": "2026-10-16",
+    "openingCents": 1026100,
+    "paths": [
+      {
+        "kind": "current",
+        "points": [
+          {
+            "date": "2026-11-15",
+            "balanceCents": 1016600
+          },
+          {
+            "date": "2026-12-15",
+            "balanceCents": 1006600
+          },
+          {
+            "date": "2027-01-15",
+            "balanceCents": 996600
+          },
+          {
+            "date": "2027-02-15",
+            "balanceCents": 986600
+          },
+          {
+            "date": "2027-03-15",
+            "balanceCents": 976600
+          },
+          {
+            "date": "2027-04-15",
+            "balanceCents": 966600
+          }
+        ],
+        "lowCents": 966600,
+        "lowDate": "2027-04-05",
+        "differenceCents": 0
+      },
+      {
+        "kind": "extra",
+        "points": [
+          {
+            "date": "2026-11-15",
+            "balanceCents": 1016600
+          },
+          {
+            "date": "2026-12-15",
+            "balanceCents": 1006600
+          },
+          {
+            "date": "2027-01-15",
+            "balanceCents": 996600
+          },
+          {
+            "date": "2027-02-15",
+            "balanceCents": 986600
+          },
+          {
+            "date": "2027-03-15",
+            "balanceCents": 976600
+          },
+          {
+            "date": "2027-04-15",
+            "balanceCents": 966600
+          }
+        ],
+        "lowCents": 966600,
+        "lowDate": "2027-04-05",
+        "differenceCents": 0
+      },
+      {
+        "kind": "adjusted",
+        "points": [
+          {
+            "date": "2026-11-15",
+            "balanceCents": 1016600
+          },
+          {
+            "date": "2026-12-15",
+            "balanceCents": 1006600
+          },
+          {
+            "date": "2027-01-15",
+            "balanceCents": 996600
+          },
+          {
+            "date": "2027-02-15",
+            "balanceCents": 986600
+          },
+          {
+            "date": "2027-03-15",
+            "balanceCents": 976600
+          },
+          {
+            "date": "2027-04-15",
+            "balanceCents": 966600
+          }
+        ],
+        "lowCents": 966600,
+        "lowDate": "2027-04-05",
+        "differenceCents": 0
+      }
+    ],
+    "hasIncome": false
+  },
+  "review": {
+    "goalAssignments": [],
+    "month": "2026-10",
+    "startDate": "2026-10-01",
+    "endDate": "2026-10-16",
+    "incomeCents": 60000,
+    "spendingCents": 13900,
+    "refundsCents": 2000,
+    "netCents": 46100,
+    "previous": {
+      "startDate": "2026-09-01",
+      "endDate": "2026-09-16"
+    },
+    "categories": [
+      {
+        "categoryId": "00000000-0000-4000-8000-000000000006",
+        "name": "SIP",
+        "spendingCents": 13000,
+        "count": 3,
+        "deltaCents": 3000
+      },
+      {
+        "categoryId": null,
+        "name": "Uncategorised",
+        "spendingCents": 900,
+        "count": 1,
+        "deltaCents": 900
+      }
+    ],
+    "payees": [
+      {
+        "payeeName": "Index",
+        "spendingCents": 10000,
+        "count": 1
+      },
+      {
+        "payeeName": "Fund",
+        "spendingCents": 5000,
+        "count": 1
+      },
+      {
+        "payeeName": "Lunch",
+        "spendingCents": 900,
+        "count": 1
+      },
+      {
+        "payeeName": null,
+        "spendingCents": -2000,
+        "count": 1
+      }
+    ],
+    "history": [
+      {
+        "month": "2026-05",
+        "startDate": "2026-05-01",
+        "endDate": "2026-05-31",
+        "spendingCents": 0,
+        "incomeCents": 0,
+        "refundsCents": 0
+      },
+      {
+        "month": "2026-06",
+        "startDate": "2026-06-01",
+        "endDate": "2026-06-30",
+        "spendingCents": 0,
+        "incomeCents": 0,
+        "refundsCents": 0
+      },
+      {
+        "month": "2026-07",
+        "startDate": "2026-07-01",
+        "endDate": "2026-07-31",
+        "spendingCents": 0,
+        "incomeCents": 0,
+        "refundsCents": 0
+      },
+      {
+        "month": "2026-08",
+        "startDate": "2026-08-01",
+        "endDate": "2026-08-31",
+        "spendingCents": 10000,
+        "incomeCents": 0,
+        "refundsCents": 0
+      },
+      {
+        "month": "2026-09",
+        "startDate": "2026-09-01",
+        "endDate": "2026-09-30",
+        "spendingCents": 10000,
+        "incomeCents": 0,
+        "refundsCents": 0
+      },
+      {
+        "month": "2026-10",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-16",
+        "spendingCents": 13900,
+        "incomeCents": 60000,
+        "refundsCents": 2000
+      }
+    ]
+  }
+}
