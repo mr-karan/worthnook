@@ -20,7 +20,7 @@ test("a dated goal saves the purchase preference through the existing target edi
   fireEvent.change(screen.getByLabelText("By"), { target: { value: "2027-03-01" } });
   fireEvent.click(screen.getByRole("checkbox", { name: /Count purchases/ }));
   expect(calls.every(c => c.method === "GET")).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Save goal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.filter(c => c.method !== "GET")).toEqual([
     { method: "PUT", path: "/api/v1/budget/targets/c-food", body: { month: "2026-12",
       target: { kind: "by_date", dueDate: "2027-03-01", repeatMonths: null, countPurchases: true, amountCents: 450000 } } },
@@ -80,7 +80,7 @@ test("creating a goal closes the editor when the saved plan removes the last eli
   fireEvent.change(category, { target: { value: "c-food" } });
   fireEvent.change(screen.getByLabelText(/Amount to have/), { target: { value: "4500" } });
   fireEvent.change(screen.getByLabelText("By"), { target: { value: "2027-03-01" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save goal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(category.hasAttribute("disabled")).toBe(true));
   post.resolve(after.budget);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

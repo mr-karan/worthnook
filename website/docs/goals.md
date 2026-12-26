@@ -5,6 +5,7 @@
 1. Choose **New goal**, pick a category, and enter the amount and date.
 2. For a trip, turn on **Count purchases toward this goal**, so that buying the flights doesn't set you back. Leave it off for an emergency fund.
 3. Try another monthly amount to see the date move. To save more, assign more in **Plan**.
+4. To hold a target back, choose the category in **Plan**, edit its target and set **Starts**. Earlier months ignore it.
 
 [![A higher monthly amount brings the finish date closer](https://worthnook.app/media/goals.webp)](https://worthnook.app/media/goals.mp4)
 

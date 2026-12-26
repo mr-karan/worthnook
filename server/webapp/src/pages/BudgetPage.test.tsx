@@ -116,6 +116,28 @@ test("switching categories closes a pending target draft before it can apply to 
   expect(screen.queryByRole("region", { name: "Edit target" })).toBeNull();
 });
 
+test("a target that starts later says so, and editing it keeps its start", async () => {
+  const target = { kind: "monthly", behavior: "refill", amountCents: 50000, dueDay: null, startMonth: "2027-01" };
+  const later = { ...plan, groups: plan.groups.map(g => ({ ...g, categories: g.categories.map(c => c.categoryName === "Rent" ? { ...c, target, targetProgress: null } : c) })) };
+  const calls = serve({ "GET /api/v1/bootstrap": { ...bootstrap, budget: later }, "PUT /api/v1/budget/targets/c-rent": later });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByText("Rent", { selector: "[data-slot=plan-category-name]" }));
+  const card = await screen.findByRole("region", { name: "Target" });
+  expect(card.textContent).toContain("Starts in January 2027.");
+  const save = async () => {
+    fireEvent.click(within(await screen.findByRole("region", { name: "Target" })).getByRole("button", { name: "Edit" }));
+    return screen.getByRole("combobox", { name: "Starts" });
+  };
+  await save();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  const sent = () => calls.filter(c => c.method === "PUT").map(c => (c.body as { target: unknown }).target);
+  await waitFor(() => expect(sent()).toEqual([target]));
+  fireEvent.change(await save(), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent()).toHaveLength(2));
+  expect(sent()[1]).not.toHaveProperty("startMonth");
+});
+
 test("the selected month can change without retaining a stale assignment editor", async () => {
   const next = { ...plan, month: "2027-01", readyToAssign: 1_100_00 };
   const calls = serve({ "GET /api/v1/budget/plan": next });

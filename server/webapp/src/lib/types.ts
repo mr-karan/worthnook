@@ -99,10 +99,11 @@ export interface AuthStatus extends LedgerSettings {
 
 export type TargetBehavior = "set_aside" | "refill";
 
-export type CategoryTarget =
+/** Months before `startMonth` ignore the target, so their `targetProgress` is null. */
+export type CategoryTarget = { startMonth?: string } & (
   | { kind: "monthly"; behavior: TargetBehavior; amountCents: number; dueDay: number | null }
   | { kind: "weekly"; behavior: TargetBehavior; amountCents: number; weekday: number }
-  | { kind: "by_date"; countPurchases?: boolean; amountCents: number; dueDate: string; repeatMonths: number | null };
+  | { kind: "by_date"; countPurchases?: boolean; amountCents: number; dueDate: string; repeatMonths: number | null });
 
 export interface TargetProgress {
   neededCents: number;

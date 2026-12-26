@@ -1,4 +1,5 @@
 import { activeOutflows, stepDue } from "../bills/schedule.ts";
+import { dueDateIn, hasStarted } from "../budget/targets.ts";
 import type { Db } from "../db/index.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, salaryDay } from "../ledger/settings.ts";
@@ -66,25 +67,29 @@ export function goals(db: Db, categoryId?: string, contribution?: number): Goal[
   const inputs = loadPlanInputs(db, month, today);
   const plan = projectPlan(inputs);
   return plan.groups.flatMap(group => group.categories).flatMap((row): Goal[] => {
-    if (row.target?.kind !== "by_date" || !row.targetProgress?.dueDate || (categoryId && categoryId !== row.categoryId)) return [];
-    const { dueDate, countedCents = null } = row.targetProgress;
+    const { target, targetProgress: progress } = row;
+    if (target?.kind !== "by_date" || (categoryId && categoryId !== row.categoryId)) return [];
+    // A goal that starts later is paced from its first month.
+    const first = hasStarted(target, month) ? month : target.startMonth!;
+    const dueDate = dueDateIn(target, { month: first, startDay });
+    const countedCents = progress ? progress.countedCents ?? null : target.countPurchases ? 0 : null;
     const coveredCents = money(Math.max(0, row.availableCents + (countedCents ?? 0)));
-    const gapCents = money(Math.max(0, row.target.amountCents - row.availableCents - (countedCents ?? 0)));
-    const periods = monthsBetween(month, monthContaining(dueDate, startDay)) + 1;
+    const gapCents = money(Math.max(0, target.amountCents - row.availableCents - (countedCents ?? 0)));
+    const periods = monthsBetween(first, monthContaining(dueDate, startDay)) + 1;
     // Once money has been assigned this month, repeating that contribution starts next month.
-    const skipCurrent = row.assignedCents > 0 && periods > 1;
-    const starts = skipCurrent ? monthWindow(addMonths(month, 1), startDay).startDate : today;
-    const requiredCents = dueDate < today ? null : Math.ceil(gapCents / (periods - Number(skipCurrent)));
+    const skipCurrent = first === month && row.assignedCents > 0 && periods > 1;
+    const starts = skipCurrent ? monthWindow(addMonths(month, 1), startDay).startDate : first === month ? today : monthWindow(first, startDay).startDate;
+    const requiredCents = dueDate < today || periods < 1 ? null : Math.ceil(gapCents / (periods - Number(skipCurrent)));
     const monthlyCents = contribution ?? (skipCurrent ? row.assignedCents : requiredCents ?? 0);
     const offset = monthlyCents ? Math.ceil(gapCents / monthlyCents) - 1 + Number(skipCurrent) : Infinity;
-    const completion = !gapCents || offset === 0 ? today : offset > 1200 ? null
-      : monthWindow(addMonths(month, offset), startDay).startDate;
+    const completion = !gapCents ? today : offset === 0 ? starts : offset > 1200 ? null
+      : monthWindow(addMonths(first, offset), startDay).startDate;
     const entries = Array.from({ length: 12 }, (_, i) => {
       const window = monthWindow(addMonths(month, -i), startDay);
       return { ...window, assignedCents: inputs.assigned.get(row.categoryId)?.get(window.month) ?? 0,
         spendingCents: -(inputs.activity.get(row.categoryId)?.get(window.month) ?? 0) };
     }).filter(r => r.assignedCents || r.spendingCents);
-    return [{ categoryId: row.categoryId, name: row.categoryName, dueDate, starts, targetCents: row.target.amountCents,
+    return [{ categoryId: row.categoryId, name: row.categoryName, dueDate, starts, targetCents: target.amountCents,
       availableCents: row.availableCents, coveredCents, countedCents, gapCents, requiredCents, monthlyCents, completion, history: entries }];
   });
 }
