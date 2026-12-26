@@ -85,12 +85,20 @@ export function askTools(db: Db, today: string, currentMonth: string) {
       execute: (input) => ledgerData(spendingBreakdown(db, resolveRange(db, today, input.startMonth, input.endMonth), filter(input))),
     }),
     spending_trends: tool({
-      description: "Spending per month over a month range, net of refunds.",
+      description: "Total spending per month over a month range, net of refunds. With an accountId, also each month's spending by category.",
       inputSchema: z.object({ ...range, ...flowFilter }),
-      execute: (input) => ledgerData(spendingTrends(db, resolveRange(db, today, input.startMonth, input.endMonth), filter(input))),
+      execute: (input) => {
+        const trends = spendingTrends(db, resolveRange(db, today, input.startMonth, input.endMonth), filter(input));
+        // Every category in every month is over 100 kB for three years. income_expense carries it compactly, but not for one account.
+        return ledgerData({
+          ...trends,
+          months: trends.months.map(({ groups: _groups, categories: byCategory, ...row }) =>
+            input.accountId === undefined ? row : { ...row, categories: byCategory }),
+        });
+      },
     }),
     income_expense: tool({
-      description: "Income and spending per month over a month range, with net savings.",
+      description: "Income and spending per month over a month range, in total and for each category, with net savings.",
       inputSchema: z.object(range),
       execute: (input) => ledgerData(incomeExpense(db, resolveRange(db, today, input.startMonth, input.endMonth), {})),
     }),

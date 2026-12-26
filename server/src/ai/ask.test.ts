@@ -6,6 +6,7 @@ import { createApp } from "../app.ts";
 import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { send, testConfig } from "../test_support.ts";
+import { askTools } from "./ask.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -121,4 +122,27 @@ test("ask refuses a bad body before streaming and answers 503 when AI is off", a
   expect(off.status).toBe(503);
   expect(off.body.code).toBe("unavailable");
   expect(model.doStreamCalls).toHaveLength(0);
+});
+
+test("trends lists each month's categories only for one account; income and expense has them for all", async () => {
+  const db = migratedTestDb();
+  db.insert(schema.accounts).values([{ id: "bank", name: "Bank" }, { id: "card", name: "Card", kind: "credit_card" }]).run();
+  db.insert(schema.categoryGroups).values({ id: "g", name: "Living" }).run();
+  db.insert(schema.categories).values([{ id: "food", groupId: "g", name: "Food" }, { id: "fuel", groupId: "g", name: "Fuel" }]).run();
+  db.insert(schema.transactions).values(([
+    ["bank", "food", -300, "2026-11-05"], ["card", "food", -200, "2026-12-01"], ["bank", "fuel", -50, "2026-12-02"],
+  ] as const).map(([accountId, categoryId, amountCents, date], i) => ({ id: String(i), accountId, categoryId, amountCents, date }))).run();
+  const tools = askTools(db, "2026-12-06", "2026-12");
+  const call = async (name: "spending_trends" | "income_expense", input: object) =>
+    JSON.parse(JSON.stringify(await tools[name].execute!(input, { toolCallId: "c", messages: [], context: {} }))).data;
+
+  const all = await call("spending_trends", {});
+  expect(all.months.map((m: { spendingCents: number }) => m.spendingCents)).toEqual([300, 250]);
+  expect(all.months.some((m: object) => "categories" in m || "groups" in m)).toBe(false);
+
+  const card = await call("spending_trends", { accountId: "card" });
+  expect(card.months.at(-1).categories).toEqual([{ categoryId: "food", spendingCents: 200 }]);
+
+  const grid = await call("income_expense", {});
+  expect(grid.expenses.groups[0].categories.map((c: { name: string; cells: number[] }) => [c.name, c.cells])).toEqual([["Food", [300, 200]], ["Fuel", [0, 50]]]);
 });
