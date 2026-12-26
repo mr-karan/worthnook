@@ -10,8 +10,7 @@ function getEnv(name: string, fallback: string): string {
 }
 
 function getOptionalEnv(name: string): string | undefined {
-  const value = process.env[name];
-  return value && value.trim().length > 0 ? value.trim() : undefined;
+  return process.env[name]?.trim() || undefined;
 }
 
 function getFirstOptionalEnv(...names: string[]): string | undefined {

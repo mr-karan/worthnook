@@ -7,6 +7,9 @@ import { isLoopbackHost, loadConfig, summarizeConfig } from "./config.ts";
 const KEYS = [
   "WORTHNOOK_PORT",
   "WORTHNOOK_HOST",
+  "WORTHNOOK_HOST_PORT",
+  "WORTHNOOK_PUBLIC_URL",
+  "WORTHNOOK_TRUST_PROXY",
   "WORTHNOOK_REQUIRE_AUTH",
   "WORTHNOOK_DEMO_MODE",
   "WORTHNOOK_DEMO_USERNAME",
@@ -54,6 +57,13 @@ test("defaults load without any env", () => {
   expect(c.timezone).toBe("UTC");
   expect(c.requireAuth).toBe(false);
   expect(summarizeConfig(c).auth).toBe("OPEN (no login or key), loopback only");
+});
+
+test("empty Compose values keep the defaults and the host port does not change the server port", () => {
+  const defaults = loadConfig();
+  for (const key of KEYS) process.env[key] = "";
+  process.env.WORTHNOOK_HOST_PORT = "8801";
+  expect(loadConfig()).toEqual(defaults);
 });
 
 test("an invalid currency or timezone refuses startup", () => {
