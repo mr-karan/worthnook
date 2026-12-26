@@ -1,21 +1,26 @@
 # Worthnook
 
-> Worthnook is an open-source budgeting app you host yourself. One Docker container runs the web app, the HTTP API and an MCP server over one SQLite ledger.
+> Worthnook is an open source budget app you host yourself. One Docker container runs the web app, the HTTP API and an MCP server over one SQLite ledger.
 
 To install it and set up a person's first budget, follow install.md. It covers Docker Compose, the login handover, the agent's token and the first budget write.
 
-## Install
-
 - [install.md](https://worthnook.app/install.md): the step-by-step runbook for an agent with shell access on macOS or Linux
 
-## Use
+## Docs
 
-- [User guide](https://worthnook.app/docs/): budgeting tasks in the web app, installing on a phone, household sharing and connecting an agent
+- [Set up your first budget](https://worthnook.app/docs/index.md): Enter your balances once, then log what you spend. Worthnook shows what each category has left. It doesn't connect to your bank.
+- [Plan your money](https://worthnook.app/docs/plan.md): Plan payday, Try a purchase, Fix an overspent category
+- [Log what you spend](https://worthnook.app/docs/log.md): Match your bank statement
+- [Bills and cash flow](https://worthnook.app/docs/bills.md): Check cash flow
+- [Goals and reports](https://worthnook.app/docs/goals.md): Review a month, Try a higher rent
+- [Household and phone](https://worthnook.app/docs/household.md): Sign in without a password, Install it on a phone
+- [Connect an agent](https://worthnook.app/docs/agents.md): Ask it something, Stop an agent
+- [Run your own server](https://worthnook.app/docs/self-hosting.md): Install with Compose, Install with docker run, Choose an image tag, Open it from other devices, Back up, Restore, Update, Go back to an older version, Uninstall, Reset a lost password, Settings
+
+## Reference
+
 - [MCP guide](https://github.com/mr-karan/worthnook/blob/main/server/MCP.md): endpoints, token scopes, tools, skills and live updates
-- [HTTP API guide](https://github.com/mr-karan/worthnook/blob/main/server/README.md): money units, idempotent writes, backups and common requests
+- [HTTP API guide](https://github.com/mr-karan/worthnook/blob/main/server/README.md): money units, idempotent writes and common requests
 - OpenAPI 3.1: `GET /api/v1/openapi.json` on a running server
-
-## Source
-
 - [Repository](https://github.com/mr-karan/worthnook)
 - [Release notes](https://github.com/mr-karan/worthnook/blob/main/CHANGELOG.md)

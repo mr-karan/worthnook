@@ -1,0 +1,19 @@
+# Log what you spend
+
+Choose **Log expense** on any screen. Enter the amount, payee, category and account.
+
+[![A small purchase logged from Overview, and the amount left to spend going down](https://worthnook.app/media/hero.webp)](https://worthnook.app/media/hero.mp4)
+
+- **Refund.** Choose **In** and the category of the purchase. A refund lowers your spending and never counts as income.
+- **Card payment.** Choose **Transfer** from your bank account to the card. The purchase already counted as spending when you made it.
+- **Mistake.** Correct the entry in **Activity**.
+
+Without a connection, the save fails and nothing is kept on your device.
+
+## Match your bank statement
+
+1. In **Accounts**, choose **Reconcile** beside the account.
+2. Enter the bank's posted balance, without pending charges. For a card you owe money on, choose **Owed**.
+3. Tick the entries your bank has posted until you see **Balances match**, then choose **Reconcile**.
+
+If a charge is missing or logged twice, correct it in **Activity** and start again. Reconciling never changes an amount.

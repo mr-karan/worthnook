@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Bills and cash flow · Worthnook docs</title>
+    <meta name="description" content="Bills shows what is left to pay this month. Covered means the category holds enough money. It doesn't mean paid.">
+    <link rel="canonical" href="https://worthnook.app/docs/bills/">
+    <link rel="alternate" type="text/markdown" href="/docs/bills.md">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/docs.css?v=8c05014">
+    <script src="/app.js?v=6" defer></script>
+    <script src="/docs.js?v=a598f445" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Worthnook</a>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/mr-karan/worthnook">GitHub</a>
+      <a class="wide" href="https://demo.worthnook.app/app/login">Live demo</a>
+      <button id="theme" hidden type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
+      </button>
+    </header>
+    <details class="menu">
+      <summary>All docs pages</summary>
+      <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+    </details>
+    <div class="page">
+      <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+      <main id="main">
+        <article id="start">
+<h1 id="bills-and-cash-flow">Bills and cash flow</h1>
+<p><strong>Bills</strong> shows what is left to pay this month. <strong>Covered</strong> means the category holds enough money. It doesn't mean paid.</p>
+<ol>
+<li>Choose <strong>Add bill</strong> and enter the amount, due date, account and category.</li>
+<li>When you pay, choose <strong>Mark paid</strong>. This logs the payment for you.</li>
+<li>If the app offers a charge you already logged, choose that one. <strong>Record new payment</strong> would count it twice.</li>
+</ol>
+<figure><video class="light" poster="/media/bills.webp" aria-label="Mark paid lowers what is left to pay" controls muted loop playsinline preload="none"><source src="/media/bills.mp4" type="video/mp4"></video><video class="dark" poster="/media/bills-dark.webp" aria-label="Mark paid lowers what is left to pay" controls muted loop playsinline preload="none"><source src="/media/bills-dark.mp4" type="video/mp4"></video></figure>
+<p>If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. <strong>Recurring charges</strong> lists prices that moved more than 5% and charges that stopped.</p>
+<h2 id="check-cash-flow">Check cash flow</h2>
+<ol>
+<li>In <strong>Accounts</strong>, choose <strong>Cash flow</strong> and pick the account that pays.</li>
+<li>Keep <strong>Without income</strong> and look for <strong>First projected shortfall</strong>.</li>
+<li>Choose <strong>Schedule income</strong> to add your salary, then <strong>Include expected income</strong>. Log the deposit when it arrives.</li>
+</ol>
+<figure><img class="light" src="/media/cash-flow.webp" alt="Cash flow for one account over 30 days" loading="lazy"><img class="dark" src="/media/cash-flow-dark.webp" alt="Cash flow for one account over 30 days" loading="lazy"></figure>
+<p>Moving money between categories doesn't change a bank balance. To fix a shortfall, move money between accounts. Cash flow leaves out purchases and card payments you haven't entered.</p>
+        </article>
+        <p class="after"><a href="/docs/goals/">Next: Goals and reports</a><a href="/docs/bills.md">This page as Markdown</a></p>
+      </main>
+    </div>
+  </body>
+</html>

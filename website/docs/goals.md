@@ -1,0 +1,21 @@
+# Goals and reports
+
+**Goals** shows when you will reach a target at the rate you save.
+
+1. Choose **New goal**, pick a category, and enter the amount and date.
+2. For a trip, turn on **Count purchases toward this goal**, so that buying the flights doesn't set you back. Leave it off for an emergency fund.
+3. Try another monthly amount to see the date move. To save more, assign more in **Plan**.
+
+[![A higher monthly amount brings the finish date closer](https://worthnook.app/media/goals.webp)](https://worthnook.app/media/goals.mp4)
+
+## Review a month
+
+In **Reports**, **Monthly review** compares this month with the same days last month. Choose a figure to see its transactions.
+
+![The monthly review with income, spending and money invested](https://worthnook.app/media/reports.webp)
+
+To keep SIPs out of your spending, edit their group in **Plan** and set **Group type** to **Investing**. They then show as **Invested**. Your plan and cash flow still count them.
+
+## Try a higher rent
+
+In **Reports**, open **Forecast**. Enter your everyday spending and the extra rent, then choose **Compare**. Check the lowest balance as well as the last one.
