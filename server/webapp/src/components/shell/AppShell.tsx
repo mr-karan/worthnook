@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 
+import { LEDGER } from "@/api/ledger";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { TopBar } from "./TopBar";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
@@ -14,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAiEnabled, useSession } from "@/hooks/useSession";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { SessionPending } from "@/pages/LoginPage";
+import { PAGES, warm } from "@/pages/pages";
 
 const QuickAddDialog = lazy(() => import("./QuickAddDialog").then((m) => ({ default: m.QuickAddDialog })));
 const AccountDialog = lazy(() => import("@/components/accounts/AccountDialog").then((m) => ({ default: m.AccountDialog })));
@@ -42,6 +45,29 @@ export function AppShell() {
   return <SignedInShell />;
 }
 
+/** Once the page on screen has its figures, loads the months beside it and the other pages, so the next click needs no network. */
+function WarmPages() {
+  const client = useQueryClient();
+  const { pathname, search } = useLocation();
+  const reading = useIsFetching({ queryKey: [LEDGER], type: "active" }) > 0;
+  useEffect(() => {
+    if (reading || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    let stopped = false;
+    const timer = window.setTimeout(async () => {
+      await warm(client, { pathname, search }, "beside");
+      for (const path of Object.keys(PAGES)) {
+        if (stopped) return;
+        await warm(client, { pathname: path, search: "" });
+      }
+    }, 100);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [client, pathname, reading, search]);
+  return null;
+}
+
 /** A toast has role dialog but takes no typing, so it is not a blocking overlay. */
 const BLOCKING_OVERLAY = '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="alert-dialog-content"]';
 
@@ -63,6 +89,12 @@ function SignedInShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
+  const client = useQueryClient();
+  // Pointing at, pressing or focusing a link starts its page before the click.
+  const warmLink = ({ target }: { target: EventTarget }) => {
+    const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
+    if (link) void warm(client, link);
+  };
   const canvasRef = useRef<HTMLElement>(null);
   const scrollPositions = useRef(new Map<string, number>());
   const previousPath = useRef(location.pathname);
@@ -151,7 +183,9 @@ function SignedInShell() {
   );
 
   return (
-    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background lg:flex-row">
+    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background lg:flex-row"
+      onPointerOver={warmLink} onPointerDown={warmLink} onFocus={warmLink}>
+      <WarmPages />
       <SkipLink />
       {isDesktop
         ? <SideRail onOpenAddAccount={shellActions.openAddAccount} onShortcuts={() => setShortcutsOpen(true)}>{actions}</SideRail>

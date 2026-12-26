@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useEffect } from "react";
 import { formatPeriodRange } from "./periodDates";
 
-export function PeriodNavigation({ period }: { period?: OverviewResponse["period"] }) {
+export function PeriodNavigation({ period }: { period?: Pick<OverviewResponse["period"], "startDate" | "endDate" | "previousAsOf" | "nextAsOf" | "isCurrent"> }) {
   const [params, setParams] = useSearchParams();
   useEffect(() => {
     if (!params.has("period")) return;

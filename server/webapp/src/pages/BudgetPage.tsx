@@ -140,7 +140,7 @@ export function BudgetPage() {
 
   const failed = launch.isLoadingError ? launch : other.isLoadingError ? other : null;
   if (failed) return <><PageHeader title="Plan" /><ErrorState message={failed.error?.message} onRetry={() => void failed.refetch()} /></>;
-  if (!month || !plan) return <><PageHeader title="Plan" /><BudgetSkeleton /></>;
+  if (!month || !plan) return <><PageHeader title="Plan">{month && <MonthArrows anchor={anchor} onShiftMonth={shiftMonth} />}</PageHeader><BudgetSkeleton /></>;
   const userGroups = (launch.data?.categoryGroups ?? []).filter(group => !isCardPaymentGroupId(allGroups, group.id));
   const groups = userGroups.filter(group => !group.isIncome);
   const offPlan = userGroups.filter(group => !allGroups.some(row => row.groupId === group.id));
@@ -262,6 +262,23 @@ function readyToAssignWords(readyToAssign: number, unstarted: boolean): { label:
     : { label: "All money assigned", hint: "All money is in categories." };
 }
 
+function MonthArrows({ anchor, onShiftMonth, children }: { anchor: Date; onShiftMonth: (delta: number) => void; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-1 @max-md/page:ms-auto">
+      <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => onShiftMonth(-1)}>
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+      <div className="min-w-0 text-center">
+        <h2 className="text-base font-bold leading-tight">{monthTitle(anchor)}</h2>
+        {children}
+      </div>
+      <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => onShiftMonth(1)}>
+        <ChevronRight aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
 function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, statusFilter, onShiftMonth, onToggleFilter, onClearFilters, onReview, unstarted }: {
   anchor: Date;
   addMenu: ReactNode;
@@ -291,18 +308,9 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
         </>}
         {addMenu}
       </>}>
-        <div className="flex items-center gap-1 @max-md/page:ms-auto">
-          <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => onShiftMonth(-1)}>
-            <ChevronLeft aria-hidden="true" />
-          </Button>
-          <div className="min-w-0 text-center">
-            <h2 className="text-base font-bold leading-tight">{monthTitle(anchor)}</h2>
-            {!period.startDate.endsWith("-01") && <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{formatPeriodRange(period.startDate, period.endDate)}</p>}
-          </div>
-          <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => onShiftMonth(1)}>
-            <ChevronRight aria-hidden="true" />
-          </Button>
-        </div>
+        <MonthArrows anchor={anchor} onShiftMonth={onShiftMonth}>
+          {!period.startDate.endsWith("-01") && <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{formatPeriodRange(period.startDate, period.endDate)}</p>}
+        </MonthArrows>
       </PageHeader>
       <div data-slot="ready-to-assign" data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
         className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl p-4 @max-md/page:grid @max-md/page:grid-cols-[1fr_auto] @max-md/page:gap-y-0 @md/page:gap-x-8 @2xl/page:p-6",

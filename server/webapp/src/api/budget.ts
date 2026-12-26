@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import type { AutoAssignStrategy, Bootstrap, BudgetPlan, CategoryTarget } from "@/lib/types";
@@ -8,13 +8,13 @@ import { bootstrapKey, budgetKey, invalidateLedger } from "./ledger";
 
 export type { AutoAssignStrategy, BudgetCategoryPlan, BudgetGroupPlan, BudgetPlan, CategoryStatus, CategoryTarget, TargetBehavior, TargetProgress } from "@/lib/types";
 
-export function useBudgetPlan(month: string | null) {
-  return useQuery({
-    queryKey: budgetKey(month ?? ""),
-    enabled: month !== null,
-    queryFn: ({ signal }) => api.get<BudgetPlan>(`/api/v1/budget/plan?month=${encodeURIComponent(month ?? "")}`, signal),
+export const budgetPlanQuery = (month: string) =>
+  queryOptions({
+    queryKey: budgetKey(month),
+    queryFn: ({ signal }) => api.get<BudgetPlan>(`/api/v1/budget/plan?month=${encodeURIComponent(month)}`, signal),
   });
-}
+
+export const useBudgetPlan = (month: string | null) => useQuery({ ...budgetPlanQuery(month ?? ""), enabled: month !== null });
 
 function refreshPlan(client: QueryClient, month: string, plan: BudgetPlan) {
   const launch = client.getQueryData<Bootstrap>(bootstrapKey);

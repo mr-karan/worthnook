@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 test.each([true, false])("navigation uses launch balances and keeps logging available without AI (desktop %s)", async (desktop) => {
   stubMatchMedia((query) => desktop && query.includes("1024px"));
-  const calls = mockServer({
+  mockServer({
     "GET /api/v1/auth/status": { ...authStatus, aiEnabled: false },
     "GET /api/v1/bootstrap": { ...bootstrap, settings: { ...bootstrap.settings, aiEnabled: false } },
   });
@@ -21,5 +21,4 @@ test.each([true, false])("navigation uses launch balances and keeps logging avai
   const card = await screen.findByRole("link", { name: /Amex.*₹3,000 owed/ });
   expect(card.getAttribute("href")).toContain("accounts=a-card");
   expect(screen.getByRole("link", { name: /HDFC Savings.*₹40,000/ })).toBeTruthy();
-  expect(calls.map((c) => c.path)).not.toContain("/api/v1/accounts");
 });

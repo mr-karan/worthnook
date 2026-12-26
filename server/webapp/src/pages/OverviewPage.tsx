@@ -19,6 +19,7 @@ import { cn } from "cn";
 import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { Standing } from "./overview/NeedsAction";
+import { loadingPeriod } from "./overview/periodDates";
 import { PeriodNavigation } from "./overview/PeriodNavigation";
 import { SpendingComparison } from "./overview/SpendingComparison";
 import { buildCategoryGroups, groupByDate, registerBlocks } from "./transactions/filters";
@@ -46,7 +47,7 @@ export function OverviewPage() {
       </section>
     )}
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <PeriodNavigation period={period} />
+      <PeriodNavigation period={period ?? loadingPeriod(asOf, boot.data?.settings.salaryDay)} />
       {period && <Link className="focus-ring inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-primary hover:underline active:opacity-75"
         to={"/reports?month=" + period.month}>Monthly review <ArrowRight className="size-4" aria-hidden="true" /></Link>}
     </div>

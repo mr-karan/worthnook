@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import type { DateRange } from "@/lib/dates";
@@ -24,9 +24,10 @@ export interface OverviewResponse {
   recentActivity: Transaction[];
 }
 
-export function useOverview(asOf?: string) {
-  return useQuery({
+export const overviewQuery = (asOf?: string) =>
+  queryOptions({
     queryKey: [LEDGER, "overview", asOf ?? "today"],
     queryFn: ({ signal }) => api.get<OverviewResponse>(`/api/v1/overview${asOf ? `?${new URLSearchParams({ asOf })}` : ""}`, signal),
   });
-}
+
+export const useOverview = (asOf?: string) => useQuery(overviewQuery(asOf));
