@@ -63,6 +63,7 @@ describe("GET /api/v1/transactions/search", () => {
     expect(await ids("accountId=a1&accountId=a2")).toEqual(["in-a1", "in-a2"]);
     expect(await ids("categoryId=food&categoryId=rent")).toEqual(["in-a1", "in-a3"]);
     expect(await ids("uncategorised=true")).toEqual(["loose"]);
+    expect(await ids("excludeCategoryId=food&excludeCategoryId=rent")).toEqual(["in-a2", "loose"]);
     // Filters this server dropped fail by name instead of silently matching everything.
     for (const stale of ["filterAccountId=a1", "filterCategoryId=food", "filterUncategorised=true", "reviewed=true", "duplicate=false", "sort=reviewedAt"]) {
       const response = await app.request(`/api/v1/transactions/search?${stale}`);

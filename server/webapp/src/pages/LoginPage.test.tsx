@@ -1,8 +1,13 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { Navigate, Route, Routes } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { authStatus, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { useBootstrap } from "@/api/ledger";
+import { SessionSync, useSession } from "@/hooks/useSession";
+import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { currencyMinorDigits } from "@/lib/money";
+import { authStatus, bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { LoginPage } from "./LoginPage";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -28,4 +33,33 @@ test.each([true, false])("only a public demo skips credential entry (demo = %s)"
   await screen.findByRole("alert");
   expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([login]);
   expect(submit.hasAttribute("disabled")).toBe(false);
+});
+
+function Bills() {
+  const { session } = useSession();
+  const ledger = useBootstrap();
+  if (session.kind !== "signedIn") return session.kind === "signedOut" ? <Navigate to="/login" state={{ from: "/bills" }} /> : null;
+  return <p>Bills of {ledger.data?.owner?.name ?? "nobody yet"}</p>;
+}
+
+test("signing in returns to the page you left, in the household's currency, with nothing kept from the last person", async () => {
+  stubMatchMedia();
+  let loggedIn = true;
+  let reads = 0;
+  mockServer({
+    "GET /api/v1/auth/status": () => ({ ...authStatus, loggedIn, currencyCode: "JPY", minorDigits: 0 }),
+    "GET /api/v1/bootstrap": () => ++reads === 1 ? bootstrap : new Promise(() => undefined),
+    "POST /api/v1/auth/login": () => { loggedIn = true; return { user: authStatus.owner }; },
+  });
+  renderPage("*", <><SessionSync /><Routes>
+    <Route path="/login" element={<LoginPage />} /><Route path="/bills" element={<Bills />} />
+  </Routes></>, "/bills");
+  await screen.findByText("Bills of Karan");
+  loggedIn = false;
+  window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "sam" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "sample fixture" } });
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  await screen.findByText("Bills of nobody yet");
+  expect(currencyMinorDigits()).toBe(0);
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import * as schema from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
@@ -125,4 +125,32 @@ test("with auth off, the API is open and status reports logged in once an owner 
   expect((await send(app, "GET", "/api/v1/auth/status")).body).toMatchObject({ setupRequired: true, loggedIn: false });
   await send(app, "POST", "/api/v1/auth/setup", owner);
   expect((await send(app, "GET", "/api/v1/auth/status")).body).toMatchObject({ setupRequired: false, loggedIn: true });
+});
+
+test("a session ends 30 days after its last use", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const { app } = testApp({ requireAuth: true });
+    const claimed = await send(app, "POST", "/api/v1/auth/setup", owner);
+    const later = async (days: number) => {
+      vi.setSystemTime(Date.now() + days * 86_400_000);
+      return (await send(app, "GET", "/api/v1/accounts", undefined, { cookie: cookieOf(claimed.headers) })).status;
+    };
+    expect([await later(29), await later(29), await later(31)]).toEqual([200, 200, 401]);
+  } finally { vi.useRealTimers(); }
+});
+
+test("a read-only session is Bearer only", async () => {
+  const { app } = testApp({ requireAuth: true });
+  await send(app, "POST", "/api/v1/auth/setup", owner);
+  const { body } = await send(app, "POST", "/api/v1/auth/login", { username: "karan", password: owner.password, scope: "read-only" });
+  expect((await send(app, "GET", "/api/v1/accounts", undefined, { authorization: `Bearer ${body.token}` })).status).toBe(200);
+  expect((await send(app, "GET", "/api/v1/accounts", undefined, { cookie: `worthnook_session=${body.token}` })).status).toBe(403);
+});
+
+test("an eleventh login within a minute is refused", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const statuses: number[] = [];
+  for (let i = 0; i < 11; i++) statuses.push((await send(app, "POST", "/api/v1/auth/login", {})).status);
+  expect(statuses).toEqual([...Array<number>(10).fill(400), 429]);
 });

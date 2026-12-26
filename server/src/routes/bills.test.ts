@@ -175,7 +175,7 @@ test("the summary splits the month into overdue, due soon, upcoming and paid, an
   await send(app, "POST", "/api/v1/budget/assign", { categoryId: "net", month: "2026-12", assignedCents: 2_000_00 });
   await send(app, "POST", "/api/v1/budget/assign", { categoryId: "rent", month: "2026-12", assignedCents: 32_000_00 });
   const rent = await createBill(app, { name: "Rent", payeeName: "Landlord", accountId: "bank", categoryId: "rent", amountCents: -32_000_00, cadence: "monthly", nextDueDate: "2026-12-03" });
-  const act = await createBill(app, { name: "ACT Fibernet", accountId: "bank", categoryId: "net", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-12-08", remindDaysBefore: 3 });
+  const act = await createBill(app, { name: "ACT Fibernet", accountId: "bank", categoryId: "net", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-12-13", remindDaysBefore: 3 });
   await createBill(app, { ...netflix, nextDueDate: "2026-12-18" });
   const icloud = await createBill(app, { name: "Apple iCloud+", accountId: "card", categoryId: "subs", amountCents: -219_00, cadence: "monthly", nextDueDate: "2026-12-04" });
   await createBill(app, { name: "Cult.fit", accountId: "card", categoryId: "subs", amountCents: -1_499_00, cadence: "monthly", nextDueDate: "2026-11-28" });
@@ -192,7 +192,7 @@ test("the summary splits the month into overdue, due soon, upcoming and paid, an
 
   expect(body.dueSoon.map((r: any) => [r.bill.name, r.dueDate, r.status, r.daysUntilDue])).toEqual([
     ["Cult.fit", "2026-11-28", "overdue", -8],
-    ["ACT Fibernet", "2026-12-08", "due_soon", 2],
+    ["ACT Fibernet", "2026-12-13", "due_soon", 7],
   ]);
   expect(body.upcoming.map((r: any) => [r.bill.name, r.dueDate, r.status])).toEqual([
     ["Netflix", "2026-12-18", "upcoming"],
@@ -364,4 +364,14 @@ test("changing the payment's merchant cancels a pending choice, without creating
   await send(app, "PATCH", "/api/v1/transactions/" + transactionId, { payeeName: "Other" });
   expect((await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { transactionId, dueDate: "2026-12-06" })).status).toBe(409);
   expect(db.select().from(schema.transactions).all()).toMatchObject([{ recurrenceId: null }]);
+});
+
+test("a transfer never pays a bill, and a bill named like a card payment stays an expense", async () => {
+  const { app } = makeApp();
+  const bill = await createBill(app, { name: "Card fee", payeeName: "Credit card payment", accountId: "bank", amountCents: -500_00, cadence: "monthly", nextDueDate: "2026-12-06" });
+  const path = `/api/v1/bills/${bill.id}/mark-paid`;
+  const transfer = await send(app, "POST", "/api/v1/transactions", { accountId: "bank", transferAccountId: "card", amountCents: -500_00, date: "2026-12-06" });
+  expect((await send(app, "POST", path, { transactionId: transfer.body.transaction.id })).status).toBe(400);
+  const paid = await send(app, "POST", path, {});
+  expect(paid.body.transaction).toMatchObject({ recurrenceId: bill.id, transferGroupId: null });
 });

@@ -53,6 +53,8 @@ describe("weekly targets", () => {
     const monday: CategoryTarget = { kind: "weekly", behavior: "set_aside", amountCents: 500_00, weekday: 1 };
     expect(targetProgress(thursday, calendarOctober, figures(0)).neededCents).toBe(2_500_00);
     expect(targetProgress(monday, calendarOctober, figures(0)).neededCents).toBe(2_000_00);
+    // 31 October is the fifth Saturday.
+    expect(targetProgress({ ...thursday, weekday: 6 }, calendarOctober, figures(0)).neededCents).toBe(2_500_00);
   });
 });
 

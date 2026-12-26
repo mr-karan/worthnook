@@ -107,12 +107,16 @@ describe("quick-entry category resolution", () => {
     expect(r).toMatchObject({ categoryId: "groc", categorySource: "dictionary", payeeSource: "payee_memory" });
   });
 
-  test("an account hint that is a card's last digits picks that card", async () => {
+  test("an account hint that is one card's last digits picks that card", async () => {
     mockChat.mockResolvedValue({ amount_minor: 45000, payee: "Blinkit", account_hint: "card 7730", confidence: 0.9 });
     const r = await parseQuickEntry(cfg, baseReq({
       accounts: [account("a1", "HDFC Savings", "4821"), account("a2", "HDFC Millennia", "7730")],
     }));
     expect(r.accountId).toBe("a2");
+    const shared = await parseQuickEntry(cfg, baseReq({
+      accounts: [account("a1", "HDFC Savings", "7730"), account("a2", "HDFC Millennia", "7730")],
+    }));
+    expect(shared.accountId).toBeNull();
   });
 
   test("a note with no date books today", async () => {

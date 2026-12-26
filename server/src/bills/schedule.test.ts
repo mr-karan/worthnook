@@ -61,6 +61,7 @@ test("an unlinked row with the bill's account, payee and amount settles the olde
   row(db, { id: "paid", date: "2026-03-08", payeeName: "  act   FIBERNET " });
   row(db, { id: "other-account", date: "2026-03-09", accountId: "card" });
   row(db, { id: "refund", date: "2026-03-09", amountCents: 1_085_00 });
+  row(db, { id: "transfer", date: "2026-03-07", transferGroupId: "move", transferAccountId: "card" });
   row(db, { id: "linked", date: "2026-03-09" });
   db.insert(schema.recurrences).values({ id: "other", name: "Other", accountId: "bank", amountCents: -1, cadence: "yearly", nextDueDate: "2027-01-01" }).run();
   db.update(schema.transactions).set({ recurrenceId: "other" }).where(eq(schema.transactions.id, "linked")).run();

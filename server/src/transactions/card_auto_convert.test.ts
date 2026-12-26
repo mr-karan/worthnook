@@ -20,7 +20,7 @@ function setup(storedCardCredit: boolean) {
     accountId: "bank", date: "2026-09-15", amountCents: -5000, payeeName: WORDING, ...body,
   });
   const rows = () => db.select().from(tables.transactions).all();
-  return { create, rows };
+  return { create, rows, db };
 }
 
 test("an uncategorised card-bill payment links the stored card credit", async () => {
@@ -56,4 +56,15 @@ test("an omitted cleared saves cleared and an explicit false stays uncleared", a
   const rows = ctx.rows();
   expect(rows.find((r) => r.accountId === "bank" && r.payeeName === WORDING)).toMatchObject({ cleared: true });
   expect(rows.find((r) => r.id === pending.body.transaction.id)).toMatchObject({ cleared: false });
+});
+
+test("a payment that only names a card, or whose card credit was already categorised, waits for a person", async () => {
+  const vague = setup(true);
+  await vague.create({ payeeName: "Regalia lounge" });
+  const decided = setup(true);
+  decided.db.insert(tables.categoryGroups).values({ id: "g", name: "Living" }).run();
+  decided.db.insert(tables.categories).values({ id: "food", groupId: "g", name: "Food" }).run();
+  decided.db.update(tables.transactions).set({ categoryId: "food" }).run();
+  await decided.create();
+  for (const { rows } of [vague, decided]) expect(rows().map((r) => r.transferGroupId)).toEqual([null, null]);
 });

@@ -289,10 +289,13 @@ test("stateful MCP subscriptions deliver committed changes, stop on unsubscribe 
     await send(app, "POST", "/api/v1/accounts", { name: "Bank" }, owner);
     await vi.waitFor(() => expect(updated).toEqual([uri]));
     expect(logs).toEqual(["Ledger updated."]);
+    const { body: { accounts: [bank] } } = await send(app, "GET", "/api/v1/accounts", undefined, owner);
+    await send(app, "POST", "/api/v1/transactions", { accountId: bank.id, amountCents: -100, date: "2026-09-01" }, owner);
+    await vi.waitFor(() => expect(updated.splice(0)).toEqual([uri, uri]));
     await client.unsubscribeResource({ uri });
     await client.subscribeResource({ uri: "worthnook://bootstrap" });
     await send(app, "POST", "/api/v1/accounts", { name: "Cash" }, owner);
-    await vi.waitFor(() => expect(updated).toEqual([uri, "worthnook://bootstrap"]));
+    await vi.waitFor(() => expect(updated).toEqual(["worthnook://bootstrap"]));
     await transport.terminateSession();
     expect((await app.request(path, { headers })).status).toBe(404);
   } finally { await client.close(); }

@@ -39,3 +39,10 @@ test("undo reaches a target saved before targets had months", async () => {
   expect((await send(app, "POST", "/api/v1/changes/undo", { id })).status).toBe(200);
   expect(dump(db)).toBe(start);
 });
+
+test("a change list cannot reach sign-in or token administration", async () => {
+  const { app } = testApp();
+  for (const tool of ["create_token", "revoke_token", "change_password", "logout"]) {
+    expect((await send(app, "POST", "/api/v1/changes/preview", { steps: [{ tool }] })).body).toMatchObject({ code: "unknown_step" });
+  }
+});

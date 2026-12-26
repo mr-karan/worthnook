@@ -45,6 +45,7 @@ test("bodies parse strictly, dates must be real, and an illegal projection is a 
     { ...expense, origin: "sms" },
     { ...expense, tags: [] },
     { ...expense, date: "2026-02-30" },
+    { ...expense, date: "2099-01-01" },
     { ...expense, amountCents: 1.5 },
   ]) {
     expect((await send(app, "POST", "/api/v1/transactions", body)).status, JSON.stringify(body)).toBe(400);

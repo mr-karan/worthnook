@@ -183,3 +183,36 @@ test("a recurring suggestion prefills a draft and never schedules without confir
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(calls.every(c => c.method === "GET")).toBe(true);
 });
+
+test("saving a schedule keeps income positive and a bill negative", async () => {
+  const salary = bill({ id: "b-salary", name: "Salary", amountCents: 90_000_00, categoryId: null, categoryName: null });
+  const calls = serve({
+    "GET /api/v1/bootstrap": { ...bootstrap, bills: { ...summary, otherBills: [salary, insurance] } },
+    "PATCH /api/v1/bills/b-salary": { bill: salary }, "PATCH /api/v1/bills/b-ins": { bill: insurance },
+  });
+  renderPage("/bills", <BillsPage />);
+  for (const name of ["Salary", "Insurance"]) {
+    fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
+  expect(calls.filter((c) => c.method === "PATCH").map((c) => (c.body as { amountCents: number }).amountCents)).toEqual([90_000_00, -12_000_00]);
+});
+
+test("a payment another device changed says so and shows the bill as it is now", async () => {
+  // An unlinked charge already covers the bill's own date, so the shown date is a later one.
+  const due = { ...summary.dueSoon[0]!, dueDate: "2027-01-07" };
+  let current: BillsSummary = { ...summary, dueSoon: [due] };
+  const calls = serve({
+    "GET /api/v1/bootstrap": () => ({ ...bootstrap, bills: current }),
+    "POST /api/v1/bills/b-rent/mark-paid": () => {
+      current = { ...summary, dueSoon: [] };
+      return Response.json({ error: "Rent changed on another device." }, { status: 409 });
+    },
+  });
+  renderPage("/bills", <BillsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Mark Rent paid" }));
+  expect(await screen.findByText("Rent changed on another device.")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Mark Rent paid" })).toBeNull());
+  expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ dueDate: "2027-01-07" });
+});
