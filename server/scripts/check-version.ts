@@ -7,7 +7,8 @@ const compose = Bun.YAML.parse(await Bun.file("docker-compose.yml").text()) as {
   services: { worthnook: { image: string } };
 };
 const image = compose.services.worthnook.image;
-if (webapp.version !== version || image !== "ghcr.io/mr-karan/worthnook:" + version ||
+if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
+    webapp.version !== version || image !== "ghcr.io/mr-karan/worthnook:" + version ||
     (tag !== undefined && tag !== "v" + version)) {
   throw new Error(`Version mismatch: server ${version}, webapp ${webapp.version}, image ${image}, tag ${tag ?? "(unset)"}`);
 }

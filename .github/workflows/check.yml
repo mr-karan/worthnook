@@ -34,3 +34,5 @@ jobs:
       - name: Build web app
         timeout-minutes: 5
         run: just build-web
+      - name: Test release scripts without publishing
+        run: bash .github/scripts/test-release.sh

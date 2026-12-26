@@ -25,3 +25,16 @@ Security fixes target the latest release. Development on the default branch is b
 - Configuring a model sends relevant ledger context to that provider for expense drafts and Ask. Agents receive the results of the tools they call. Keep private ledger content out of diagnostic logs.
 
 Report unintended disclosure, a token or member doing more than its scope allows, an invitation that works twice or after it expires, accidental duplicate writes, broken financial invariants and changes through read-only interfaces. Only test instances you own or have permission to use.
+
+## Verify a release image
+
+For releases after 0.3.0, copy the `gh attestation verify` command from the [release notes](https://github.com/mr-karan/worthnook/releases). Sign in to the [GitHub CLI](https://cli.github.com/manual/gh_auth_login) first. The command checks the image digest against the repository, release workflow and Git tag. If verification fails, stop before you update.
+
+Use the full `image:` line from the same notes to pin the verified digest in Compose. The attached Compose file pins the exact version. The `latest` tag and the matching minor tag, such as `0.3`, move only when the release has the highest version.
+
+To inspect the software bill of materials and build provenance for each architecture, set `IMAGE` to the image reference from the notes, including the digest.
+
+```sh
+docker buildx imagetools inspect "$IMAGE" --format '{{json .SBOM}}'
+docker buildx imagetools inspect "$IMAGE" --format '{{json .Provenance}}'
+```
