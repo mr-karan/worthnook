@@ -375,3 +375,13 @@ test("a transfer never pays a bill, and a bill named like a card payment stays a
   const paid = await send(app, "POST", path, {});
   expect(paid.body.transaction).toMatchObject({ recurrenceId: bill.id, transferGroupId: null });
 });
+
+test("a bill due today is due soon, not overdue, and an unreadable request does not pay it", async () => {
+  const { app, db } = makeApp();
+  const bill = await createBill(app, { ...netflix, nextDueDate: "2026-12-06" });
+  const { body } = await send(app, "GET", "/api/v1/bills/summary");
+  expect(body.dueSoon).toMatchObject([{ status: "due_soon", daysUntilDue: 0 }]);
+  expect(body.totals).toMatchObject({ overdueCents: 0, dueSoonCents: 649_00 });
+  expect((await app.request(`/api/v1/bills/${bill.id}/mark-paid`, { method: "POST", body: '{"dueDate":' })).status).toBe(400);
+  expect(db.select().from(schema.transactions).all()).toEqual([]);
+});

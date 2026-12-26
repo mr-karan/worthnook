@@ -40,6 +40,15 @@ test("undo reaches a target saved before targets had months", async () => {
   expect(dump(db)).toBe(start);
 });
 
+test("saving the same values again records no change", async () => {
+  const { app } = testApp();
+  const { body: { account } } = await send(app, "POST", "/api/v1/accounts", { name: "Bank" });
+  const recorded = async () => (await send(app, "GET", "/api/v1/changes")).body.changes.length;
+  expect(await recorded()).toBe(1);
+  expect((await send(app, "PATCH", "/api/v1/accounts/" + account.id, { name: "Bank" })).status).toBe(200);
+  expect(await recorded()).toBe(1);
+});
+
 test("a change list cannot reach sign-in or token administration", async () => {
   const { app } = testApp();
   for (const tool of ["create_token", "revoke_token", "change_password", "logout"]) {

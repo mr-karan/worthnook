@@ -456,7 +456,10 @@ test("undo puts back the old assignment once", async () => {
   undoKey();
   await screen.findByText("Undid: Assigned ₹6,000 to Dining out");
   undoKey();
-  expect(assigned(calls)).toEqual([6_000_00, 5_000_00]);
+  // A later save, so a second undo would have been sent before it.
+  await assignFood("7000");
+  await screen.findByText("Assigned ₹7,000 to Dining out");
+  expect(assigned(calls)).toEqual([6_000_00, 5_000_00, 7_000_00]);
 });
 
 test("the next person to sign in cannot undo the last one's edit", async () => {
@@ -469,7 +472,9 @@ test("the next person to sign in cannot undo the last one's edit", async () => {
   window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   await waitFor(() => expect(screen.queryByText("Assigned ₹6,000 to Dining out")).toBeNull());
   undoKey();
-  expect(assigned(calls)).toEqual([6_000_00]);
+  await assignFood("7000");
+  await screen.findByText("Assigned ₹7,000 to Dining out");
+  expect(assigned(calls)).toEqual([6_000_00, 7_000_00]);
 });
 
 test("assigning in another month leaves this month's figures alone", async () => {

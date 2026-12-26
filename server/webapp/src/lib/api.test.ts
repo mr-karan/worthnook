@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
+import { MutationObserver } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { mockServer } from "@/test/harness";
 import { ApiError, UNAUTHORIZED_EVENT, api, formErrors } from "./api";
+import { queryClient } from "./query";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,10 +20,13 @@ test("a refused session ends it everywhere, but a wrong password stays a form er
   window.removeEventListener(UNAUTHORIZED_EVENT, ended);
 });
 
-test("a write whose reply is lost says it may have been saved", async () => {
+test("a write whose reply is lost says it may have been saved, and is not sent again", async () => {
   vi.stubGlobal("fetch", async () => { throw new TypeError("offline"); });
   await expect(api.post("/api/v1/transactions")).rejects.toThrow("Could not confirm the change.");
   await expect(api.get("/api/v1/bootstrap")).rejects.toThrow("Could not reach the server.");
+  const send = vi.fn(() => api.post("/api/v1/transactions"));
+  await expect(new MutationObserver(queryClient, { mutationFn: send }).mutate()).rejects.toThrow("Could not confirm the change.");
+  expect(send).toHaveBeenCalledOnce();
 });
 
 test("a problem with a field the form does not show still reaches the person", () => {

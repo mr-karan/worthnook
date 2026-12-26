@@ -89,6 +89,16 @@ test("a payment matching two identical subscriptions settles neither", () => {
   expect(ledger.open.map((o) => o.bill.id)).toEqual(["a", "b"]);
 });
 
+test("two payments inside one cycle settle neither, however late they are", () => {
+  const db = ledgerDb();
+  db.insert(schema.recurrences).values({
+    id: "act", name: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-01-10", anchorDay: 10,
+  }).run();
+  row(db, { id: "first", date: "2026-02-20" });
+  row(db, { id: "second", date: "2026-03-05" });
+  expect(billLedger(db, "2026-03-05", "2026-03-05").matches.size).toBe(0);
+});
+
 test.each([
   ["weekly", "2026-02-07", "2026-02-08"],
   ["monthly", "2026-02-28", "2026-03-01"],

@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 
 import type { Db } from "../db/index.ts";
+import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { clearCategoryTarget, setCategoryTarget } from "../repos/budget_targets.ts";
@@ -234,6 +235,17 @@ test("Auto-Assign reset_assigned and assigned_last_month restore earlier figures
 
   plan = (await (await send(app, "POST", "/auto-assign", { month: "2026-10", strategy: "reset_assigned", categoryIds: ["rent"] })).json()) as Plan;
   expect(category(plan, "rent").assignedCents).toBe(0);
+});
+
+test("Auto-Assign from last month's spending leaves a card's payment envelope alone", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  db.insert(schema.accounts).values({ id: "card", name: "Card", kind: "credit_card" }).run();
+  db.insert(schema.transactions).values({ id: "lunch", accountId: "a1", categoryId: "food", amountCents: -200_00, date: "2026-09-10" }).run();
+  const envelope = canonicalCreditCardPaymentCategoryId("card");
+  await send(app, "POST", "/assign", { categoryId: envelope, month: "2026-10", assignedCents: 300_00 });
+  const plan = (await (await send(app, "POST", "/auto-assign", { month: "2026-10", strategy: "spent_last_month" })).json()) as Plan;
+  expect([category(plan, "food").assignedCents, category(plan, envelope).assignedCents]).toEqual([200_00, 300_00]);
 });
 
 test("Auto-Assign refuses an unknown strategy and an unknown category", async () => {
