@@ -110,7 +110,7 @@ export function RegisterTable({
         <span role="columnheader" className={cn(CELL, HEAD)}>Category</span>
         <span role="columnheader" className={cn(CELL, HEAD)}>Notes</span>
         {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
-        <span role="columnheader" className={cn(CELL, HEAD, "justify-end")}>Amount</span>
+        <span role="columnheader" className={cn(CELL, HEAD, "justify-end pe-7.5")}>Amount</span>
       </div>
 
       {blocks.map((b) => b.kind === "day" ? (

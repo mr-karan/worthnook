@@ -106,7 +106,7 @@ export function CategoryEditor({ edit, groups, onClose }: { edit: CategoryEdit; 
               </Field>
             )}
           </FieldGroup>
-          <DialogFooter className="mt-6 flex-row items-center sm:justify-between">
+          <DialogFooter className="mt-6 flex-row items-center justify-between sm:justify-between">
             {existing ? (
               <Button type="button" variant="ghost" className="text-destructive" disabled={busy} onClick={remove}>Delete</Button>
             ) : <span />}

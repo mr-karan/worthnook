@@ -92,11 +92,11 @@ function AccountBalances() {
             <CalendarDays data-icon="inline-start" aria-hidden="true" />
             Cash flow
           </Link>
-          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm", className: "@max-md/page:size-10 @max-md/page:px-0" })} title="All activity">
+          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm", className: "@max-md/page:size-10 @max-md/page:px-0!" })} title="All activity">
             <List data-icon="inline-start" aria-hidden="true" />
             <span className="@max-md/page:sr-only">All activity</span>
           </Link>
-          <Button size="sm" className="@max-md/page:size-10 @max-md/page:px-0" title="Add account" onClick={() => openDialog(null)}>
+          <Button size="sm" className="@max-md/page:size-10 @max-md/page:px-0!" title="Add account" onClick={() => openDialog(null)}>
             <Plus className="@max-md/page:hidden" data-icon="inline-start" aria-hidden="true" />
             <WalletCards className="@md/page:hidden" aria-hidden="true" />
             <span className="@max-md/page:sr-only">Add account</span>

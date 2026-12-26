@@ -37,7 +37,7 @@ function Reveal({ issued, close }: { issued: Issued; close: () => void }) {
     <pre className="select-all text-xs whitespace-pre-wrap wrap-anywhere">{setup}</pre>
     <CopyButton key={client} value={setup} label={json ? "Copy MCP JSON" : "Copy command"} />
     {client === "Codex" && <p>This starts Codex with the token for this session. Run the command again to start a new session.</p>}
-    <Button variant="outline" className="self-start" onClick={close}>Hide token</Button>
+    <Button variant="outline" size="sm" className="self-start" onClick={close}>Hide token</Button>
   </div>;
 }
 

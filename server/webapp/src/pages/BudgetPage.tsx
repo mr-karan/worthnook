@@ -383,10 +383,10 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
       <Table className="plan-table table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="@[34rem]/plan:min-w-56">Category</TableHead>
+            <TableHead className="leading-10 @[34rem]/plan:min-w-56">Category</TableHead>
             <TableHead className="w-28 text-right @max-[34rem]/plan:hidden">Assigned</TableHead>
             <TableHead className="w-28 text-right @max-[40rem]/plan:hidden">Activity</TableHead>
-            <TableHead className="w-32 text-right">Available</TableHead>
+            <TableHead className="w-32 text-right leading-10">Available</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -558,7 +558,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
         </dl>
         {plan.targetsNeededCents === 0 ? <p className="pt-2 text-sm text-muted-foreground">Select a category and create a target to see what each month costs.</p> : null}
         <Collapsible data-slot="inspector-defs" className="pt-2 text-sm">
-          <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
+          <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-[0.9375rem] text-muted-foreground" />}>
             Budget terms
             <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
           </CollapsibleTrigger>

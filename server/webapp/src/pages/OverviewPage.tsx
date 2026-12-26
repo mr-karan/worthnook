@@ -91,7 +91,7 @@ function Actuals({ data, investing }: { data: OverviewResponse; investing: boole
             <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)]"><Figure cents={flows.spendingCents} /></strong>
           </Link>
           <Collapsible data-slot="overview-explainer" className="text-sm">
-            <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-2 text-muted-foreground" />}>
+            <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-[0.9375rem] text-muted-foreground" />}>
               How spending is calculated
               <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
             </CollapsibleTrigger>
@@ -107,12 +107,12 @@ function Actuals({ data, investing }: { data: OverviewResponse; investing: boole
         </Link>
         <SpendingComparison data={data} />
       </div>
-      {investing && <div className="mt-2 flex flex-wrap gap-x-10 gap-y-3 border-bs pt-4">
-        <div className="grid gap-1">
+      {investing && <div className="mt-2 grid grid-cols-2 gap-4 border-bs pt-4 @3xl/page:grid-cols-3">
+        <div className="grid content-end gap-1">
           <span className="eyebrow">Income less spending</span>
           <strong className="text-xl"><Figure cents={flows.incomeCents - flows.spendingCents} /></strong>
         </div>
-        <Link className="focus-ring grid gap-1 rounded-lg hover:underline" to={activityEvidenceUrl(range, "investing")}>
+        <Link className="focus-ring grid content-end gap-1 rounded-lg hover:underline @3xl/page:ps-2" to={activityEvidenceUrl(range, "investing")}>
           <span className="eyebrow inline-flex items-center gap-1">Invested <ArrowRight className="size-3.5" aria-hidden /></span>
           <strong className="text-xl"><Figure cents={flows.investingCents} /></strong>
         </Link>
