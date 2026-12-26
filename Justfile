@@ -57,6 +57,7 @@ _dev-db:
 
 # Typecheck and test the server and web client.
 check:
+    bun server/scripts/check-version.ts
     cd server && bun run typecheck && bun run test
     cd server/webapp && bun run typecheck && bun run test
 
@@ -76,18 +77,6 @@ test-web *paths:
 # Build the web client for production.
 build-web:
     cd server/webapp && bun run build
-
-# Build and push the public amd64 and arm64 image for HEAD, tagged with the version and latest.
-image-release image="ghcr.io/mr-karan/worthnook":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    [[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash first: the image must match a commit." >&2; exit 1; }
-    sha="$(git rev-parse HEAD)"
-    version="$(bun -p 'require("./server/package.json").version')"
-    docker buildx build --platform linux/amd64,linux/arm64 -f server/Dockerfile \
-        --build-arg WORTHNOOK_BUILD_REVISION="$sha" \
-        -t "{{image}}:$version" -t "{{image}}:latest" --push .
-    docker buildx imagetools inspect "{{image}}:$version"
 
 # ── Database ─────────────────────────────────────────────────────────────────
 
