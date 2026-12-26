@@ -2,17 +2,39 @@
 
 ## [Unreleased]
 
-Start with a fresh installation. The database baseline differs from earlier releases. Back up older installations and keep them separate.
+## [0.3.0] - 2026-12-26
 
-- Preview purchases and payday allocations. Compare up to three proposals from an agent, apply a choice and undo it as a group.
-- Schedule income, check projected account balances with or without deposits and reconcile cleared transactions against a statement.
-- On iPhone, share receipt screenshots, dictate purchases from Shortcuts, search for categories in Spotlight and follow a shopping balance on the Lock Screen.
-- Plan, Bills, reminders and the recurring report share the same payment schedule. Only unambiguous exact charges match automatically. Link a variable charge explicitly and settle missed dates oldest first.
-- The web app shows the selected period’s spending and activity together. Plan supports an empty category group and puts user categories first.
-- iPhone supports editable drafts from a receipt photo, nearby merchant or dictation.
-- The server publishes OpenAPI and [MCP](server/MCP.md). Scripts can supply a transaction UUID to prevent duplicate bookings. Use the bill payment endpoint to link a transaction. The transaction creation endpoint no longer accepts a raw recurrence ID.
-- Web and native clients use owner sessions. The built-in assistant answers read-only questions. External MCP clients can change the ledger through the full endpoint.
-- Docker Compose builds the checkout. The [self-hosting guide](README.md#run-it-yourself) covers initial setup.
+Start with a fresh installation. This release replaces the database baseline, so a 0.2.0 database cannot be upgraded. Back up an older installation and keep it separate.
+
+### Added
+
+- Install with one prompt. Paste `Install Worthnook on this machine and set up my budget with me. Follow https://worthnook.app/install.md` into a coding agent. It starts the container, waits while you create your login in the browser, makes its own token and builds your first budget with you. It never sees your password.
+- A public image, `ghcr.io/mr-karan/worthnook`, for amd64 and arm64. Each release attaches a `docker-compose.yml` that pins its version and reads the currency, time zone and port from `.env`. `docker compose up -d --wait` waits until the server is healthy.
+- Household access. Owners invite people with links that work once and expire after 1 to 30 days. Everyone works in the same budget.
+- Passkeys. Sign in with a fingerprint, face or device PIN, with a password and one-time recovery codes as fallbacks.
+- Scoped API tokens. Each agent or script gets its own `read-only` or `full` token. Owners pause, resume or revoke tokens in **Settings → Agents**. `token:create` makes a token from the host without a browser. Restoring a backup pauses every token.
+- MCP over HTTP at `/api/v1/mcp` and `/api/v1/mcp/read-only`, with live resource updates and seven skills: `bootstrap_household`, `log_purchases`, `review_budget`, `plan_payday`, `evaluate_purchase`, `audit_subscriptions` and `monthly_close`. `read_skill` returns a skill's text. `bootstrap_ledger` creates accounts, categories, targets, assignments and bills in one request.
+- Live updates. Every open tab refreshes when the ledger changes, including changes an agent makes. `GET /api/v1/events` sends the same signal to scripts, with no amounts or names.
+- **Overview** shows what you can spend each day until the next deposit and what needs action next.
+- **Goals** lets you try a monthly amount and see the finish date. Purchases for a trip can count toward its goal.
+- **Reports** has a monthly review that follows a category or merchant to its transactions, and a forecast that compares future balances over 3, 6 or 12 months.
+- Subscriptions and other recurring charges. **Bills** flags a charge more than 5% above or below its usual price or two missed charges, and suggests a bill after three matching monthly purchases.
+- **What if?** previews a purchase and compares up to three ways to pay for it. A read-only agent can send the comparison as a review link. Undo reverses an applied plan as a group.
+- **Cash flow** projects each account over 30 or 90 days, with or without expected income. **Reconcile** checks cleared entries against a statement.
+- OpenAPI 3.1 at `/api/v1/openapi.json`. Scripts can send a transaction UUID so a retry never books twice.
+
+### Changed
+
+- The first completed setup claims the owner in one transaction, so two people cannot both become owner. Setup happens in the browser. The private setup link file is gone.
+- MCP moved from `/mcp` to `/api/v1/mcp` and uses scoped API tokens.
+- Reports, plan comparisons and ledger writes are faster. A comparison reads its planning inputs once per request, recurring charge review batches its lookups, and the integrity check before each write is scoped to what changed.
+- Plan, Bills, reminders and the recurring report share one payment schedule. Only an unambiguous exact charge counts as paid automatically. Link a variable charge under **Mark paid** and settle missed dates oldest first. The transaction endpoint no longer accepts a raw recurrence ID.
+
+### Removed
+
+- The iPhone app. Install the web app from the browser on a phone instead.
+- The CLI and the stdio MCP adapter. Use the HTTP API or MCP over HTTP.
+- Bank SMS capture, statement imports and OAuth sign-in for assistants.
 
 ## [0.2.0] - 2026-10-12
 

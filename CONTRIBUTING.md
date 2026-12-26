@@ -19,7 +19,9 @@ Open [localhost:5173/app/](http://localhost:5173/app/). The terminal prints a sa
 | --- | --- |
 | Server, HTTP, MCP and web | `just check` and `just build-web` |
 | One server test file | `just test-server src/api.test.ts` |
-| Landing page and [user guide](website/site/docs/index.html) | Serve `website/site/` as the site root. Check the three dinner choices, guide links and both themes on phone and desktop. |
+| Landing page, [user guide](website/site/docs/index.html), [install.md](website/site/install.md) and `llms.txt` | Run `bun website/check.ts` for links, anchors and asset versions. Serve `website/site/` as the site root with any static server and check the three dinner choices and both themes on phone and desktop. Bump the `?v=` query on changed CSS and JS. |
+
+If you change a route that [install.md](website/site/install.md) calls, run its example request against a scratch server. Retake site screenshots from `just dev` sample data at the same file names and sizes.
 
 Add a failing example before changing financial behavior. Check the totals and stored rows after a successful write, a retry and an invalid request. Use synthetic data in reports and screenshots. Describe what you observed and which checks you ran.
 

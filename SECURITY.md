@@ -1,15 +1,27 @@
 # Security policy
 
-Report security issues through a [private GitHub advisory](https://github.com/mr-karan/worthnook/security/advisories/new). Include the component, release or commit, a minimal reproduction with fictional data and the impact. Leave passwords, session tokens, real transactions and database files out of the report. Coordinate disclosure privately.
+Report security issues through a [private GitHub advisory](https://github.com/mr-karan/worthnook/security/advisories/new). Include the component, release or commit, a minimal reproduction with fictional data and the impact. Leave passwords, recovery codes, session and API tokens, real transactions and database files out of the report. Coordinate disclosure privately.
 
 Security fixes target the latest release. Development on the default branch is best effort. There is no scheduled backport process.
 
 ## Operating a private instance
 
-- Keep the server private during setup. The first completed setup creates the only owner. Use HTTPS for remote connections.
+- Keep the server private until setup finishes. The first completed setup claims the owner in one transaction, so whoever reaches an unclaimed server first owns it. Compose listens on `127.0.0.1` only.
+- Use HTTPS for every remote connection. Behind a reverse proxy, set `WORTHNOOK_PUBLIC_URL` to the public address. Set `WORTHNOOK_TRUST_PROXY=true` only when the proxy overwrites `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`. Browser writes from any other origin are refused.
 - Protect the SQLite volume and every backup. Both contain financial data. Rehearse [restoring a backup](server/README.md#backups) on a separate path.
-- Use a separate session for each integration. Request read-only access unless the integration needs to write. End that session through the logout endpoint when disconnecting a client.
-- [MCP](server/MCP.md) exposes ledger operations to a trusted host. The review connection requires a read-only token. The management connection uses an owner token. Enable confirmation prompts in clients that can make changes.
-- Configuring a model sends relevant context to that provider for Quick Log or Ask. External agents receive the results of tools they call. Keep private ledger content out of diagnostic logs.
 
-Report unintended disclosure, accidental duplicate writes, broken financial invariants or unintended changes through read-only interfaces. Only test instances you own or have permission to use.
+## People and sign-in
+
+- Owners invite people with links that expire after 1 to 30 days and work once. Revoke an invitation you no longer need. Members can read and change the whole ledger. Owners also manage people and API tokens.
+- People sign in with a passkey, a password or a one-time recovery code. Passkeys need HTTPS or `localhost`. Store recovery codes offline. An owner who loses every method can set a new password on the host with `docker compose exec worthnook bun run user:passwd`.
+- Browser sessions use the HttpOnly `worthnook_session` cookie. Worthnook stores only SHA-256 hashes of session tokens, API tokens and recovery codes.
+
+## Agents and integrations
+
+- Give each integration its own API token, `read-only` or `full`. Choose read-only unless it must write. Worthnook shows a token once. API tokens cannot reach sign-in, people or token administration.
+- Pause or revoke a token in **Settings → Agents**. A paused token returns 403 and a revoked one returns 401. Restoring a backup pauses every restored token.
+- [MCP](server/MCP.md) exposes ledger operations to the client you connect. `/api/v1/mcp/read-only` accepts read-only tokens and never writes. `/api/v1/mcp` can change or delete financial data, so turn on confirmation prompts in clients that support them. Tool results mark ledger text as untrusted data.
+- `GET /api/v1/events` tells signed-in clients that the ledger changed. It carries the operation name and no amounts, names or IDs.
+- Configuring a model sends relevant ledger context to that provider for expense drafts and Ask. Agents receive the results of the tools they call. Keep private ledger content out of diagnostic logs.
+
+Report unintended disclosure, a token or member doing more than its scope allows, an invitation that works twice or after it expires, accidental duplicate writes, broken financial invariants and changes through read-only interfaces. Only test instances you own or have permission to use.
