@@ -79,7 +79,7 @@ header a, footer a { display: inline-flex; align-items: center; min-block-size: 
 .reports { --h: 548; }
 .household { --h: 361; }
 .agent { --h: 429; }
-.phone { --src: 390; --x: 0; --y: 0; --w: 390; --h: 844; border-radius: 1.75rem; box-shadow: 0 0 0 1px var(--line); }
+.phone { --src: 390; --x: 0; --y: 0; --w: 390; --h: 844; border-radius: 8% / 3.7%; box-shadow: 0 0 0 1px var(--line); }
 .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
 
 .pause { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--edge); border-radius: 50%; }
