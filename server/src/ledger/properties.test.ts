@@ -31,7 +31,12 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   const some = (list: string[]) => list.length ? r.pick(list) : "missing";
   const account = () => some(ids("accounts")), category = () => some(ids("categories")), group = () => some(ids("category_groups"));
   const transaction = () => some(ids("transactions")), bill = () => some(ids("recurrences"));
-  const month = () => r.pick(MONTHS), day = () => `${month()}-${String(r.int(1, 30)).padStart(2, "0")}`;
+  const month = () => r.pick(MONTHS), startDay = db.all<{ day: number }>(sql`SELECT salary_day AS day FROM settings`)[0]!.day;
+  // Half the dates are the first or last day of a household month, where a window is easiest to get wrong.
+  const day = () => {
+    const [year, number] = month().split("-").map(Number) as [number, number];
+    return new Date(Date.UTC(year, number - 1, r.pick([r.int(1, 30), r.int(1, 30), startDay, startDay - 1]))).toISOString().slice(0, 10);
+  };
   const cents = () => r.int(1, 900_00), name = () => r.pick(["Swiggy", "Rent", "Amazon", "Salary", "Fuel"]) + r.int(1, 4);
   const months = () => ({ ...(r.maybe(0.4) && { startMonth: r.pick(["2026-11", "2026-12"]) }), ...(r.maybe(0.4) && { endMonth: r.pick(["2026-12", "2027-01"]) }) });
   const dueDates = new Map(db.all<{ id: string; due: string }>(sql`SELECT id, next_due_date AS due FROM recurrences`).map(row => [row.id, row.due]));
@@ -93,18 +98,18 @@ const storedRows = (db: Db) => db.all<Row>(sql`SELECT t.id, t.account_id AS acco
 function expectedWorth(db: Db, steps: Step[]): number | null {
   const openings = new Map(db.all<{ id: string; cents: number }>(sql`SELECT id, opening_balance_cents AS cents FROM accounts`).map(a => [a.id, a.cents]));
   const rows = new Map(storedRows(db).filter(row => !row.group).map(row => [row.id, { account: row.account, cents: row.cents }]));
-  const bills = new Map(db.all<{ id: string; cents: number }>(sql`SELECT id, amount_cents AS cents FROM recurrences`).map(b => [b.id, b.cents]));
+  const bills = new Map(db.all<{ id: string; account: string; cents: number }>(sql`SELECT id, account_id AS account, amount_cents AS cents FROM recurrences`).map(b => [b.id, b]));
   let extra = 0;
   for (const { tool, args: { id = "", body } } of steps) {
-    const row = rows.get(id);
+    const row = rows.get(id), bill = bills.get(id);
     if (tool === "convert_to_transfer") return null;
     if (tool === "create_account") extra += body.openingBalanceCents;
     if (tool === "bootstrap_ledger") extra += body.accounts[0].openingBalanceCents;
     if (tool === "create_transaction" && !body.transferAccountId) rows.set(crypto.randomUUID(), { account: body.accountId, cents: body.amountCents });
     if (tool === "update_transaction" && row) rows.set(id, { account: body.accountId ?? row.account, cents: body.amountCents ?? row.cents });
     if (tool === "delete_transaction") rows.delete(id);
-    if (tool === "update_bill") bills.set(id, body.amountCents);
-    if (tool === "mark_bill_paid") extra += bills.get(id)!;
+    if (tool === "update_bill" && bill) bill.cents = body.amountCents;
+    if (tool === "mark_bill_paid" && bill) rows.set(body.id, { ...bill });
     if (tool === "delete_account") {
       openings.delete(id);
       for (const [key, value] of rows) if (value.account === id) rows.delete(key);
