@@ -18,7 +18,7 @@ You create the login yourself in the browser. The agent never sees your password
 
 ## Install with Docker Compose
 
-Set the currency before you start, because it can't change later.
+Change `INR` and `Asia/Kolkata` to your currency and time zone. You can't change the currency later.
 
 ```sh
 mkdir worthnook && cd worthnook

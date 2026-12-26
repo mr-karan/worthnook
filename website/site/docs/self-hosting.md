@@ -8,7 +8,7 @@ Install Worthnook on this machine and set up my budget with me. Follow https://w
 
 ## Install with Compose
 
-Set your currency and time zone in the third line first. **The currency locks on the first start.** If you change it later, the server refuses to start.
+Change `INR` and `Asia/Kolkata` to your currency and time zone. **You can't change the currency later.** If you try, the server refuses to start.
 
 ```sh
 mkdir worthnook && cd worthnook

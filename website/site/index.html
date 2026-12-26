@@ -219,7 +219,8 @@
             <pre><code>Install Worthnook on this machine and set up my budget with me. Follow https://worthnook.app/install.md</code></pre>
             <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <h3>Or use Docker Compose</h3>
+          <h3>Or run these commands</h3>
+          <p>Change INR and Asia/Kolkata to your currency and time zone. You can’t change the currency later.</p>
           <div class="command">
             <pre><code>mkdir worthnook &amp;&amp; cd worthnook
 curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
@@ -227,7 +228,7 @@ printf 'WORTHNOOK_DEFAULT_CURRENCY=INR\nWORTHNOOK_TIMEZONE=Asia/Kolkata\n' &gt; 
 docker compose up -d --wait</code></pre>
             <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <p>Set your currency before the first start, because it can’t change later. Then open <a href="http://localhost:8787">localhost:8787</a> and create your login.</p>
+          <p>Then open <a href="http://localhost:8787">localhost:8787</a> and create your login.</p>
         </div>
       </section>
     </main>
