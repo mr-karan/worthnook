@@ -23,6 +23,16 @@ Keep a review link private, because it contains the amounts. Nothing changes unt
 - "Log ₹340 at Swiggy on the HDFC card yesterday."
 - "My salary came in. Plan payday."
 
+## Undo a change
+
+Worthnook keeps a history of every change, with who made it. Ask your agent:
+
+- "Show me what you'd change first."
+- "What changed in my budget today?"
+- "Undo that."
+
+Undo works even after deleting an account. If something newer touched the same data, undo that first. Deleted entries stay in the history.
+
 ## Stop an agent
 
 In **Settings**, open **Agents**. **Pause** blocks the token until you resume it. **Revoke** ends it for good.

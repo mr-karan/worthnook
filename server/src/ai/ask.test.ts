@@ -59,7 +59,7 @@ test("ask streams tool, delta and done frames, and the model sees the real ledge
       ], "stop"),
     ],
   });
-  const { res, text, events } = await ask(ledger(model), { messages: [{ role: "user", content: "How much is ready to assign?" }] });
+  const { res, text } = await ask(ledger(model), { messages: [{ role: "user", content: "How much is ready to assign?" }] });
 
   expect(res.status).toBe(200);
   expect(res.headers.get("content-type")).toBe("text/event-stream; charset=utf-8");
@@ -70,7 +70,6 @@ test("ask streams tool, delta and done frames, and the model sees the real ledge
     { type: "delta", text: "₹1,23,456.50 for December 2026." },
     { type: "done", tools: ["budget_plan(2026-12)"] },
   ].map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""));
-  expect(events.at(-1)).toEqual({ type: "done", tools: ["budget_plan(2026-12)"] });
 
   const second = JSON.stringify(model.doStreamCalls[1]!.prompt);
   expect(second).toContain('"toolName":"budget_plan","output":{"type":"json"');

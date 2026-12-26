@@ -176,6 +176,8 @@ Put these in `.env` beside `docker-compose.yml`, then run `docker compose up -d 
 | `WORTHNOOK_MODEL_ID` | `anthropic/claude-haiku-5.5` | Required if you change the API address |
 | `WORTHNOOK_PARSE_MODEL` | the model ID above | Model that turns a typed line into a draft |
 | `WORTHNOOK_ASK_MODEL` | the model ID above | Model that answers questions |
+| `WORTHNOOK_TELEGRAM_BOT_TOKEN` | none | Bot that sends [alerts](bills.md#get-alerts-on-your-phone) |
+| `WORTHNOOK_TELEGRAM_CHAT_ID` | none | Chat that receives them |
 
 Built-in AI sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions in **Assistant**.
 

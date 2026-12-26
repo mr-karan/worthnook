@@ -306,8 +306,8 @@ test("moveBudget creates a missing destination envelope canonically", () => {
   const { to } = moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "rent", amountCents: 200_00 });
   expect(to).toEqual({ categoryId: "rent", month: "2026-01", assignedCents: 200_00 });
 
-  const rows = db.select().from(schema.budgets).where(eq(schema.budgets.categoryId, "rent")).all();
-  expect(rows).toHaveLength(1);
+  const written = db.select().from(schema.budgets).all().map((row) => `${row.categoryId}/${row.month}`).sort();
+  expect(written).toEqual(["food/2026-01", "rent/2026-01"]);
 });
 
 test("moveBudget creates a missing source envelope (goes negative)", () => {
