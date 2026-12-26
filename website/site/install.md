@@ -2,7 +2,7 @@
 
 You are an agent with shell access on macOS or Linux. A person asked you to install Worthnook, a self-hosted budgeting app, and to set up their budget with them. Follow these steps in order. Each step ends with a check. Do not start the next step until the check passes.
 
-Worthnook runs as one Docker container named `worthnook`. It stores everything in one Docker volume named `worthnook-data`. The person uses it in a browser at `http://localhost:8787`. You connect to it over HTTP and MCP with a token.
+Worthnook runs as one Docker container named `worthnook`. It stores everything in one Docker volume named `worthnook-data`. The person uses it in a browser at `http://localhost:8787`, or at another port if 8787 is taken. You connect to it over HTTP and MCP with a token.
 
 ## Hard rules
 
@@ -11,7 +11,7 @@ Worthnook runs as one Docker container named `worthnook`. It stores everything i
 - Never delete, prune or reset a Docker volume. Never stop, remove or reuse an existing `worthnook` container or `worthnook-data` volume. If you find one, stop and ask the person.
 - Money is a signed integer in minor units. See [Money](#money) before you write any amount.
 
-Each command block below sets the variables it uses, so it works in a fresh shell.
+Each command block below sets the variables it uses, so it works in a fresh shell. From step 5 on, the blocks read the port from the `.env` file you write in step 3. In text and messages, replace `8787` with your port.
 
 ## 1. Check the machine
 
@@ -33,7 +33,7 @@ test -e "$HOME/worthnook" && echo "directory ~/worthnook exists"
 true
 ```
 
-Check: the command prints nothing. If it prints any line, stop. Tell the person what you found and ask what they want. The volume may hold their only copy of a budget. If they say it is a running Worthnook they want you to connect to, skip to [step 5](#5-check-the-server) and run each command in that installation's Compose directory.
+Check: the command prints nothing. If it prints any line, stop. Tell the person what you found and ask what they want. The volume may hold their only copy of a budget. If they say it is a running Worthnook they want you to connect to, skip to [step 5](#5-check-the-server) and run each command in that installation's Compose directory with `PORT` set to its port.
 
 Find a free port:
 
@@ -42,18 +42,17 @@ PORT=8787
 curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/"; echo "curl exit $?"
 ```
 
-Check: `curl exit 7` means nothing listens on the port, so it is free. Any other exit code means the port is taken. Try 8788, then 8789, and use the first free one as `PORT` in every later step.
+Check: `curl exit 7` means nothing listens on the port, so it is free. Any other exit code means the port is taken. Try 8788, then 8789, and use the first free one in step 3.
 
-## 2. Ask the person two questions
+## 2. Ask the person three questions
 
-Ask for both answers in one message:
+Ask for all the answers in one message:
 
 1. **Currency.** Use the three-letter ISO 4217 code, such as `INR`, `EUR` or `USD`. Tell them the currency cannot change after the first start.
 2. **Time zone.** Use an IANA name, such as `Asia/Kolkata` or `Europe/Berlin`. Suggest the machine's zone. On macOS, `readlink /etc/localtime | sed 's#.*zoneinfo/##'` prints it. On Linux, use `timedatectl show -p Timezone --value`.
+3. **Where they will use it.** In a browser on this machine, or on another computer or a phone. For the second case, read [Remote server](#remote-server) before step 6.
 
-Also ask whether they will open Worthnook in a browser on this machine. If they will use another computer or a phone, read [Remote server](#remote-server) before step 6.
-
-Check: you have a currency code and a time zone the person confirmed.
+Check: you have a currency code and a time zone the person confirmed, and they know the currency is permanent.
 
 ## 3. Write the Compose files
 
@@ -84,7 +83,7 @@ The first run downloads the image. Check: the command exits 0 and `docker compos
 ## 5. Check the server
 
 ```sh
-PORT=8787
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
 curl -fsS "http://127.0.0.1:$PORT/api/v1/health"; echo
 curl -fsS "http://127.0.0.1:$PORT/api/v1/auth/status"; echo
 ```
@@ -102,7 +101,7 @@ You may open the page for them with `open http://localhost:8787` on macOS or `xd
 Wait for the login. This loop checks every 5 seconds for 2 minutes. Run it again until it prints `login created`:
 
 ```sh
-PORT=8787
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
 for i in $(seq 1 24); do
 	if curl -fsS "http://127.0.0.1:$PORT/api/v1/auth/status" | grep -q '"setupRequired":false'; then echo "login created"; break; fi
 	sleep 5
@@ -133,16 +132,18 @@ Use the endpoint `http://127.0.0.1:8787/api/v1/mcp` with your port. The read-onl
 For Claude Code:
 
 ```sh
-claude mcp add --transport http --scope user worthnook http://127.0.0.1:8787/api/v1/mcp --header "Authorization: Bearer $(cat "$HOME/worthnook/.token")"
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+claude mcp add --transport http --scope user worthnook "http://127.0.0.1:$PORT/api/v1/mcp" --header "Authorization: Bearer $(cat "$HOME/worthnook/.token")"
 claude mcp get worthnook
 ```
 
-Check: the output shows `Status: ✔ Connected` and `Authorization: [REDACTED]`.
+Check: the output shows `Status: ✔ Connected` and `Authorization: [REDACTED]`. Claude Code keeps the token in its own configuration file on this machine.
 
 For Codex, the token comes from the `WORTHNOOK_TOKEN` environment variable:
 
 ```sh
-codex mcp add worthnook --url http://127.0.0.1:8787/api/v1/mcp --bearer-token-env-var WORTHNOOK_TOKEN
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+codex mcp add worthnook --url "http://127.0.0.1:$PORT/api/v1/mcp" --bearer-token-env-var WORTHNOOK_TOKEN
 ```
 
 Ask the person before you edit their shell profile. With their permission, add this line to `~/.zshrc` or `~/.bashrc`. It reads the file at shell start, so the profile never holds the token:
@@ -162,8 +163,9 @@ Many clients load a new MCP server only when they restart. Do not wait for a res
 Every request in this step uses the same helper. It sends the token on standard input, so the token never appears in the command line or the output:
 
 ```sh
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
 wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
-wn http://127.0.0.1:8787/api/v1/bootstrap
+wn "http://127.0.0.1:$PORT/api/v1/bootstrap"
 ```
 
 Check: the response has `settings.currencyCode`, `settings.minorDigits`, `today` and `month`. On a new installation, `accounts`, `categoryGroups` and `categories` are empty arrays. If they are not empty, someone already started. Show the person what exists and use the existing `id` values instead of creating duplicates.
@@ -175,13 +177,22 @@ Ask a few questions at a time, in plain words:
 1. **Accounts.** The name, the type (checking, savings, credit card or cash) and the balance today. For a credit card, the amount owed today.
 2. **Bills.** The name, the amount, the next due date, how often it repeats (weekly, monthly, quarterly or yearly) and the account that pays it. A regular salary can go here too.
 3. **Everyday spending.** Categories such as groceries, eating out or transport, with a monthly amount for each.
-4. **One thing they save for.** The amount and the date they want it by.
+4. **Money they invest every month,** such as a fund contribution. The amount, the date and the account.
+5. **One thing they save for.** The amount and the date they want it by.
 
 Do not ask for transaction history, account numbers or passwords.
 
 ### Propose one plan
 
 Show the whole plan in one message, with amounts in their currency. Group the categories, give each bill its category and account, and state how much each category gets this month. State **Ready to Assign** after the plan. It equals the total of checking, savings and cash balances minus the total of the assignments. Card debt does not change it. Keep it at zero or above. Ask the person to approve the plan or change it. Revise until they approve.
+
+Use these rules for the amounts:
+
+- **Assign only money they have today.** Do not count a salary that has not arrived.
+- **Fund first what falls due before the next income.** Then add everyday spending. Money left in a category carries over to the next month, so you can fund next month's bills now.
+- **A bill that varies.** Use the usual amount.
+- **A date goal.** Divide the amount still needed by the number of months left, and count this month.
+- **Money already owed on a card.** Leave that much in Ready to Assign for now. You set it aside after the first write, in [Card debt](#card-debt).
 
 ### Write it once
 
@@ -235,18 +246,20 @@ Put the printed UUID in `id`. This example is for a EUR ledger, where `minorDigi
 Field rules:
 
 - `key` values are your own labels. They must be unique within each list. `groupKey`, `categoryKey` and `accountKey` link rows in the same request.
+- A category group can have `"isInvesting": true`. Use it for a group of monthly investments, so that they show as Invested and not as spending. Give each investment a category in that group and a bill. A group for income categories has `"isIncome": true`. A group cannot have both.
 - Account `kind` is `checking`, `savings`, `credit_card` or `cash`.
-- Bill `cadence` is `weekly`, `monthly`, `quarterly` or `yearly`. `nextDueDate` is the next date it falls due, as `YYYY-MM-DD`. A bill without `categoryKey`, such as the salary, is expected income or an uncategorized payment.
+- Bill `cadence` is `weekly`, `monthly`, `quarterly` or `yearly`. `nextDueDate` is the next date it falls due, as `YYYY-MM-DD`. A bill without `categoryKey`, such as the salary, is expected income or an uncategorized payment. `accountKey` can be a credit card if the card pays the bill.
 - A target `kind` is `monthly` (with `dueDay` 1 to 31 or `null`), `weekly` (with `weekday` 0 to 6, Sunday is 0) or `by_date` (with `dueDate` and `repeatMonths`, or `null` for one time). `behavior` is `set_aside` for a fixed amount each month and `refill` to top up to the amount.
 - Omit `month` to use the current budget month. Add `"settings": {"salaryDay": 25}` only if the person wants each budget month to start on that day (1 to 28).
 - Unknown fields are rejected with 400.
 
-Save the body as `first-budget.json` and send it once:
+Save the body as `first-budget.json` with mode 0600, because it holds the person's balances. Send it once:
 
 ```sh
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
 wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
-cd "$HOME/worthnook"
-wn -H 'Content-Type: application/json' --data-binary @first-budget.json http://127.0.0.1:8787/api/v1/bootstrap/apply
+cd "$HOME/worthnook" && chmod 600 first-budget.json
+wn -H 'Content-Type: application/json' --data-binary @first-budget.json "http://127.0.0.1:$PORT/api/v1/bootstrap/apply"
 ```
 
 Check: the response has `ids` with a UUID for each key and a fresh `bootstrap`. `bootstrap.budget.readyToAssign` is zero or above and each account in `bootstrap.accounts` shows the balance the person gave. Tell the person their budget is on screen now. The open browser tab updates on its own.
@@ -257,7 +270,27 @@ If the reply is lost:
 - **409 `bootstrap_conflict`.** A request with this UUID was already saved with a different body. Do not send anything else. Read `GET /api/v1/bootstrap` and compare it with the plan.
 - **400 `validation_failed` or 422 `projection_invalid`.** Nothing was saved. Read `error` and `issues`, fix the body, generate a new UUID and send it once.
 
-After the write succeeds, delete `first-budget.json`. It holds the person's balances and is no longer needed.
+After the write succeeds, delete `first-budget.json`.
+
+### Card debt
+
+Skip this part if the person owes nothing on a card. Worthnook makes one category for each credit card, in the group **Credit card payments**. Set aside the money for the debt in that category. Find its `id` and the `month` with:
+
+```sh
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
+wn "http://127.0.0.1:$PORT/api/v1/budget/snapshot"
+```
+
+The card's category has `"isCreditCardPayment": true`. Assign the amount owed, or the part the person approved, as a positive number:
+
+```sh
+PORT=$(sed -n 's/^WORTHNOOK_HOST_PORT=//p' "$HOME/worthnook/.env")
+wn() { printf 'Authorization: Bearer %s\n' "$(cat "$HOME/worthnook/.token")" | curl -sS --fail-with-body -H @- "$@"; }
+wn -H 'Content-Type: application/json' -d '{"categoryId":"CATEGORY_ID","month":"2026-12","assignedCents":38000}' "http://127.0.0.1:$PORT/api/v1/budget/assign"
+```
+
+Check: `readyToAssign` in the response went down by that amount and is zero or above.
 
 ## 10. Finish
 

@@ -9,7 +9,7 @@ export const skills = {
   ],
   log_purchases: [
     "Log purchases, transfers or refunds",
-    "Read budget_snapshot for today and account and category IDs. Check list_payees and search_transactions for matches and duplicates. Ask about ambiguous entries.",
+    "Read budget_snapshot for today and account and category IDs. Check list_payees and search_transactions for matches and duplicates. Ask about ambiguous entries. Omit payeeName if the owner named no payee.",
     "Call create_transaction with body containing a new UUID id, date, accountId, payeeName, categoryId and amountCents. Use negative amounts for spending and positive refunds in the original category. For transfers use a negative source amount and transferAccountId without a category.",
     "Check get_transaction with id before retrying the same UUID. Verify transfers with get_account for both IDs.",
   ],
