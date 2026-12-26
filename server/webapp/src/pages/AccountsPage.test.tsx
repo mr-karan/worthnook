@@ -43,9 +43,9 @@ test("calendar toggles deposits without a write, filters accounts and extends pa
   const calls = serve();
   renderPage("/accounts", <AccountsPage />, "/accounts?view=calendar");
   expect(await screen.findByText(/HDFC Savings could fall below zero/)).toBeTruthy();
-  expect(screen.getByText("After · ₹5,000.00 owed")).toBeTruthy();
+  expect(screen.getByText("After · ₹5,000 owed")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Expected income"), { target: { value: "all" } });
-  await screen.findByText("After · ₹20,000.00");
+  await screen.findByText("After · ₹20,000");
   expect(screen.queryByText(/could fall below zero/)).toBeNull();
   fireEvent.change(screen.getByLabelText("Account"), { target: { value: card.id } });
   expect(screen.queryByText("Rent")).toBeNull();
@@ -64,7 +64,7 @@ test("skipping one payday keeps the other deposit in the calendar", async () => 
   renderPage("/accounts", <AccountsPage />, "/accounts?view=calendar");
   fireEvent.change(await screen.findByLabelText("Expected income"), { target: { value: second.incomeKey } });
   await waitFor(() => expect(screen.getAllByText("Excluded")).toHaveLength(1));
-  expect(screen.getByText("After · ₹70,000.00")).toBeTruthy();
+  expect(screen.getByText("After · ₹70,000")).toBeTruthy();
   expect(calls.every(c => c.method === "GET")).toBe(true);
 });
 

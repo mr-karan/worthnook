@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2, WalletCards } from "lucide-react";
 
 import { cn } from "cn";
-import { fmtCents } from "@/lib/money";
+import { fmtCents, fmtExact, moneyColumn } from "@/lib/money";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";
 import { balanceDisplay, type BalanceDisplay } from "@/components/shell/balanceDisplay";
@@ -168,6 +168,9 @@ function AccountLabel({ account }: { account: Account }) {
 }
 
 function AccountsTable({ groups, range, activity, onEdit, onReview }: RegisterProps) {
+  const accounts = groups.flatMap(group => group.accounts);
+  const balance = moneyColumn(accounts.map(account => account.balanceCents));
+  const spending = moneyColumn(Array.from(activity.byAccount.values(), row => row.spentCents));
   return (
     <div className="w-full overflow-x-auto rounded-2xl border bg-card shadow-xs dark:shadow-none">
       <Table className="table-fixed">
@@ -185,16 +188,16 @@ function AccountsTable({ groups, range, activity, onEdit, onReview }: RegisterPr
               <TableRow className="bg-muted font-semibold hover:bg-muted">
                 <TableCell className="py-2">{g.label}</TableCell>
                 <TableCell className="py-2" />
-                <BalanceCell display={balanceDisplay(g.key === "credit", g.totalCents)} className="py-2" />
+                <BalanceCell display={balanceDisplay(g.key === "credit", g.totalCents, balance)} className="py-2" />
                 <TableCell />
               </TableRow>
               {g.accounts.map((a) => (
                 <TableRow key={a.id} className="h-12">
                   <TableCell><AccountLabel account={a} /></TableCell>
                   <TableCell className="text-right">
-                    <SpendFigure account={a} range={range} activity={activity} />
+                    <SpendFigure account={a} range={range} activity={activity} format={spending} />
                   </TableCell>
-                  <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents)} />
+                  <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, balance)} />
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       <Button variant="ghost" size="sm" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
@@ -268,7 +271,7 @@ function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterPro
   );
 }
 
-function SpendFigure({ account, range, activity }: { account: Account; range: DateRange | undefined; activity: RegisterProps["activity"] }) {
+function SpendFigure({ account, range, activity, format = fmtCents }: { format?: (cents: number) => string; account: Account; range: DateRange | undefined; activity: RegisterProps["activity"] }) {
   const row = activity.byAccount.get(account.id);
   if (activity.error) return <span className="text-muted-foreground">Unavailable</span>;
   if (activity.loading) return <span className="text-muted-foreground">Loading</span>;
@@ -278,9 +281,9 @@ function SpendFigure({ account, range, activity }: { account: Account; range: Da
       data-slot="account-spend"
       to={accountSpendUrl(account.id, range)}
       className="inline-flex items-center gap-1 tabular-nums hover:underline"
-      aria-label={`Spent this month in ${account.name}, ${fmtCents(row.spentCents)}, ${row.entries} ${row.entries === 1 ? "transaction" : "transactions"}`}
+      aria-label={`Spent this month in ${account.name}, ${fmtExact(row.spentCents)}, ${row.entries} ${row.entries === 1 ? "transaction" : "transactions"}`}
     >
-      {fmtCents(row.spentCents)}
+      {format(row.spentCents)}
       <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
     </Link>
   );

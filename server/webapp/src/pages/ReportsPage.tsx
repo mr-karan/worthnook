@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/states";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isMonthKey, shiftMonth } from "@/lib/dates";
-import { fmtCents, fmtCompact } from "@/lib/money";
+import { fmtCents, fmtCompact, moneyColumn } from "@/lib/money";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { formatPeriodRange } from "./overview/periodDates";
 import { ForecastPanel } from "./reports/ForecastPanel";
@@ -127,9 +127,11 @@ function Trends({ review }: { review: MonthReview }) {
 function Ranking({ title, rows }: { title: string; rows: { name: string; cents: number; to: string | null }[] }) {
   const max = Math.max(1, ...rows.map(row => Math.abs(row.cents)));
   const [expanded, setExpanded] = useState(false);
-  const items = (expanded ? rows : rows.slice(0, 5)).map((row, i) => {
+  const visible = expanded ? rows : rows.slice(0, 5);
+  const amount = moneyColumn(visible.map(row => row.cents));
+  const items = visible.map((row, i) => {
     const content = <>
-      <span className="flex flex-wrap justify-between gap-x-2"><span className="wrap-anywhere">{row.name}</span><strong className="wrap-anywhere tabular-nums">{fmtCents(row.cents)}</strong></span>
+      <span className="flex flex-wrap justify-between gap-x-2"><span className="wrap-anywhere">{row.name}</span><strong className="wrap-anywhere tabular-nums">{amount(row.cents)}</strong></span>
       <span className="h-1.5 rounded-full bg-muted"><span className={row.cents < 0 ? "block h-full rounded-full bg-money-in" : "block h-full rounded-full bg-primary"}
         style={{ inlineSize: Math.abs(row.cents) / max * 100 + "%" }} /></span>
     </>;

@@ -1,6 +1,8 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { CircleAlert, PanelRightOpen } from "lucide-react";
 
+import { MoneyColumns } from "@/components/Figure";
+import { moneyColumn } from "@/lib/money";
 import { useBootstrap } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
 import { useUpdateTransaction } from "@/api/transactions";
@@ -94,7 +96,7 @@ export function RegisterTable({
   }, []);
 
   return (
-    <>
+    <MoneyColumns value={{ amount: moneyColumn(rows.map(row => row.amountCents)) }}>
     <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
     <div ref={tableRef} role="table" aria-label="Register"
       className={cn("grid w-full min-w-0 overflow-clip rounded-2xl border bg-card px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>
@@ -135,7 +137,7 @@ export function RegisterTable({
         </div>
       ))}
     </div>
-    </>
+    </MoneyColumns>
   );
 }
 

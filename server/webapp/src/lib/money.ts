@@ -204,22 +204,28 @@ function formatMajorUnitsWithDigits(cents: number, digits: number): string {
   return `${sign}${absolute / divisor}.${fraction}`;
 }
 
-/** Integer minor units -> currency text. Whole units are display-only. */
+export function fmtExact(cents: number): string {
+  return active.nf.format(cents / scale());
+}
+
+function hasFraction(cents: number) {
+  return cents % scale() !== 0;
+}
+
+/** Decide once for the column, including totals that share its alignment. */
+export function moneyColumn(values: readonly number[]) {
+  return values.some(hasFraction) ? fmtExact : fmtCents;
+}
+
 export function fmtCents(
   cents: number | null | undefined,
   { wholeUnits = false }: { wholeUnits?: boolean } = {},
 ): string {
-  // Intl's default halfExpand rounding sends ties away from zero.
-  const formatter = wholeUnits ? active.wholeNf : active.nf;
-  return formatter.format((cents ?? 0) / scale());
+  const amount = cents ?? 0;
+  return !wholeUnits && hasFraction(amount) ? fmtExact(amount) : active.wholeNf.format(amount / scale());
 }
 
-/** Signed money that keeps a leading minus for negative balances/nets. */
-export function fmtCentsSigned(cents: number | null | undefined): string {
-  const v = (cents ?? 0) / scale();
-  const s = active.nf.format(Math.abs(v));
-  return v < 0 ? `-${s}` : s;
-}
+export const fmtCentsSigned = fmtCents;
 
 /** Compact money for large figures: Cr / L / K for INR, Intl compact otherwise. */
 export function fmtCompact(cents: number | null | undefined): string {

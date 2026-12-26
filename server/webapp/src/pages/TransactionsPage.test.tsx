@@ -44,8 +44,8 @@ test("the register lists this month's rows under the server's summary strip", as
 
   expect(await screen.findByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
   const strip = screen.getByRole("region", { name: "Register totals" });
-  await waitFor(() => expect(within(strip).getByText("₹90,000.00")).toBeTruthy());
-  expect(within(strip).getByText("₹340.00")).toBeTruthy();
+  await waitFor(() => expect(within(strip).getByText("₹90,000")).toBeTruthy());
+  expect(within(strip).getByText("₹340")).toBeTruthy();
   expect(within(strip).getByText("1 needs a category")).toBeTruthy();
   const listing = calls.find((call) => call.path.startsWith("/api/v1/transactions/search") && call.path.includes("totals=register") && !call.path.includes("metric"));
   expect(listing?.path).toContain("startDate=2026-12-01");
@@ -137,7 +137,7 @@ test("loading the next page keeps the first page's totals and rows", async () =>
   fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
   expect(await screen.findByRole("button", { name: "Transaction details for Salary" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
-  expect(within(screen.getByRole("region", { name: "Register totals" })).getByText("₹340.00")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Register totals" })).getByText("₹340")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   expect(calls.filter((c) => c.path.includes("totals=register"))).toHaveLength(1);
 });

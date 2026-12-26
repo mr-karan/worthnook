@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ThemeToggle } from "./ThemeToggle";
 import { AccountMenu } from "./AccountMenu";
+import { moneyColumn } from "@/lib/money";
 import { balanceDisplay } from "./balanceDisplay";
 import {
   OUTLOOK_NAV,
@@ -104,7 +105,8 @@ function AccountGroup({ group, currentAccountId, onNavigate }: {
   onNavigate?: () => void;
 }) {
   const [open, setOpen] = usePersistedDisclosure(accountGroupStorageKey(group.key), true);
-  const total = balanceDisplay(group.key === "credit", group.totalCents);
+  const format = moneyColumn(group.accounts.map(account => account.balanceCents));
+  const total = balanceDisplay(group.key === "credit", group.totalCents, format);
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="w-full justify-start rounded-lg px-3 text-xs text-muted-foreground" />}>
@@ -115,7 +117,7 @@ function AccountGroup({ group, currentAccountId, onNavigate }: {
       <CollapsibleContent>
         {group.accounts.map((account) => {
           const active = account.id === currentAccountId;
-          const balance = balanceDisplay(group.key === "credit", account.balanceCents);
+          const balance = balanceDisplay(group.key === "credit", account.balanceCents, format);
           return (
             <Link key={account.id} to={accountRegisterUrl(account.id)} onClick={onNavigate} aria-current={active ? "page" : undefined}
               className={cn("focus-ring flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-accent active:bg-accent pointer-coarse:min-h-11",

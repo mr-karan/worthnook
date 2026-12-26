@@ -139,7 +139,7 @@ test("covering dining out previews the unassigned money first and never defaults
   renderPage("/budget", <BudgetPage />);
   fireEvent.click(await screen.findByRole("button", { name: /Move money for Dining out/ }));
   const dialog = await screen.findByRole("dialog", { name: "Cover overspending" });
-  expect(await within(dialog).findByText("₹12,000.00")).toBeTruthy();
+  expect(await within(dialog).findByText("₹12,000")).toBeTruthy();
   expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([{
     month: plan.month, scenario: { kind: "cover", categoryId: "c-food", amountCents: 500_00 },
   }]);
@@ -167,7 +167,7 @@ test("payday edits re-preview the total, then apply and undo with the server's e
   expect((input as HTMLInputElement).value).toBe("5500.00");
   fireEvent.change(input, { target: { value: "6000" } });
   expect(screen.getByRole("button", { name: "Apply plan" }).hasAttribute("disabled")).toBe(true);
-  await screen.findByText("₹11,500.00");
+  await screen.findByText("₹11,500");
   fireEvent.click(screen.getByRole("button", { name: "Apply plan" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Plan payday" })).toBeNull());
   fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
@@ -193,16 +193,16 @@ test("what-if compares repeated purchases and goal effects without posting a tra
   fireEvent.click(await screen.findByRole("button", { name: "What if?" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Amount/ }), { target: { value: "240" } });
   fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "c-food" } });
-  await screen.findByText("About 1 day earlier at ₹3,000.00 a month.");
+  await screen.findByText("About 1 day earlier at ₹3,000 a month.");
   fireEvent.click(screen.getByRole("button", { name: "Pin this price to compare" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Set aside for" }), { target: { value: "3" } });
-  await screen.findByText("About 6 days later at ₹3,000.00 a month.");
-  expect(screen.getByText("Pinned · ₹240.00")).toBeTruthy();
-  expect(screen.getByText("₹720.00")).toBeTruthy();
-  expect(screen.getByText("₹480.00 more up front")).toBeTruthy();
+  await screen.findByText("About 6 days later at ₹3,000 a month.");
+  expect(screen.getByText("Pinned · ₹240")).toBeTruthy();
+  expect(screen.getByText("₹720")).toBeTruthy();
+  expect(screen.getByText("₹480 more up front")).toBeTruthy();
   fireEvent.change(screen.getByRole("slider", { name: "Try another price" }), { target: { value: "5000" } });
-  await screen.findByText("₹90.00 less up front");
-  expect(screen.getByText("₹150.00")).toBeTruthy();
+  await screen.findByText("₹90 less up front");
+  expect(screen.getByText("₹150")).toBeTruthy();
   expect(calls.filter(c => c.method === "POST").every(c => c.path.endsWith("/preview"))).toBe(true);
 });
 
@@ -220,7 +220,7 @@ test("a what-if can only fund the category after an explicit review", async () =
   fireEvent.change(within(dialog).getByRole("combobox", { name: "Cover any gap from" }), { target: { value: "ready" } });
   fireEvent.change(within(dialog).getByRole("textbox", { name: /Amount/ }), { target: { value: "500" } });
   await within(dialog).findByText(/No expense will be recorded/);
-  expect(within(dialog).getByText("₹1,000.00")).toBeTruthy();
+  expect(within(dialog).getByText("₹1,000")).toBeTruthy();
   expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([{ month: plan.month, scenario }]);
   fireEvent.click(within(dialog).getByRole("button", { name: "Apply funding only" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "What if I spend…" })).toBeNull());
@@ -236,7 +236,7 @@ test("an agent link only previews, rejects a stale apply and lets the owner disc
   const hash = encodeURIComponent(JSON.stringify({ ...request, revision: "forged", readyAfterCents: 7777 }));
   renderPage("/budget", <BudgetPage />, "/budget?month=" + plan.month + "#review=" + hash);
   const review = await screen.findByRole("dialog", { name: "Review proposed changes" });
-  await within(review).findByText("₹12,000.00");
+  await within(review).findByText("₹12,000");
   expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([request]);
   fireEvent.click(within(review).getByRole("button", { name: "Apply plan" }));
   await within(review).findByText("Review updated amounts.");
@@ -276,15 +276,15 @@ test("a comparison uses current server figures and only applies the chosen optio
   renderPage("/budget", <BudgetPage />, "/budget?month=" + plan.month + "#compare=" + hash);
   const dialog = await screen.findByRole("dialog", { name: "Compare plans" });
   const first = await within(dialog).findByRole("radio", { name: "Large order" });
-  expect(within(dialog).getByText("₹400.00 short")).toBeTruthy();
+  expect(within(dialog).getByText("₹400 short")).toBeTruthy();
   expect(within(dialog).getByText("Vacation ~15 days later")).toBeTruthy();
   expect(within(dialog).getByText("Already covered")).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Apply plan" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(first);
-  expect(within(dialog).getByText("₹12,000.00")).toBeTruthy();
+  expect(within(dialog).getByText("₹12,000")).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Apply funding only" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(within(dialog).getByRole("radio", { name: "Dinner" }));
-  expect(within(dialog).getByText("₹11,500.00")).toBeTruthy();
+  expect(within(dialog).getByText("₹11,500")).toBeTruthy();
   expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([request]);
   fireEvent.click(within(dialog).getByRole("button", { name: "Apply funding only" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Compare plans" })).toBeNull());
@@ -337,7 +337,7 @@ test("target funding quotes the preview and confirms the actual assignment delta
   renderPage("/budget", <BudgetPage />);
   fireEvent.click(await screen.findByText("Dining out", { selector: "[data-slot=plan-category-name]" }));
   fireEvent.click(await screen.findByRole("button", { name: "Assign ₹250.00 toward target" }));
-  await screen.findByText("Assigned ₹200.00 to Dining out");
+  await screen.findByText("Assigned ₹200 to Dining out");
   expect(calls.some(c => c.path.endsWith("auto-assign?month=2026-12&categoryId=c-food"))).toBe(true);
   expect(calls.find(c => c.method === "POST")?.body).toEqual({ month: plan.month, strategy: "underfunded", categoryIds: ["c-food"] });
 });
@@ -368,4 +368,16 @@ test("zero-net Auto-Assign changes use one revision-bound undo and a failed undo
   await screen.findByText(/Undid: Assigned last month/);
   expect(calls.filter(c => c.path.endsWith("/apply")).map(c => c.body)).toEqual([undo, undo]);
   expect(calls.some(c => c.path.endsWith("/assign"))).toBe(false);
+});
+
+test("Plan aligns a mixed column without adding decimals to the other columns", async () => {
+  const budget = structuredClone(plan);
+  budget.groups[0].categories[0].assignedCents += 5;
+  budget.groups[0].totals.assignedCents += 5;
+  serve({ "GET /api/v1/bootstrap": { ...bootstrap, budget } });
+  renderPage("/budget", <BudgetPage />);
+  const dining = await screen.findByRole("row", { name: /Dining out/ });
+  expect(within(dining).getByText("₹5,000.00")).toBeTruthy();
+  expect(within(dining).getByText("-₹500")).toBeTruthy();
+  expect(screen.getByText("₹25,000.05")).toBeTruthy();
 });

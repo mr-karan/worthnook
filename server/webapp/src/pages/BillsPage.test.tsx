@@ -44,7 +44,7 @@ test("the lead card and sections show the month's bills as the server totals the
 
   const lead = await screen.findByRole("region", { name: "Left to pay" });
   expect(within(lead).getByText("₹26,000")).toBeTruthy();
-  expect(within(lead).getByText("₹499.00 paid of ₹26,499.00")).toBeTruthy();
+  expect(within(lead).getByText("₹499 paid of ₹26,499")).toBeTruthy();
 
   expect(screen.getAllByRole("button", { name: "Add bill" })).toHaveLength(1);
   expect(calls.filter((call) => call.path.startsWith("/api/v1/bills"))).toEqual([]);
@@ -52,7 +52,7 @@ test("the lead card and sections show the month's bills as the server totals the
   expect(within(dueSoon).getByText("Due tomorrow")).toBeTruthy();
   expect(within(dueSoon).getByText("Covered")).toBeTruthy();
   const upcoming = screen.getByRole("region", { name: "Upcoming" });
-  expect(within(upcoming).getByText("Short by ₹1,000.00")).toBeTruthy();
+  expect(within(upcoming).getByText("Short by ₹1,000")).toBeTruthy();
   const paid = screen.getByRole("region", { name: "Paid this month" });
   expect(within(paid).getByText("Autopay")).toBeTruthy();
   const later = screen.getByRole("region", { name: "Other bills" });

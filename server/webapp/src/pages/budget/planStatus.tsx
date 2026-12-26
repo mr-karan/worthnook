@@ -3,7 +3,8 @@ import { CreditCard } from "lucide-react";
 import type { BudgetCategoryPlan, CategoryStatus, CategoryTarget } from "@/api/budget";
 import { Badge } from "@/components/ui/badge";
 import { shortDate } from "@/lib/dates";
-import { fmtCents, fmtCentsSigned } from "@/lib/money";
+import { ColumnAmount } from "@/components/Figure";
+import { fmtCents } from "@/lib/money";
 import { cn } from "cn";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -100,7 +101,7 @@ export function AvailablePill({ category }: { category: BudgetCategoryPlan }) {
     >
       {category.status === "overspent_card" ? <CreditCard data-icon="inline-start" aria-hidden="true" /> : null}
       <span className="sr-only">{STATUS_LABEL[category.status]}: </span>
-      <span data-slot="plan-amount">{fmtCentsSigned(category.availableCents)}</span>
+      <span data-slot="plan-amount"><ColumnAmount column="available" cents={category.availableCents} /></span>
     </Badge>
   );
 }

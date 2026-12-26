@@ -19,7 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toast } from "@/components/ui/toast";
 import { isIsoDate } from "@/lib/dates";
-import { currencySymbol, fmtCents, formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { currencySymbol, fmtCents, fmtExact, formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
 import { fundedPercent, ordinal, targetSentence, weekdayName } from "./planStatus";
 
@@ -90,7 +90,7 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
                 },
               )}
             >
-              {preview.isPending ? "Checking available money…" : amount && amount > 0 ? `Assign ${fmtCents(amount)} toward target` : "Nothing to assign"}
+              {preview.isPending ? "Checking available money…" : amount && amount > 0 ? `Assign ${fmtExact(amount)} toward target` : "Nothing to assign"}
             </Button>
           ) : null}
         </>

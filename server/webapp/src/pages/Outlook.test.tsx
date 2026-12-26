@@ -37,7 +37,7 @@ test("review uses the recorded range for merchants and the comparison range for 
   renderPage("/reports", <ReportsPage />);
   const merchant = await screen.findByRole("link", { name: /Tea & Co/ });
   expect(merchant.getAttribute("href")).toBe("/transactions?range=custom&start=2026-12-01&end=2026-12-06&metric=spending&payee=Tea%20%26%20Co");
-  expect(screen.getByRole("link", { name: /5.00 less/ }).getAttribute("href")).toContain("start=2026-11-01&end=2026-11-06&metric=spending&category=food");
+  expect(screen.getByRole("link", { name: /5 less/ }).getAttribute("href")).toContain("start=2026-11-01&end=2026-11-06&metric=spending&category=food");
 });
 
 test("forecast edits are read-only and compare the entered amounts in minor units", async () => {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   currencyMinorDigits,
   fmtCents,
+  moneyColumn,
   formatMajorUnits,
   majorUnitErrorText,
   parseMajorUnits,
@@ -95,7 +96,7 @@ describe("a currency with another scale", () => {
   });
 
   test("the plan currency formatting does not move", () => {
-    expect(fmtCents(1_982_00)).toBe("₹1,982.00");
+    expect(fmtCents(1_982_00)).toBe("₹1,982");
     expect(currencyMinorDigits()).toBe(2);
   });
 });
@@ -139,4 +140,17 @@ describe("typed amounts say why they are refused", () => {
     expect(majorUnitErrorText("not_a_number", 0)).toBe("Enter a number, such as 250 or 1,250.");
     expect(majorUnitErrorText("too_large", 2)).toBe("This amount is too large.");
   });
+});
+
+test.each([
+  ["INR", 2, 100, "₹1", "₹1.00", "₹1.01"],
+  ["USD", 3, 1000, "$1", "$1.000", "$1.001"],
+  ["JPY", 0, 1, "¥1", "¥1", "¥2"],
+] as const)("aligned and standalone amounts in %s", (code, digits, unit, whole, padded, next) => {
+  setActiveCurrencyMetadata(code, digits);
+  expect(fmtCents(unit)).toBe(whole);
+  expect(moneyColumn([0, unit, -unit])(unit)).toBe(whole);
+  const mixed = moneyColumn([unit, unit + 1]);
+  expect(mixed(unit)).toBe(padded);
+  expect(mixed(unit + 1)).toBe(next);
 });

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 
 import { useAccountReview } from "@/api/accounts";
+import { fmtExact } from "@/lib/money";
 import { balanceDisplay } from "@/components/shell/balanceDisplay";
 import { iso, isIsoDate, parseIsoDate } from "@/lib/dates";
 import type { Account, Bootstrap } from "@/lib/types";
@@ -60,7 +61,7 @@ function CheckLink({ account, today }: { account: Account; today: string }) {
     <Link to={`/accounts?reconcile=${account.id}`} aria-busy={query.isLoading}
       className="focus-ring inline-flex w-fit max-w-full items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground">
       <span className="wrap-anywhere tabular-nums">
-        {current ? `Does ${account.name} match ${balanceDisplay(account.kind === "credit_card", review.clearedBalanceCents).text}?`
+        {current ? `Does ${account.name} match ${balanceDisplay(account.kind === "credit_card", review.clearedBalanceCents, fmtExact).text}?`
           : `Compare ${account.name} with your bank statement`}
       </span>
       <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />

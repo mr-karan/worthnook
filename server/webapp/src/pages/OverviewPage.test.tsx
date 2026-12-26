@@ -29,7 +29,7 @@ test("a past period gets categories, remainder and activity from the same respon
   expect(await screen.findByRole("button", { name: "Transaction details for November cafe" })).toBeTruthy();
   expect(screen.getByText("Net refund")).toBeTruthy();
   expect(document.querySelector("[data-slot=overview-row-bar]")).toBeNull();
-  const category = screen.getByRole("link", { name: /Dining out.*550.00/ });
+  const category = screen.getByRole("link", { name: /Dining out.*550/ });
   expect(category.getAttribute("href")).toContain("start=2026-11-01&end=2026-11-30&metric=spending&category=c-food");
   expect(screen.getByRole("link", { name: "View all activity" }).getAttribute("href")).toContain("start=2026-11-01&end=2026-11-30");
   expect(calls.filter((c) => c.path.includes("reports/breakdown") || c.path === "/api/v1/accounts")).toHaveLength(0);
@@ -76,7 +76,7 @@ test("an overdue bill leads once, with its shortfall, and the next occurrence re
   } as const;
   data.bills.dueSoon = [due, { ...due, dueDate: "2026-12-12", status: "due_soon", daysUntilDue: 6, canMarkPaid: false, shortCents: 500_00 }];
   renderPage("/overview", <Standing data={data} />);
-  const lead = screen.getByRole("link", { name: /Laundry was due 1 day ago.*Short by ₹200.00/ });
+  const lead = screen.getByRole("link", { name: /Laundry was due 1 day ago.*Short by ₹200/ });
   expect(lead.getAttribute("href")).toBe("/bills");
   expect(screen.getAllByRole("link", { name: /Laundry/ })).toHaveLength(2);
   expect(screen.getByRole("link", { name: /Laundry.*due in 6 days/ })).toBeTruthy();
@@ -91,9 +91,9 @@ test("the everyday estimate takes the lead without hiding payday or the account 
   const data = structuredClone(bootstrap);
   data.budget.groups[0].categories[1].status = "funded";
   renderPage("/overview", <Standing data={data} />);
-  expect(await screen.findByText("₹500.00 a day · 4 days left")).toBeTruthy();
+  expect(await screen.findByText("₹500 a day · 4 days left")).toBeTruthy();
   expect(screen.getByRole("link", { name: /Plan payday/ })).toBeTruthy();
-  expect(screen.getByText("₹7,500.00")).toBeTruthy();
+  expect(screen.getByText("₹7,500")).toBeTruthy();
 });
 
 test("the spending estimate starts before bootstrap finishes", async () => {

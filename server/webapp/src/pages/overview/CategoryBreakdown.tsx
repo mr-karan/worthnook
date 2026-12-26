@@ -4,7 +4,7 @@ import type { OverviewResponse } from "@/api/overview";
 import { CategoryMark } from "@/components/CategoryMark";
 import { Panel } from "@/components/Panel";
 import { buttonVariants } from "@/components/ui/button";
-import { fmtCents } from "@/lib/money";
+import { moneyColumn } from "@/lib/money";
 import { activityEvidenceUrl } from "./evidence";
 
 /** Draw shares only when refunds leave every category inside the total. */
@@ -13,6 +13,7 @@ export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
   const rows = otherCategoryCents === 0 ? categories : [
     ...categories, { categoryId: undefined, name: "Other categories", cents: otherCategoryCents },
   ];
+  const amount = moneyColumn(rows.map(row => row.cents));
   const proportional = total > 0 && rows.every((row) => row.cents >= 0 && row.cents <= total);
   return (
     <Panel data-slot="overview-categories" title="Where it went"
@@ -29,7 +30,7 @@ export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
                   <span className="wrap-anywhere font-medium">{row.name}</span>
                   <span className="flex shrink-0 items-baseline gap-2">
                     {row.cents < 0 ? <span className="text-xs font-medium text-money-in">Net refund</span> : null}
-                    <strong className="font-medium tabular-nums">{fmtCents(Math.abs(row.cents))}</strong>
+                    <strong className="font-medium tabular-nums">{amount(Math.abs(row.cents))}</strong>
                   </span>
                 </span>
                 {proportional ? (

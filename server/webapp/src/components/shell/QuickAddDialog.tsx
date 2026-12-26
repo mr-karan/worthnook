@@ -8,7 +8,7 @@ import { usePayeeSuggestions, usePayees } from "@/api/payees";
 import { useCreateTransaction } from "@/api/transactions";
 import { type CategorySource, useParseQuickEntry, type QuickEntryDraft } from "@/api/ai";
 import { useAiEnabled } from "@/hooks/useSession";
-import { currencyMinorDigits, currencySymbol, fmtCents, formatMajorUnits, majorUnitErrorText, readMajorUnits, type MajorUnitReading } from "@/lib/money";
+import { currencyMinorDigits, currencySymbol, fmtCents, fmtExact, formatMajorUnits, majorUnitErrorText, readMajorUnits, type MajorUnitReading } from "@/lib/money";
 import { ApiError, formErrors } from "@/lib/api";
 import { cn } from "cn";
 import { AccountSelect, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
@@ -107,7 +107,7 @@ export function quickAddGuidance({
   if (notes.trim().length > NOTES_MAX) {
     return { text: `Notes: use ${NOTES_MAX} characters or fewer. They have ${notes.trim().length}.`, tone: "error" };
   }
-  const figure = fmtCents(amount.minor);
+  const figure = fmtExact(amount.minor);
   if (direction === "transfer") {
     if (!transferAccountName) return { text: "Choose the destination account.", tone: "hint" };
     if (sameAccount) {

@@ -7,7 +7,7 @@ import { useBootstrap } from "@/api/ledger";
 import { isReviewLink, parseReview } from "@/api/planning";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryMark } from "@/components/CategoryMark";
-import { Figure } from "@/components/Figure";
+import { ColumnAmount, Figure, MoneyColumns } from "@/components/Figure";
 import { EmptyState, ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import { toast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatPeriodRange } from "./overview/periodDates";
 import { isMonthKey, monthTitle, shiftMonth as shiftMonthKey } from "@/lib/dates";
-import { currencyMinorDigits, fmtCents, fmtCentsSigned, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, fmtCents, fmtCentsSigned, fmtExact, moneyColumn, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import { cn } from "cn";
 import { useUndo } from "@/undo/UndoProvider";
 import { AutoAssignMenu } from "./budget/AutoAssignMenu";
@@ -367,7 +367,13 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
       ? <EmptyState icon={FolderOpen} title="No categories yet." hint="Choose Add to create a group and its first category." />
       : <EmptyState icon={ListFilter} title="No categories match this filter." action={{ label: "Clear filters", onClick: onClearFilters }} />;
   }
+  const rows = groups.flatMap(group => [...group.categories, group.totals]);
   return (
+    <MoneyColumns value={{
+      assigned: moneyColumn(rows.map(row => row.assignedCents)),
+      activity: moneyColumn(rows.map(row => row.activityCents)),
+      available: moneyColumn(rows.map(row => row.availableCents)),
+    }}>
     <div className="@container/plan w-full overflow-clip rounded-2xl border bg-card shadow-xs">
       <Table className="plan-table table-fixed">
         <TableHeader>
@@ -386,6 +392,7 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
         </TableBody>
       </Table>
     </div>
+    </MoneyColumns>
   );
 }
 
@@ -433,10 +440,10 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
           </span>
         </TableCell>
         {filtered ? <TableCell colSpan={3} /> : <>
-          <TableCell className="py-2.5 text-right tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount">{fmtCents(assignedCents)}</span></TableCell>
+          <TableCell className="py-2.5 text-right tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount"><ColumnAmount column="assigned" cents={assignedCents} /></span></TableCell>
           <ActivityCell cents={activityCents} />
           <TableCell className={cn("py-2.5 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
-            <span data-slot="plan-amount">{fmtCentsSigned(availableCents)}</span>
+            <span data-slot="plan-amount"><ColumnAmount column="available" cents={availableCents} /></span>
           </TableCell>
         </>}
       </TableRow>
@@ -503,7 +510,7 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
           size="sm"
           className="h-auto max-w-full rounded-lg border-0 p-0 hover:bg-transparent"
           onClick={(event) => { event.stopPropagation(); onMove(category); }}
-          aria-label={`Move money for ${category.categoryName}: ${STATUS_LABEL[category.status]}, ${fmtCentsSigned(category.availableCents)} available`}
+          aria-label={`Move money for ${category.categoryName}: ${STATUS_LABEL[category.status]}, ${fmtExact(category.availableCents)} available`}
         >
           <AvailablePill category={category} />
         </Button>
@@ -515,7 +522,7 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
 function ActivityCell({ cents, category }: { cents: number; category?: BudgetCategoryPlan }) {
   return (
     <TableCell className={cn("relative text-end tabular-nums @max-[40rem]/plan:hidden", cents > 0 && "text-money-in", cents === 0 && "text-muted-foreground")}>
-      <span data-slot="plan-amount">{fmtCentsSigned(cents)}</span>
+      <span data-slot="plan-amount"><ColumnAmount column="activity" cents={cents} /></span>
       {category && <SpendBar category={category} />}
     </TableCell>
   );
@@ -704,10 +711,10 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       variant="ghost"
       size="sm"
       className={cn("rounded-sm border-0 px-0 font-medium tabular-nums @max-[34rem]/plan:h-6 @max-[34rem]/plan:text-xs @max-[34rem]/plan:text-primary @max-[34rem]/plan:underline @max-[34rem]/plan:underline-offset-2", category.assignedCents === 0 && "text-muted-foreground")}
-      aria-label={`Edit assigned amount for ${category.categoryName}: ${fmtCents(category.assignedCents)}`}
+      aria-label={`Edit assigned amount for ${category.categoryName}: ${fmtExact(category.assignedCents)}`}
       onClick={(event) => { event.stopPropagation(); committedRef.current = false; setDraft(formatMajorUnits(category.assignedCents)); setEditing(true); }}
     >
-      <span data-slot="plan-amount">{fmtCents(category.assignedCents)}</span>
+      <span data-slot="plan-amount"><ColumnAmount column="assigned" cents={category.assignedCents} /></span>
     </Button>
   );
 }

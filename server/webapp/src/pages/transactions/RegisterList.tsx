@@ -1,4 +1,4 @@
-import { Fragment, memo, type ReactNode } from "react";
+import { Fragment, useContext, memo, type ReactNode } from "react";
 
 import { useBootstrap } from "@/api/ledger";
 import { ArrowLeftRight, Clock } from "lucide-react";
@@ -6,7 +6,8 @@ import { ArrowLeftRight, Clock } from "lucide-react";
 import { CategoryMark } from "@/components/CategoryMark";
 import { useUpdateTransaction } from "@/api/transactions";
 import { cn } from "cn";
-import { currencyMinorDigits, fmtCents } from "@/lib/money";
+import { MoneyColumns } from "@/components/Figure";
+import { currencyMinorDigits, fmtCents, moneyColumn } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
 import { Panel } from "@/components/Panel";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -39,7 +40,8 @@ const FLOW_TONE: Record<RowFlow, string> = {
 
 export function Money({ cents, className, signed = true }: { cents: number; className?: string; signed?: boolean }) {
   const sign = !signed ? "" : cents < 0 ? "-" : cents > 0 ? "+" : "";
-  const { whole, fraction } = splitMinorDigits(fmtCents(Math.abs(cents)), currencyMinorDigits());
+  const format = useContext(MoneyColumns).amount ?? fmtCents;
+  const { whole, fraction } = splitMinorDigits(format(Math.abs(cents)), currencyMinorDigits());
   return (
     <span className={cn("whitespace-nowrap tabular-nums", className)}>
       {sign}{whole}
@@ -155,6 +157,7 @@ export function RegisterList({
   return (
     // An inline-size container collapses to zero in a shrink-to-fit parent, such as Overview's Recent activity.
     <div className="w-full min-w-0">
+    <MoneyColumns value={{ amount: moneyColumn(blocks.flatMap(b => b.kind === "day" ? b.group.rows.map(r => r.amountCents) : [])) }}>
     <Panel
       className="@container/register w-full"
       flush
@@ -206,6 +209,7 @@ export function RegisterList({
         ))}
       </div>
     </Panel>
+    </MoneyColumns>
     </div>
   );
 }

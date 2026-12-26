@@ -7,7 +7,7 @@ import { type SuggestedBill, useReport } from "@/api/reports";
 import { RecurringReview } from "./bills/RecurringReview";
 import { useBootstrap } from "@/api/ledger";
 import { CategoryMark } from "@/components/CategoryMark";
-import { Figure } from "@/components/Figure";
+import { ColumnAmount, Figure, MoneyColumns } from "@/components/Figure";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { fmtCents } from "@/lib/money";
+import { fmtCents, fmtExact, moneyColumn } from "@/lib/money";
 import type { Bill, BillsSummary, DueBill, PaidBill } from "@/lib/types";
 import { cn } from "cn";
 import { BillDialog, CADENCE_LABEL } from "./bills/BillDialog";
@@ -49,7 +49,10 @@ export function BillsPage() {
         <EmptyState icon={CalendarClock} title="No bills yet."
           hint="Add rent or a subscription to see when it’s due." />
       ) : (
-        <>
+        <MoneyColumns value={{ amount: moneyColumn([
+          ...data.dueSoon.map(row => row.amountCents), ...data.upcoming.map(row => row.amountCents),
+          ...data.paidThisMonth.map(row => row.paidAmountCents), ...data.otherBills.map(row => row.amountCents),
+        ]) }}>
           <BillsLead summary={data} />
           {data.dueSoon.length > 0 ? (
             <BillSection title="Due soon">
@@ -72,7 +75,7 @@ export function BillsPage() {
               {rows.map(bill => <LaterRow key={bill.id} bill={bill} onEdit={edit} />)}
             </BillSection>;
           })}
-        </>
+        </MoneyColumns>
       )}
       {!summary.isError && review}
       {editing ? <BillDialog bill={editing.bill} suggestion={editing.suggestion} onClose={() => setEditing(null)} /> : null}
@@ -150,7 +153,7 @@ function DueRow({ row, onEdit }: { row: DueBill; onEdit: (bill: Bill) => void })
           <Badge variant="soft-out">Short by {fmtCents(row.shortCents)}</Badge>
         )}
       </span>
-      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums">{fmtCents(row.amountCents)}</strong>
+      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums"><ColumnAmount cents={row.amountCents} /></strong>
       {row.canMarkPaid && <PaymentButton row={row} />}
     </li>
   );
@@ -198,7 +201,7 @@ function PaymentButton({ row }: { row: DueBill }) {
           {options.map((payment) => (
             <Button key={payment.id} variant="outline" className="h-auto min-h-11 flex-wrap justify-between rounded-xl py-2"
               disabled={markPaid.isPending} onClick={() => void pay(payment.id)}>
-              <span className="tabular-nums">Link {fmtCents(-payment.amountCents)}</span>
+              <span className="tabular-nums">Link {fmtExact(-payment.amountCents)}</span>
               <span className="text-muted-foreground">{formatPeriodDate(payment.date)}</span>
             </Button>
           ))}
@@ -206,7 +209,7 @@ function PaymentButton({ row }: { row: DueBill }) {
         <Button variant="secondary" className="h-auto min-h-11 flex-wrap justify-between rounded-xl py-2"
           disabled={markPaid.isPending} onClick={() => void pay()}>
           <span>Record new payment</span>
-          <span className="tabular-nums">{fmtCents(row.amountCents)}</span>
+          <span className="tabular-nums">{fmtExact(row.amountCents)}</span>
         </Button>
       </DialogContent>
     </Dialog>
@@ -224,7 +227,7 @@ function PaidRow({ row, onEdit }: { row: PaidBill; onEdit: (bill: Bill) => void 
         <Badge variant="soft-in"><Check aria-hidden="true" />Paid</Badge>
         {row.bill.autopay ? <Badge variant="outline">Autopay</Badge> : null}
       </span>
-      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums">{fmtCents(row.paidAmountCents)}</strong>
+      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums"><ColumnAmount cents={row.paidAmountCents} /></strong>
       <Link to={`/transactions?range=all&transaction=${encodeURIComponent(row.transactionId)}`}
         className={cn(ACTION, "focus-ring rounded-sm text-sm text-muted-foreground hover:text-foreground")}>View</Link>
     </li>
@@ -242,7 +245,7 @@ function LaterRow({ bill, onEdit }: { bill: Bill; onEdit: (bill: Bill) => void }
       <span className="hidden justify-end @3xl/page:flex">
         {bill.autopay ? <Badge variant="outline">Autopay</Badge> : null}
       </span>
-      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums">{fmtCents(Math.abs(bill.amountCents))}</strong>
+      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums"><ColumnAmount cents={Math.abs(bill.amountCents)} /></strong>
     </li>
   );
 }
