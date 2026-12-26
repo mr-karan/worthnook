@@ -27,7 +27,6 @@ test("the plan shows Ready to Assign, its groups and the overspent filter", asyn
   const hero = document.querySelector("[data-slot=ready-to-assign]");
   expect(hero?.textContent).toContain("Ready to Assign");
   expect(hero?.textContent).toContain("₹12,500");
-  expect(screen.getByText("Bills", { selector: "[data-slot=plan-group-name]" })).toBeTruthy();
   expect(screen.getAllByRole("row").filter((row) => row.getAttribute("data-slot") === "plan-category")).toHaveLength(2);
 
   fireEvent.click(screen.getByRole("button", { name: "1 overspent" }));

@@ -92,6 +92,17 @@ test("a person converts a card payment into a transfer", async () => {
   expect(again.status).toBe(400);
 });
 
+test("a search cursor continues onto an earlier date", async () => {
+  const { app } = makeApp();
+  for (const [date, amountCents] of [["2026-09-01", -100], ["2026-09-02", -200], ["2026-09-03", 500]] as const) {
+    await send(app, "POST", "/api/v1/transactions", { accountId: "bank", amountCents, date, payeeName: "Shop" });
+  }
+  const first = await send(app, "GET", "/api/v1/transactions/search?limit=2&startDate=2026-09-01&endDate=2026-09-30");
+  expect(first.body.transactions.map((r: { date: string }) => r.date)).toEqual(["2026-09-03", "2026-09-02"]);
+  const next = await send(app, "GET", `/api/v1/transactions/search?limit=2&cursor=${first.body.nextCursor}`);
+  expect(next.body).toMatchObject({ transactions: [{ date: "2026-09-01" }], nextCursor: null });
+});
+
 test("a caller-supplied ID prevents duplicate purchases and transfer legs after a lost response", async () => {
   const { app, db } = makeApp();
   for (const transferAccountId of [null, "cash"]) {

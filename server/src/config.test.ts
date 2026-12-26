@@ -33,6 +33,7 @@ const KEYS = [
   "WORTHNOOK_BACKUP_DIR",
   "WORTHNOOK_BACKUP_INTERVAL_HOURS",
   "WORTHNOOK_BACKUP_KEEP",
+  "WORTHNOOK_HTTP_API_KEY",
 ];
 let saved: Record<string, string | undefined> = {};
 beforeEach(() => {
@@ -156,6 +157,16 @@ test("an operator can still run open on a reachable bind, and the log says so", 
 });
 
 // The removed owner key may linger in an operator's env file; it must neither fail boot nor change the posture.
+test("a leftover WORTHNOOK_HTTP_API_KEY is ignored", () => {
+  process.env.WORTHNOOK_HTTP_API_KEY = "k";
+  process.env.WORTHNOOK_HOST = "127.0.0.1";
+  const open = loadConfig();
+  expect(open.requireAuth).toBe(false);
+  expect(Object.values(open)).not.toContain("k");
+  process.env.WORTHNOOK_HOST = "0.0.0.0";
+  expect(loadConfig().requireAuth).toBe(true);
+});
+
 test("the release version comes from package.json, and the revision from the build", () => {
   // Health must distinguish a release from the exact build revision.
   expect(loadConfig().version).toBe(packageJson.version);

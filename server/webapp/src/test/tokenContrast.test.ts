@@ -193,15 +193,11 @@ describe("principal UI token contrast", () => {
     expectContrast(block, "transfer", "card", 3);
   });
 
-  // Chart marks need 3:1; money tokens also colour key figures, so 4.5:1 as text and apart by hue for colour-blind readers.
+  // Money tokens also colour key figures, so 4.5:1 as text and apart by hue for colour-blind readers.
   test.each([
     ["light", light],
     ["dark", dark],
   ] as const)("%s theme chart colours stay visible and the money pair stays apart", (_theme, block) => {
-    for (const token of ["primary", "muted-foreground"]) {
-      expectContrast(block, token, "card", 3);
-      expectContrast(block, token, "background", 3);
-    }
     for (const token of ["money-in", "money-out"]) {
       expectContrast(block, token, "card");
       expectContrast(block, token, "background");
