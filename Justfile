@@ -55,9 +55,10 @@ _dev-db:
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 
-# Typecheck and test the server and web client.
+# Typecheck and test the server and web client, and check the site.
 check:
     bun server/scripts/check-version.ts
+    bun website/check.ts
     cd server && bun run typecheck && bun run test
     cd server/webapp && bun run typecheck && bun run test
 
@@ -77,6 +78,10 @@ test-web *paths:
 # Build the web client for production.
 build-web:
     cd server/webapp && bun run build
+
+# Build the docs pages from website/docs into website/site/docs. Commit both.
+docs:
+    bun website/build-docs.ts
 
 # ── Database ─────────────────────────────────────────────────────────────────
 

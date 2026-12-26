@@ -19,7 +19,8 @@ Open [localhost:5173/app/](http://localhost:5173/app/). The terminal prints a sa
 | --- | --- |
 | Server, HTTP, MCP and web | `just check` and `just build-web` |
 | One server test file | `just test-server src/api.test.ts` |
-| Landing page, [user guide](website/site/docs/index.html), [install.md](website/site/install.md) and `llms.txt` | Run `bun website/check.ts` for links, anchors and asset versions. Serve `website/site/` as the site root with any static server and check the three dinner choices and both themes on phone and desktop. Bump the `?v=` query on changed CSS and JS. |
+| [Docs](website/docs/) and `llms.txt` | Edit the Markdown in `website/docs`, run `just docs` and commit the pages it writes to `website/site/docs`. `bun website/check.ts` fails when they differ. |
+| Landing page and [install.md](website/site/install.md) | Run `bun website/check.ts` for links, anchors and asset versions. Serve `website/site/` as the site root with any static server and check the three dinner choices and both themes on phone and desktop. Bump the `?v=` query on changed CSS and JS. |
 
 If you change a route that [install.md](website/site/install.md) calls, run its example request against a scratch server. Retake site screenshots from `just dev` sample data at the same file names and sizes.
 
