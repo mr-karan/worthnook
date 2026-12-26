@@ -1,4 +1,4 @@
-// Clips and themed stills on the landing page. app.js owns the theme and sets data-theme on the root.
+// Clips and themed stills on the landing page and in the docs. app.js owns the theme and sets data-theme on the root.
 const system = matchMedia("(prefers-color-scheme: dark)");
 const narrow = matchMedia("(width < 40rem)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -23,14 +23,14 @@ paint();
 // blank before it loads, without JavaScript, or when the file is missing.
 function clip(section) {
   const name = section.dataset.clip;
-  const title = section.querySelector("h1, h2").textContent;
+  const title = section.querySelector("h1, h2, figcaption").textContent;
   const shot = section.querySelector(".shot");
   const button = document.querySelector("#pause").content.firstElementChild.cloneNode(true);
   // The hero's caption describes its clip, so it comes and goes with the control.
   const caption = section.querySelector(".caption");
   const control = caption ?? button;
   if (caption) caption.prepend(button);
-  else section.querySelector(".words").append(button);
+  else (section.querySelector(".words") ?? section).append(button);
   const video = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "none" });
   video.setAttribute("aria-hidden", "true");
   let seen = false;

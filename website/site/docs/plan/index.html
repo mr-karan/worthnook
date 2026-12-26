@@ -9,8 +9,10 @@
     <link rel="canonical" href="https://worthnook.app/docs/plan/">
     <link rel="alternate" type="text/markdown" href="/docs/plan.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/docs.css?v=64d93d95">
+    <link rel="stylesheet" href="/clips.css?v=1">
+    <link rel="stylesheet" href="/docs.css?v=265b4723">
     <script src="/app.js?v=6" defer></script>
+    <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
   </head>
   <body>
@@ -53,14 +55,14 @@
 <li>In <strong>Plan</strong>, choose <strong>Plan payday</strong>. It funds bills, overspending, card payments and targets before everyday spending.</li>
 <li>Choose <strong>Adjust amounts</strong> if you want to change a figure, then <strong>Apply plan</strong>.</li>
 </ol>
-<figure><video class="light" width="1024" height="800" poster="/media/payday.webp" aria-label="Plan payday in the Plan screen" controls muted loop playsinline preload="none"><source src="/media/payday.mp4" type="video/mp4"></video><video class="dark" width="1024" height="800" poster="/media/payday-dark.webp" aria-label="Plan payday in the Plan screen" controls muted loop playsinline preload="none"><source src="/media/payday-dark.mp4" type="video/mp4"></video></figure>
+<figure data-clip="payday"><div class="shot payday"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/payday-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/payday-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/payday-dark.webp"><img src="/media/payday.webp" alt="" loading="lazy"></picture></div><figcaption>Plan payday in the Plan screen</figcaption></figure>
 <h2 id="try-a-purchase">Try a purchase</h2>
 <ol>
 <li>In <strong>Plan</strong>, choose <strong>What if?</strong> and enter the price and category.</li>
 <li>Under <strong>Cover any gap from</strong>, pick where missing money comes from. The automatic choice uses unassigned money, then categories without a target. It leaves money for bills and card payments alone.</li>
 <li>Choose <strong>Apply funding only</strong> to move the money. This doesn't record the purchase, so log it when you pay.</li>
 </ol>
-<figure><video class="light" width="1024" height="800" poster="/media/what-if.webp" aria-label="What if? with a ₹9,000 dinner" controls muted loop playsinline preload="none"><source src="/media/what-if.mp4" type="video/mp4"></video><video class="dark" width="1024" height="800" poster="/media/what-if-dark.webp" aria-label="What if? with a ₹9,000 dinner" controls muted loop playsinline preload="none"><source src="/media/what-if-dark.mp4" type="video/mp4"></video></figure>
+<figure data-clip="what-if"><div class="shot what-if"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/what-if-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/what-if-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/what-if-dark.webp"><img src="/media/what-if.webp" alt="" loading="lazy"></picture></div><figcaption>What if? with a ₹9,000 dinner</figcaption></figure>
 <h2 id="fix-an-overspent-category">Fix an overspent category</h2>
 <p>In <strong>Plan</strong>, choose the category's <strong>Available</strong> amount and move money into it.</p>
 <p>If you don't, cash overspending comes out of next month's <strong>Ready to Assign</strong>. Card overspending stays as debt on the card.</p>
@@ -68,5 +70,6 @@
         <p class="after"><a href="/docs/log/">Next: Log what you spend</a><a href="/docs/plan.md">This page as Markdown</a></p>
       </main>
     </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
   </body>
 </html>

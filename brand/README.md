@@ -21,9 +21,8 @@ These are brand colors. Product tokens own UI state and contrast.
 
 ## Describing Worthnook
 
-Worthnook is an open-source budgeting app you host yourself. Try a purchase
-before you pay and see how it would affect your bills and savings.
+Worthnook is the budget app you host yourself. Give every rupee a job, log what
+you spend, and always see what is left.
 
-Lead with a decision. The [birthday dinner](https://worthnook.app/) shows
-what each option costs in money and in time. The [user guide](https://worthnook.app/docs/)
-walks through the same choice in the app.
+Say what it is first. Then show the real app doing one thing at a time, as the
+[landing page](https://worthnook.app/) does.

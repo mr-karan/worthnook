@@ -55,8 +55,9 @@ function check(from: string, href: string) {
 const versions = new Map<string, Set<string>>();
 for (const page of pages) {
   const text = readFileSync(page, "utf8");
-  for (const [, href] of text.matchAll(/\s(?:href|src|poster)="([^"]+)"/g)) check(page, href!);
-  for (const [, asset, version] of text.matchAll(/\/(styles\.css|app\.js)\?v=(\d+)/g)) {
+  for (const [, href] of text.matchAll(/\s(?:href|src|srcset)="([^"]+)"/g)) check(page, href!);
+  for (const [, clip] of text.matchAll(/\sdata-clip="([^"]+)"/g)) for (const theme of ["", "-dark"]) check(page, `/media/${clip}${theme}.mp4`);
+  for (const [, asset, version] of text.matchAll(/\/(styles\.css|app\.js|clips\.css|clips\.js)\?v=(\d+)/g)) {
     versions.set(asset!, (versions.get(asset!) ?? new Set()).add(version!));
   }
   if (/<script(?![^>]*\ssrc=)[^>]*>/.test(text)) problems.push(`inline script: ${relative(root, page)}`);

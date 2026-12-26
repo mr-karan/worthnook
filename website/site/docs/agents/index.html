@@ -9,8 +9,10 @@
     <link rel="canonical" href="https://worthnook.app/docs/agents/">
     <link rel="alternate" type="text/markdown" href="/docs/agents.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/docs.css?v=64d93d95">
+    <link rel="stylesheet" href="/clips.css?v=1">
+    <link rel="stylesheet" href="/docs.css?v=265b4723">
     <script src="/app.js?v=6" defer></script>
+    <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
   </head>
   <body>
@@ -52,7 +54,7 @@
 <li>Name it and choose its access. Start with <strong>Read-only</strong>.</li>
 <li>Choose <strong>Create token</strong>, then copy the command for your agent. The token is shown once.</li>
 </ol>
-<figure><video class="light" width="1024" height="800" poster="/media/agent.webp" aria-label="A purchase logged by an agent appears in Activity" controls muted loop playsinline preload="none"><source src="/media/agent.mp4" type="video/mp4"></video><video class="dark" width="1024" height="800" poster="/media/agent-dark.webp" aria-label="A purchase logged by an agent appears in Activity" controls muted loop playsinline preload="none"><source src="/media/agent-dark.mp4" type="video/mp4"></video></figure>
+<figure data-clip="agent"><div class="shot agent"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/agent-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/agent-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/agent-dark.webp"><img src="/media/agent.webp" alt="" loading="lazy"></picture></div><figcaption>A purchase logged by an agent appears in Activity</figcaption></figure>
 <table>
 <thead>
 <tr><th>The agent can</th><th>Read-only</th><th>Full access</th></tr>
@@ -78,5 +80,6 @@
         <p class="after"><a href="/docs/self-hosting/">Next: Run your own server</a><a href="/docs/agents.md">This page as Markdown</a></p>
       </main>
     </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
   </body>
 </html>

@@ -9,8 +9,10 @@
     <link rel="canonical" href="https://worthnook.app/docs/goals/">
     <link rel="alternate" type="text/markdown" href="/docs/goals.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/docs.css?v=64d93d95">
+    <link rel="stylesheet" href="/clips.css?v=1">
+    <link rel="stylesheet" href="/docs.css?v=265b4723">
     <script src="/app.js?v=6" defer></script>
+    <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
   </head>
   <body>
@@ -52,10 +54,10 @@
 <li>For a trip, turn on <strong>Count purchases toward this goal</strong>, so that buying the flights doesn't set you back. Leave it off for an emergency fund.</li>
 <li>Try another monthly amount to see the date move. To save more, assign more in <strong>Plan</strong>.</li>
 </ol>
-<figure><video class="light" width="1024" height="800" poster="/media/goals.webp" aria-label="A higher monthly amount brings the finish date closer" controls muted loop playsinline preload="none"><source src="/media/goals.mp4" type="video/mp4"></video><video class="dark" width="1024" height="800" poster="/media/goals-dark.webp" aria-label="A higher monthly amount brings the finish date closer" controls muted loop playsinline preload="none"><source src="/media/goals-dark.mp4" type="video/mp4"></video></figure>
+<figure data-clip="goals"><div class="shot goals"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/goals-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/goals-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/goals-dark.webp"><img src="/media/goals.webp" alt="" loading="lazy"></picture></div><figcaption>A higher monthly amount brings the finish date closer</figcaption></figure>
 <h2 id="review-a-month">Review a month</h2>
 <p>In <strong>Reports</strong>, <strong>Monthly review</strong> compares this month with the same days last month. Choose a figure to see its transactions.</p>
-<figure><img class="light" width="1024" height="800" src="/media/reports.webp" alt="The monthly review with income, spending and money invested" loading="lazy"><img class="dark" width="1024" height="800" src="/media/reports-dark.webp" alt="The monthly review with income, spending and money invested" loading="lazy"></figure>
+<figure><div class="shot reports"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/reports-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/reports-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/reports-dark.webp"><img src="/media/reports.webp" alt="" loading="lazy"></picture></div><figcaption>The monthly review with income, spending and money invested</figcaption></figure>
 <p>To keep SIPs out of your spending, edit their group in <strong>Plan</strong> and set <strong>Group type</strong> to <strong>Investing</strong>. They then show as <strong>Invested</strong>. Your plan and cash flow still count them.</p>
 <h2 id="try-a-higher-rent">Try a higher rent</h2>
 <p>In <strong>Reports</strong>, open <strong>Forecast</strong>. Enter your everyday spending and the extra rent, then choose <strong>Compare</strong>. Check the lowest balance as well as the last one.</p>
@@ -63,5 +65,6 @@
         <p class="after"><a href="/docs/household/">Next: Household and phone</a><a href="/docs/goals.md">This page as Markdown</a></p>
       </main>
     </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
   </body>
 </html>

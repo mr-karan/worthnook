@@ -29,6 +29,7 @@
   --ink: light-dark(oklch(25% 0.026 190), oklch(94% 0.006 240));
   --muted: light-dark(oklch(46% 0.02 202), oklch(74% 0.011 240));
   --line: light-dark(oklch(91% 0.009 182), oklch(27% 0.009 240));
+  --edge: light-dark(oklch(62% 0.02 185), oklch(50% 0.012 240));
   --accent: light-dark(oklch(44% 0.087 173), oklch(80% 0.09 197));
   --gutter: clamp(1rem, 4vw, 5rem);
   font: 400 1.0625rem / 1.65 "Geist", system-ui, sans-serif;
@@ -40,15 +41,6 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
-/* Each picture ships once per theme. The theme button overrides the system setting. */
-.dark { display: none; }
-:root[data-theme="dark"] .dark { display: block; }
-:root[data-theme="dark"] .light { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .dark { display: block; }
-  :root:not([data-theme="light"]) .light { display: none; }
-}
-
 *, *::before, *::after { box-sizing: border-box; min-inline-size: 0; }
 body { margin: 0; background: var(--ground); color: var(--ink); text-wrap: pretty; }
 [hidden] { display: none !important; }
@@ -58,7 +50,7 @@ button { appearance: none; border: 0; padding: 0; background: none; color: inher
 .skip { position: absolute; inset-inline-start: 1rem; padding: 0.75rem; background: var(--card); }
 .skip:not(:focus) { clip-path: inset(50%); }
 
-header, .menu, .page { inline-size: min(80rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+header, .menu, .page { inline-size: min(75rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
 header { display: flex; align-items: center; gap: 1.75rem; block-size: 4.5rem; }
 header a { display: inline-flex; align-items: center; min-block-size: 2.75rem; font-weight: 500; line-height: 1.5; text-decoration: none; }
 .brand { gap: 0.5rem; margin-inline-end: auto; font-size: 1.3125rem; font-weight: 650 !important; letter-spacing: -0.045em; }
@@ -85,7 +77,8 @@ nav ul ul { margin-block: 0.15rem 0.6rem; padding-inline-start: 0.9rem; border-i
 h1, h2 { font-weight: 640; line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
 h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 1.6rem + 1.2vw, 2.5rem); }
 h2 { margin: 3rem 0 0.75rem; font-size: 1.45rem; }
-article > :is(p, ul, ol, figure, table, .copyable) { margin: 0 0 1.15rem; }
+article > :is(p, ul, ol, table, .copyable) { margin: 0 0 1.15rem; }
+article > figure { margin: 1.75rem 0; }
 article :is(ul, ol) { padding: 0; list-style: none; counter-reset: step; }
 article :is(ul, ol) > li { position: relative; padding-inline-start: 1.5rem; }
 article ul > li { padding-inline-start: 1.1rem; }
@@ -101,7 +94,12 @@ article a, .after a { color: var(--accent); text-underline-offset: 0.18em; text-
 code { font-family: "Geist Mono", ui-monospace, monospace; font-size: 0.88em; }
 :is(p, li, td) code { padding: 0.1em 0.3em; border-radius: 0.3rem; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; }
 
-figure :is(img, video) { vertical-align: top; max-inline-size: 100%; max-block-size: 37rem; inline-size: auto; block-size: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
+/* The pause button sits in a row of its own under the picture, which carries its description. */
+figure { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem 1rem; }
+figure .shot { grid-column: 1 / -1; }
+figure .what-if { inline-size: min(100%, 26rem); }
+figure .phone { inline-size: min(100%, 18rem); }
+figcaption { order: 1; color: var(--muted); font-size: 0.95rem; }
 
 .copyable { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-radius: 0.875rem; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .copyable pre { margin: 0; padding: 0.85rem 0 0.85rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; tab-size: 4; }

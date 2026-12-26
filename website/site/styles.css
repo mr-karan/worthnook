@@ -55,36 +55,8 @@ header a, footer a { display: inline-flex; align-items: center; min-block-size: 
 .button { display: grid; place-items: center; block-size: 3rem; border: 1px solid var(--accent); border-radius: 0.75rem; background: var(--accent); color: var(--on-accent); font-weight: 560; }
 .plain { background: none; border-color: var(--edge); color: var(--ink); }
 
-/* One shot is a window onto a larger capture. --w and --h are the part that shows, --x and --y its corner,
-   --src the width of the whole capture, all in the app's own pixels. */
-.shot { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
-.shot :is(img, video) {
-  position: absolute;
-  inset-block-start: calc(-100% * var(--y) / var(--h));
-  inset-inline-start: calc(-100% * var(--x) / var(--w));
-  inline-size: calc(100% * var(--src) / var(--w));
-  max-inline-size: none;
-  block-size: auto;
-}
-.shot video { opacity: 0; }
-.shot video.on { opacity: 1; }
-.shot:has(video.on) img { visibility: hidden; }
-.shot { --src: 1024; --x: 29; --y: 20; --w: 966; --h: 560; }
-.hero-shot { --src: 1280; --x: 0; --y: 0; --w: 1280; --h: 714; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); margin-block-start: 1.25rem; }
-.payday { --h: 509; }
-.what-if { --x: 128.5; --y: 80.5; --w: 511; --h: 665; border-radius: 1.125rem; box-shadow: 0 0 0 1px var(--line); }
-.bills { --h: 477; }
-.cash-flow { --h: 420; }
-.goals { --h: 414; }
-.reports { --h: 548; }
-.household { --h: 361; }
-.agent { --h: 429; }
-.phone { --src: 390; --x: 0; --y: 0; --w: 390; --h: 844; border-radius: 8% / 3.7%; box-shadow: 0 0 0 1px var(--line); }
+.hero-shot { margin-block-start: 1.25rem; }
 .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
-
-.pause { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--edge); border-radius: 50%; }
-.pause .play { fill: currentColor; }
-.pause[data-state="playing"] .play, .pause[data-state="paused"] .bars { display: none; }
 
 .feature { margin-block-start: var(--gap); display: grid; gap: 1.5rem; scroll-margin-block-start: 1.5rem; }
 .words { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.5rem 1.5rem; }
@@ -124,17 +96,7 @@ footer { flex-wrap: wrap; column-gap: 1.75rem; row-gap: 0; margin-block-start: v
   .hero { gap: 1.125rem; }
   .hero > p { font-size: 1.0625rem; }
   .actions { grid-template-columns: 1fr 1fr; }
-  .shot { --src: 390; --x: 13; --y: 62; --w: 364; }
-  .hero-shot { --h: 322; border-radius: 0; box-shadow: none; margin-block-start: 0.5rem; }
-  .payday { --h: 550; }
-  .what-if { --x: 16.5; --y: 102; --w: 357; --h: 721; }
-  .bills { --h: 467; }
-  .cash-flow { --h: 648; }
-  .goals { --y: 326; --h: 410; }
-  .reports { --h: 536; }
-  .household { --h: 449; }
-  .agent { --h: 544; }
-  .phone { --x: 0; --y: 0; --w: 390; --h: 844; }
+  .hero-shot { margin-block-start: 0.5rem; }
   .phones { grid-template-columns: 1fr; }
   .extra { display: none; }
   footer .brand { inline-size: 100%; }
@@ -147,6 +109,6 @@ footer { flex-wrap: wrap; column-gap: 1.75rem; row-gap: 0; margin-block-start: v
 .lost .button { padding-inline: 1.5rem; }
 @media (hover: hover) {
   .button:hover { background: color-mix(in oklch, var(--accent) 88%, var(--ink)); }
-  .plain:hover, .pause:hover { background: var(--card); }
+  .plain:hover { background: var(--card); }
   header a:hover, footer a:hover, .copy:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 }

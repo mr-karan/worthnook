@@ -1,7 +1,7 @@
 // Builds the docs pages from website/docs/*.md into website/site/docs, plus llms.txt.
 // The output is committed, because the deploy copies website/site as it is. check.ts fails when it is stale.
 // Run from the repository root: just docs
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
@@ -31,28 +31,16 @@ interface Page { slug: string; url: string; title: string; summary: string; sect
 
 const urlOf = (slug: string) => slug === "index" ? "/docs/" : `/docs/${slug}/`;
 
-/** CSS pixels of a 2x capture, so the page keeps its place while a picture loads. Empty until the media is there. */
-function size(name: string): string {
-  const file = join(site, "media", `${name}.webp`);
-  if (!existsSync(file)) return "";
-  const bytes = readFileSync(file);
-  const kind = bytes.toString("latin1", 12, 16);
-  const [width, height] = kind === "VP8X" ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1]
-    : kind === "VP8L" ? [(bytes.readUInt32LE(21) & 0x3fff) + 1, (bytes.readUInt32LE(21) >> 14 & 0x3fff) + 1]
-    : [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
-  return ` width="${width / 2}" height="${height / 2}"`;
-}
+/** The part of each capture that shows, and its phone crop, come from clips.css. A phone clip is the same file at every width. */
+const crops: Record<string, string> = { hero: "hero-shot", "phone-log": "phone" };
 
-/** A still is an image, and a clip is an image that links to its .mp4. Both have a -dark twin. */
+/** A still is an image, and a clip is an image that links to its .mp4. Both have -dark twins. */
 function picture(name: string, alt: string, clip: boolean): string {
   const label = Bun.escapeHTML(alt);
-  return "<figure>" + ["", "-dark"].map(suffix => {
-    const file = `/media/${name}${suffix}`;
-    const shared = `class="${suffix ? "dark" : "light"}"${size(name + suffix)}`;
-    return clip
-      ? `<video ${shared} poster="${file}.webp" aria-label="${label}" controls muted loop playsinline preload="none"><source src="${file}.mp4" type="video/mp4"></video>`
-      : `<img ${shared} src="${file}.webp" alt="${label}" loading="lazy">`;
-  }).join("") + "</figure>";
+  const small = name === "phone-log" ? "" : `<source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/${name}-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/${name}-sm.webp">`;
+  return `<figure${clip ? ` data-clip="${name}"` : ""}><div class="shot ${crops[name] ?? name}"><picture>${small}`
+    + `<source media="(prefers-color-scheme: dark)" srcset="/media/${name}-dark.webp"><img src="/media/${name}.webp" alt="" loading="lazy"></picture></div>`
+    + `<figcaption>${label}</figcaption></figure>`;
 }
 
 function render(markdown: string): string {
@@ -83,7 +71,7 @@ function load(slug: string): Page {
   };
 }
 
-function layout(page: Page, pages: Page[], assets: Record<"css" | "js" | "app", string>): string {
+function layout(page: Page, pages: Page[], assets: Record<"css" | "js" | "app" | "clips" | "clipStyles", string>, pause: string): string {
   const menu = `<ul>${pages.map(other => {
     if (other !== page) return `<li><a href="${other.url}">${other.title}</a></li>`;
     const sections = page.sections.map(s => `<li><a href="#${s.id}">${s.title}</a></li>`).join("");
@@ -102,8 +90,10 @@ function layout(page: Page, pages: Page[], assets: Record<"css" | "js" | "app", 
     <link rel="canonical" href="https://worthnook.app${page.url}">
     <link rel="alternate" type="text/markdown" href="${markdownUrl}">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/clips.css?v=${assets.clipStyles}">
     <link rel="stylesheet" href="/docs.css?v=${assets.css}">
     <script src="/app.js?v=${assets.app}" defer></script>
+    <script src="/clips.js?v=${assets.clips}" defer></script>
     <script src="/docs.js?v=${assets.js}" defer></script>
   </head>
   <body>
@@ -129,6 +119,7 @@ ${page.html.trim()}
         <p class="after">${next ? `<a href="${next.url}">Next: ${next.title}</a>` : ""}<a href="${markdownUrl}">This page as Markdown</a></p>
       </main>
     </div>
+    ${pause}
   </body>
 </html>
 `;
@@ -137,12 +128,16 @@ ${page.html.trim()}
 /** Every generated file, keyed by its path under website/site. */
 export function buildDocs(): Map<string, string> {
   const pages = slugs.map(load);
+  const landing = read("website/site/index.html");
+  // Both parts of the site load these, so they carry the version the landing page gives them.
+  const shared = (file: string) => landing.match(new RegExp(`/${file.replace(".", "\\.")}\\?v=(\\w+)`))![1]!;
   const hash = (path: string) => Bun.hash.crc32(read(path)).toString(16);
   const assets = {
     css: hash("website/site/docs.css"),
     js: hash("website/site/docs.js"),
-    app: read("website/site/index.html").match(/\/app\.js\?v=(\w+)/)![1]!,
+    app: shared("app.js"), clips: shared("clips.js"), clipStyles: shared("clips.css"),
   };
+  const pause = landing.match(/<template id="pause">.*<\/template>/)![0];
   const start = pages[0]!;
   for (const [id, url] of Object.entries(moved)) {
     const link = `<a href="${url}">`;
@@ -154,7 +149,7 @@ export function buildDocs(): Map<string, string> {
   const files = new Map<string, string>();
   for (const page of pages) {
     files.set(`docs/${page.slug}.md`, page.markdown);
-    files.set(page.slug === "index" ? "docs/index.html" : `docs/${page.slug}/index.html`, layout(page, pages, assets));
+    files.set(page.slug === "index" ? "docs/index.html" : `docs/${page.slug}/index.html`, layout(page, pages, assets, pause));
   }
   files.set("llms.txt", read("website/docs/llms.txt").replace("{{pages}}", pages.map(page =>
     `- [${page.title}](https://worthnook.app/docs/${page.slug}.md): ${page.slug === "index" ? page.summary : page.sections.map(s => s.title).join(", ")}`).join("\n")));

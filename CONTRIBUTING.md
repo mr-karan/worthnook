@@ -20,9 +20,9 @@ Open [localhost:5173/app/](http://localhost:5173/app/). The terminal prints a sa
 | Server, HTTP, MCP and web | `just check` and `just build-web` |
 | One server test file | `just test-server src/api.test.ts` |
 | [Docs](website/docs/) and `llms.txt` | Edit the Markdown in `website/docs`, run `just docs` and commit the pages it writes to `website/site/docs`. `bun website/check.ts` fails when they differ. |
-| Landing page and [install.md](website/site/install.md) | Run `bun website/check.ts` for links, anchors and asset versions. Serve `website/site/` as the site root with any static server and check the three dinner choices and both themes on phone and desktop. Bump the `?v=` query on changed CSS and JS. |
+| Landing page and [install.md](website/site/install.md) | Run `bun website/check.ts` for links, anchors and asset versions. Serve `website/site/` as the site root with any static server and check every clip and both themes on phone and desktop. Bump the `?v=` query on changed CSS and JS, then run `just docs`, because the docs pages share `app.js`, `clips.js` and `clips.css`. |
 
-If you change a route that [install.md](website/site/install.md) calls, run its example request against a scratch server. Retake site screenshots from `just dev` sample data at the same file names and sizes.
+If you change a route that [install.md](website/site/install.md) calls, run its example request against a scratch server. Retake the site recordings with `just capture-site`.
 
 Add a failing example before changing financial behavior. Check the totals and stored rows after a successful write, a retry and an invalid request. Use synthetic data in reports and screenshots. Describe what you observed and which checks you ran.
 
