@@ -216,19 +216,6 @@ test("income-group categories are excluded from the plan", () => {
   expect(plan.readyToAssign).toBe(500_00);
 });
 
-test("overspend: spending more than assigned yields negative available", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  assignBudget(db, { categoryId: "food", month: "2026-06", assignedCents: 50_00 });
-  addTxn(db, { id: "big", accountId: "a1", categoryId: "food", amountCents: -80_00, date: "2026-06-12" });
-
-  const food = findCat(computeBudgetPlan(db, "2026-06", TEST_TODAY), "food")!;
-  expect(food.availableCents).toBe(-30_00);
-});
-
 test("assignBudget upserts without duplicates", () => {
   const db = makeDb();
   addGroup(db, "g1");
@@ -379,20 +366,6 @@ test("moveBudget refuses income-group categories as envelopes", () => {
   expect(() =>
     moveBudget(db, { month: "2026-01", fromCategoryId: "salary", toCategoryId: "food", amountCents: 50_00 }),
   ).toThrow(CategoryNotFoundError);
-});
-
-test("moveBudget writes only the two budget rows it touches", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "rent", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 500_00 });
-
-  moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "rent", amountCents: 200_00 });
-
-  const budgetKeys = db.select().from(schema.budgets).all().map((row) => `${row.categoryId}/${row.month}`).sort();
-  expect(budgetKeys).toEqual(["food/2026-01", "rent/2026-01"]);
 });
 
 

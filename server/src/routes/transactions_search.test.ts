@@ -1,37 +1,8 @@
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
-import { createApp } from "../app.ts";
-import type { AppConfig } from "../config.ts";
 import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
-import { memoryDatabase } from "../db/test_database.ts";
-
-const tmpDirs: string[] = [];
-
-afterEach(() => {
-  for (const directory of tmpDirs.splice(0)) {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-function makeApp() {
-  const sqlite = memoryDatabase();
-  const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: "./drizzle" });
-  const dataDir = mkdtempSync(join(tmpdir(), "worthnook-search-"));
-  tmpDirs.push(dataDir);
-  const config = {
-    dataDir,
-    ai: { enabled: false },
-    rateLimit: { aiPerMinute: 0 },
-  } as unknown as AppConfig;
-  return { app: createApp({ db, config }), db, sqlite };
-}
+import { testApp } from "../test_support.ts";
 
 function addTxn(
   db: Db,
@@ -69,7 +40,7 @@ type SearchBody = {
 };
 
 async function search(
-  app: ReturnType<typeof makeApp>["app"],
+  app: ReturnType<typeof testApp>["app"],
   params: Record<string, string> = {},
 ) {
   const query = new URLSearchParams(params);
@@ -78,7 +49,7 @@ async function search(
 
 describe("GET /api/v1/transactions/search", () => {
   test("one repeatable name per filter: accountId and categoryId match ANY value", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     db.insert(schema.accounts).values([{ id: "a1", name: "One" }, { id: "a2", name: "Two" }, { id: "a3", name: "Three" }]).run();
     addTxn(db, { id: "in-a1", accountId: "a1", categoryId: "food" });
     addTxn(db, { id: "in-a2", accountId: "a2", categoryId: "travel" });
@@ -100,7 +71,7 @@ describe("GET /api/v1/transactions/search", () => {
     }
   });
   test("register payee and category filters page only matching rows and total the same set", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     addTxn(db, { id: "match-c", payeeName: "Market", categoryId: "food", amountCents: -300 });
     addTxn(db, { id: "wrong-payee", payeeName: "Cafe", categoryId: "food", amountCents: -900 });
     addTxn(db, { id: "match-b", payeeName: "Market", categoryId: "food", amountCents: 100 });
@@ -130,7 +101,7 @@ describe("GET /api/v1/transactions/search", () => {
 
 
   test("combines text, date, identity, and signed amount filters", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     addTxn(db, {
       id: "match",
       date: "2026-07-10",
@@ -174,7 +145,7 @@ describe("GET /api/v1/transactions/search", () => {
   });
 
   test("treats LIKE wildcard characters as literal text", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     addTxn(db, { id: "literal", payeeName: "Offer 100%_done" });
     addTxn(db, { id: "wildcard-lookalike", payeeName: "Offer 100XXdone" });
 
@@ -185,7 +156,7 @@ describe("GET /api/v1/transactions/search", () => {
   });
 
   test("orders by the complete tuple with null occurrence times last", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     addTxn(db, {
       id: "older-date",
       date: "2026-07-14",
@@ -219,7 +190,7 @@ describe("GET /api/v1/transactions/search", () => {
   });
 
   test("keyset pages every row exactly once, including tied and null tuples", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     const expected = ["d", "c", "b", "a"];
     for (const id of expected) {
       addTxn(db, { id, occurredAt: null, createdAt: 100 });
@@ -243,7 +214,7 @@ describe("GET /api/v1/transactions/search", () => {
   });
 
   test("defaults to 50 rows and emits a cursor only when another row exists", async () => {
-    const { app, db } = makeApp();
+    const { app, db } = testApp();
     for (let index = 0; index < 51; index += 1) {
       addTxn(db, { id: `row-${String(index).padStart(2, "0")}` });
     }
@@ -270,7 +241,7 @@ describe("GET /api/v1/transactions/search", () => {
     [{ limit: "0" }, "limit"],
     [{ limit: "201" }, "limit"],
   ])("rejects malformed or out-of-bounds input: %o", async (params, error) => {
-    const { app } = makeApp();
+    const { app } = testApp();
     const response = await search(app, params);
     expect(response.status).toBe(400);
     expect(((await response.json()) as { error: string }).error).toContain(error);
@@ -278,7 +249,7 @@ describe("GET /api/v1/transactions/search", () => {
 });
 
 test("register figures match metric searches over the whole filtered result, even on a one-row page", async () => {
-  const { app, db } = makeApp();
+  const { app, db } = testApp();
   db.insert(schema.accounts).values([{ id: "bank", name: "Bank" }, { id: "card", name: "Card", kind: "credit_card" }]).run();
   db.insert(schema.categoryGroups).values([{ id: "g", name: "Costs" }, { id: "i", name: "Income", isIncome: true }]).run();
   db.insert(schema.categories).values([{ id: "food", name: "Food", groupId: "g" }, { id: "salary", name: "Salary", groupId: "i" }]).run();

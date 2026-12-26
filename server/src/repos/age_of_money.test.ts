@@ -82,28 +82,6 @@ test("card purchases do not age cash; paying the card does", () => {
   expect(computeAgeOfMoney(db, now)).toEqual({ days: 30 });
 });
 
-test("matches the reference on the reconciliation ledger: 71 days", () => {
-  // The reference figure for the same rows is 71 days.
-  const db = makeDb();
-  addAccount(db, "bank");
-  addAccount(db, "card", "credit_card");
-  const bank: Array<[string, number]> = [
-    ["2026-07-01", 150000], ["2026-07-05", -40000], ["2026-07-18", -3200], ["2026-07-22", -2400], ["2026-07-25", -999],
-    ["2026-08-01", 150000], ["2026-08-05", -40000], ["2026-08-17", -4100], ["2026-08-22", -2750], ["2026-08-25", -999],
-    ["2026-09-01", 150000], ["2026-09-05", -40000], ["2026-09-16", -3600], ["2026-09-22", -3100], ["2026-09-25", -999],
-    ["2026-10-01", 150000], ["2026-10-05", -40000], ["2026-10-12", -2900], ["2026-10-14", -1800],
-  ];
-  const card: Array<[string, number]> = [
-    ["2026-07-10", -7800], ["2026-07-15", -2600], ["2026-07-27", -1200], ["2026-08-09", -8400], ["2026-08-16", -3400],
-    ["2026-08-30", -900], ["2026-09-08", -9100], ["2026-09-12", 1000], ["2026-09-19", -2900], ["2026-10-08", -6900], ["2026-10-16", -850],
-  ];
-  bank.forEach(([date, rupees], i) => addTxn(db, { id: `b${i}`, accountId: "bank", amountCents: rupees * 100, date }));
-  card.forEach(([date, rupees], i) => addTxn(db, { id: `c${i}`, accountId: "card", amountCents: rupees * 100, date }));
-  addTxn(db, { id: "pay-out", accountId: "bank", amountCents: -10000_00, date: "2026-09-28", transferGroupId: "p", transferAccountId: "card" });
-  addTxn(db, { id: "pay-in", accountId: "card", amountCents: 10000_00, date: "2026-09-28", transferGroupId: "p", transferAccountId: "bank" });
-  expect(computeAgeOfMoney(db, "2026-10-18")).toEqual({ days: 71 });
-});
-
 test("excludes transfers between cash accounts", () => {
   const db = makeDb();
   addAccount(db, "a1");

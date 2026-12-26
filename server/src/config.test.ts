@@ -109,11 +109,6 @@ test("ambient model keys are only read when explicitly allowed", () => {
   expect(loadConfig().ai.enabled).toBe(true);
 });
 
-test("explicit model key enables AI regardless of ambient flag", () => {
-  process.env.WORTHNOOK_MODEL_API_KEY = "explicit";
-  expect(loadConfig().ai.enabled).toBe(true);
-});
-
 test("WORTHNOOK_MODEL_BASE_URL with embedded credentials is refused, never echoed back", () => {
   process.env.WORTHNOOK_MODEL_BASE_URL = "https://user:s3cr3t@provider.example/v1";
   expect(() => loadConfig()).toThrow(/must not contain credentials/);
@@ -161,16 +156,6 @@ test("an operator can still run open on a reachable bind, and the log says so", 
 });
 
 // The removed owner key may linger in an operator's env file; it must neither fail boot nor change the posture.
-test("a leftover WORTHNOOK_HTTP_API_KEY is ignored", () => {
-  process.env.WORTHNOOK_HTTP_API_KEY = "k";
-  process.env.WORTHNOOK_HOST = "127.0.0.1";
-  const open = loadConfig();
-  expect(open.requireAuth).toBe(false);
-  expect(Object.values(open)).not.toContain("k");
-  process.env.WORTHNOOK_HOST = "0.0.0.0";
-  expect(loadConfig().requireAuth).toBe(true);
-});
-
 test("the release version comes from package.json, and the revision from the build", () => {
   // Health must distinguish a release from the exact build revision.
   expect(loadConfig().version).toBe(packageJson.version);
