@@ -1,0 +1,4 @@
+{
+  "request": "{\"name\":\"create_transaction\",\"arguments\":{\"body\":{\"id\":\"331eee27-6848-476a-b0d6-45e9c4c09493\",\"accountId\":\"10032bca-8e82-587b-854c-e302d8379840\",\"categoryId\":\"ae984f40-9be8-5a24-9416-11acc7902e16\",\"date\":\"2026-12-16\",\"payeeName\":\"Swiggy\",\"amountCents\":-34000}}}",
+  "reply": "{\"transaction\":{\"id\":\"331eee27-6848-476a-b0d6-45e9c4c09493\",\"accountId\":\"10032bca-8e82-587b-854c-e302d8379840\",\"categoryId\":\"ae984f40-9be8-5a24-9416-11acc7902e16\",\"payeeName\":\"Swiggy\",\"amountCents\":-34000,\"date\":\"2026-12-16\",\"occurredAt\":null,\"notes\":null,\"cleared\":true,\"origin\":\"manual\",\"transferAccountId\":null,\"transferGroupId\":null,\"recurrenceId\":null,\"createdAt\":1797400800000,\"updatedAt\":1797400800000}}"
+}
