@@ -6,8 +6,8 @@ import { createApp } from "../../server/src/app.ts";
 import { loadConfig } from "../../server/src/config.ts";
 import { getDb } from "../../server/src/db/index.ts";
 
-const [name, route, theme, tmp, part] = process.argv.slice(2);
-if (!tmp || !name || !route || !theme) throw new Error("Use just capture-site");
+const [name, route, theme, tmp, part, viewport] = process.argv.slice(2);
+if (!tmp || !name || !route || !theme || !viewport) throw new Error("Use just capture-site");
 
 // Freeze only this new process. The public demo still follows the household clock.
 setSystemTime(new Date("2026-12-16T06:00:00Z"));
@@ -23,8 +23,7 @@ const server = Bun.serve({
 // Cookies ignore ports. Use a different host from the developer's own ledger.
 const tab = "worthnook-" + crypto.randomUUID().slice(0, 10);
 const origin = `http://${tab}.localhost:${server.port}`;
-const phone = name === "phone-log";
-const viewport = JSON.stringify({ width: phone ? 390 : 1280, height: phone ? 844 : 800, deviceScaleFactor: 2, mobile: phone });
+const { width, height, deviceScaleFactor, mobile } = JSON.parse(viewport);
 const execute = (code: string) => $`browse execute --tab ${tab} ${code}`.quiet();
 const credentials = JSON.stringify({ username: DEV_USERNAME, password: DEV_PASSWORD });
 try {
@@ -44,8 +43,10 @@ try {
   `).catch(() => { throw new Error("Could not open the demo"); });
 
   const story = await Bun.file(import.meta.dir + "/stories.js").text();
-  const run = () => execute(`const name = "${name}", tmp = "${tmp}", part = "${part}";\n${story}`);
+  const run = (step = part) => execute(`const name = "${name}", tmp = "${tmp}", part = "${step}", mobile = ${mobile};\n${story}`);
+  await run("prepare");
   if (part === "still") {
+    if (name === "agent") await logPurchase(db, new URL("/api/v1/mcp", server.url));
     await run();
   } else {
     await $`browse recording ${tab} start --path ${tmp}/clip.mkv --quality 97 --frameRate 30`.quiet();
@@ -55,7 +56,7 @@ try {
     }
     await run();
     const result = await $`browse recording ${tab} stop`.json();
-    if (result.width !== (phone ? 780 : 2560) || result.height !== (phone ? 1688 : 1600)) {
+    if (result.width !== width * deviceScaleFactor || result.height !== height * deviceScaleFactor) {
       throw new Error(`Expected a 2x recording, got ${result.width}x${result.height}`);
     }
     await Bun.write(tmp + "/duration", String(result.durationMs / 1000));
