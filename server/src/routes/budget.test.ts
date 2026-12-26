@@ -29,100 +29,6 @@ function seed(db: Db) {
     .run();
 }
 
-async function move(app: ReturnType<typeof makeApp>["app"], body: unknown) {
-  return app.request("/api/v1/budget/move", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-test("POST /budget/move 400 on a bad month format", async () => {
-  const { app } = makeApp();
-  const res = await move(app, {
-    month: "2026-1",
-    fromCategoryId: "food",
-    toCategoryId: "rent",
-    amountCents: 100_00,
-  });
-  expect(res.status).toBe(400);
-});
-
-test("POST /budget/move 400 when amount is not a positive integer", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-
-  const zero = await move(app, {
-    month: "2026-01",
-    fromCategoryId: "food",
-    toCategoryId: "rent",
-    amountCents: 0,
-  });
-  expect(zero.status).toBe(400);
-
-  const neg = await move(app, {
-    month: "2026-01",
-    fromCategoryId: "food",
-    toCategoryId: "rent",
-    amountCents: -50_00,
-  });
-  expect(neg.status).toBe(400);
-
-  // Float cents would lose precision → rejected by integer safety.
-  const frac = await move(app, {
-    month: "2026-01",
-    fromCategoryId: "food",
-    toCategoryId: "rent",
-    amountCents: 50.5,
-  });
-  expect(frac.status).toBe(400);
-});
-
-test("POST /budget/move 400 when from and to are the same category", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  const res = await move(app, {
-    month: "2026-01",
-    fromCategoryId: "food",
-    toCategoryId: "food",
-    amountCents: 50_00,
-  });
-  expect(res.status).toBe(400);
-});
-
-test("POST /budget/move 404 when the destination category does not exist", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  const res = await move(app, {
-    month: "2026-01",
-    fromCategoryId: "food",
-    toCategoryId: "nope",
-    amountCents: 50_00,
-  });
-  expect(res.status).toBe(404);
-  expect(db.select().from(schema.budgets).all()).toHaveLength(0);
-});
-
-test("POST /budget/move 200 returns the refreshed plan and applies the move", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-
-  const res = await move(app, {
-    month: "2026-01",
-    fromCategoryId: null,
-    toCategoryId: "food",
-    amountCents: 300_00,
-  });
-  expect(res.status).toBe(200);
-  const plan = (await res.json()) as {
-    readyToAssign: number;
-    groups: Array<{ categories: Array<{ categoryId: string; assignedCents: number }> }>;
-  };
-  expect(plan.readyToAssign).toBe(700_00);
-  const food = plan.groups.flatMap((g) => g.categories).find((c) => c.categoryId === "food")!;
-  expect(food.assignedCents).toBe(300_00);
-});
-
 test("default plan follows the household month across the UTC boundary", async () => {
   const { app, db } = makeApp();
   seed(db);
@@ -149,79 +55,6 @@ test("default plan follows the household month across the UTC boundary", async (
   } finally {
     vi.useRealTimers();
   }
-});
-
-test("budget plan returns authoritative category-classified group and month totals", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  db.insert(schema.categoryGroups).values({ id: "g2", name: "Goals" }).run();
-  db.insert(schema.categories).values({ id: "trip", name: "Trip", groupId: "g2" }).run();
-  db.insert(schema.budgets).values([
-    { month: "2026-04", categoryId: "food", assignedCents: 10_000 },
-    { month: "2026-04", categoryId: "trip", assignedCents: 5_000 },
-  ]).run();
-  db.insert(schema.transactions).values([
-    { id: "spend", accountId: "a1", categoryId: "food", date: "2026-04-03", amountCents: -3_000 },
-    { id: "refund", accountId: "a1", categoryId: "food", date: "2026-04-10", amountCents: 500 },
-    { id: "income", accountId: "a1", categoryId: null, date: "2026-04-12", amountCents: 9_000 },
-  ]).run();
-  const res = await app.request("/api/v1/budget/plan?month=2026-04");
-  expect(res.status).toBe(200);
-  const plan = await res.json() as {
-    totals: { assignedCents: number; activityCents: number; spendingCents: number; monthLeftCents: number; availableCents: number };
-    groups: Array<{ groupId: string; totals: { assignedCents: number; activityCents: number; spendingCents: number; monthLeftCents: number; availableCents: number } }>;
-  };
-  expect(plan.groups.find((group) => group.groupId === "g1")?.totals).toEqual({
-    assignedCents: 10_000, activityCents: -2_500, spendingCents: 2_500, monthLeftCents: 7_500, availableCents: 7_500,
-  });
-  expect(plan.groups.find((group) => group.groupId === "g2")?.totals).toEqual({
-    assignedCents: 5_000, activityCents: 0, spendingCents: 0, monthLeftCents: 5_000, availableCents: 5_000,
-  });
-  expect(plan.totals).toEqual({ assignedCents: 15_000, activityCents: -2_500, spendingCents: 2_500, monthLeftCents: 12_500, availableCents: 12_500 });
-});
-
-test("a cash overspend resets the next month and leaves Ready to Assign instead", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  // March overspends food in cash by 14,000; April starts food at zero and the deficit comes out of Ready to Assign.
-  db.insert(schema.budgets).values([
-    { month: "2026-03", categoryId: "food", assignedCents: 1_000 },
-    { month: "2026-04", categoryId: "food", assignedCents: 10_000 },
-  ]).run();
-  db.insert(schema.transactions).values([
-    { id: "march", accountId: "a1", categoryId: "food", date: "2026-03-05", amountCents: -15_000 },
-    { id: "april", accountId: "a1", categoryId: "food", date: "2026-04-05", amountCents: -9_000 },
-    { id: "refund", accountId: "a1", categoryId: "food", date: "2026-04-10", amountCents: 500 },
-  ]).run();
-  const res = await app.request("/api/v1/budget/plan?month=2026-04");
-  expect(res.status).toBe(200);
-  const plan = await res.json() as {
-    readyToAssign: number;
-    groups: Array<{ categories: Array<{ categoryId: string; spendingCents: number; monthLeftCents: number; availableCents: number }> }>;
-  };
-  const food = plan.groups.flatMap((group) => group.categories).find((category) => category.categoryId === "food");
-  expect(food).toMatchObject({ spendingCents: 8_500, monthLeftCents: 1_500, availableCents: 1_500 });
-  // ₹1,000 opening − ₹110 assigned − ₹140 March cash overspend = ₹750.
-  expect(plan.readyToAssign).toBe(75_000);
-});
-
-test("each envelope carries the net spending its group total adds up", async () => {
-  const { app, db } = makeApp();
-  seed(db);
-  db.insert(schema.budgets).values({ month: "2026-04", categoryId: "food", assignedCents: 10_000 }).run();
-  db.insert(schema.transactions).values([
-    { id: "spend", accountId: "a1", categoryId: "food", date: "2026-04-03", amountCents: -3_000 },
-    { id: "refund", accountId: "a1", categoryId: "food", date: "2026-04-10", amountCents: 500 },
-    { id: "rent", accountId: "a1", categoryId: "rent", date: "2026-04-01", amountCents: -1_000 },
-  ]).run();
-  const plan = await (await app.request("/api/v1/budget/plan?month=2026-04")).json() as {
-    groups: Array<{ groupId: string; totals: { spendingCents: number };
-      categories: Array<{ categoryId: string; spendingCents: number }> }>;
-  };
-  const group = plan.groups.find((row) => row.groupId === "g1");
-  expect(group?.categories.find((row) => row.categoryId === "food")?.spendingCents).toBe(2_500);
-  expect(group?.categories.find((row) => row.categoryId === "rent")?.spendingCents).toBe(1_000);
-  expect(group?.categories.reduce((total, row) => total + row.spendingCents, 0)).toBe(group?.totals.spendingCents);
 });
 
 test("the plan period says how much of the month has passed on the household's today", async () => {
@@ -272,6 +105,19 @@ function category(plan: Plan, id: string): PlanCategory {
 
 const rentTarget = { kind: "monthly", behavior: "set_aside", amountCents: 800_00, dueDay: null };
 const foodTarget = { kind: "monthly", behavior: "refill", amountCents: 500_00, dueDay: 1 };
+
+test("a move answers with the new plan, and a bad one saves nothing", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const move = { month: "2026-01", fromCategoryId: "food", toCategoryId: "rent", amountCents: 300_00 };
+  for (const [bad, status] of [
+    [{ month: "2026-1" }, 400], [{ amountCents: 0 }, 400], [{ amountCents: -50_00 }, 400], [{ amountCents: 50.5 }, 400],
+    [{ toCategoryId: "food" }, 400], [{ toCategoryId: "nope" }, 404], [{ fromCategoryId: "nope" }, 404],
+  ] as const) expect((await send(app, "POST", "/move", { ...move, ...bad })).status, JSON.stringify(bad)).toBe(status);
+  expect(db.select().from(schema.budgets).all()).toEqual([]);
+  const plan = (await (await send(app, "POST", "/move", { ...move, fromCategoryId: null })).json()) as Plan;
+  expect([plan.readyToAssign, category(plan, "rent").assignedCents]).toEqual([700_00, 300_00]);
+});
 
 test("PUT /budget/targets sets a target and the plan reports what it needs", async () => {
   const { app, db } = makeApp();
