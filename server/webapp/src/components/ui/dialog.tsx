@@ -37,6 +37,17 @@ function DialogOverlay({
   )
 }
 
+function DialogPopup(props: DialogPrimitive.Popup.Props) {
+  // The portal mounts on each open, before React autoFocus moves focus away from the opener.
+  const [opener] = React.useState(() => document.activeElement)
+  return (
+    <DialogPrimitive.Popup
+      finalFocus={() => opener instanceof HTMLElement && opener.isConnected && opener !== document.body ? opener : true}
+      {...props}
+    />
+  )
+}
+
 function DialogContent({
   className,
   children,
@@ -48,7 +59,7 @@ function DialogContent({
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogPrimitive.Popup
+      <DialogPopup
         data-slot="dialog-content"
         className={cn(
           "touch-form fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] [max-block-size:calc(100dvh-2rem)] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-6 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
@@ -74,7 +85,7 @@ function DialogContent({
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
-      </DialogPrimitive.Popup>
+      </DialogPopup>
     </DialogPortal>
   )
 }
