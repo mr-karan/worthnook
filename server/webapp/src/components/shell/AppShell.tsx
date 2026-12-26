@@ -25,13 +25,15 @@ const Assistant = lazy(() => import("@/components/assistant/Assistant").then((m)
 export function AppShell() {
   const { session } = useSession();
   const location = useLocation();
-  // A 401 while mounted means the session ended, which login should say; a direct visit without one should not.
+  // A 401 while signed in means the session ended, which login should say; a direct visit without one should not.
   const expired = useRef(false);
+  const signedIn = session.kind === "signedIn";
   useEffect(() => {
+    if (!signedIn) return;
     const mark = () => { expired.current = true; };
     window.addEventListener(UNAUTHORIZED_EVENT, mark);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, mark);
-  }, []);
+  }, [signedIn]);
   if (session.kind === "checking") return <SessionPending />;
   if (session.kind === "signedOut") {
     return (
