@@ -50,3 +50,39 @@ for the welcome screen and the main planning decision. Pair each status colour
 with text. Red signals a cash shortfall or overdue bill. Amber signals a
 funding gap or card overspending. A normal card balance reads as money owed.
 Keep existing figures still during refreshes and honour reduced motion.
+
+## What to show once
+
+Lead with the decision in the table above. Use the amount or its heading as
+the link to the supporting entries. Show the dates those entries cover once.
+Keep the start and end dates in Plan when the budget month starts after the
+first. Show a comparison’s dates on each bar so either bar can open Activity
+for that period. Use one colour for spending bars. Length shows the amount.
+
+Keep a calculation beside the figure when someone needs it to check the
+result. Use the shared summary chevron for native disclosures. Give phone
+controls a touch target of at least 44 by 44 CSS pixels. A labelled row can
+provide the target for a small checkbox.
+
+## Money
+
+Pass integer minor units to the formatters in `src/lib/money.ts`. Use
+`Figure` for a lead amount. Standalone amounts drop the decimal point and
+zeros only for whole amounts. Keep all configured digits for a fraction.
+
+Use `moneyColumn` once per aligned column, including its totals. If any
+amount has a fraction, every row in that column shows the currency’s full
+precision. Use `MoneyColumns` to share that decision with nested rows.
+Keep `formatMajorUnits` for inputs and `fmtExact` for payment confirmations.
+
+## Live changes
+
+A visible signed-in tab listens to `/api/v1/events`. A ledger event tells
+the tab to fetch current figures from the server. Group events that arrive
+together. Close the stream while hidden and refresh on return or reconnect.
+Keep the current figures visible while refreshing. Initialise an editor from
+the row the person opened and keep their draft and focus through updates.
+
+An owner with no accounts can start by hand or connect an agent. Keep the
+one-time token in the open Agents panel only. The setup prompt contains
+the server address and skill name. Never include a token in that prompt.

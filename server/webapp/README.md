@@ -23,6 +23,23 @@ bun run dev
 Vite proxies `/api` to `http://localhost:8787`. Set `WORTHNOOK_API_URL` to use a
 different development server. The production image serves the contents of `dist/`.
 
+## Start a budget
+
+On an empty **Overview**, choose **Add account** to enter your balance.
+To set up with an agent, open **Settings → Agents** as the owner and choose
+**Add agent**. Read-only access lets an agent review the ledger and suggest
+changes. Choose **Full** if you want it to set up the budget. You can set an
+expiry before creating the token.
+
+Save the token while it is visible. Choose Claude Code, Codex or the JSON
+configuration for another client. Follow the instructions for that client,
+then return to **Overview** and copy the setup prompt. Send the prompt to the
+connected agent. Keep the token out of chat.
+
+Leave the tab open to see changes as the agent or another household member
+saves them. The app catches up when you return to a hidden tab. In
+**Settings → Agents** you can pause access, resume it or revoke it permanently.
+
 ## Everyday use
 
 - **Plan** → **Add** creates a group or a category. Search by either name,
@@ -30,6 +47,8 @@ different development server. The production image serves the contents of `dist/
   move money. Auto-Assign acts on the whole month, including filtered rows.
 - **Plan payday** suggests amounts you can change before applying. **What if?**
   lets you pin a price and try another. Only funding changes when you apply.
+- **Goals** previews a finish date as you type a monthly contribution.
+  Change the actual target in **Plan**.
 - **Accounts → Cash flow** shows upcoming payments over 30 or 90 days. Add
   expected income in **Bills** and try skipping a payday in the calendar.
   Log income when it arrives. **Reconcile** matches cleared transactions to
