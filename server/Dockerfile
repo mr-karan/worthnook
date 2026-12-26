@@ -1,5 +1,6 @@
 # Build from the repository root with docker build -f server/Dockerfile .
-FROM oven/bun:1.4.3@sha256:ec06c3b6cea04192ae6770c434f668ca41d343ad19fa6472216c7b48be39c598 AS install
+# Packages and the web build hold no machine code, so the builder's own CPU makes them once for every platform.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.3@sha256:ec06c3b6cea04192ae6770c434f668ca41d343ad19fa6472216c7b48be39c598 AS install
 WORKDIR /app
 COPY server/package.json server/bun.lock server/bunfig.toml ./
 RUN bun install --frozen-lockfile --production
