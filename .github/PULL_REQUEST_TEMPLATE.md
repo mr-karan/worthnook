@@ -6,7 +6,6 @@
 
 <!-- Delete the rows that do not apply. -->
 
-- [ ] ios
 - [ ] server
 - [ ] server/webapp
 - [ ] mcp
@@ -18,10 +17,7 @@
 
 | Scope | Command |
 | --- | --- |
-| TypeScript packages and design tokens | `just check` |
-| iPhone app and extensions | `just ios-build` |
-| Swift package and live API | `just ios-test` and `just ios-integration` |
-| Isolated iPhone UI suite | `ios/scripts/run-uitest.sh` |
+| Server and web | `just check` and `just build-web` |
 | Landing page | Check the sample budget on phone and desktop |
 
 ## DCO

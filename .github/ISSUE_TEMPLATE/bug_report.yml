@@ -33,7 +33,6 @@ body:
     attributes:
       label: Which component
       options:
-        - ios
         - server
         - server/webapp
         - mcp
@@ -45,7 +44,6 @@ body:
     attributes:
       label: How it was installed
       options:
-        - Xcode device install
         - built from source
         - Docker Compose
         - plain Docker
@@ -57,6 +55,6 @@ body:
     id: version
     attributes:
       label: Version
-      description: Server version and revision from /api/v1/health, or the checkout commit for an iPhone, MCP, or website issue.
+      description: Server version and revision from /api/v1/health, or the checkout commit for a website issue.
     validations:
       required: true

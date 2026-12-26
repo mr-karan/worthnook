@@ -42,7 +42,7 @@ test("a cookie or a Bearer token opens the API; nothing else does", async () => 
   expect((await send(app, "GET", "/api/v1/accounts")).status).toBe(401);
   expect((await send(app, "GET", "/api/v1/accounts", undefined, { authorization: "Bearer nope" })).status).toBe(401);
   expect((await send(app, "GET", "/api/v1/accounts", undefined, { cookie: cookieOf(claimed.headers) })).status).toBe(200);
-  const login = await send(app, "POST", "/api/v1/auth/login", { username: "KARAN", password: owner.password }, { "user-agent": "Worthnook-iOS" });
+  const login = await send(app, "POST", "/api/v1/auth/login", { username: "KARAN", password: owner.password }, { "user-agent": "Worthnook-Agent" });
   expect(login.status).toBe(200);
   const bearer = { authorization: `Bearer ${login.body.token}` };
   expect((await send(app, "GET", "/api/v1/auth/me", undefined, bearer)).body).toEqual({ id: claimed.body.user.id, role: "owner", username: "karan", name: "Karan S" });

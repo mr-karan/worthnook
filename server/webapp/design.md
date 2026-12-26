@@ -39,8 +39,7 @@ setup, and an unreachable server. Use seeded data for screenshots.
 
 ## Visual language
 
-The palette lives in [index.css](src/index.css). Run `just ios-tokens` after
-a palette change and `just check` to verify the generated Swift values.
+The palette lives in [index.css](src/index.css).
 The locally hosted fonts are Figtree for controls and rows, and Bricolage
 Grotesque for titles and lead figures. Both need the Latin Extended subset
 for the rupee sign.

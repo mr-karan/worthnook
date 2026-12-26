@@ -22,7 +22,6 @@ body:
     attributes:
       label: Which component
       options:
-        - ios
         - server
         - server/webapp
         - mcp
