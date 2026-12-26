@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isIsoDate, parseIsoDate, shiftMonth } from "@/lib/dates";
-import { fmtCents, fmtCentsSigned } from "@/lib/money";
+import { fmtCents } from "@/lib/money";
 import type { Account, Transaction } from "@/lib/types";
 import { cn } from "cn";
 import { METRIC_LABELS, parseActivityMetric } from "./overview/evidence";
@@ -431,7 +431,7 @@ function RegisterStats({ showEconomic, showMovement, totals }: {
         <span aria-hidden="true">·</span>
         <span>Money out <span className="tabular-nums text-foreground">{fmtCents(Math.abs(totals.outflowCents))}</span></span>
         <span aria-hidden="true">·</span>
-        <span>Net <span className={cn("tabular-nums text-foreground", amountTone(totals.netCents))}>{fmtCentsSigned(totals.netCents)}</span></span>
+        <span>Net <span className={cn("tabular-nums text-foreground", amountTone(totals.netCents))}>{fmtCents(totals.netCents)}</span></span>
         <span aria-hidden="true">·</span>
         <span>{entries}</span>
       </section>
@@ -443,7 +443,7 @@ function RegisterStats({ showEconomic, showMovement, totals }: {
         <RegisterStat label="Income" value={totals ? fmtCents(totals.incomeCents) : null} tone={totals && amountTone(totals.incomeCents)} />
         <RegisterStat label="Spending" value={totals ? fmtCents(totals.spendingCents) : null} />
         <RegisterStat label="Refunds" value={totals ? fmtCents(totals.refundsCents) : null} />
-        <RegisterStat label="Net" value={totals ? fmtCentsSigned(totals.incomeAfterSpendingCents) : null} tone={totals && amountTone(totals.incomeAfterSpendingCents)} />
+        <RegisterStat label="Net" value={totals ? fmtCents(totals.incomeAfterSpendingCents) : null} tone={totals && amountTone(totals.incomeAfterSpendingCents)} />
       </>}
       <RegisterStat label="Transactions" value={totals ? String(totals.entryCount) : null}
         note={totals ? uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised" : undefined} />

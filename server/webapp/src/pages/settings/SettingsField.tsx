@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field";
 
-export function SettingsField({ id, label, hint, hintId = `${id}-help`, error, errorId = `${id}-error`, staticLabel = false, children }: {
+export function SettingsField({ id, label, hint, hintId = `${id}-help`, error, staticLabel = false, children }: {
   id: string;
   label: string;
   hint?: string;
   hintId?: string;
   error?: string;
-  errorId?: string;
   staticLabel?: boolean;
   children: ReactNode;
 }) {
@@ -22,7 +21,7 @@ export function SettingsField({ id, label, hint, hintId = `${id}-help`, error, e
       </FieldContent>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {children}
-        {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+        {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
       </div>
     </Field>
   );

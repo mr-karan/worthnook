@@ -51,7 +51,6 @@ export function monthTitle(now = new Date()): string {
   return monthAndYear.format(now);
 }
 
-/** "November" for a YYYY-MM month key. */
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function isMonthKey(value: string | null | undefined): value is string {

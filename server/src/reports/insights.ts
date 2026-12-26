@@ -185,8 +185,7 @@ interface GridLine { cells: number[]; averageCents: number; totalCents: number }
 
 function gridLine(range: InsightsRange, rows: MonthCategoryFlow[]): GridLine {
   const cells = range.months.map((span) => rows.filter((row) => row.month === span.month).reduce((total, row) => total + row.cents, 0));
-  const totalCents = cells.reduce((total, cents) => total + cents, 0);
-  return { cells, averageCents: divideRounded(totalCents, range.monthCount), totalCents };
+  return lineFromCells(range, cells);
 }
 
 function lineFromCells(range: InsightsRange, cells: number[]): GridLine {

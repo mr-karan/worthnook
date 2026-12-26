@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { fmtCentsSigned } from "@/lib/money";
+import { fmtCents } from "@/lib/money";
 import { cn } from "cn";
 
 export interface EquationTerm {
@@ -23,11 +23,11 @@ export function BalanceEquation({ terms, result, size, label }: {
         {terms.map((term) => (
           <Fragment key={term.label}>
             {term.operator ? <Operator symbol={term.operator} /> : null}
-            <span className="wrap-anywhere">{term.label} <span className={cn("font-semibold tabular-nums", term.tone)}>{fmtCentsSigned(term.cents)}</span></span>
+            <span className="wrap-anywhere">{term.label} <span className={cn("font-semibold tabular-nums", term.tone)}>{fmtCents(term.cents)}</span></span>
           </Fragment>
         ))}
         <Operator symbol="=" />
-        <span className="wrap-anywhere">{result.label} <span className={cn("font-semibold tabular-nums", result.tone)}>{fmtCentsSigned(result.cents)}</span></span>
+        <span className="wrap-anywhere">{result.label} <span className={cn("font-semibold tabular-nums", result.tone)}>{fmtCents(result.cents)}</span></span>
       </p>
     );
   }
@@ -55,7 +55,7 @@ function StatTerm({ term, total = false }: { term: EquationTerm; total?: boolean
         {phoneOperator ? <span className="mr-1.5 sm:hidden">{phoneOperator}</span> : null}
         {term.label}
       </span>
-      <span className={cn("figure text-xl sm:text-3xl", term.tone)}>{fmtCentsSigned(term.cents)}</span>
+      <span className={cn("figure text-xl sm:text-3xl", term.tone)}>{fmtCents(term.cents)}</span>
     </div>
   );
 }

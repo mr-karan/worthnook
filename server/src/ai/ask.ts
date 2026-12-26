@@ -113,8 +113,7 @@ export function askTools(db: Db, today: string, currentMonth: string) {
           query: input.query,
           startDate: input.startDate,
           endDate: input.endDate,
-          accountIds: input.accountId === undefined ? undefined : [input.accountId],
-          categoryIds: input.categoryId === undefined ? undefined : [input.categoryId],
+          ...filter(input),
           uncategorised: input.uncategorised ? "true" : undefined,
           limit: String(input.limit ?? 20),
         });

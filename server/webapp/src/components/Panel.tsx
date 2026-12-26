@@ -9,14 +9,12 @@ export function Panel({
   right,
   children,
   className,
-  contentClassName,
   flush = false,
   ...props
 }: React.ComponentProps<typeof Card> & {
   title?: string;
   right?: ReactNode;
   children: ReactNode;
-  contentClassName?: string;
   flush?: boolean;
 }) {
   return (
@@ -27,7 +25,7 @@ export function Panel({
           {right ? <CardAction>{right}</CardAction> : null}
         </CardHeader>
       )}
-      <CardContent className={cn(flush && "px-0", contentClassName)}>{children}</CardContent>
+      <CardContent className={flush ? "px-0" : undefined}>{children}</CardContent>
     </Card>
   );
 }
