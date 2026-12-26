@@ -21,10 +21,10 @@ const shots = Object.entries(stories).flatMap(([story, { route, seconds }]) => {
   return story === "phone-log" ? [{ ...desktop, viewport: phone, crop: false }]
     : [desktop, { file: story + "-sm", story, route, seconds: undefined, crop: false, viewport: phone }];
 });
-// The README and the web app manifest use these at one image pixel per CSS pixel.
+// The web app manifest uses these at one image pixel per CSS pixel.
 const webapp = "../../server/webapp/public/screenshots/";
 const plans = [
-  { files: ["../site/assets/plan.png", webapp + "plan-wide.png"], viewport: { width: 1440, height: 960, deviceScaleFactor: 2, mobile: false } },
+  { files: [webapp + "plan-wide.png"], viewport: { width: 1440, height: 960, deviceScaleFactor: 2, mobile: false } },
   { files: [webapp + "plan-narrow.png"], viewport: { width: 375, height: 820, deviceScaleFactor: 2, mobile: true } },
 ];
 

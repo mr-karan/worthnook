@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
+Updating from 0.3.0 keeps your ledger. Download the new `docker-compose.yml`, because it also tightens what the container may do.
+
+### Added
+
+- Image tags `0.3` and `latest`, which follow the newest release. The Compose file still pins the exact version.
+- Release images carry a software bill of materials and a signed record of the workflow that built them. Each release's notes include the image digest, a command to verify it and the update steps.
+- Docs in eight short pages at [worthnook.app/docs](https://worthnook.app/docs/), each also available as Markdown. [Run your own server](https://worthnook.app/docs/self-hosting/) covers `docker run`, HTTPS, backups, restores, updates and every setting.
+
+### Changed
+
+- The image is half the size, about 123 MB instead of 246 MB on arm64.
+- The Compose file drops every Linux capability and blocks privilege escalation.
+- The container counts as healthy only when it can read the database.
+- The landing page shows each feature with a recording or screenshot of the app.
+- The demo household has a believable salary, a monthly SIP and a small amount left to assign.
+
+### Fixed
+
+- `bun run user:passwd` works in a terminal again. It stopped at "Type it again" and kept the old password.
+- Closing a dialog returns keyboard focus to the button that opened it.
+
 ## [0.3.0] - 2026-12-26
 
 Start with a fresh installation. This release replaces the database baseline, so a 0.2.0 database cannot be upgraded. Back up an older installation and keep it separate.

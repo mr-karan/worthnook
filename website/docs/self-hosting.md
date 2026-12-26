@@ -121,7 +121,7 @@ To restore on a new machine, install Worthnook there with the same currency. Cop
 
 ```sh
 docker compose cp ./worthnook-backups/. worthnook:/data/backups
-docker compose exec -u root worthnook chown -R bun:bun /data/backups
+docker compose run --rm -u root --cap-add ALL worthnook chown -R bun:bun /data/backups
 ```
 
 ## Update

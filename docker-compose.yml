@@ -4,7 +4,7 @@ services:
     build:
       context: .
       dockerfile: server/Dockerfile
-    image: ghcr.io/mr-karan/worthnook:0.3.0
+    image: ghcr.io/mr-karan/worthnook:0.3.1
     container_name: worthnook
     restart: unless-stopped
     cap_drop: [ALL]

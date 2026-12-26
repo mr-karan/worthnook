@@ -29,7 +29,7 @@ docker run -d --name worthnook --restart unless-stopped \
   -v worthnook-data:/data \
   -e WORTHNOOK_DEFAULT_CURRENCY=INR \
   -e WORTHNOOK_TIMEZONE=Asia/Kolkata \
-  ghcr.io/mr-karan/worthnook:0.3.0
+  ghcr.io/mr-karan/worthnook:0.3.1
 ```
 
 The sections below use Compose. With `docker run`, use `docker exec` for `docker compose exec` and `docker cp` for `docker compose cp`.
@@ -40,7 +40,7 @@ Images are at `ghcr.io/mr-karan/worthnook` for `linux/amd64` and `linux/arm64`.
 
 | Tag | What you get |
 | --- | --- |
-| `0.3.0` | This release only, as in the Compose file |
+| `0.3.1` | This release only, as in the Compose file |
 | `0.3` | The newest 0.3 release |
 | `latest` | The newest release |
 
@@ -113,7 +113,7 @@ docker compose run --rm worthnook bun run db:restore -- \
 docker compose up -d --wait
 ```
 
-With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.3.0` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
+With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.3.1` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
 
 The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in **Settings**, under **Agents**.
 
@@ -121,7 +121,7 @@ To restore on a new machine, install Worthnook there with the same currency. Cop
 
 ```sh
 docker compose cp ./worthnook-backups/. worthnook:/data/backups
-docker compose exec -u root worthnook chown -R bun:bun /data/backups
+docker compose run --rm -u root --cap-add ALL worthnook chown -R bun:bun /data/backups
 ```
 
 ## Update
