@@ -107,12 +107,16 @@ describe("quick-entry category resolution", () => {
     expect(r).toMatchObject({ categoryId: "groc", categorySource: "dictionary", payeeSource: "payee_memory" });
   });
 
-  test("an account hint that is a card's last digits picks that card", async () => {
+  test("an account hint that is one card's last digits picks that card", async () => {
     mockChat.mockResolvedValue({ amount_minor: 45000, payee: "Blinkit", account_hint: "card 7730", confidence: 0.9 });
     const r = await parseQuickEntry(cfg, baseReq({
       accounts: [account("a1", "HDFC Savings", "4821"), account("a2", "HDFC Millennia", "7730")],
     }));
     expect(r.accountId).toBe("a2");
+    const shared = await parseQuickEntry(cfg, baseReq({
+      accounts: [account("a1", "HDFC Savings", "7730"), account("a2", "HDFC Millennia", "7730")],
+    }));
+    expect(shared.accountId).toBeNull();
   });
 
   test("a note with no date books today", async () => {
@@ -133,21 +137,21 @@ test.each(["coffee 250, hdfc", "Paid 450.", "dinner 1200."])(
 
 
 describe("quick-entry currency", () => {
-  test.each([undefined, null, "INR", "inr"])("an unstated or home currency (%s) books", async (currency) => {
+  test.each([undefined, null, " ", "INR", " inr "])("an unstated or home currency (%s) books", async (currency) => {
     mockChat.mockResolvedValue({ amount_minor: 45000, is_income: false, payee: "Blinkit", currency, confidence: 0.9 });
     await expect(parseQuickEntry(cfg, baseReq())).resolves.toMatchObject({ amountCents: 45000 });
   });
 
-  test("a foreign currency is rejected outright, never surfaced at any confidence", async () => {
+  test.each(["USD", "$", "US Dollars"])("a foreign or unreadable currency (%s) is rejected outright, never surfaced at any confidence", async (currency) => {
     mockChat.mockResolvedValue({
       amount_minor: 4500,
       is_income: false,
       payee: null,
-      currency: "USD",
+      currency,
       confidence: 0.9,
     });
     await expect(parseQuickEntry(cfg, baseReq({ text: "$45 lunch in nyc" }))).rejects.toThrow(
-      /foreign currency amount \(USD\)/,
+      `foreign currency amount (${currency.toUpperCase()})`,
     );
   });
 });

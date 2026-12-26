@@ -47,6 +47,13 @@ test("notFound handler", async () => {
   expect(body.code).toBe("not_found");
 });
 
+test("a crash never sends its own message", async () => {
+  const { app, db } = testApp();
+  db.$client.close();
+  const body = await expectErrorShape(await app.request("/api/v1/accounts"), 500);
+  expect(body).toEqual({ code: "internal_error", error: "Internal server error." });
+});
+
 test("zod validation failure names the failing fields", async () => {
   const app = makeApp();
   const body = await expectErrorShape(

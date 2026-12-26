@@ -248,3 +248,29 @@ test("on narrow screens every balance shows paise when one of them has paise", a
   await screen.findByRole("button", { name: "Reconcile Cash" });
   expect([...container.querySelectorAll("[data-slot=account-balance]")].map(node => node.textContent)).toEqual(["₹40,000.00", "₹1,234.50"]);
 });
+
+test("an overdrawn statement matches after a posted row is unchecked", async () => {
+  const calls = serve({
+    "GET /api/v1/accounts/a-hdfc/reconcile": { ...review, clearedBalanceCents: -500_00, entries: [{ ...review.entries[0], cleared: true }] },
+    "POST /api/v1/accounts/a-hdfc/reconcile": { changed: 1 },
+  });
+  renderPage("/accounts", <AccountsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Reconcile HDFC Savings" }));
+  fireEvent.change(await screen.findByLabelText("Statement balance (₹)"), { target: { value: "160" } });
+  fireEvent.change(screen.getByLabelText("Balance sign"), { target: { value: "-" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: /Lunch/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Reconcile" }));
+  await waitFor(() => expect(calls.find(c => c.method === "POST")?.body).toMatchObject({ statementBalanceCents: -160_00, transactionIds: ["purchase"] }));
+});
+
+test.each([-3_000_00, 500_00])("renaming a card keeps its opening balance of %i", async (openingBalanceCents) => {
+  const accounts = [bank, { ...card, openingBalanceCents }];
+  const calls = serve({
+    "GET /api/v1/bootstrap": { ...bootstrap, accounts }, "GET /api/v1/accounts": { accounts }, "PATCH /api/v1/accounts/a-card": { account: card },
+  });
+  renderPage("/accounts", <AccountsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Amex" }));
+  fireEvent.change(await screen.findByLabelText("Account name"), { target: { value: "Platinum" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find(c => c.method === "PATCH")?.body).toMatchObject({ name: "Platinum", openingBalanceCents }));
+});

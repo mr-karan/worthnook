@@ -83,6 +83,16 @@ describe("major-unit money boundary", () => {
   });
 });
 
+test("every amount reads back as itself at each scale, and 1.5 is 1.50", () => {
+  for (const digits of [0, 2, 3]) {
+    setActiveCurrencyMetadata("INR", digits);
+    for (const minor of [0, 1, 5, 50, 100, 105, 1_050, 12_345_678]) for (const cents of [minor, -minor]) {
+      expect(parseMajorUnits(formatMajorUnits(cents), { allowNegative: true, allowZero: true }), `${cents} at ${digits}`).toBe(cents || 0);
+    }
+  }
+  expect(readMajorUnitsAt("1.5", 2)).toEqual({ ok: true, minor: 150 });
+});
+
 describe("a currency with another scale", () => {
   test("reads at the scale the server sent", () => {
     expect(parseMajorUnitsAt("3500", 0)).toBe(3500);

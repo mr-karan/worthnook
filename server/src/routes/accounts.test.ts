@@ -52,6 +52,13 @@ test("balances count transfers and split cleared from uncleared", async () => {
   expect(accounts.find((a: { id: string }) => a.id === cash)).toMatchObject({ balanceCents: 300_00, clearedBalanceCents: 0 });
 });
 
+test("archiving an account keeps its money in Ready to Assign", async () => {
+  const { app } = testApp();
+  const { body } = await send(app, "POST", "/api/v1/accounts", { name: "Old savings", openingBalanceCents: 1_000_00 });
+  await send(app, "PATCH", "/api/v1/accounts/" + body.account.id, { archived: true });
+  expect((await send(app, "GET", "/api/v1/budget/plan")).body.readyToAssign).toBe(1_000_00);
+});
+
 test("deleting an account removes its rows, the other leg of its transfers, its bills and its card envelope", async () => {
   const { app, db } = testApp();
   const bank = (await send(app, "POST", "/api/v1/accounts", { name: "Bank" })).body.account.id;

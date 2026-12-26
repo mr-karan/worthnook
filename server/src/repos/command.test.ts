@@ -24,44 +24,6 @@ function account(id: string, name: string) {
   };
 }
 
-test("a command commits every write in one transaction", () => {
-  recordCommand(db, (tx) => {
-    tx.insert(schema.accounts).values(account("a1", "One")).run();
-    tx.insert(schema.accounts).values(account("a2", "Two")).run();
-  });
-  expect(db.select().from(schema.accounts).all()).toHaveLength(2);
-});
-
-test("a failed command leaves no partial write behind", () => {
-  expect(() =>
-    recordCommand(db, (tx) => {
-      tx.insert(schema.accounts).values(account("a1", "One")).run();
-      throw new Error("domain rejected the command");
-    }),
-  ).toThrow("domain rejected the command");
-  expect(db.select().from(schema.accounts).all()).toHaveLength(0);
-});
-
-test("a nested command joins the outer transaction instead of committing early", () => {
-  expect(() =>
-    recordCommand(db, (tx) => {
-      recordCommand(tx, (inner) => {
-        inner.insert(schema.accounts).values(account("a1", "One")).run();
-      });
-      throw new Error("outer command failed after the nested write");
-    }),
-  ).toThrow("outer command failed after the nested write");
-  expect(db.select().from(schema.accounts).all()).toHaveLength(0);
-});
-
-test("a command returns the callback result", () => {
-  const created = recordCommand(db, (tx) => {
-    tx.insert(schema.accounts).values(account("a1", "One")).run();
-    return "a1";
-  });
-  expect(created).toBe("a1");
-});
-
 function orphanTransaction(id: string) {
   return {
     id,

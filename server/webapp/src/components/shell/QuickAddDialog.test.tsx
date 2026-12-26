@@ -154,3 +154,36 @@ test("Quick Log closes after confirmation even while ledger refreshes are pendin
   expect(calls.filter(c => c.method === "POST")).toHaveLength(1);
   refresh.resolve(bootstrap);
 });
+
+test("a transfer leaves the From account and carries no category or payee", async () => {
+  const calls = serve({ ...authStatus, aiEnabled: false });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const amount = await screen.findByRole("textbox", { name: "Amount" });
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.change(amount, { target: { value: "3000" } });
+  fireEvent.click(screen.getByLabelText("Category"));
+  fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Transfer" }));
+  fireEvent.click(screen.getByLabelText("To"));
+  fireEvent.click(await screen.findByRole("option", { name: "Amex" }));
+  fireEvent.submit(amount.closest("form")!);
+  await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+    accountId: "a-hdfc", transferAccountId: "a-card", amountCents: -3_000_00, categoryId: null, payeeName: null,
+  }));
+});
+
+test("a late answer from the model never replaces what was typed in the form", async () => {
+  const parsed = deferred<QuickEntryDraft>();
+  serve(authStatus, { "POST /api/v1/ai/parse": () => parsed.promise });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const line = await screen.findByRole("textbox", { name: "Transaction line" });
+  fireEvent.change(line, { target: { value: "swiggy 340" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Read the line" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.submit(line.closest("form")!);
+  await screen.findByRole("button", { name: "Reading the line" });
+  fireEvent.click(screen.getByRole("button", { name: "Use the form" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "99" } });
+  parsed.resolve(draft);
+  await new Promise((done) => setTimeout(done, 20));
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" }).value).toBe("99");
+});

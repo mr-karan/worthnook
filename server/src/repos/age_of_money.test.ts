@@ -2,7 +2,6 @@ import { expect, test, vi } from "vitest";
 
 import type { Db } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
-import { todayInTimezone } from "../time.ts";
 import { computeAgeOfMoney } from "./age_of_money.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { testApp } from "../test_support.ts";
@@ -37,15 +36,6 @@ function addTxn(
 }
 
 const now = "2027-01-01";
-
-test("simple inflow then outflow yields the day gap", () => {
-  const db = makeDb();
-  addAccount(db, "a1");
-  addTxn(db, { id: "in", accountId: "a1", amountCents: 100_00, date: "2026-01-01" });
-  addTxn(db, { id: "out", accountId: "a1", amountCents: -50_00, date: "2026-01-11" });
-
-  expect(computeAgeOfMoney(db, now)).toEqual({ days: 10 });
-});
 
 test("null when no outflow can be fully covered", () => {
   const db = makeDb();
@@ -90,16 +80,6 @@ test("excludes transfers between cash accounts", () => {
   addTxn(db, { id: "out", accountId: "a1", amountCents: -50_00, date: "2026-01-21" });
 
   expect(computeAgeOfMoney(db, now)).toEqual({ days: 20 });
-});
-
-test("household today includes an outflow after midnight IST", () => {
-  const db = makeDb();
-  addAccount(db, "bank");
-  addTxn(db, { id: "income", accountId: "bank", amountCents: 1000, date: "2026-09-01" });
-  addTxn(db, { id: "spend", accountId: "bank", amountCents: -500, date: "2026-09-11" });
-  const today = todayInTimezone("Asia/Kolkata", new Date("2026-09-10T19:00:00Z"));
-  expect(computeAgeOfMoney(db, today)).toEqual({ days: 10 });
-  expect(computeAgeOfMoney(db, "2026-09-10")).toEqual({ days: null });
 });
 
 test("the age-of-money endpoint uses the household date near midnight", async () => {

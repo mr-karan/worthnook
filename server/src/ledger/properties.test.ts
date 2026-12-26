@@ -205,6 +205,10 @@ async function checkReports(app: App, rows: Row[], startDay: number, metric: "gr
   const { startDate, endDate } = breakdown;
   const period = await get(`reports/period?startDate=${startDate}&endDate=${endDate}`);
   expect(period, "period report").toMatchObject({ ...all, netCents: all.incomeCents - all.spendingCents });
+  for (const day of period.days) expect(day.spendingCents, "spending on " + day.date).toBe(flows(inRange.filter(row => row.date === day.date)).spendingCents);
+  for (const { categoryId, spendingCents } of period.categories) {
+    expect(spendingCents, "category spending").toBe(flows(inRange.filter(row => row.category === categoryId)).spendingCents);
+  }
   const trends = await get("reports/trends?" + range);
   for (const [name, parts] of Object.entries({ "breakdown categories": breakdown.categories, "breakdown groups": breakdown.groups, "trend categories": trends.categories,
     "trend groups": trends.groups, "trend months": trends.months, "period days": period.days, "period categories": period.categories, "period payees": period.payees })) {

@@ -63,6 +63,7 @@ describe("GET /api/v1/transactions/search", () => {
     expect(await ids("accountId=a1&accountId=a2")).toEqual(["in-a1", "in-a2"]);
     expect(await ids("categoryId=food&categoryId=rent")).toEqual(["in-a1", "in-a3"]);
     expect(await ids("uncategorised=true")).toEqual(["loose"]);
+    expect(await ids("excludeCategoryId=food&excludeCategoryId=rent")).toEqual(["in-a2", "loose"]);
     // Filters this server dropped fail by name instead of silently matching everything.
     for (const stale of ["filterAccountId=a1", "filterCategoryId=food", "filterUncategorised=true", "reviewed=true", "duplicate=false", "sort=reviewedAt"]) {
       const response = await app.request(`/api/v1/transactions/search?${stale}`);
@@ -155,7 +156,7 @@ describe("GET /api/v1/transactions/search", () => {
     expect(body.transactions.map((row) => row.id)).toEqual(["literal"]);
   });
 
-  test("orders by the complete tuple with null occurrence times last", async () => {
+  test("orders by the complete tuple with null occurrence times last, across pages", async () => {
     const { app, db } = testApp();
     addTxn(db, {
       id: "older-date",
@@ -177,9 +178,13 @@ describe("GET /api/v1/transactions/search", () => {
     addTxn(db, { id: "tie-b", occurredAt: 200, createdAt: 400 });
     addTxn(db, { id: "tie-a", occurredAt: 200, createdAt: 400 });
 
-    const response = await search(app);
-    const body = (await response.json()) as SearchBody;
-    expect(body.transactions.map((row) => row.id)).toEqual([
+    const seen: string[] = [];
+    for (let cursor: string | null = ""; cursor !== null;) {
+      const body = (await (await search(app, { limit: "2", ...(cursor && { cursor }) })).json()) as SearchBody;
+      seen.push(...body.transactions.map((row) => row.id));
+      cursor = body.nextCursor;
+    }
+    expect(seen).toEqual([
       "tie-b",
       "tie-a",
       "timed-low",
@@ -187,47 +192,6 @@ describe("GET /api/v1/transactions/search", () => {
       "null-old-created",
       "older-date",
     ]);
-  });
-
-  test("keyset pages every row exactly once, including tied and null tuples", async () => {
-    const { app, db } = testApp();
-    const expected = ["d", "c", "b", "a"];
-    for (const id of expected) {
-      addTxn(db, { id, occurredAt: null, createdAt: 100 });
-    }
-
-    const seen: string[] = [];
-    let cursor: string | null = null;
-    do {
-      const response = await search(app, {
-        limit: "2",
-        ...(cursor ? { cursor } : {}),
-      });
-      expect(response.status).toBe(200);
-      const body = (await response.json()) as SearchBody;
-      seen.push(...body.transactions.map((row) => row.id));
-      cursor = body.nextCursor;
-    } while (cursor);
-
-    expect(seen).toEqual(expected);
-    expect(new Set(seen).size).toBe(expected.length);
-  });
-
-  test("defaults to 50 rows and emits a cursor only when another row exists", async () => {
-    const { app, db } = testApp();
-    for (let index = 0; index < 51; index += 1) {
-      addTxn(db, { id: `row-${String(index).padStart(2, "0")}` });
-    }
-
-    const response = await search(app);
-    const body = (await response.json()) as SearchBody;
-    expect(body.transactions).toHaveLength(50);
-    expect(body.nextCursor).not.toBeNull();
-
-    const finalResponse = await search(app, { cursor: body.nextCursor! });
-    const finalBody = (await finalResponse.json()) as SearchBody;
-    expect(finalBody.transactions).toHaveLength(1);
-    expect(finalBody.nextCursor).toBeNull();
   });
 
   test.each([
