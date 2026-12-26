@@ -73,8 +73,9 @@ header a { display: inline-flex; align-items: center; min-block-size: 2.75rem; f
 #theme { display: grid; place-items: center end; inline-size: 2.75rem; block-size: 2.75rem; margin-inline-start: -1rem; }
 #theme svg { display: block; inline-size: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; }
 
-.page { display: grid; grid-template-columns: 14rem minmax(0, 44rem); gap: 4rem; align-items: start; padding-block: 1.5rem 5rem; }
-.side { position: sticky; inset-block-start: 1.5rem; max-block-size: calc(100dvh - 3rem); overflow-y: auto; font-size: 0.95rem; }
+/* The article starts where the pictures start on the landing page. */
+.page { display: grid; grid-template-columns: max(15rem, 100% * 285 / 1280) minmax(0, 44rem); align-items: start; padding-block: 1.5rem 5rem; }
+.side { padding-inline-end: 2rem; position: sticky; inset-block-start: 1.5rem; max-block-size: calc(100dvh - 3rem); overflow-y: auto; font-size: 0.95rem; }
 nav ul { margin: 0; padding: 0; list-style: none; }
 nav a { display: block; padding-block: 0.3rem; color: var(--muted); line-height: 1.4; text-decoration: none; }
 nav [aria-current] { color: var(--accent); font-weight: 600; }
@@ -85,9 +86,16 @@ h1, h2 { font-weight: 640; line-height: 1.15; letter-spacing: -0.03em; text-wrap
 h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 1.6rem + 1.2vw, 2.5rem); }
 h2 { margin: 3rem 0 0.75rem; font-size: 1.45rem; }
 article > :is(p, ul, ol, figure, table, .copyable) { margin: 0 0 1.15rem; }
-article :is(ul, ol) { padding-inline-start: 1.4rem; }
+article :is(ul, ol) { padding: 0; list-style: none; counter-reset: step; }
+article :is(ul, ol) > li { position: relative; padding-inline-start: 1.5rem; }
+article ul > li { padding-inline-start: 1.1rem; }
+article li::before { position: absolute; inset-inline-start: 0; color: var(--accent); font-weight: 600; }
+article ol > li::before { counter-increment: step; content: counter(step) "."; }
+article ul > li::before { content: "•"; }
+#find-an-answer + ul { columns: 15rem 2; column-gap: 2rem; }
+#find-an-answer + ul > li { padding: 0; margin: 0 0 0.5rem; break-inside: avoid; }
+#find-an-answer + ul > li::before { content: none; }
 article li + li { margin-block-start: 0.5rem; }
-article li::marker { color: var(--accent); font-weight: 600; }
 article strong { font-weight: 600; }
 article a, .after a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 code { font-family: "Geist Mono", ui-monospace, monospace; font-size: 0.88em; }
@@ -96,9 +104,8 @@ code { font-family: "Geist Mono", ui-monospace, monospace; font-size: 0.88em; }
 figure :is(img, video) { vertical-align: top; max-inline-size: 100%; max-block-size: 37rem; inline-size: auto; block-size: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
 
 .copyable { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-radius: 0.875rem; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.copyable pre { margin: 0; padding: 0.85rem 0 0.85rem 1rem; overflow-x: auto; line-height: 1.6; tab-size: 4; }
+.copyable pre { margin: 0; padding: 0.85rem 0 0.85rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; tab-size: 4; }
 .copyable code { font-size: 0.84rem; }
-.copyable .language-text { white-space: pre-wrap; }
 .copy { min-inline-size: 5rem; min-block-size: 2.75rem; color: var(--accent); font-size: 0.875rem; font-weight: 560; }
 
 table { inline-size: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.5; }
