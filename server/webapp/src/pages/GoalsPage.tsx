@@ -22,6 +22,8 @@ import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
 export function GoalsPage() {
   const boot = useBootstrap();
   const goals = useReport("goals");
+  const investingGroups = new Set(boot.data?.categoryGroups.filter(group => group.isInvesting).map(group => group.id));
+  const investingCategories = new Set(boot.data?.categories.filter(c => investingGroups.has(c.groupId)).map(c => c.id));
   const setTarget = useSetTarget();
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<BudgetCategoryPlan>();
@@ -36,7 +38,7 @@ export function GoalsPage() {
       goals.data.length === 0 ? <EmptyState title="What are you saving for?" icon={Target}
         hint="Choose a category, an amount and a date. Your goal will also appear in Plan." /> :
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-4">
-          {goals.data.map(goal => <GoalCard key={goal.categoryId} goal={goal} />)}
+          {goals.data.map(goal => <GoalCard key={goal.categoryId} goal={goal} investing={investingCategories.has(goal.categoryId)} />)}
         </div>}
     <Link to="/reports?view=forecast" className={buttonVariants({ variant: "outline", className: "self-start" })}>
       Compare future balances <ArrowRight aria-hidden="true" />
@@ -55,10 +57,14 @@ export function GoalsPage() {
   </>;
 }
 
-function GoalCard({ goal }: { goal: Goal }) {
+function contribution(cents: number) {
+  return formatMajorUnits(cents).replace(/\.0+$/, "");
+}
+
+function GoalCard({ goal, investing }: { goal: Goal; investing: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
-  const text = draft ?? formatMajorUnits(goal.monthlyCents);
+  const text = draft ?? contribution(goal.monthlyCents);
   const reading = readMajorUnits(text, { allowZero: true });
   const monthly = reading.ok ? reading.minor : goal.monthlyCents;
   useEffect(() => {
@@ -70,12 +76,12 @@ function GoalCard({ goal }: { goal: Goal }) {
   const projection = preview === null ? goal : trial.data?.[0];
   const required = goal.requiredCents;
   const percent = Math.min(100, Math.floor(goal.coveredCents / goal.targetCents * 100));
-  return <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]" aria-label={goal.name}>
+  return <section className="row-span-4 grid min-w-0 grid-rows-subgrid gap-4 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]" aria-label={goal.name}>
     <div className="flex items-center gap-3">
       <CategoryMark name={goal.name} className="size-11 shrink-0 rounded-xl bg-money-in-soft p-2.5 text-money-in" />
       <div className="min-w-0">
         <h2 className="sheet-title wrap-anywhere">{goal.name}</h2>
-        <p className="text-sm text-muted-foreground">By {formatPeriodDate(goal.dueDate)}</p>
+        <p className="text-sm text-muted-foreground">By {formatPeriodDate(goal.dueDate)}{goal.countedCents === null && " · Replenish after spending"}</p>
       </div>
       <Link to={"/budget?category=" + encodeURIComponent(goal.categoryId)} className={buttonVariants({ variant: "outline", size: "sm", className: "ms-auto" })}>Plan <ArrowRight aria-hidden="true" /></Link>
     </div>
@@ -86,9 +92,9 @@ function GoalCard({ goal }: { goal: Goal }) {
       </div>
       <progress className="funding-progress" max={goal.targetCents} value={Math.min(goal.coveredCents, goal.targetCents)} aria-label={goal.name + " funded"} />
       {goal.countedCents ? <p className="text-sm text-muted-foreground">{fmtCents(goal.availableCents)} available · {fmtCents(goal.countedCents)} already spent</p>
-        : goal.countedCents === null && <p className="text-sm text-muted-foreground">Replenish after spending</p>}
+        : null}
     </div>
-    {goal.gapCents > 0 ? <div className="grid gap-2 rounded-xl bg-muted/60 p-4 text-sm">
+    {goal.gapCents > 0 ? <div className="grid content-start gap-2 rounded-xl bg-muted/60 p-4 text-sm">
       <label className="grid gap-2 font-medium">Try a monthly contribution ({currencySymbol()})
         <Input inputMode="decimal" aria-label={"Monthly contribution for " + goal.name} value={text}
           aria-invalid={!reading.ok} onChange={e => setDraft(e.target.value)} />
@@ -102,7 +108,7 @@ function GoalCard({ goal }: { goal: Goal }) {
         </p>}
       {required === null ? <p>The due date has passed. Set a new date in Plan.</p>
         : monthly !== required && <button type="button" className="focus-ring w-fit rounded-sm text-start font-semibold text-primary hover:underline active:opacity-75"
-          onClick={() => setDraft(formatMajorUnits(required))}>
+          onClick={() => setDraft(contribution(required))}>
           Try {fmtCents(required)} a month from {formatPeriodDate(goal.starts)} to finish on time
         </button>}
     </div> : <p className="font-semibold text-money-in">Fully funded</p>}
@@ -115,8 +121,8 @@ function GoalCard({ goal }: { goal: Goal }) {
           <Link className="focus-ring hover:underline active:opacity-75" to={"/budget?month=" + row.month + "&category=" + encodeURIComponent(goal.categoryId)}>
             {fmtCents(row.assignedCents)} assigned
           </Link>
-          {row.spendingCents !== 0 && <> · <Link className="focus-ring hover:underline active:opacity-75" to={activityEvidenceUrl(row, "spending", goal.categoryId)}>
-            {fmtCents(row.spendingCents)} spent
+          {row.spendingCents !== 0 && <> · <Link className="focus-ring hover:underline active:opacity-75" to={activityEvidenceUrl(row, investing ? "investing" : "spending", goal.categoryId)}>
+            {fmtCents(row.spendingCents)} {investing ? "invested" : "spent"}
           </Link></>}
         </span>
       </div>)}

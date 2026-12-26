@@ -16,7 +16,7 @@ export const skills = {
   review_budget: [
     "Review available money and shortfalls",
     "Read budget_snapshot, then budget_plan and bills_summary for its month. Separate readyToAssign from category balances. Snapshot bills show positive costs.",
-    "List overdue bills and possible payment matches. Order target gaps by due date. Show investingCents separately from income less spending. Money returned from investments reduces Invested. Explain cash overspending and card debt separately. Suggest options without moving money.",
+    "List overdue bills and possible payment matches. Order target gaps by due date. Explain cash overspending and card debt separately. Suggest options without moving money.",
   ],
   plan_payday: [
     "Allocate money after payday",

@@ -172,6 +172,8 @@ test("on narrow screens a card's positive amount owed confirms the signed bank b
 test("live ledger changes refresh a visible statement without interrupting typing", async () => {
   const streams: Stream[] = [];
   class Stream extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
     closed = false;
     readonly url: string;
     constructor(url: string) { super(); this.url = url; streams.push(this); }
@@ -213,11 +215,27 @@ test("live ledger changes refresh a visible statement without interrupting typin
   expect(calls.filter(c => c.path === path)).toHaveLength(initialReads + 3);
   expect(document.activeElement).toBe(input);
   expect(input.value).toBe("123.");
-  streams[1]!.dispatchEvent(new Event("error"));
+  vi.useFakeTimers();
+  try {
+    streams[1]!.readyState = Stream.CLOSED;
+    streams[1]!.dispatchEvent(new Event("error"));
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(streams).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(streams).toHaveLength(3);
+    name = "After restart";
+    streams[2]!.dispatchEvent(new Event("ready"));
+    await vi.advanceTimersByTimeAsync(200);
+  } finally {
+    vi.useRealTimers();
+  }
+  await screen.findByText(name);
+  expect(input.value).toBe("123.");
+  streams[2]!.dispatchEvent(new Event("error"));
   loggedIn = false;
   window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
-  await waitFor(() => expect(streams[1]!.closed).toBe(true));
+  await waitFor(() => expect(streams[2]!.closed).toBe(true));
   document.dispatchEvent(new Event("visibilitychange"));
-  expect(streams).toHaveLength(2);
+  expect(streams).toHaveLength(3);
   hidden.mockRestore();
 });

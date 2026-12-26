@@ -7,7 +7,7 @@ import { useReport } from "@/api/reports";
 import { Figure } from "@/components/Figure";
 import { Badge } from "@/components/ui/badge";
 import { shiftMonth } from "@/lib/dates";
-import { fmtCents, moneyColumn } from "@/lib/money";
+import { fmtCents, fmtWholeUnitsDown, moneyColumn } from "@/lib/money";
 import type { Bootstrap, BudgetCategoryPlan, DueBill } from "@/lib/types";
 import { cn } from "cn";
 import { WeeklyBalanceCheck } from "../accounts/WeeklyBalanceCheck";
@@ -96,7 +96,7 @@ export function Standing({ data }: { data?: Bootstrap }) {
       {spending && !focus && <div className="grid gap-1">
         <h3 className="eyebrow text-panel-muted">{spending.payday ? "Available until " + formatPeriodDate(spending.payday) + " deposit" : "Available through " + formatPeriodDate(spending.through)}</h3>
         <strong className="text-[clamp(1.85rem,1rem+5cqi,3rem)]"><Figure cents={spending.availableCents} /></strong>
-        <p className="text-sm">{fmtCents(spending.dailyCents)} a day · {plural(spending.days, "day", "days")} left</p>
+        <p className="text-sm">{fmtWholeUnitsDown(spending.dailyCents)} a day · {plural(spending.days, "day", "days")} left</p>
       </div>}
       {focus ? <Link to={focus.to} data-slot="standing-ready"
         className="focus-ring group flex flex-col items-start gap-2 rounded-lg active:opacity-80">

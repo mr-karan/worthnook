@@ -68,6 +68,9 @@ export function SessionSync() {
     if (!data?.loggedIn || typeof EventSource === "undefined") return;
     let stream: EventSource | undefined;
     let timer: number | undefined;
+    let retry: number | undefined;
+    let retryAt = 0;
+    let reconnect = false;
     function refresh() {
       if (timer !== undefined) return;
       timer = window.setTimeout(() => {
@@ -78,19 +81,36 @@ export function SessionSync() {
     function close() {
       window.clearTimeout(timer);
       timer = undefined;
+      window.clearTimeout(retry);
+      retry = undefined;
       stream?.close();
       stream = undefined;
     }
     function connect() {
       if (document.hidden) return close();
-      if (stream) return;
-      stream = new EventSource("/api/v1/events");
-      stream.addEventListener("ledger", refresh);
-      // EventSource reconnects on transient failures and stops on a 404.
-      let connected = false;
-      stream.addEventListener("ready", () => {
-        if (connected) refresh();
-        connected = true;
+      if (stream || retry !== undefined) return;
+      const delay = retryAt - Date.now();
+      if (delay > 0) {
+        retry = window.setTimeout(() => {
+          retry = undefined;
+          connect();
+        }, delay);
+        return;
+      }
+      const source = new EventSource("/api/v1/events");
+      stream = source;
+      source.addEventListener("ledger", refresh);
+      source.addEventListener("ready", () => {
+        if (reconnect) refresh();
+        reconnect = true;
+      });
+      source.addEventListener("error", () => {
+        // Chrome retries a broken stream itself, but stops after an HTTP error.
+        if (stream !== source || source.readyState !== EventSource.CLOSED) return;
+        stream = undefined;
+        reconnect = true;
+        retryAt = Date.now() + 60_000;
+        connect();
       });
     }
     function visibilityChanged() {

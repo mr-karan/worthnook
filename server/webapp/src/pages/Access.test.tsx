@@ -193,11 +193,12 @@ test.each(["read-only", "full"])("create a %s MCP token, copy the matching confi
   fill("Access", scope);
   await click("Create token");
   await click("Copy command");
-  expect(copy).toHaveBeenCalledWith(`claude mcp add --transport http --scope user worthnook ${url} --header "Authorization: Bearer $(cat "$HOME/.worthnook-token")"`);
+  const prompt = `bash -c 'read -rsp "Paste token: " WORTHNOOK_TOKEN && echo && test -n "$WORTHNOOK_TOKEN" && `;
+  expect(copy).toHaveBeenCalledWith(prompt + `claude mcp add --transport http --scope user worthnook "${url}" --header "Authorization: Bearer $WORTHNOOK_TOKEN"'`);
   fill("Set up", "Codex");
   expect(screen.queryByText(/claude mcp add/)).toBeNull();
   await click("Copy command");
-  expect(copy).toHaveBeenCalledWith(expect.stringContaining(`codex mcp add worthnook --url ${url} --bearer-token-env-var WORTHNOOK_TOKEN`));
+  expect(copy).toHaveBeenCalledWith(prompt + `export WORTHNOOK_TOKEN && codex mcp add worthnook --url "${url}" --bearer-token-env-var WORTHNOOK_TOKEN && exec codex'`);
   fill("Set up", "Other clients");
   await click("Copy MCP JSON");
   expect(copy).toHaveBeenCalledWith(JSON.stringify(config, null, 2));

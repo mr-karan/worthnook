@@ -305,18 +305,18 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
         </div>
       </PageHeader>
       <div data-slot="ready-to-assign" data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl p-4 @md/page:gap-x-8 @2xl/page:p-6",
+        className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl p-4 @max-md/page:grid @max-md/page:grid-cols-[1fr_auto] @max-md/page:gap-y-0 @md/page:gap-x-8 @2xl/page:p-6",
           readyToAssign < 0 ? "bg-money-out-soft text-foreground" : "valley bg-panel text-panel-foreground")}>
         <div className="flex min-w-0 flex-col gap-1">
           <span className={cn("eyebrow", readyToAssign >= 0 && "text-panel-muted")}>{words.label}</span>
           <strong className="text-[clamp(1.5rem,1rem+5cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1 text-sm @max-md/page:ms-auto flex-col has-[details[open]]:basis-full has-[details[open]]:items-start">
+        <div className="flex min-w-0 flex-wrap items-center gap-1 text-sm @max-md/page:contents flex-col has-[details[open]]:basis-full has-[details[open]]:items-start">
           {!unstarted && readyToAssign > 0
             ? <Button variant="secondary" size="sm" className="bg-panel-foreground text-panel hover:bg-panel-muted @max-md/page:px-2" onClick={() => onReview({ kind: "payday" })}>Plan payday <ArrowRight className="@max-md/page:hidden" aria-hidden="true" /></Button>
             : <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>}
-          {!unstarted && <details className="max-w-full text-xs @max-xl/page:rounded-md @max-xl/page:not-open:bg-panel @max-xl/page:not-open:text-panel-foreground @max-xl/page:not-open:p-1 open:w-full open:rounded-lg open:bg-background open:p-3 open:text-foreground">
-            <summary className="focus-ring cursor-pointer rounded-sm opacity-90 hover:underline active:opacity-75">How it adds up</summary>
+          {!unstarted && <details className="col-span-full max-w-full text-sm open:w-full open:rounded-lg open:bg-background open:p-3 open:text-foreground">
+            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 @max-md/page:min-h-11 @max-md/page:leading-[44px]">How it adds up</summary>
             <BalanceEquation size="inline" label="How Ready to Assign adds up"
               terms={[
                 { label: "Bank and cash", cents: parts.cashCents },

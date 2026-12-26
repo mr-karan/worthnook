@@ -99,8 +99,9 @@ export function CategoryEditor({ edit, groups, onClose }: { edit: CategoryEdit; 
                   <NativeSelectOption value="investing">Investing</NativeSelectOption>
                 </NativeSelect>
                 <p className="text-sm text-muted-foreground">
-                  {type === "income" ? "Income groups stay out of the spending plan."
-                    : "Investing keeps the same budget and shows past and future contributions separately from spending."}
+                  {type === "income" && "Income groups stay out of the spending plan."}
+                  {type === "spending" && "Payments count toward spending. Money back counts as a refund."}
+                  {type === "investing" && "Past and future contributions appear under Invested. Your budget stays the same."}
                 </p>
               </Field>
             )}

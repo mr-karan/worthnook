@@ -100,6 +100,7 @@ test("contribution previews wait for typing to pause and preserve minor units", 
   } });
   renderPage("/goals", <GoalsPage />);
   const input = await screen.findByLabelText("Monthly contribution for Trip");
+  expect(input).toHaveProperty("value", "100");
   fireEvent.change(input, { target: { value: "900" } });
   const trials = () => calls.filter(c => c.path.includes("monthlyCents")).map(c => c.path);
   expect(trials()).toEqual([]);
@@ -137,4 +138,15 @@ test("a month without contributions still links to investment activity when the 
   renderPage("/reports", <ReportsPage />);
   expect((await screen.findByRole("link", { name: /Invested.*0/ })).getAttribute("href")).toContain("metric=investing");
   expect(screen.getByRole("link", { name: /Income less spending.*60/ })).toBeTruthy();
+});
+
+test("a goal in an investing group opens the matching contribution history", async () => {
+  const categories = bootstrap.categoryGroups.map(g => ({ ...g, isInvesting: true }));
+  mockServer({ ...base, "GET /api/v1/bootstrap": { ...bootstrap, categoryGroups: categories },
+    "GET /api/v1/reports/goals": [{ categoryId: "c-food", name: "Fund", dueDate: "2027-12-01",
+      monthlyCents: 10000, gapCents: 0, targetCents: 500000, coveredCents: 500000, countedCents: null,
+      history: [{ month: "2026-12", startDate: "2026-12-01", endDate: "2026-12-31", assignedCents: 5000, spendingCents: 5000 }] }] });
+  renderPage("/goals", <GoalsPage />);
+  fireEvent.click(await screen.findByText("Last 12 months"));
+  expect((await screen.findByRole("link", { name: /50 invested/ })).getAttribute("href")).toContain("metric=investing&category=c-food");
 });

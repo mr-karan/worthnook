@@ -19,11 +19,11 @@ function Reveal({ issued, close }: { issued: Issued; close: () => void }) {
   const [client, setClient] = useState("Claude Code");
   const url = issued.config.mcpServers.worthnook.url;
   const json = client === "Other clients";
+  const install = client === "Codex"
+    ? `export WORTHNOOK_TOKEN && codex mcp add worthnook --url "${url}" --bearer-token-env-var WORTHNOOK_TOKEN && exec codex`
+    : `claude mcp add --transport http --scope user worthnook "${url}" --header "Authorization: Bearer $WORTHNOOK_TOKEN"`;
   const setup = json ? JSON.stringify(issued.config, null, 2)
-    : client === "Codex"
-      ? `export WORTHNOOK_TOKEN="$(cat "$HOME/.worthnook-token")"
-codex mcp add worthnook --url ${url} --bearer-token-env-var WORTHNOOK_TOKEN`
-      : `claude mcp add --transport http --scope user worthnook ${url} --header "Authorization: Bearer $(cat "$HOME/.worthnook-token")"`;
+    : `bash -c 'read -rsp "Paste token: " WORTHNOOK_TOKEN && echo && test -n "$WORTHNOOK_TOKEN" && ${install}'`;
   return <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted p-4">
     <strong>Save this token now. You won’t see it again.</strong>
     <code className="select-all text-sm wrap-anywhere">{issued.token}</code>
@@ -33,10 +33,10 @@ codex mcp add worthnook --url ${url} --bearer-token-env-var WORTHNOOK_TOKEN`
         <option>Claude Code</option><option>Codex</option><option value="Other clients">Other clients (JSON)</option>
       </NativeSelect>
     </label>
-    {!json && <p>Save the token in a private file at <code>~/.worthnook-token</code>, then run this in your terminal.</p>}
+    {!json && <p>Run this command in your terminal. Paste the token at the prompt and press Enter. The token stays hidden.</p>}
     <pre className="select-all text-xs whitespace-pre-wrap wrap-anywhere">{setup}</pre>
     <CopyButton key={client} value={setup} label={json ? "Copy MCP JSON" : "Copy command"} />
-    {client === "Codex" && <p>Start Codex in this shell. Run the export again in new shells.</p>}
+    {client === "Codex" && <p>This starts Codex with the token for this session. Run the command again to start a new session.</p>}
     <Button variant="outline" className="self-start" onClick={close}>Hide token</Button>
   </div>;
 }

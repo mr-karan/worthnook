@@ -61,7 +61,7 @@ function Review({ month }: { month?: string }) {
         ...(investing ? [["investing", "Invested", r.investingCents] as const] : []),
         ["income", "Income", r.incomeCents],
         ["spending", "Net spending", r.spendingCents]] as const).map(([key, label, cents]) => <Link key={key} to={activityEvidenceUrl(r, key === "net" ? undefined : key)}
-        className="focus-ring @container grid min-w-0 grid-cols-[minmax(0,1fr)] content-center gap-1 rounded-lg hover:underline active:opacity-75">
+        className="focus-ring @container grid min-w-0 grid-cols-[minmax(0,1fr)] content-end gap-1 rounded-lg hover:underline active:opacity-75">
         <span className="eyebrow text-panel-muted">{label}</span>
         <strong className={key === "net" ? "text-[clamp(1.25rem,0.875rem+5cqi,2.5rem)]" : "text-[clamp(1.125rem,0.875rem+3cqi,1.5rem)]"}><Figure cents={cents} /></strong>
       </Link>)}

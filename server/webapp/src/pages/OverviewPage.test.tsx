@@ -86,7 +86,7 @@ test("the everyday estimate takes the lead without hiding payday or the account 
   stubMatchMedia();
   mockServer({ "GET /api/v1/auth/status": authStatus, "GET /api/v1/reports/spending-room": {
     through: "2026-12-09", payday: "2026-12-10", days: 4, availableCents: 200000, everydayCents: 200000,
-    dailyCents: 50000, shortfallCents: 0, accounts: [{ name: "Current", lowCents: 750000 }],
+    dailyCents: 50099, shortfallCents: 0, accounts: [{ name: "Current", lowCents: 750000 }],
   } });
   const data = structuredClone(bootstrap);
   data.budget.groups[0].categories[1].status = "funded";

@@ -225,6 +225,10 @@ export function fmtCents(
   return !wholeUnits && hasFraction(amount) ? fmtExact(amount) : active.wholeNf.format(amount / scale());
 }
 
+export function fmtWholeUnitsDown(cents: number): string {
+  return active.wholeNf.format(Math.floor(cents / scale()));
+}
+
 export const fmtCentsSigned = fmtCents;
 
 /** Compact money for large figures: Cr / L / K for INR, Intl compact otherwise. */
