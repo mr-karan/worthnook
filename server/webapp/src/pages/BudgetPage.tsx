@@ -292,7 +292,7 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
           </Button>
           <div className="min-w-0 text-center">
             <h2 className="text-base font-bold leading-tight">{monthTitle(anchor)}</h2>
-            <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{formatPeriodRange(period.startDate, period.endDate)}</p>
+            {!period.startDate.endsWith("-01") && <p className="text-xs text-muted-foreground" data-slot="plan-month-range">{formatPeriodRange(period.startDate, period.endDate)}</p>}
           </div>
           <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => onShiftMonth(1)}>
             <ChevronRight aria-hidden="true" />
@@ -532,28 +532,29 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
   anchor: Date; categoryCount: number; visibleCount: number; filtered: boolean; plan: BudgetPlan;
 }) {
   const { assignedCents, activityCents, availableCents } = plan.totals;
+  const format = moneyColumn([assignedCents, activityCents, availableCents, plan.targetsNeededCents, plan.underfundedCents]);
   const row = "flex items-baseline justify-between gap-3 border-b py-2.5";
   return (
     <aside className={INSPECTOR_LAYOUT} data-slot="plan-inspector" aria-label={`${monthTitle(anchor)} plan summary`}>
       <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-xs dark:shadow-none">
-        <h2 className="sheet-title">{monthTitle(anchor)} summary</h2>
+        <h2 className="sheet-title">Plan summary</h2>
         {filtered ? <p className="pt-1 text-sm text-muted-foreground">{`Showing ${visibleCount} of ${categoryCount} categories. Totals cover all of them.`}</p> : null}
         <dl className="flex flex-col text-sm">
-          <div className={row}><dt className="text-muted-foreground">Assigned</dt><dd className="tabular-nums">{fmtCents(assignedCents)}</dd></div>
-          <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{fmtCentsSigned(activityCents)}</dd></div>
-          <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{fmtCentsSigned(availableCents)}</dd></div>
+          <div className={row}><dt className="text-muted-foreground">Assigned</dt><dd className="tabular-nums">{format(assignedCents)}</dd></div>
+          <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{format(activityCents)}</dd></div>
+          <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{format(availableCents)}</dd></div>
         </dl>
         <h3 className="eyebrow pbs-4" id="plan-targets-heading">Targets</h3>
         {plan.targetsNeededCents > 0 && <progress className="funding-progress my-2" aria-label="Monthly targets funded"
           max={plan.targetsNeededCents} value={Math.max(0, plan.targetsNeededCents - plan.underfundedCents)} />}
         <dl className="flex flex-col text-sm" aria-labelledby="plan-targets-heading">
-          <div className={row}><dt className="text-muted-foreground">Cost of this month</dt><dd className="tabular-nums">{fmtCents(plan.targetsNeededCents)}</dd></div>
-          <div className={cn(row, "font-semibold", plan.underfundedCents > 0 && "text-warning")}><dt>Still needed</dt><dd className="tabular-nums">{fmtCents(plan.underfundedCents)}</dd></div>
+          <div className={row}><dt className="text-muted-foreground">Cost of this month</dt><dd className="tabular-nums">{format(plan.targetsNeededCents)}</dd></div>
+          <div className={cn(row, "font-semibold", plan.underfundedCents > 0 && "text-warning")}><dt>Still needed</dt><dd className="tabular-nums">{format(plan.underfundedCents)}</dd></div>
         </dl>
         {plan.targetsNeededCents === 0 ? <p className="pt-2 text-sm text-muted-foreground">Select a category and create a target to see what each month costs.</p> : null}
         <Collapsible data-slot="inspector-defs" className="pt-2 text-sm">
           <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
-            What these figures mean
+            Budget terms
             <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
           </CollapsibleTrigger>
           <CollapsibleContent render={<dl className="mt-2 flex flex-col gap-2 text-muted-foreground" />}>
@@ -572,6 +573,8 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
 }
 
 function CategoryInspector({ category, month, readyToAssign, onMove, variant = "panel", onClose, onEdit }: { category: BudgetCategoryPlan; month: string; readyToAssign: number; onMove: GroupActions["onMove"]; variant?: "panel" | "sheet"; onClose?: () => void; onEdit: () => void }) {
+  const carried = category.availableCents - category.assignedCents - category.activityCents;
+  const format = moneyColumn([carried, category.assignedCents, category.activityCents, category.availableCents, category.upcomingCents]);
   const note = categoryNote(category);
   return (
     <aside className={variant === "panel" ? INSPECTOR_LAYOUT : "flex flex-col gap-4"} data-slot={variant === "panel" ? "plan-inspector" : undefined} aria-label={`${category.categoryName} details`}>
@@ -602,14 +605,14 @@ function CategoryInspector({ category, month, readyToAssign, onMove, variant = "
           <AvailablePill category={category} />
         </div>
         <dl className="flex flex-col gap-1.5 text-sm">
-          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Carried over</dt><dd className="tabular-nums">{fmtCentsSigned(category.availableCents - category.assignedCents - category.activityCents)}</dd></div>
-          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Assigned this month</dt><dd className="tabular-nums">{fmtCents(category.assignedCents)}</dd></div>
-          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Activity this month</dt><dd className={cn("tabular-nums", category.activityCents > 0 && "text-money-in")}>{fmtCentsSigned(category.activityCents)}</dd></div>
-          <div className="flex items-baseline justify-between gap-3 font-medium"><dt>Available</dt><dd className={cn("tabular-nums", category.availableCents < 0 && "text-money-out")}>{fmtCentsSigned(category.availableCents)}</dd></div>
+          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Carried over</dt><dd className="tabular-nums">{format(carried)}</dd></div>
+          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Assigned this month</dt><dd className="tabular-nums">{format(category.assignedCents)}</dd></div>
+          <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Activity this month</dt><dd className={cn("tabular-nums", category.activityCents > 0 && "text-money-in")}>{format(category.activityCents)}</dd></div>
+          <div className="flex items-baseline justify-between gap-3 font-medium"><dt>Available</dt><dd className={cn("tabular-nums", category.availableCents < 0 && "text-money-out")}>{format(category.availableCents)}</dd></div>
           {category.upcomingCents > 0 ? (
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-muted-foreground">Bills still ahead</dt>
-              <dd className="tabular-nums">{fmtCents(category.upcomingCents)}</dd>
+              <dd className="tabular-nums">{format(category.upcomingCents)}</dd>
             </div>
           ) : null}
         </dl>

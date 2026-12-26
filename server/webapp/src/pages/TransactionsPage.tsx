@@ -23,7 +23,7 @@ import { fmtCents, fmtCentsSigned } from "@/lib/money";
 import type { Account, Transaction } from "@/lib/types";
 import { cn } from "cn";
 import { METRIC_LABELS, parseActivityMetric } from "./overview/evidence";
-import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
+import { formatPeriodRange } from "./overview/periodDates";
 import { FilterControls } from "./transactions/FilterControls";
 import {
   activeRangeScope,
@@ -328,8 +328,8 @@ export function TransactionsPage() {
             )}
           </div>
         ) : null}
-        {rangeReady && rangeKey === "month" && currentPeriod ? <p className="text-sm text-muted-foreground" data-slot="activity-month-range">
-          {formatPeriodRange(currentPeriod.startDate, currentPeriod.endDate)} · Through {formatPeriodDate(boot.data?.today ?? range.endDate)}
+        {!metric && !searchInput.trim() && rangeReady && rangeKey === "month" && currentPeriod ? <p className="text-sm text-muted-foreground" data-slot="activity-month-range">
+          {formatPeriodRange(range.startDate, range.endDate)}
         </p> : null}
         {detailQ.isError && requestedTransaction ? (
           <Alert variant="destructive">
@@ -340,6 +340,7 @@ export function TransactionsPage() {
             </AlertDescription>
           </Alert>
         ) : null}
+        {txnQ.isRefetchError && <ErrorState message={txnQ.error.message} onRetry={() => void txnQ.refetch()} />}
         {txnQ.isFetchNextPageError ? (
           <Alert variant="destructive">
             <AlertTitle>Some transactions did not load.</AlertTitle>
@@ -348,13 +349,13 @@ export function TransactionsPage() {
           </Alert>
         ) : null}
         <div ref={registerRef} role="region" aria-label="Activity register" tabIndex={-1} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {boot.isError ? (
+          {boot.isLoadingError ? (
             <ErrorState message={boot.error.message} onRetry={() => void boot.refetch()} />
-          ) : previousMonthQ.isError ? (
+          ) : previousMonthQ.isLoadingError ? (
             <ErrorState message={previousMonthQ.error.message} onRetry={() => void previousMonthQ.refetch()} />
           ) : !boot.data || !rangeReady || txnQ.isLoading ? (
             <RegisterSkeleton />
-          ) : txnQ.isError && !txnQ.isFetchNextPageError ? (
+          ) : txnQ.isLoadingError ? (
             <ErrorState message={txnQ.error.message} onRetry={() => void txnQ.refetch()} />
           ) : rows.length === 0 ? (
             <EmptyState

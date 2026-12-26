@@ -342,7 +342,7 @@ const Row = memo(function Row({
     </span>
   );
   const details: ReactNode[] = categoryColumn ? [] : [category];
-  if (showAccount) details.push(<span className="truncate">{accountName(txn.accountId)}</span>);
+  if (showAccount) details.push(<span className="wrap-anywhere">{accountName(txn.accountId)}</span>);
   if (categoryColumn && txn.occurredAt != null && timeZone) {
     details.push(<span className="tabular-nums">{formatTimeOfDay(txn.occurredAt, timeZone)}</span>);
   }
@@ -353,7 +353,7 @@ const Row = memo(function Row({
       role="listitem"
       data-selected={isRowSelected || undefined}
       className={cn(
-        "group/row relative flex-nowrap gap-3 rounded-none border-0 border-b border-border px-4 py-2 hover:bg-muted/50",
+        "group/row relative flex-nowrap gap-3 max-sm:gap-2 max-sm:px-3 max-sm:py-1 rounded-none border-0 border-b border-border px-4 py-2 hover:bg-muted/50",
         isRowSelected && "bg-accent/60 hover:bg-accent/60",
         categoryColumn && REGISTER_GRID,
       )}
@@ -369,14 +369,14 @@ const Row = memo(function Row({
             />
           </span>
         ) : null}
-        <RowMark txn={txn} categoryLabel={categoryName(txn.categoryId) ?? ""} className={selection && !isTransfer ? AVATAR_UNDER_CHECKBOX : undefined} />
+        <RowMark txn={txn} categoryLabel={categoryName(txn.categoryId) ?? ""} className={selection && !isTransfer ? AVATAR_UNDER_CHECKBOX + " max-sm:hidden" : undefined} />
       </ItemMedia>
 
       <ItemContent className={PAYEE_COLUMN}>
         <ItemTitle className="max-w-full">
           <button
             type="button"
-            className="min-w-0 truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            className="min-w-0 wrap-anywhere text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             aria-label={`Transaction details for ${title}`}
             onClick={() => onTransactionDetails(txn)}
           >

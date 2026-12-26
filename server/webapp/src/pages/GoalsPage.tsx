@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Plus, Target } from "lucide-react";
 
@@ -61,12 +61,14 @@ function GoalCard({ goal }: { goal: Goal }) {
   const text = draft ?? formatMajorUnits(goal.monthlyCents);
   const reading = readMajorUnits(text, { allowZero: true });
   const monthly = reading.ok ? reading.minor : goal.monthlyCents;
-  const commit = (cents: number) => {
-    setDraft(formatMajorUnits(cents));
-    setPreview(cents === goal.monthlyCents ? null : cents);
-  };
+  useEffect(() => {
+    if (!reading.ok) return;
+    const timer = setTimeout(() => setPreview(monthly === goal.monthlyCents ? null : monthly), 250);
+    return () => clearTimeout(timer);
+  }, [monthly, goal.monthlyCents, reading.ok]);
   const trial = useReport("goals", { categoryId: goal.categoryId, monthlyCents: String(preview ?? 0) }, preview !== null);
   const projection = preview === null ? goal : trial.data?.[0];
+  const required = goal.requiredCents;
   const percent = Math.min(100, Math.floor(goal.coveredCents / goal.targetCents * 100));
   return <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]" aria-label={goal.name}>
     <div className="flex items-center gap-3">
@@ -83,35 +85,26 @@ function GoalCard({ goal }: { goal: Goal }) {
         <span className="text-sm tabular-nums">{percent}% of {fmtCents(goal.targetCents)}</span>
       </div>
       <progress className="funding-progress" max={goal.targetCents} value={Math.min(goal.coveredCents, goal.targetCents)} aria-label={goal.name + " funded"} />
-      <p className="text-sm text-muted-foreground">{fmtCents(goal.availableCents)} available
-        {goal.countedCents !== null ? " · " + fmtCents(goal.countedCents) + " already spent" : " · Replenish after spending"}</p>
+      {goal.countedCents ? <p className="text-sm text-muted-foreground">{fmtCents(goal.availableCents)} available · {fmtCents(goal.countedCents)} already spent</p>
+        : goal.countedCents === null && <p className="text-sm text-muted-foreground">Replenish after spending</p>}
     </div>
     {goal.gapCents > 0 ? <div className="grid gap-2 rounded-xl bg-muted/60 p-4 text-sm">
-      <label className="flex flex-wrap justify-between gap-1 font-semibold">
-        Try a monthly contribution <span className="tabular-nums">{fmtCents(monthly)}</span>
-        <input type="range" className="focus-ring min-h-8 w-full cursor-pointer accent-primary active:opacity-80"
-          min={0} max={Math.max(goal.monthlyCents, goal.gapCents, monthly)} value={monthly} aria-label={"Monthly contribution for " + goal.name}
-          aria-valuetext={fmtCents(monthly)} onChange={e => setDraft(formatMajorUnits(Number(e.target.value)))}
-          onPointerUp={e => commit(Number(e.currentTarget.value))}
-          onKeyUp={e => commit(Number(e.currentTarget.value))}
-          onBlur={e => commit(Number(e.currentTarget.value))} />
+      <label className="grid gap-2 font-medium">Try a monthly contribution ({currencySymbol()})
+        <Input inputMode="decimal" aria-label={"Monthly contribution for " + goal.name} value={text}
+          aria-invalid={!reading.ok} onChange={e => setDraft(e.target.value)} />
       </label>
-      <label className="grid gap-1">Exact contribution for {goal.name} ({currencySymbol()})
-        <Input inputMode="decimal" value={text} aria-invalid={!reading.ok}
-          onChange={e => setDraft(e.target.value)}
-          onBlur={() => { if (reading.ok) commit(monthly); }}
-          onKeyDown={e => { if (e.key === "Enter" && reading.ok) commit(monthly); }} />
-      </label>
-      {!reading.ok && <p role="alert">{majorUnitErrorText(reading.error, currencyMinorDigits())}</p>}
-      <p className="font-semibold" aria-live="polite">{!reading.ok || monthly !== (preview ?? goal.monthlyCents) ? "Preview pending" : !projection ? trial.isError ? "Could not calculate this date." : "Calculating…" :
-        projection.completion ? "Funded by " + formatPeriodDate(projection.completion) : monthly ? "More than 100 years away" : "No further contributions"}</p>
-      <p>{goal.requiredCents === null ? "The due date has passed. Set a new date in Plan." :
-        "To finish on time, add " + fmtCents(goal.requiredCents) + " a month from " + formatPeriodDate(goal.starts) + "."}</p>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>Preview only. Assumes no other changes.</span>
-        {goal.requiredCents !== null && <button type="button" className="focus-ring rounded-sm font-semibold text-primary hover:underline active:opacity-75"
-          onClick={() => commit(goal.requiredCents!)}>Try that amount</button>}
-      </div>
+      {!reading.ok ? <p role="alert">{majorUnitErrorText(reading.error, currencyMinorDigits())}</p>
+        : <p className="font-semibold" aria-live="polite">
+          {monthly !== (preview ?? goal.monthlyCents) || !projection
+            ? trial.isError ? "Could not calculate this date." : "Calculating…"
+            : projection.completion ? "Funded by " + formatPeriodDate(projection.completion)
+            : monthly ? "More than 100 years away" : "No further contributions"}
+        </p>}
+      {required === null ? <p>The due date has passed. Set a new date in Plan.</p>
+        : monthly !== required && <button type="button" className="focus-ring w-fit rounded-sm text-start font-semibold text-primary hover:underline active:opacity-75"
+          onClick={() => setDraft(formatMajorUnits(required))}>
+          Try {fmtCents(required)} a month from {formatPeriodDate(goal.starts)} to finish on time
+        </button>}
     </div> : <p className="font-semibold text-money-in">Fully funded</p>}
     <details className="text-sm">
       <summary className="focus-ring cursor-pointer rounded-sm font-semibold hover:underline active:opacity-75">Last 12 months</summary>

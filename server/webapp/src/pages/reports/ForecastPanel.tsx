@@ -80,17 +80,18 @@ function Chart({ data, changed }: { data: Forecast; changed: boolean }) {
         <span>{fmtCompact(max)}</span><span>{fmtCompact(min)}</span>
       </div>
       <div className="grid min-w-0">
-        <svg viewBox="0 0 600 160" preserveAspectRatio="none" className="col-start-1 row-start-1 h-44 w-full" aria-hidden="true">
+        <svg viewBox="0 0 600 160" preserveAspectRatio="none" className="h-44 w-full cursor-pointer" aria-hidden="true"
+          onClick={event => {
+            const { left, width } = event.currentTarget.getBoundingClientRect();
+            const fraction = ((event.clientX - left) / width - 0.01) / 0.98;
+            setSelected(Math.round(Math.max(0, Math.min(1, fraction)) * end));
+          }}>
           {[10, 80, 150].map(v => <path key={v} d={"M0 " + v + "h600"} stroke="var(--border)" />)}
           {min < 0 && max > 0 && <path d={"M0 " + y(0) + "h600"} stroke="var(--money-out)" strokeDasharray="3 3" />}
           <path d={"M" + x(selected) + " 0v160"} stroke="var(--muted-foreground)" />
           {series.map(({ kind }, i) => <polyline key={kind} fill="none" points={balances[i].map((n, j) => x(j) + "," + y(n)).join(" ")}
             vectorEffect="non-scaling-stroke" strokeWidth="2.5" strokeDasharray={paths[kind].dash} stroke={paths[kind].color} />)}
         </svg>
-        <div className="col-start-1 row-start-1 flex justify-between px-[1%] [&>button:first-child]:flex-[0.5] [&>button:last-child]:flex-[0.5]">
-          {balances[0].map((_, i) => <button type="button" className="focus-ring flex-1 cursor-pointer rounded hover:bg-primary/5 active:bg-primary/10"
-            key={i} aria-label={i ? formatPeriodDate(data.paths[0].points[i - 1].date) : "Today"} aria-pressed={selected === i} onClick={() => setSelected(i)} />)}
-        </div>
         <div className="flex justify-between text-xs text-muted-foreground"><span>Today</span>{data.paths[0].points.map((p, i) => (i + 1) % Math.max(1, end / 3) === 0 &&
             <span key={p.date}>{shortDate(p.date)}</span>)}</div>
       </div>

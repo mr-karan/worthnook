@@ -14,7 +14,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import { currencyMinorDigits, currencySymbol, fmtCents, fmtCentsSigned, majorUnitErrorText, readMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, currencySymbol, fmtCents, moneyColumn, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import type { Account } from "@/lib/types";
 import { formatPeriodDate } from "../overview/periodDates";
 import { rememberBalanceCheck } from "./WeeklyBalanceCheck";
@@ -46,6 +46,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
   // Keep exact pending matches at the top without moving a row when checked.
   const initialGap = statement !== null && review ? statement - review.clearedBalanceCents : 0;
   const entries = review?.entries ?? [];
+  const entryAmount = moneyColumn(entries.map(row => row.amountCents));
   const ordered = initialGap ? [...entries].sort((a, b) =>
     Number(!b.cleared && b.amountCents === initialGap) - Number(!a.cleared && a.amountCents === initialGap)) : entries;
   const stale = save.error instanceof ApiError && save.error.status === 409;
@@ -76,7 +77,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
               <div className="flex gap-2">
                 <Input id="statement-balance" autoFocus inputMode="decimal" placeholder="0" value={amount} disabled={save.isPending}
                   onChange={e => setAmount(e.target.value)} />
-                <NativeSelect aria-label="Balance sign" value={negative ? "-" : "+"} disabled={save.isPending} onChange={e => setNegative(e.target.value === "-")}>
+                <NativeSelect className="shrink-0" aria-label="Balance sign" value={negative ? "-" : "+"} disabled={save.isPending} onChange={e => setNegative(e.target.value === "-")}>
                   <NativeSelectOption value="+">{card ? "In credit" : "Positive"}</NativeSelectOption>
                   <NativeSelectOption value="-">{card ? "Owed" : "Negative"}</NativeSelectOption>
                 </NativeSelect>
@@ -103,13 +104,13 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                         {row.name}
                         <span className="block text-xs text-muted-foreground">{formatPeriodDate(row.date)}{match && " · Matches difference"}</span>
                       </span>
-                      <span className="tabular-nums">{fmtCentsSigned(row.amountCents)}</span>
+                      <span className="tabular-nums">{entryAmount(row.amountCents)}</span>
                     </label>
                   </li>;
                 })}
               </ul>
             </div>}
-            <p className="text-xs text-muted-foreground">Pending entries and 30 days of cleared activity. <Link to={accountRegisterUrl(account.id)} className="underline">View all activity</Link></p>
+            <p className="text-xs text-muted-foreground">Pending entries and 30 days of cleared activity. <Link to={accountRegisterUrl(account.id)} className="inline-flex items-center underline">View all activity</Link></p>
             {save.error && <p role="alert" className="text-destructive">{save.error.message}</p>}
             <DialogFooter>
               <Button variant="ghost" disabled={save.isPending} onClick={onClose}>Cancel</Button>

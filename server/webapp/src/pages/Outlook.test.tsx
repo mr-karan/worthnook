@@ -87,7 +87,7 @@ test("creating a goal closes the editor when the saved plan removes the last eli
   refresh.resolve(after);
 });
 
-test("contribution previews wait for a committed amount and preserve minor units", async () => {
+test("contribution previews wait for typing to pause and preserve minor units", async () => {
   const goal = { categoryId: "c-food", name: "Trip", dueDate: "2027-12-01", monthlyCents: 10000, gapCents: 500000,
     targetCents: 500000, coveredCents: 0, availableCents: 0, countedCents: null, completion: null, requiredCents: null, history: [] };
   const pending = deferred<typeof goal[]>();
@@ -98,17 +98,13 @@ test("contribution previews wait for a committed amount and preserve minor units
     return pending.promise;
   } });
   renderPage("/goals", <GoalsPage />);
-  const slider = await screen.findByRole("slider");
-  fireEvent.change(slider, { target: { value: "90000" } });
-  expect(screen.getByDisplayValue("900.00")).toBeTruthy();
+  const input = await screen.findByLabelText("Monthly contribution for Trip");
+  fireEvent.change(input, { target: { value: "900" } });
   const trials = () => calls.filter(c => c.path.includes("monthlyCents")).map(c => c.path);
   expect(trials()).toEqual([]);
-  fireEvent.pointerUp(slider);
   await waitFor(() => expect(trials()).toHaveLength(1));
-  const input = screen.getByLabelText(/Exact contribution/);
   fireEvent.change(input, { target: { value: "123.45" } });
   expect(trials()).toHaveLength(1);
-  fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(trials()).toEqual([
     "/api/v1/reports/goals?categoryId=c-food&monthlyCents=90000",
     "/api/v1/reports/goals?categoryId=c-food&monthlyCents=12345",

@@ -32,7 +32,7 @@ export function ReportsPage() {
 }
 
 const panel = "grid min-w-0 content-start gap-3 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]";
-const link = "focus-ring rounded-sm font-semibold text-primary hover:underline active:opacity-75";
+const link = "focus-ring inline-flex items-center rounded-sm font-semibold text-primary hover:underline active:opacity-75";
 
 function Review({ month }: { month?: string }) {
   const boot = useBootstrap();
@@ -42,13 +42,14 @@ function Review({ month }: { month?: string }) {
   if (!r) return <Skeleton className="h-64" />;
   const next = shiftMonth(r.month, 1);
   const changes = r.categories.filter(c => c.deltaCents).sort((a, b) => b.deltaCents! - a.deltaCents!);
+  const goalAmount = moneyColumn(r.goalAssignments.map(goal => goal.assignedCents));
   const highlights = [changes.find(c => c.deltaCents! > 0), [...changes].reverse().find(c => c.deltaCents! < 0)];
   return <>
     <div className="flex flex-wrap items-center justify-between gap-1">
       <h2 className="sheet-title">{formatPeriodRange(r.startDate, r.endDate)}</h2>
       <nav className="flex items-center gap-2" aria-label="Review month">
         <Link className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Previous month" to={"/reports?month=" + shiftMonth(r.month, -1)}><ChevronLeft /></Link>
-        <Link className={buttonVariants({ variant: "ghost", size: "sm" })} to="/reports">This month</Link>
+        {r.month !== boot.data?.month && <Link className={buttonVariants({ variant: "ghost", size: "sm" })} to="/reports">This month</Link>}
         {boot.data && next <= boot.data.month && <Link className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Next month" to={"/reports?month=" + next}><ChevronRight /></Link>}
       </nav>
     </div>
@@ -67,7 +68,7 @@ function Review({ month }: { month?: string }) {
           <p className="text-sm text-muted-foreground">Compared with <Link className={link} to={activityEvidenceUrl(r.previous, "spending")}>{formatPeriodRange(r.previous.startDate, r.previous.endDate)}</Link></p>
           {highlights.map(c => c && <div key={c.categoryId ?? ""} className="flex flex-wrap items-baseline justify-between gap-x-2">
             <Link className={link + " wrap-anywhere"} to={activityEvidenceUrl(r, "spending", c.categoryId)}>{c.name}</Link>
-            <Link className="focus-ring rounded-sm text-sm tabular-nums hover:underline active:opacity-75" to={activityEvidenceUrl(r.previous!, "spending", c.categoryId)}>
+            <Link className="focus-ring inline-flex items-center rounded-sm text-sm tabular-nums hover:underline active:opacity-75" to={activityEvidenceUrl(r.previous!, "spending", c.categoryId)}>
               {fmtCents(Math.abs(c.deltaCents!))} {c.deltaCents! > 0 ? "more" : "less"} ↗
             </Link>
           </div>)}
@@ -75,14 +76,12 @@ function Review({ month }: { month?: string }) {
         {!!r.refundsCents && <Link className={link + " text-sm"} to={activityEvidenceUrl(r, "refunds")}>{fmtCents(r.refundsCents)} in refunds reduced spending</Link>}
         {!!r.goalAssignments?.length && <div className="grid gap-2 border-bs pbs-3 text-sm">
           <h3 className="eyebrow text-muted-foreground">Assigned to current goals</h3>
-          {r.goalAssignments.map(goal => <Link key={goal.categoryId} className="focus-ring flex flex-wrap justify-between gap-1 rounded-sm hover:underline active:opacity-75"
+          {r.goalAssignments.map(goal => <Link key={goal.categoryId} className="focus-ring flex flex-wrap items-center justify-between gap-1 rounded-sm hover:underline active:opacity-75"
             to={"/budget?month=" + r.month + "&category=" + encodeURIComponent(goal.categoryId)}>
-            <span className="wrap-anywhere">{goal.name}</span><strong className="wrap-anywhere tabular-nums">{fmtCents(goal.assignedCents)}</strong>
+            <span className="wrap-anywhere">{goal.name}</span><strong className="wrap-anywhere tabular-nums">{goalAmount(goal.assignedCents)}</strong>
           </Link>)}
         </div>}
         <div className="flex flex-wrap gap-3 border-bs pbs-3 text-sm">
-          <Link className={link} to="/bills">Check bills</Link>
-          <Link className={link} to="/goals">Review goals</Link>
           <Link className={link + " inline-flex items-center gap-1"} to={"/budget?month=" + next}>Plan next month <ArrowRight className="size-4" /></Link>
         </div>
       </section>

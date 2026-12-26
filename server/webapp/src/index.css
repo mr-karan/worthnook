@@ -140,24 +140,11 @@
     --input: oklch(88% 0.01 180);
     --control-border: oklch(62% 0.006 95);
     --ring: oklch(52% 0.11 197);
-    /* Charts (src/lib/chartTheme.ts): teal money-in (the brand teal; sRGB
-     * cannot give it more chroma at text lightness), muted clay money-out (never
-     * alarm red), eight category hues, and a neutral for "Other". Every token
-     * clears 3:1 as a mark; the money pair clears 4.5:1 as text (see tokenContrast). */
     --money-in: oklch(44% 0.087 173);
     --money-out: oklch(52% 0.12 35);
-    --chart-other: oklch(62% 0.012 240);
     --money-in-soft: oklch(93% 0.042 164);
     --warning-soft: oklch(92% 0.085 92);
     --money-out-soft: oklch(91% 0.045 35);
-    --cat-1: oklch(62% 0.14 20);
-    --cat-2: oklch(62% 0.14 55);
-    --cat-3: oklch(62% 0.14 95);
-    --cat-4: oklch(62% 0.14 145);
-    --cat-5: oklch(62% 0.14 190);
-    --cat-6: oklch(62% 0.14 245);
-    --cat-7: oklch(62% 0.14 290);
-    --cat-8: oklch(62% 0.14 330);
     --panel: oklch(40% 0.069 183);
     --panel-foreground: oklch(100% 0 0);
     --panel-muted: oklch(91% 0.03 197);
@@ -209,18 +196,9 @@
      * band at equal chroma. */
     --money-in: oklch(66% 0.1 197);
     --money-out: oklch(64% 0.1 48);
-    --chart-other: oklch(58% 0.012 240);
     --money-in-soft: oklch(34% 0.06 192);
     --warning-soft: oklch(35% 0.055 95);
     --money-out-soft: oklch(32% 0.065 30);
-    --cat-1: oklch(78% 0.12 20);
-    --cat-2: oklch(78% 0.12 55);
-    --cat-3: oklch(78% 0.12 95);
-    --cat-4: oklch(78% 0.12 145);
-    --cat-5: oklch(78% 0.12 190);
-    --cat-6: oklch(78% 0.12 245);
-    --cat-7: oklch(78% 0.12 290);
-    --cat-8: oklch(78% 0.12 330);
     --panel: oklch(32% 0.05 185);
     --panel-foreground: oklch(97% 0.01 197);
     --panel-muted: oklch(86% 0.035 197);
@@ -447,4 +425,36 @@
     background-position: right bottom;
     background-size: 100% 55%, auto 55%;
     background-repeat: no-repeat;
+}
+
+summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    list-style: none;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+summary::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: none;
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    transform: translateY(-2px) rotate(45deg);
+}
+
+details[open] > summary::after {
+    transform: translateY(2px) rotate(225deg);
+}
+
+@media (max-width: 40rem) {
+    :is(button, summary, select, textarea, input:not([type="checkbox"], [type="radio"]), a) {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+    }
 }

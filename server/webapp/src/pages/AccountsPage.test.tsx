@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { SessionSync } from "@/hooks/useSession";
 import { authStatus, bootstrap, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { AccountsPage } from "./AccountsPage";
@@ -179,12 +180,13 @@ test("live ledger changes refresh a visible statement without interrupting typin
   vi.stubGlobal("EventSource", Stream);
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   let name = "Lunch";
+  let loggedIn = true;
   const path = "/api/v1/accounts/a-hdfc/reconcile";
   const calls = serve({
-    "GET /api/v1/auth/status": authStatus,
+    "GET /api/v1/auth/status": () => ({ ...authStatus, loggedIn }),
     ["GET " + path]: () => ({ ...review, entries: [{ ...review.entries[0], name }] }),
   });
-  const { unmount } = renderPage("/accounts", <><SessionSync /><AccountsPage /></>);
+  renderPage("/accounts", <><SessionSync /><AccountsPage /></>);
   fireEvent.click(await screen.findByRole("button", { name: "Reconcile HDFC Savings" }));
   const input = await screen.findByLabelText<HTMLInputElement>("Statement balance (₹)");
   input.focus();
@@ -211,7 +213,11 @@ test("live ledger changes refresh a visible statement without interrupting typin
   expect(calls.filter(c => c.path === path)).toHaveLength(initialReads + 3);
   expect(document.activeElement).toBe(input);
   expect(input.value).toBe("123.");
-  unmount();
-  expect(streams[1]!.closed).toBe(true);
+  streams[1]!.dispatchEvent(new Event("error"));
+  loggedIn = false;
+  window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  await waitFor(() => expect(streams[1]!.closed).toBe(true));
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(streams).toHaveLength(2);
   hidden.mockRestore();
 });

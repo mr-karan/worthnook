@@ -2,7 +2,6 @@ import { Fragment, memo, useCallback, useEffect, useRef, useState, type Keyboard
 import { CircleAlert, PanelRightOpen } from "lucide-react";
 
 import { MoneyColumns } from "@/components/Figure";
-import { moneyColumn } from "@/lib/money";
 import { useBootstrap } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
 import { useUpdateTransaction } from "@/api/transactions";
@@ -14,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { formatMajorUnits, moneyColumn, parseMajorUnits } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
 import { cn } from "cn";
 import { useUndo } from "@/undo/UndoProvider";

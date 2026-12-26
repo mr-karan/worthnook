@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { SuggestedBill, useReport } from "@/api/reports";
 import { Button } from "@/components/ui/button";
-import { fmtCents } from "@/lib/money";
+import { fmtCents, moneyColumn } from "@/lib/money";
 import type { Bill, BillsSummary } from "@/lib/types";
 import { formatPeriodDate } from "../overview/periodDates";
 
@@ -36,6 +36,7 @@ export function RecurringReview({ bills, query, onEdit, onAdd }: {
   const latest = report.monthly.at(-1);
   if (!review.length && !report.suggestions.length && !latest?.committedCents) return null;
   const max = Math.max(1, ...report.monthly.flatMap(row => [row.committedCents, Math.abs(row.actualCents)]));
+  const amount = moneyColumn(report.monthly.map(row => row.actualCents));
   const count = review.length + report.suggestions.length;
   return <details className="rounded-2xl border bg-card p-4 text-sm @2xl/page:px-6">
     <summary className="focus-ring cursor-pointer rounded font-semibold active:opacity-75">
@@ -61,7 +62,7 @@ export function RecurringReview({ bills, query, onEdit, onAdd }: {
           <span className="block h-full rounded bg-primary" style={{ inlineSize: Math.max(0, row.actualCents) / max * 100 + "%" }} />
           <span className="absolute inset-bs-[-3px] block h-3.5 border-s-2 border-foreground" style={{ insetInlineStart: row.committedCents / max * 100 + "%" }} />
         </span>
-        <span className="min-w-24 text-end">{fmtCents(row.actualCents)}</span>
+        <span className="min-w-24 text-end">{amount(row.actualCents)}</span>
       </div>)}
     </details>}
   </details>;

@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { iso, parseIsoDate } from "@/lib/dates";
 import { cn } from "cn";
-import { fmtCents, fmtCentsSigned } from "@/lib/money";
+import { fmtCents, moneyColumn } from "@/lib/money";
 import type { Account, Bill } from "@/lib/types";
 import { BillDialog } from "../bills/BillDialog";
 import { formatPeriodDate, formatPeriodRange } from "../overview/periodDates";
@@ -63,6 +63,8 @@ export function CashCalendar() {
   const incomes = rows.filter(e => e.kind === "income");
   const balance = (row: CashEvent) => withoutIncome ? row.withoutIncomeCents : row.projectedBalanceCents;
   const cashPayments = rows.filter(e => e.amountCents < 0 && accounts.get(e.accountId)?.kind !== "credit_card");
+  const amount = moneyColumn(rows.map(row => row.amountCents));
+  const projected = moneyColumn(rows.map(balance));
   const firstGap = cashPayments.find(e => balance(e) < 0);
   const low = cashPayments.reduce<CashEvent | undefined>((min, e) => !min || balance(e) < balance(min) ? e : min, undefined);
   const cards = boot.data?.bills.reminders.filter(r => r.kind === "card" && (!account || account.id === r.sourceId));
@@ -129,7 +131,7 @@ export function CashCalendar() {
             <ol className="divide-y rounded-2xl border bg-card px-4" aria-label="Cash flow calendar">
               {rows.map(row => {
                 const current = accounts.get(row.accountId)!;
-                const after = balanceDisplay(current.kind === "credit_card", balance(row));
+                const after = balanceDisplay(current.kind === "credit_card", balance(row), projected);
                 const excluded = row.kind === "income" && (withoutIncome || row.skipped);
                 const deposit = row.kind === "income" && deposits.get(row.id);
                 return (
@@ -147,7 +149,7 @@ export function CashCalendar() {
                       </p>
                     </div>
                     <span className={cn("text-end tabular-nums wrap-anywhere", excluded && "text-muted-foreground", !excluded && row.amountCents > 0 && "text-money-in")}>
-                      {row.amountCents > 0 ? "+" : ""}{fmtCentsSigned(row.amountCents)}
+                      {row.amountCents > 0 ? "+" : ""}{amount(row.amountCents)}
                     </span>
                     <span className={cn("col-span-2 text-end text-xs tabular-nums @2xl/page:col-span-1 @2xl/page:min-w-40", after.negative ? "text-money-out" : "text-muted-foreground")}>
                       {excluded ? "Excluded" : "After · " + after.text}

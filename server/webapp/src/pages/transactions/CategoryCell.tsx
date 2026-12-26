@@ -44,7 +44,7 @@ export function CategoryCell({
     <CategoryPicker value={categoryId} groups={groups} onChange={choose} disabled={setCategory.isPending}
       label={categoryName ?? "Uncategorised"}
       trigger={<Button type="button" variant="ghost" size="xs"
-        className="h-auto max-w-full justify-start truncate rounded-md border-0 p-0 font-normal text-muted-foreground"
+        className="h-auto max-w-full justify-start whitespace-normal text-start wrap-anywhere rounded-md border-0 p-0 font-normal text-muted-foreground"
         data-empty={!categoryName || undefined} />} />
     </span>
   );

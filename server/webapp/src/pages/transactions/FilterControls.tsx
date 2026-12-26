@@ -171,7 +171,7 @@ function UncategorisedToggle({ uncategorizedCount, uncategorizedOnly, onToggleUn
 
 function SearchField({ search, onSearch, className }: Pick<FilterControlsProps, "search" | "onSearch"> & { className?: string }) {
   return (
-    <InputGroup className={cn("h-9 max-w-96 flex-1", className)}>
+    <InputGroup className={cn("h-9 max-w-96 flex-1 max-sm:h-11", className)}>
       <InputGroupAddon>
         <Search aria-hidden />
       </InputGroupAddon>

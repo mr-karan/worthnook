@@ -19,7 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toast } from "@/components/ui/toast";
 import { isIsoDate } from "@/lib/dates";
-import { currencySymbol, fmtCents, fmtExact, formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { currencySymbol, fmtCents, fmtExact, formatMajorUnits, moneyColumn, parseMajorUnits } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
 import { fundedPercent, ordinal, targetSentence, weekdayName } from "./planStatus";
 
@@ -50,6 +50,7 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
       );
   }
 
+  const format = moneyColumn([category.assignedCents, progress?.neededCents ?? 0, progress?.toGoCents ?? 0]);
   const percent = fundedPercent(category) ?? 0;
   return (
     <section className="flex flex-col gap-3 rounded-lg border bg-card p-4" aria-label="Target">
@@ -64,9 +65,9 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
         <>
           <Progress value={percent} aria-label={`${percent}% of this month's target assigned`} />
           <dl className="flex flex-col gap-1.5 text-sm">
-            <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Needed this month</dt><dd className="tabular-nums">{fmtCents(progress.neededCents)}</dd></div>
-            <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Assigned so far</dt><dd className="tabular-nums">{fmtCents(category.assignedCents)}</dd></div>
-            <div className="flex items-baseline justify-between gap-3 font-medium"><dt>To go</dt><dd className="tabular-nums">{fmtCents(progress.toGoCents)}</dd></div>
+            <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Needed this month</dt><dd className="tabular-nums">{format(progress.neededCents)}</dd></div>
+            <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Assigned so far</dt><dd className="tabular-nums">{format(category.assignedCents)}</dd></div>
+            <div className="flex items-baseline justify-between gap-3 font-medium"><dt>To go</dt><dd className="tabular-nums">{format(progress.toGoCents)}</dd></div>
           </dl>
           {progress.expired ? <p className="text-sm text-muted-foreground">The target date has passed. Edit the target to set a new one.</p> : null}
           {progress.toGoCents > 0 && readyToAssign <= 0 ? (

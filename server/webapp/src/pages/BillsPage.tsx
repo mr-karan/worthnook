@@ -220,16 +220,15 @@ function PaidRow({ row, onEdit }: { row: PaidBill; onEdit: (bill: Bill) => void 
   return (
     <li data-slot="bill-row" data-status="paid" className={ROW}>
       <BillTitle bill={row.bill} onEdit={onEdit} detail={<>
-        <span>Paid {formatPeriodDate(row.paidDate)}</span>
+        <span>{formatPeriodDate(row.paidDate)}</span>
         <span className="wrap-anywhere">· {row.accountName}</span>
       </>} />
       <span className={BADGES}>
-        <Badge variant="soft-in"><Check aria-hidden="true" />Paid</Badge>
         {row.bill.autopay ? <Badge variant="outline">Autopay</Badge> : null}
       </span>
       <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums"><ColumnAmount cents={row.paidAmountCents} /></strong>
       <Link to={`/transactions?range=all&transaction=${encodeURIComponent(row.transactionId)}`}
-        className={cn(ACTION, "focus-ring rounded-sm text-sm text-muted-foreground hover:text-foreground")}>View</Link>
+        className={cn(ACTION, "focus-ring inline-flex items-center rounded-sm text-sm text-muted-foreground hover:text-foreground")}>Payment</Link>
     </li>
   );
 }

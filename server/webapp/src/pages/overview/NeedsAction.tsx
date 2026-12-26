@@ -7,7 +7,7 @@ import { useReport } from "@/api/reports";
 import { Figure } from "@/components/Figure";
 import { Badge } from "@/components/ui/badge";
 import { shiftMonth } from "@/lib/dates";
-import { fmtCents } from "@/lib/money";
+import { fmtCents, moneyColumn } from "@/lib/money";
 import type { Bootstrap, BudgetCategoryPlan, DueBill } from "@/lib/types";
 import { cn } from "cn";
 import { WeeklyBalanceCheck } from "../accounts/WeeklyBalanceCheck";
@@ -63,11 +63,12 @@ function nextDecision(data: Bootstrap, envelopes: BudgetCategoryPlan[], deficit?
 function DailyBalances({ envelopes }: { envelopes: BudgetCategoryPlan[] }) {
   const everyday = envelopes.filter(c => !c.isCreditCardPayment && c.target?.kind !== "by_date" && !c.upcomingCents && c.availableCents > 0)
     .sort((a, b) => b.spendingCents - a.spendingCents).slice(0, 3);
+  const amount = moneyColumn(everyday.map(c => c.availableCents));
   return <div className="grid gap-2">
     <h3 className="eyebrow text-panel-muted">{everyday.length ? "Available by category" : "All money assigned"}</h3>
     {everyday.map(c => <Link key={c.categoryId} to={"/budget?category=" + encodeURIComponent(c.categoryId)}
       className="focus-ring flex flex-wrap items-baseline justify-between gap-x-3 rounded-sm hover:underline">
-      <span className="wrap-anywhere">{c.categoryName}</span><strong className="tabular-nums">{fmtCents(c.availableCents)}</strong>
+      <span className="wrap-anywhere">{c.categoryName}</span><strong className="tabular-nums">{amount(c.availableCents)}</strong>
     </Link>)}
     <Link to="/budget" className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold hover:underline">
       See all categories <ArrowRight className="size-4" aria-hidden="true" />
@@ -85,6 +86,7 @@ export function Standing({ data }: { data?: Bootstrap }) {
   const deficits = envelopes.filter(row => isOverspent(row.status)).sort((a, b) => a.availableCents - b.availableCents);
   const decision = nextDecision(data, envelopes, deficits[0]);
   const spending = decision?.kind === "setup" || room.isError ? undefined : room.data;
+  const lowBalance = moneyColumn(spending?.accounts.map(a => a.lowCents) ?? []);
   const focus = !room.isError && decision?.kind === "payday" ? null : decision;
   const waiting = decision?.kind === "payday" && room.isLoading;
   return <>
@@ -107,13 +109,13 @@ export function Standing({ data }: { data?: Bootstrap }) {
       </Link> : !waiting && !spending && <DailyBalances envelopes={envelopes} />}
       {spending && <details className="text-sm">
         <summary className="focus-ring cursor-pointer rounded-sm font-semibold hover:underline active:opacity-75">
-          {focus ? fmtCents(spending.availableCents) + " for everyday spending through " + formatPeriodDate(spending.through) : "How this works"}
+          {focus ? fmtCents(spending.availableCents) + " for everyday spending through " + formatPeriodDate(spending.through) : "How we calculate this"}
         </summary>
         <div className="grid gap-2 pbs-2">
           <p>{fmtCents(spending.everydayCents)} across categories without a dated goal, bill or card payment. We hold back any shortfall in the plan and exclude future income and unassigned cash.</p>
           <p>Lowest planned balances through {formatPeriodDate(spending.through)} before new spending</p>
-          {spending.accounts.map((a, i) => <p key={i} className="flex flex-wrap justify-between gap-2"><span className="wrap-anywhere">{a.name}</span><strong>{fmtCents(a.lowCents)}</strong></p>)}
-          <Link className="focus-ring underline active:opacity-75" to="/budget">Check category balances</Link>
+          {spending.accounts.map((a, i) => <p key={i} className="flex flex-wrap justify-between gap-2"><span className="wrap-anywhere">{a.name}</span><strong>{lowBalance(a.lowCents)}</strong></p>)}
+          <Link className="focus-ring inline-flex items-center underline active:opacity-75" to="/budget">Check category balances</Link>
         </div>
       </details>}
       {spending && spending.shortfallCents > 0 && <Link className="focus-ring text-sm font-semibold underline active:opacity-75" to={spending.accounts.some(a => a.lowCents < 0) ? "/accounts?view=calendar" : "/budget"}>
@@ -221,7 +223,7 @@ function NeedsAction({ data, envelopes, overspent, showPayday, leadBill }: {
       {more.length > 0 && (
         <details>
           <summary className="focus-ring cursor-pointer rounded-sm text-sm text-muted-foreground hover:underline active:opacity-75">
-            View more
+            Show {more.length} more
           </summary>
           <ul>{more}</ul>
         </details>

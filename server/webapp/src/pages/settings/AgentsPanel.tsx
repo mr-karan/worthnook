@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/RecoveryCodes";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +46,7 @@ export function AgentsPanel({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [issued, setIssued] = useState<Issued>();
   return <AccessPanel title="Agents" description="Give each agent its own token so you can stop its access separately.">
+    {issued && <Reveal issued={issued} close={() => setIssued(undefined)} />}
     {data?.tokens.map(token => {
       const expired = token.expiresAt !== null && token.expiresAt <= Date.now();
       const status = expired ? "Expired" : token.paused ? "Paused" : "Active";
@@ -56,18 +56,19 @@ export function AgentsPanel({ userId }: { userId: string }) {
         token.lastUsedAt ? "Last used " + shortDate(token.lastUsedAt) : "Never used"];
       return <AccessRow key={token.id} title={<>{token.name} <Badge variant={status === "Active" ? "positive" : "secondary"}>{status}</Badge></>}
         detail={details.filter(Boolean).join(" · ")}>
-        {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() =>
-          void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
-        <Button variant="destructive" size="sm" disabled={busy} onClick={() => {
-          if (window.confirm(`Revoke access for ${token.name}? This cannot be undone.`)) void run(async () => {
-            await api.del(url);
-            if (issued?.id === token.id) setIssued(undefined);
-          });
-        }}>Revoke</Button>
+        <div className="flex flex-wrap gap-2">
+          {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() =>
+            void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
+          <Button variant="destructive" size="sm" disabled={busy} onClick={() => {
+            if (window.confirm(`Revoke access for ${token.name}? This cannot be undone.`)) void run(async () => {
+              await api.del(url);
+              if (issued?.id === token.id) setIssued(undefined);
+            });
+          }}>Revoke</Button>
+        </div>
       </AccessRow>;
     })}
-    {issued ? <Reveal issued={issued} close={() => setIssued(undefined)} /> :
-      open ? <form className="flex flex-col gap-4" onSubmit={event => {
+    {!issued && (open ? <form className="flex flex-col gap-4" onSubmit={event => {
         event.preventDefault();
         const input = new FormData(event.currentTarget);
         const expiry = String(input.get("expiry"));
@@ -80,19 +81,19 @@ export function AgentsPanel({ userId }: { userId: string }) {
       }}>
         <SettingsField id="token-name" label="Agent name"><Input required id="token-name" name="name" placeholder="Claude Code" /></SettingsField>
         <SettingsField id="token-scope" label="Access">
-          <NativeSelect id="token-scope" name="scope"><option value="read-only">Read-only · Can look and suggest</option><option value="full">Full · Can change the ledger</option></NativeSelect>
+          <NativeSelect id="token-scope" className="w-full" name="scope"><option value="read-only">Read-only · Can look and suggest</option><option value="full">Full · Can change the ledger</option></NativeSelect>
         </SettingsField>
-        <details className="group">
-          <summary className="inline-flex min-h-11 items-center gap-2 font-medium">Set an expiry<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
+        <details>
+          <summary className="focus-ring font-medium">Set an expiry</summary>
           <SettingsField id="token-expiry" label="Expiry (local time)">
-            <Input id="token-expiry" name="expiry" type="datetime-local" />
+            <Input id="token-expiry" name="expiry" type="datetime-local" className="dark:scheme-dark" />
           </SettingsField>
         </details>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>Create token</Button>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
         </div>
-      </form> : <Button className="self-start" disabled={busy} onClick={() => setOpen(true)}>Add agent</Button>}
+      </form> : <Button className="self-start" disabled={busy} onClick={() => setOpen(true)}>Add agent</Button>)}
     {feedback}
   </AccessPanel>;
 }

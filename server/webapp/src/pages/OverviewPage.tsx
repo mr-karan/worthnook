@@ -20,7 +20,6 @@ import { CategoryBreakdown } from "./overview/CategoryBreakdown";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { Standing } from "./overview/NeedsAction";
 import { PeriodNavigation } from "./overview/PeriodNavigation";
-import { formatPeriodDate } from "./overview/periodDates";
 import { SpendingComparison } from "./overview/SpendingComparison";
 import { buildCategoryGroups, groupByDate, registerBlocks } from "./transactions/filters";
 import { RegisterList } from "./transactions/RegisterList";
@@ -68,9 +67,9 @@ function FirstAccount() {
   return <>
     <PageHeader title="Set up your budget" />
     <section className={owner ? STANDING_GRID : undefined}>
-      {owner && <div className="valley flex min-w-0 flex-col items-start gap-4 rounded-2xl bg-panel p-6 text-panel-foreground">
+      {owner && <div className="flex min-w-0 flex-col items-start gap-4 rounded-2xl bg-panel p-6 text-panel-foreground">
         <h2 className="font-heading text-xl font-semibold">Set up with an agent</h2>
-        <p>Connect an agent with full access in <Link to="/settings#agents" className="focus-ring font-semibold underline">Settings → Agents</Link>, then send it this prompt.</p>
+        <p>Connect an agent with full access in <Link to="/settings#agents" className="focus-ring inline-flex items-center font-semibold underline">Settings → Agents</Link>, then send it this prompt.</p>
         <blockquote className="rounded-xl bg-card p-4 text-foreground wrap-anywhere">{prompt}</blockquote>
         <div className="text-foreground"><CopyButton value={prompt} label="Copy prompt" /></div>
       </div>}
@@ -88,30 +87,23 @@ function Actuals({ data }: { data: OverviewResponse }) {
       <div className="grid gap-4 @3xl/page:grid-cols-3 @3xl/page:divide-x @3xl/page:[&>*+*]:ps-2">
         <section aria-label="Spending summary" className="flex flex-col">
           <Link className="focus-ring group flex flex-col gap-1 rounded-lg" to={activityEvidenceUrl(range, "spending")}>
-            <span className="eyebrow">Net spending</span>
+            <span className="eyebrow inline-flex items-center gap-1">Net spending <ArrowRight className="size-3.5" aria-hidden /></span>
             <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)]"><Figure cents={flows.spendingCents} /></strong>
-            <small className="flex items-center gap-1 text-sm text-muted-foreground group-hover:text-foreground">
-              View spending <ArrowRight className="size-3.5" aria-hidden="true" />
-            </small>
           </Link>
           <Collapsible data-slot="overview-explainer" className="text-sm">
             <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-2 text-muted-foreground" />}>
-              What counts
+              How spending is calculated
               <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 flex flex-col gap-1 text-muted-foreground">
-              <p>Spending is what left minus refunds. A refund is never income.</p>
-              <p>Transfers and card bill payments are not spending or income.</p>
-              <p>Bills not yet paid are not included.</p>
+              <p>Spending is purchases minus refunds. Refunds never count as income.</p>
+              <p>We exclude transfers, card payments and unpaid bills.</p>
             </CollapsibleContent>
           </Collapsible>
         </section>
         <Link className="focus-ring group flex flex-col gap-1" to={activityEvidenceUrl(range, "income")}>
-          <span className="eyebrow">Income</span>
+          <span className="eyebrow inline-flex items-center gap-1">Income <ArrowRight className="size-3.5" aria-hidden /></span>
           <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)] text-money-in"><Figure cents={flows.incomeCents} /></strong>
-          <small className="text-sm text-muted-foreground group-hover:text-foreground">
-            Through {formatPeriodDate(period.endDate)} · {data.currencyCode}
-          </small>
         </Link>
         <SpendingComparison data={data} />
       </div>

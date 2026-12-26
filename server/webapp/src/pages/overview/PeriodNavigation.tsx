@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OverviewResponse } from "@/api/overview";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useEffect } from "react";
-import { formatPeriodDate, formatPeriodRange } from "./periodDates";
+import { formatPeriodRange } from "./periodDates";
 
 export function PeriodNavigation({ period }: { period?: OverviewResponse["period"] }) {
   const [params, setParams] = useSearchParams();
@@ -26,8 +26,7 @@ export function PeriodNavigation({ period }: { period?: OverviewResponse["period
     <nav className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Month">
       {period ? (
         <span className="flex basis-full flex-wrap items-baseline justify-between gap-x-2 font-heading text-lg @md/page:block @md/page:basis-auto font-bold tracking-[-0.02em] tabular-nums sm:text-xl">
-          {formatPeriodRange(period.startDate, period.cycleEnd)}
-          <span className="block font-sans text-xs font-medium tracking-normal text-muted-foreground">Through {formatPeriodDate(period.endDate)}</span>
+          {formatPeriodRange(period.startDate, period.endDate)}
         </span>
       ) : null}
       <div className="flex flex-1 items-center justify-between gap-1 @md/page:justify-end">

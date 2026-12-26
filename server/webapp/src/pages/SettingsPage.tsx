@@ -42,7 +42,7 @@ export function SettingsPage() {
       <nav aria-label="Settings" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 @3xl/page:flex-col">
         {sections.map(section => <Link key={section.id} to={"#" + section.id}
           aria-current={section === current ? "page" : undefined}
-          className="focus-ring flex min-h-11 grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-current:bg-card aria-current:text-foreground aria-current:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
+          className="focus-ring flex min-h-11 grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
           {section.label}
         </Link>)}
       </nav>
@@ -127,7 +127,7 @@ function LedgerPanel() {
         <form onSubmit={submit} noValidate className="flex flex-col gap-6">
           <CardContent>
             <FieldGroup>
-              <SettingsField id="month-start-day" label="Month starts on" hint="A day from 1 to 28. Use your salary day to plan pay cheque to pay cheque." error={dayError}>
+              <SettingsField id="month-start-day" label="Month starts on" hint="Choose a day from 1 to 28." error={dayError}>
                 <Input id="month-start-day" inputMode="numeric" value={day} onChange={(e) => setDay(e.target.value)}
                   aria-invalid={!!dayError || undefined} aria-describedby={dayError ? "month-start-day-help month-start-day-error" : "month-start-day-help"} />
                 {salaryDay !== null && salaryDay !== status.data.salaryDay ? (
@@ -141,7 +141,7 @@ function LedgerPanel() {
                     </div> : null
                 ) : null}
               </SettingsField>
-              <SettingsField id="timezone" label="Timezone" hint="An IANA name, such as Asia/Kolkata. It decides the household's today." error={timezoneError}>
+              <SettingsField id="timezone" label="Timezone" hint="Use a name such as Asia/Kolkata." error={timezoneError}>
                 <Input id="timezone" value={timezone} autoCapitalize="none" spellCheck={false} onChange={(e) => setTimezone(e.target.value)}
                   aria-invalid={!!timezoneError || undefined} />
               </SettingsField>

@@ -198,7 +198,7 @@ describe("principal UI token contrast", () => {
     ["light", light],
     ["dark", dark],
   ] as const)("%s theme chart colours stay visible and the money pair stays apart", (_theme, block) => {
-    for (const token of ["chart-other", "money-in", "money-out", ...Array.from({ length: 8 }, (_, index) => `cat-${index + 1}`)]) {
+    for (const token of ["primary", "muted-foreground"]) {
       expectContrast(block, token, "card", 3);
       expectContrast(block, token, "background", 3);
     }
@@ -246,15 +246,4 @@ describe("principal UI token contrast", () => {
     }
   });
 
-  // Mid-lightness hues cannot clear AA on their own wash, so the glyph uses foreground ink on a 15% wash.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s categorical icons clear AA on a 15% tint over cards", (_theme, block) => {
-    for (let index = 1; index <= 8; index++) {
-      const color = oklch(block, `cat-${index}`);
-      const tintedCard = mix(color, oklch(block, "card"), 0.15);
-      expect(contrast(oklch(block, "foreground"), tintedCard), `cat-${index} icon`).toBeGreaterThanOrEqual(4.5);
-    }
-  });
 });

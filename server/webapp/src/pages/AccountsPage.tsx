@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState, ErrorState } from "@/components/states";
-import { formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
+import { formatPeriodRange } from "./overview/periodDates";
 import { AccountDialog, accountKindLabel } from "@/components/accounts/AccountDialog";
 import type { Account } from "@/lib/types";
 import { CashCalendar } from "./accounts/CashCalendar";
@@ -106,7 +106,7 @@ function AccountBalances() {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {period && today ? <p className="text-sm text-muted-foreground" data-slot="accounts-month-range">
-          {formatPeriodRange(period.startDate, period.endDate)} · Through {formatPeriodDate(today)}
+          Spending · {formatPeriodRange(period.startDate, today)}
         </p> : null}
         {boot.data && <WeeklyBalanceCheck data={boot.data} />}
       </div>
@@ -253,11 +253,11 @@ function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterPro
                     <dl className="grid grid-cols-2 gap-3">
                       <div className="flex flex-col">
                         <dt className="text-sm text-muted-foreground">Spent this month</dt>
-                        <dd className="text-base"><SpendFigure account={a} range={range} activity={activity} /></dd>
+                        <dd className="flex min-h-11 items-center text-base"><SpendFigure account={a} range={range} activity={activity} /></dd>
                       </div>
                       <div className="flex flex-col text-right">
                         <dt className="text-sm text-muted-foreground">Balance</dt>
-                        <dd data-slot="account-balance" className={cn("text-base tabular-nums", balance.negative && "text-destructive")}>{balance.text}</dd>
+                        <dd data-slot="account-balance" className={cn("flex min-h-11 items-center justify-end text-base tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</dd>
                       </div>
                     </dl>
                   </li>
