@@ -16,6 +16,7 @@
     "db:seed": "bun --env-file=.env scripts/seed-demo.ts",
     "user:passwd": "bun --env-file=.env scripts/users.ts passwd",
     "user:status": "bun --env-file=.env scripts/users.ts status",
+    "token:create": "bun --env-file=.env scripts/tokens.ts create",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
