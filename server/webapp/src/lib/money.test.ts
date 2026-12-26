@@ -90,7 +90,7 @@ test("every amount reads back as itself at each scale, and 1.5 is 1.50", () => {
       expect(parseMajorUnits(formatMajorUnits(cents), { allowNegative: true, allowZero: true }), `${cents} at ${digits}`).toBe(cents || 0);
     }
   }
-  expect(parseMajorUnitsAt("1.5", 2)).toBe(150);
+  expect(readMajorUnitsAt("1.5", 2)).toEqual({ ok: true, minor: 150 });
 });
 
 describe("a currency with another scale", () => {
