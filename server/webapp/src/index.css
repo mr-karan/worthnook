@@ -80,7 +80,6 @@
      * a number, separated by hue from --color-primary. Colour is never the only signal. */
     --color-positive: var(--positive);
     --color-positive-foreground: var(--positive-foreground);
-    --color-negative: var(--destructive);
     /* Money moved between the reader's own accounts: neither --positive nor
      * --destructive, and never --primary (teal means interactive). */
     --color-transfer: var(--transfer);

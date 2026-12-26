@@ -68,7 +68,6 @@ export interface TransactionFieldsProps {
   onDateChange: (value: string) => void;
   dateError?: string | null;
   shape: TransactionFieldsShape;
-  locked?: ReactNode;
   notes: string;
   onNotesChange: (value: string) => void;
 }
@@ -83,44 +82,40 @@ export function ReadOnlyFact({ label, children }: { label: string; children: Rea
 }
 
 export function TransactionFields(props: TransactionFieldsProps) {
-  const { idPrefix, disabled, shape, locked } = props;
+  const { idPrefix, disabled, shape } = props;
   return (
     <FieldGroup data-slot="transaction-fields" className="gap-4">
-      {locked ?? (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <AmountField {...props} />
-            {shape.kind === "flow" ? <Field>
-              <FieldLabel htmlFor={`${idPrefix}-payee`}>Payee</FieldLabel>
-              <PayeeCombobox id={`${idPrefix}-payee`} value={shape.payee} onChange={shape.onPayeeChange}
-                options={shape.payeeOptions} disabled={disabled} />
-            </Field> : null}
-          </div>
-          {shape.kind === "flow" ? <FlowFields idPrefix={idPrefix} disabled={disabled} shape={shape} /> : null}
-          {shape.kind === "transfer" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <AccountSelect id={`${idPrefix}-account`} label="From" value={shape.fromId} onChange={shape.onFromChange}
-                accounts={shape.accounts} disabled={disabled} />
-              <AccountSelect id={`${idPrefix}-transfer-account`} label="To" value={shape.toId} onChange={shape.onToChange}
-                accounts={shape.accounts.filter((account) => account.id !== shape.fromId)} disabled={disabled} />
-            </div>
-          ) : null}
-          {shape.kind === "fixedTransfer" ? (
-            <div className="flex flex-col gap-2">
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                <ReadOnlyFact label="From">{shape.from}</ReadOnlyFact>
-                <ReadOnlyFact label="To">{shape.to}</ReadOnlyFact>
-              </dl>
-              <p className="text-xs text-muted-foreground">Changes apply to both sides.</p>
-            </div>
-          ) : null}
-          <Field>
-            <FieldLabel htmlFor={`${idPrefix}-date`}>Date</FieldLabel>
-            <DateField id={`${idPrefix}-date`} value={props.date} disabled={disabled} onValueChange={props.onDateChange} required />
-            {props.dateError ? <FieldError id={`${idPrefix}-date-error`}>{props.dateError}</FieldError> : null}
-          </Field>
-        </>
-      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AmountField {...props} />
+        {shape.kind === "flow" ? <Field>
+          <FieldLabel htmlFor={`${idPrefix}-payee`}>Payee</FieldLabel>
+          <PayeeCombobox id={`${idPrefix}-payee`} value={shape.payee} onChange={shape.onPayeeChange}
+            options={shape.payeeOptions} disabled={disabled} />
+        </Field> : null}
+      </div>
+      {shape.kind === "flow" ? <FlowFields idPrefix={idPrefix} disabled={disabled} shape={shape} /> : null}
+      {shape.kind === "transfer" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AccountSelect id={`${idPrefix}-account`} label="From" value={shape.fromId} onChange={shape.onFromChange}
+            accounts={shape.accounts} disabled={disabled} />
+          <AccountSelect id={`${idPrefix}-transfer-account`} label="To" value={shape.toId} onChange={shape.onToChange}
+            accounts={shape.accounts.filter((account) => account.id !== shape.fromId)} disabled={disabled} />
+        </div>
+      ) : null}
+      {shape.kind === "fixedTransfer" ? (
+        <div className="flex flex-col gap-2">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <ReadOnlyFact label="From">{shape.from}</ReadOnlyFact>
+            <ReadOnlyFact label="To">{shape.to}</ReadOnlyFact>
+          </dl>
+          <p className="text-xs text-muted-foreground">Changes apply to both sides.</p>
+        </div>
+      ) : null}
+      <Field>
+        <FieldLabel htmlFor={`${idPrefix}-date`}>Date</FieldLabel>
+        <DateField id={`${idPrefix}-date`} value={props.date} disabled={disabled} onValueChange={props.onDateChange} required />
+        {props.dateError ? <FieldError id={`${idPrefix}-date-error`}>{props.dateError}</FieldError> : null}
+      </Field>
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-notes`}>Notes</FieldLabel>
         <Textarea

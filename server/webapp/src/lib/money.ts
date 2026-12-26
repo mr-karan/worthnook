@@ -6,7 +6,6 @@ interface ActiveCurrency {
   minorDigits: number;
   symbol: string;
   nf: Intl.NumberFormat;
-  /** Whole-major-unit display, with half-away-from-zero rounding. */
   wholeNf: Intl.NumberFormat;
   /** Compact formatter for non-INR currencies (Cr/L/K is bespoke for INR). */
   compactNf: Intl.NumberFormat | null;
@@ -180,21 +179,8 @@ export function parseMajorUnits(
   return reading.ok ? reading.minor : null;
 }
 
-/** The same exact parse at a stated scale, for an amount in another currency. */
-export function parseMajorUnitsAt(
-  raw: string,
-  digits: number,
-  options: MajorUnitParseOptions = {},
-): number | null {
-  const reading = readMajorUnitsAt(raw, digits, options);
-  return reading.ok ? reading.minor : null;
-}
-
 export function formatMajorUnits(cents: number): string {
-  return formatMajorUnitsWithDigits(cents, active.minorDigits);
-}
-
-function formatMajorUnitsWithDigits(cents: number, digits: number): string {
+  const digits = active.minorDigits;
   if (!Number.isSafeInteger(cents)) return "";
   const sign = cents < 0 ? "-" : "";
   const absolute = BigInt(Math.abs(cents));
@@ -217,19 +203,14 @@ export function moneyColumn(values: readonly number[]) {
   return values.some(hasFraction) ? fmtExact : fmtCents;
 }
 
-export function fmtCents(
-  cents: number | null | undefined,
-  { wholeUnits = false }: { wholeUnits?: boolean } = {},
-): string {
+export function fmtCents(cents: number | null | undefined): string {
   const amount = cents ?? 0;
-  return !wholeUnits && hasFraction(amount) ? fmtExact(amount) : active.wholeNf.format(amount / scale());
+  return hasFraction(amount) ? fmtExact(amount) : active.wholeNf.format(amount / scale());
 }
 
 export function fmtWholeUnitsDown(cents: number): string {
   return active.wholeNf.format(Math.floor(cents / scale()));
 }
-
-export const fmtCentsSigned = fmtCents;
 
 /** Compact money for large figures: Cr / L / K for INR, Intl compact otherwise. */
 export function fmtCompact(cents: number | null | undefined): string {

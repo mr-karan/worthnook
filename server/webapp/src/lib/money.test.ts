@@ -7,7 +7,6 @@ import {
   formatMajorUnits,
   majorUnitErrorText,
   parseMajorUnits,
-  parseMajorUnitsAt,
   readMajorUnits,
   readMajorUnitsAt,
   resetActiveCurrencyMetadata,
@@ -18,33 +17,19 @@ beforeEach(() => setActiveCurrencyMetadata("INR", 2));
 afterEach(resetActiveCurrencyMetadata);
 
 describe("whole-unit money display", () => {
-  test.each([
-    [149, "₹1"], [150, "₹2"], [151, "₹2"],
-    [-149, "-₹1"], [-150, "-₹2"], [-151, "-₹2"],
-    [49, "₹0"], [50, "₹1"], [-50, "-₹1"], [0, "₹0"],
-  ])("rounds %i minor units half-away-from-zero to %s", (value, expected) => {
-    expect(fmtCents(value, { wholeUnits: true })).toBe(expected);
-  });
-
   test("keeps exact fractions by default", () => {
     expect(fmtCents(23_337_549)).toBe("₹2,33,375.49");
-    expect(fmtCents(23_337_549, { wholeUnits: true })).toBe("₹2,33,375");
-    expect(fmtCents(23_337_550, { wholeUnits: true })).toBe("₹2,33,376");
     expect(formatMajorUnits(23_337_550)).toBe("233375.50");
   });
 
   test("uses zero-decimal currency minor units without division", () => {
     setActiveCurrencyMetadata("JPY", 0);
-    expect(fmtCents(1_234, { wholeUnits: true })).toBe("¥1,234");
-    expect(fmtCents(-1_234, { wholeUnits: true })).toBe("-¥1,234");
+    expect(fmtCents(-1_234)).toBe("-¥1,234");
     expect(fmtCents(1_234)).toBe("¥1,234");
   });
 
   test("uses the household scale rather than an assumed two digits", () => {
     setActiveCurrencyMetadata("USD", 3);
-    expect(fmtCents(1_499, { wholeUnits: true })).toBe("$1");
-    expect(fmtCents(1_500, { wholeUnits: true })).toBe("$2");
-    expect(fmtCents(-1_500, { wholeUnits: true })).toBe("-$2");
     expect(fmtCents(1_500)).toBe("$1.500");
   });
 });
@@ -85,9 +70,7 @@ describe("major-unit money boundary", () => {
 
 describe("a currency with another scale", () => {
   test("reads at the scale the server sent", () => {
-    expect(parseMajorUnitsAt("3500", 0)).toBe(3500);
-    expect(parseMajorUnitsAt("35.5", 0)).toBeNull();
-    expect(parseMajorUnitsAt("12.345", 3)).toBe(12_345);
+    expect(readMajorUnitsAt("12.345", 3)).toEqual({ ok: true, minor: 12_345 });
     expect(setActiveCurrencyMetadata("JPY", 0)).toBe(true);
     expect(formatMajorUnits(3500)).toBe("3500");
     expect(currencyMinorDigits()).toBe(0);

@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
-import { fmtCentsSigned } from "@/lib/money";
+import { fmtCents } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
 
 const STRATEGY_LABEL: Record<AutoAssignStrategy, string> = {
@@ -63,7 +63,7 @@ export function AutoAssignMenu({ month }: { month: string }) {
               return (
                 <DropdownMenuItem key={strategy} disabled={!changed} onClick={() => run(strategy)}>
                   <span className="flex-1">{STRATEGY_LABEL[strategy]}</span>
-                  <span className="text-muted-foreground tabular-nums">{delta === null ? "…" : fmtCentsSigned(delta)}</span>
+                  <span className="text-muted-foreground tabular-nums">{delta === null ? "…" : fmtCents(delta)}</span>
                 </DropdownMenuItem>
               );
             })}

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2, WalletCards } from "lucide-react";
 
 import { cn } from "cn";
+import type { DateRange } from "@/lib/dates";
 import { fmtExact, moneyColumn } from "@/lib/money";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";
@@ -32,8 +33,6 @@ import { ReconcileDialog } from "./accounts/ReconcileDialog";
 import { WeeklyBalanceCheck } from "./accounts/WeeklyBalanceCheck";
 
 const STACKED_QUERY = "(max-width: 55rem)";
-
-type DateRange = { startDate: string; endDate: string };
 
 export function AccountsPage() {
   const [params] = useSearchParams();
