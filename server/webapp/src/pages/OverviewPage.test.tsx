@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { authStatus, bootstrap, deferred, mockServer, stubMatchMedia, renderPage } from "@/test/harness";
+import { authStatus, bootstrap, shellActions, deferred, mockServer, stubMatchMedia, renderPage } from "@/test/harness";
 import { OverviewPage } from "./OverviewPage";
 import { Standing } from "./overview/NeedsAction";
 
@@ -112,4 +112,21 @@ test("the spending estimate starts before bootstrap finishes", async () => {
   boot.resolve(bootstrap);
   await screen.findByText(/for everyday spending through/);
   expect(calls.filter(c => c.path.endsWith("/reports/spending-room"))).toHaveLength(1);
+});
+
+test.each(["owner", "member"])("first account options for a %s", async role => {
+  stubMatchMedia();
+  mockServer({
+    "GET /api/v1/auth/status": { ...authStatus, user: { ...authStatus.owner, role } },
+    "GET /api/v1/bootstrap": { ...bootstrap, accounts: [] },
+    "GET /api/v1/overview": {},
+  });
+  renderPage("/overview", <OverviewPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
+  expect(shellActions.openAddAccount).toHaveBeenCalled();
+  expect(screen.queryByText("Net spending")).toBeNull();
+  if (role === "owner") {
+    expect(screen.getByRole("link", { name: "Settings → Agents" }).getAttribute("href")).toBe("/settings#agents");
+    expect(screen.getByText(/bootstrap_household/).textContent).toContain(location.origin + "/api/v1/mcp");
+  } else expect(screen.queryByText(/agent/i)).toBeNull();
 });

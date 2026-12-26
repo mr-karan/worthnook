@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, Calculator, ChevronDown, Receipt } from "lucide-react";
 
+import { useAuthStatus } from "@/api/auth";
+import { CopyButton } from "@/components/RecoveryCodes";
+import { useShellActions } from "@/components/shell/shellActions";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";
 import { useOverview, type OverviewResponse } from "@/api/overview";
@@ -31,6 +34,7 @@ export function OverviewPage() {
   const boot = useBootstrap();
   const query = useOverview(asOf);
   const period = query.data?.period;
+  if (boot.data?.accounts.length === 0 && !asOf) return <FirstAccount />;
   return <>
     <PageHeader title="Overview" actions={boot.data?.budget.groups.some(g => g.categories.some(c => !c.isCreditCardPayment))
       ? <Link to="/budget?preview=purchase" className={buttonVariants({ variant: "outline", size: "sm" })}><Calculator aria-hidden="true" /> What if?</Link> : null} />
@@ -53,6 +57,26 @@ export function OverviewPage() {
       {query.data && <CategoryBreakdown data={query.data} />}
       {boot.data && query.data && <RecentActivity data={boot.data} overview={query.data} />}
     </div>
+  </>;
+}
+
+function FirstAccount() {
+  const { openAddAccount } = useShellActions();
+  const { data } = useAuthStatus();
+  const owner = data?.user?.role === "owner" && data.authenticated !== false;
+  const prompt = `Set up my budget with me on ${window.location.origin}/api/v1/mcp. Read the bootstrap_household skill and follow it.`;
+  return <>
+    <PageHeader title="Set up your budget" />
+    <section className={owner ? STANDING_GRID : undefined}>
+      {owner && <div className="valley flex min-w-0 flex-col items-start gap-4 rounded-2xl bg-panel p-6 text-panel-foreground">
+        <h2 className="font-heading text-xl font-semibold">Set up with an agent</h2>
+        <p>Connect an agent with full access in <Link to="/settings#agents" className="focus-ring font-semibold underline">Settings → Agents</Link>, then send it this prompt.</p>
+        <blockquote className="rounded-xl bg-card p-4 text-foreground wrap-anywhere">{prompt}</blockquote>
+        <div className="text-foreground"><CopyButton value={prompt} label="Copy prompt" /></div>
+      </div>}
+      <EmptyState title="Add your first account" hint="Start with the balance in your bank account or the cash you have on hand."
+        action={{ label: "Add account", onClick: openAddAccount }} />
+    </section>
   </>;
 }
 

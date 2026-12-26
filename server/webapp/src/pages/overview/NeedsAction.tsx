@@ -31,7 +31,6 @@ interface Focus {
 function nextDecision(data: Bootstrap, envelopes: BudgetCategoryPlan[], deficit?: BudgetCategoryPlan): Focus | null {
   const { budget, bills } = data;
   const due = bills.dueSoon.find(row => row.daysUntilDue <= 0);
-  if (!data.accounts.length) return { kind: "setup", label: "Start with your balance", action: "Add an account", to: "/accounts" };
   if (!envelopes.some(c => !c.isCreditCardPayment)) {
     return { kind: "setup", label: "Start your plan", amount: budget.readyToAssign, action: "Add a category", to: "/budget" };
   }
