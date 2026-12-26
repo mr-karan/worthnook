@@ -36,8 +36,8 @@ export default defineConfig({
           { name: "Activity", url: "/app/transactions" },
         ],
         screenshots: [
-          { src: "/app/screenshots/plan-wide.webp", sizes: "1440x960", type: "image/webp", form_factor: "wide", label: "Plan by category and check your monthly totals" },
-          { src: "/app/screenshots/plan-narrow.webp", sizes: "375x820", type: "image/webp", form_factor: "narrow", label: "Check available money on your phone" },
+          { src: "/app/screenshots/plan-wide.png", sizes: "1440x960", type: "image/png", form_factor: "wide", label: "Plan by category and check your monthly totals" },
+          { src: "/app/screenshots/plan-narrow.png", sizes: "375x820", type: "image/png", form_factor: "narrow", label: "Check available money on your phone" },
         ],
       },
       workbox: {

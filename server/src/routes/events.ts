@@ -9,10 +9,10 @@ import { operation } from "./operation.ts";
 const encoder = new TextEncoder();
 
 export function mountEvents(app: Hono<AppEnv>) {
-  const streams = new Set<{ owner: string }>();
+  const streams = new Set<{ owner: string | null }>();
   operation(app, "GET", "/api/v1/events", "events", "Stream ready and committed ledger changes.", null, c => {
+    // Null only when the server runs without login. sessionAuth rejects the rest.
     const owner = c.get("sessionId");
-    if (!owner) return jsonError(c, 401, "unauthorized", "Sign in to continue.");
     if (c.req.method === "HEAD") return c.body(null);
     if (streams.size >= 64 || [...streams].filter(s => s.owner === owner).length >= 8) {
       return jsonError(c, 503, "stream_limit", "All event streams are in use.");
@@ -28,7 +28,7 @@ export function mountEvents(app: Hono<AppEnv>) {
           controller.close();
         };
         function send(frame: string) {
-          if (!active(db, entry.owner) || !controller.desiredSize) return close();
+          if ((entry.owner && !active(db, entry.owner)) || !controller.desiredSize) return close();
           controller.enqueue(encoder.encode(frame));
         }
         const unsubscribe = onLedgerChange(db, operation => {

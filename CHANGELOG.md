@@ -18,6 +18,7 @@ Start with a fresh installation. This release replaces the database baseline, so
 - **Overview** shows what you can spend each day until the next deposit and what needs action next.
 - **Goals** lets you try a monthly amount and see the finish date. Purchases for a trip can count toward its goal.
 - **Reports** has a monthly review that follows a category or merchant to its transactions, and a forecast that compares future balances over 3, 6 or 12 months.
+- Investing groups. Mark a category group as **Investing** and its net contributions, such as a monthly SIP, show as Invested on Overview and Reports instead of as spending. Your budget and cash flow stay the same.
 - Subscriptions and other recurring charges. **Bills** flags a charge more than 5% above or below its usual price or two missed charges, and suggests a bill after three matching monthly purchases.
 - **What if?** previews a purchase and compares up to three ways to pay for it. A read-only agent can send the comparison as a review link. Undo reverses an applied plan as a group.
 - **Cash flow** projects each account over 30 or 90 days, with or without expected income. **Reconcile** checks cleared entries against a statement.

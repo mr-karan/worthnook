@@ -240,10 +240,10 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
 
   return <Dialog open onOpenChange={open => { if (!open && !apply.isPending) onClose(); }}>
     <DialogContent className="top-[max(1rem,50dvh-20rem)] [max-block-size:min(100dvh-2rem,50dvh+19rem)] min-w-0 translate-y-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-clip p-0 sm:max-w-lg" showCloseButton={!apply.isPending}>
-      <DialogHeader className="gap-1 border-be px-5 py-4 pe-14">
+      <DialogHeader className="gap-1 border-be px-5 py-4 pe-18">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{monthTitle(new Date(plan.month + "-01T12:00:00"))} · {review.kind === "payday"
-          ? "Cover bills and goals first, then everyday spending." : "Preview only until you apply."}</DialogDescription>
+          ? "Cover bills and goals first, then everyday spending." : "Preview only"}</DialogDescription>
       </DialogHeader>
       <div className="focus-ring min-h-0 overflow-y-auto overscroll-contain px-5 py-4 -outline-offset-2" tabIndex={0}>
         <fieldset disabled={apply.isPending} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" onChange={() => { if (apply.isError) apply.reset(); }}>

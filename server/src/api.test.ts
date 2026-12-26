@@ -332,6 +332,14 @@ test("the MCP session cap is shared, bound to credentials and released by idle e
   } finally { vi.useRealTimers(); }
 });
 
+test("events stream without a login when the server runs without one", async () => {
+  const response = await testApp().app.request("/api/v1/events");
+  expect(response.status).toBe(200);
+  const reader = response.body!.getReader();
+  expect(new TextDecoder().decode((await reader.read()).value)).toBe("event: ready\ndata: {}\n\n");
+  await reader.cancel();
+});
+
 test("events report only committed operations and stop when the credential loses access", async () => {
   const { app } = testApp({ requireAuth: true });
   const path = "/api/v1/events";

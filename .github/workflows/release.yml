@@ -47,9 +47,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           build-args: WORTHNOOK_BUILD_REVISION=${{ github.sha }}
           push: true
-          tags: |
-            ghcr.io/mr-karan/worthnook:${{ steps.version.outputs.version }}
-            ghcr.io/mr-karan/worthnook:latest
+          tags: ghcr.io/mr-karan/worthnook:${{ steps.version.outputs.version }}
 
   release:
     needs: image
@@ -61,8 +59,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A new GHCR package starts private. Make it public in its GitHub settings, then rerun this job.
+      - name: Check that anyone can pull the image
+        run: docker buildx imagetools inspect "ghcr.io/mr-karan/worthnook:${GITHUB_REF_NAME#v}"
       - name: Create the release with the pinned Compose file
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NOTES: ${{ fromJSON(needs.image.outputs.notes) }}
-        run: gh release create "$GITHUB_REF_NAME" docker-compose.yml --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES"
+        run: |
+          # People install without a checkout. Without a build section, a failed pull reports the real error.
+          sed -i '/^    build:/,/^      dockerfile:/d' docker-compose.yml
+          docker compose config --quiet
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" docker-compose.yml --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false --notes "$NOTES"
+          else
+            gh release create "$GITHUB_REF_NAME" docker-compose.yml --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES"
+          fi

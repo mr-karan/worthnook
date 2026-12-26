@@ -1,5 +1,5 @@
 # Build from the repository root:
-# docker build -f server/Dockerfile -t ghcr.io/mr-karan/worthnook:latest .
+# docker build -f server/Dockerfile -t ghcr.io/mr-karan/worthnook:local .
 
 # --- Stage 1: install server production deps ---------------------------------
 FROM oven/bun:1.4.3 AS install
