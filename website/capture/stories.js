@@ -41,9 +41,7 @@ async function click(target, duration = 620, option) {
 }
 
 if (part === "prepare") {
-  // A phone shows its scrollbar for a moment after the page loads.
-  if (mobile) await wait(1500);
-  if (name === "bills" && !mobile) {
+  if (name === "bills") {
     // One bill due soon and one later. Paying the first moves each card up by one place, so one crop suits both states.
     await input('[aria-label="Mark Bescom paid"]').click();
     await expectText("₹1,828");
@@ -60,6 +58,8 @@ if (part === "prepare") {
     await expectText("takes money from the Emergency fund goal");
     await wait(600);
   }
+  // A phone shows its scrollbar for a moment after the page loads.
+  if (mobile) await wait(1500);
 } else if (["plan", "cash-flow", "reports", "household"].includes(name)) {
   if (name === "cash-flow") {
     await page.selectOption('[aria-label="Account"]', { label: "HDFC Savings" });

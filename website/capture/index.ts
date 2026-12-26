@@ -71,7 +71,9 @@ try {
       // Keep the same pace across machines and dissolve back to the first frame.
       const filter = `${frame},setpts=(PTS-STARTPTS)*${seconds / elapsed},fps=30,split[all][first];` +
         "[first]trim=end_frame=1,tpad=stop_mode=clone:stop_duration=0.3[start];" +
-        `[all][start]xfade=duration=0.3:offset=${seconds - 0.3},format=yuv420p`;
+        `[all][start]xfade=duration=0.3:offset=${seconds - 0.3},scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,` +
+        // Without these tags Chrome shows a clip in slightly different greens from its poster.
+        "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1";
       await $`${encode} ${tmp}/clip.mkv -filter_complex ${filter} -c:v libx264 -crf 19 -preset medium -an -movflags +faststart ${base}.mp4`;
       rmSync(tmp + "/clip.mkv");
     }

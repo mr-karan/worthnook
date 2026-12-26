@@ -1,10 +1,12 @@
 import { setSystemTime } from "bun:test";
 import { $ } from "bun";
+import { eq, sql } from "../../server/node_modules/drizzle-orm/index.js";
 import { logPurchase } from "./agent.ts";
 import { DEV_USERNAME, DEV_PASSWORD } from "../../server/scripts/dev-login.ts";
 import { createApp } from "../../server/src/app.ts";
 import { loadConfig } from "../../server/src/config.ts";
 import { getDb } from "../../server/src/db/index.ts";
+import { users } from "../../server/src/db/schema.ts";
 
 const [name, route, theme, tmp, part, viewport] = process.argv.slice(2);
 if (!tmp || !name || !route || !theme || !viewport) throw new Error("Use just capture-site");
@@ -14,6 +16,8 @@ setSystemTime(new Date("2026-12-16T06:00:00Z"));
 await import("../../server/scripts/seed-demo.ts");
 const config = loadConfig();
 const db = getDb(config.dbPath);
+// The seed can add both people in the same millisecond. Keep the owner first in Settings.
+db.update(users).set({ createdAt: sql`${users.createdAt} + 1` }).where(eq(users.role, "member")).run();
 const app = createApp({ config, db });
 const server = Bun.serve({
   hostname: "127.0.0.1", port: 0, idleTimeout: 255,
