@@ -12,12 +12,12 @@ import { migrateAndLog } from "../src/db/migrate.ts";
 import * as schema from "../src/db/schema.ts";
 import { ensureLedgerSettings, householdToday, salaryDay } from "../src/ledger/settings.ts";
 import { monthContaining, monthWindow } from "../src/month.ts";
-import { saveCardEnvelope } from "../src/repos/budget.ts";
+import { computeBudgetPlan, saveCardEnvelope } from "../src/repos/budget.ts";
 import { periodFlows } from "../src/repos/overview.ts";
 import { anchorFor, stepDue } from "../src/bills/schedule.ts";
 import { addDays, addMonths } from "../src/time.ts";
 import { learnPayeeCategory } from "../src/transactions/payee_memory.ts";
-import { DEV_NAME, DEV_PASSWORD, DEV_USERNAME } from "./dev-login.ts";
+import { DEV_PASSWORD, DEV_USERNAME } from "./dev-login.ts";
 
 const args = process.argv.slice(2);
 const force = args.includes("--force");
@@ -54,6 +54,7 @@ const GROUP = {
   bills: id("group:bills"),
   everyday: id("group:everyday"),
   lifestyle: id("group:lifestyle"),
+  investing: id("group:investing"),
   goals: id("group:goals"),
 } as const;
 
@@ -65,18 +66,18 @@ const CATEGORY_SEEDS: CategorySeed[] = [
   { key: "electricity", group: "bills", name: "Electricity", assign: 2_200 },
   { key: "internet", group: "bills", name: "Internet & phone", assign: 1_600 },
   { key: "subscriptions", group: "bills", name: "Subscriptions", assign: 1_300 },
-  { key: "insurance", group: "bills", name: "Insurance", assign: 2_000 },
+  { key: "insurance", group: "bills", name: "Insurance", assign: 14_000 },
   { key: "groceries", group: "everyday", name: "Groceries", assign: 9_000 },
-  { key: "dining", group: "everyday", name: "Eating out", assign: 6_000 },
+  { key: "dining", group: "everyday", name: "Eating out", assign: 5_832 },
   { key: "transport", group: "everyday", name: "Transport", assign: 3_500 },
   { key: "fuel", group: "everyday", name: "Fuel", assign: 3_000 },
   { key: "shopping", group: "lifestyle", name: "Shopping", assign: 5_000 },
   { key: "entertainment", group: "lifestyle", name: "Entertainment", assign: 2_000 },
   { key: "health", group: "lifestyle", name: "Health", assign: 1_500 },
-  // Short of the Cult.fit bill on purpose, so Bills shows an envelope that does not cover it.
-  { key: "fitness", group: "lifestyle", name: "Fitness", assign: 1_000 },
-  { key: "emergency", group: "goals", name: "Emergency fund", assign: 10_000 },
-  { key: "vacation", group: "goals", name: "Vacation", assign: 5_000 },
+  { key: "fitness", group: "lifestyle", name: "Fitness", assign: 1_499 },
+  { key: "sip", group: "investing", name: "Index fund SIP", assign: 25_000 },
+  { key: "emergency", group: "goals", name: "Emergency fund" },
+  { key: "vacation", group: "goals", name: "Vacation", assign: 7_000 },
 ];
 const CATEGORY = Object.fromEntries(CATEGORY_SEEDS.map((c) => [c.key, id(`cat:${c.key}`)])) as Record<string, string>;
 const cat = (key: string) => CATEGORY[key]!;
@@ -160,8 +161,9 @@ const DINING = ["Swiggy", "Zomato", "Third Wave Coffee", "Truffles", "Meghana Fo
 const RIDES = ["Uber", "Ola", "Rapido", "Namma Metro"];
 const SHOPS = ["Amazon", "Flipkart", "Myntra", "Decathlon", "IKEA"];
 
+const salary = 1_15_000;
 for (const [index, month] of months.entries()) {
-  income(day(month, 1), "Acme Corp payroll", "salary", 1_45_000);
+  income(day(month, 1), "Infosys payroll", "salary", salary);
   if (index % 3 === 2) income(day(month, 28), "HDFC Bank interest", "interest", int(1_100, 1_600));
   for (let n = 0; n < 6; n++) spend(pick([ACCOUNT.millennia, ACCOUNT.coral]), day(month, int(1, 27)), pick(GROCERS), "groceries", int(350, 2_400));
   for (let n = 0; n < 7; n++) spend(pick([ACCOUNT.millennia, ACCOUNT.coral, ACCOUNT.cash]), day(month, int(1, 27)), pick(DINING), "dining", int(180, 1_600));
@@ -170,16 +172,7 @@ for (const [index, month] of months.entries()) {
   for (let n = 0; n < int(1, 3); n++) spend(ACCOUNT.millennia, day(month, int(1, 27)), pick(SHOPS), "shopping", int(500, 4_500));
   if (chance(0.6)) spend(ACCOUNT.coral, day(month, int(1, 27)), pick(["PVR INOX", "BookMyShow", "Steam"]), "entertainment", int(400, 1_800));
   if (chance(0.5)) spend(ACCOUNT.savings, day(month, int(1, 27)), pick(["Apollo Pharmacy", "1mg", "Practo"]), "health", int(250, 2_000));
-  transfer(ACCOUNT.savings, ACCOUNT.cash, day(month, 2), 3_000, "ATM withdrawal");
-  if (index > 0) {
-    transfer(ACCOUNT.savings, ACCOUNT.millennia, day(month, 22), int(14_000, 19_000), "Millennia bill");
-    transfer(ACCOUNT.savings, ACCOUNT.coral, day(month, 18), int(6_000, 9_000), "Coral bill");
-  }
 }
-
-const budgetRows = months.flatMap((month) => CATEGORY_SEEDS.filter((c) => c.assign).map((c) => ({
-  categoryId: cat(c.key), month, assignedCents: rs(c.assign!),
-})));
 
 // Bills sit relative to today, so any run shows Paid this month, Due soon and Upcoming.
 type BillSeed = {
@@ -187,15 +180,18 @@ type BillSeed = {
   cadence: schema.RecurrenceCadence; due: string; paid: boolean; history?: number; remindDaysBefore?: number;
   autopay?: boolean; amount?: () => number; notes?: string;
 };
-const windowStart = monthWindow(currentMonth, startDay).startDate;
+const { startDate: windowStart, endDate: windowEnd } = monthWindow(currentMonth, startDay);
+const dueSoon = addDays(today, 2) > windowEnd ? windowEnd : addDays(today, 2);
 const notBefore = (date: string, floor: string) => (date < floor ? floor : date);
 const BILLS: BillSeed[] = [
+  { key: "sip", name: "Index fund SIP", payeeName: "UTI Nifty 50 Index Fund", accountId: ACCOUNT.savings, category: "sip",
+    rupees: 25_000, cadence: "monthly", due: windowStart, paid: true, autopay: true },
   { key: "rent", name: "Rent", payeeName: "Landlord", accountId: ACCOUNT.savings, category: "rent", rupees: 32_000, cadence: "monthly",
     due: notBefore(addDays(today, -3), windowStart), paid: true, remindDaysBefore: 3, notes: "Monthly rent" },
   { key: "icloud", name: "Apple iCloud+", payeeName: "Apple iCloud+", accountId: ACCOUNT.coral, category: "subscriptions", rupees: 219,
     cadence: "monthly", due: notBefore(addDays(today, -1), windowStart), paid: true, autopay: true },
   { key: "act", name: "ACT Fibernet", payeeName: "ACT Fibernet", accountId: ACCOUNT.millennia, category: "internet", rupees: 1_179,
-    cadence: "monthly", due: addDays(today, 2), paid: false },
+    cadence: "monthly", due: dueSoon, paid: false },
   { key: "bescom", name: "Bescom", payeeName: "BESCOM", accountId: ACCOUNT.savings, category: "electricity", rupees: 2_000,
     cadence: "monthly", due: addDays(today, 5), paid: false, amount: () => int(1_400, 2_600) },
   { key: "netflix", name: "Netflix", payeeName: "Netflix", accountId: ACCOUNT.millennia, category: "subscriptions", rupees: 649,
@@ -227,14 +223,52 @@ const recurrenceRows: (typeof schema.recurrences.$inferInsert)[] = BILLS.map((bi
   };
 });
 
+// Close past months at actual cost. Pay off last month's purchases and replenish cash
+// so changing the seed date never turns a credit card into a savings account.
+const budgetRows: (typeof schema.budgets.$inferInsert)[] = [];
+const spending = new Map<string, number>();
+for (const row of rows) {
+  if (row.amountCents >= 0) continue;
+  const month = monthContaining(row.date, startDay);
+  for (const key of [row.categoryId, row.accountId]) {
+    const bucket = month + key;
+    spending.set(bucket, (spending.get(bucket) ?? 0) - row.amountCents);
+  }
+}
+for (const [index, month] of months.entries()) {
+  const previous = months[index - 1];
+  if (previous) {
+    for (const account of [ACCOUNT.millennia, ACCOUNT.coral, ACCOUNT.cash]) {
+      const amount = spending.get(previous + account);
+      if (amount) transfer(ACCOUNT.savings, account, day(month, 1), amount / 100, account === ACCOUNT.cash ? "ATM withdrawal" : "Card payment");
+    }
+  }
+  for (const c of CATEGORY_SEEDS) {
+    if (!c.assign) continue;
+    const spent = spending.get(month + cat(c.key)) ?? 0;
+    let assignedCents = spent;
+    if (month === currentMonth) {
+      assignedCents = c.key === "dining" ? spent + rs(c.assign) : Math.max(spent, rs(c.assign));
+    }
+    if (c.key === "vacation") {
+      // Spread ₹53,000 over the history, then add this month's ₹7,000.
+      const prior = Math.max(1, MONTHS - 1);
+      const contribution = Math.floor(53_000 / prior);
+      assignedCents = rs(month === currentMonth ? c.assign : contribution);
+      if (!index) assignedCents += rs(53_000 - contribution * (MONTHS - 1));
+    }
+    if (assignedCents) budgetRows.push({ categoryId: cat(c.key), month, assignedCents });
+  }
+}
+
 db.transaction((tx) => {
   for (const table of LEDGER_TABLES) tx.delete(table).run();
   if (force) tx.delete(schema.sessions).run();
   tx.insert(schema.accounts).values([
-    { id: ACCOUNT.savings, name: "HDFC Savings", kind: "savings", last4: "4821", openingBalanceCents: rs(1_20_000), sortOrder: 0, createdAt: Date.parse(`${ledgerStart}T00:00:00Z`) },
-    { id: ACCOUNT.millennia, name: "HDFC Millennia", kind: "credit_card", last4: "7730", openingBalanceCents: 0, statementDay: 5, paymentDueDay: 23, sortOrder: 1 },
+    { id: ACCOUNT.savings, name: "HDFC Savings", kind: "savings", last4: "4821", openingBalanceCents: rs(80_000), sortOrder: 0, createdAt: Date.parse(`${ledgerStart}T00:00:00Z`) },
+    { id: ACCOUNT.millennia, name: "HDFC Millennia", kind: "credit_card", last4: "7730", openingBalanceCents: -rs(2_500), statementDay: 5, paymentDueDay: Number(dueSoon.slice(8)), sortOrder: 1 },
     { id: ACCOUNT.coral, name: "ICICI Coral", kind: "credit_card", last4: "3391", openingBalanceCents: 0, statementDay: 28, paymentDueDay: 15, sortOrder: 2 },
-    { id: ACCOUNT.cash, name: "Cash", kind: "cash", openingBalanceCents: rs(2_000), sortOrder: 3 },
+    { id: ACCOUNT.cash, name: "Cash", kind: "cash", openingBalanceCents: rs(8_000), sortOrder: 3 },
   ]).run();
   for (const account of tx.select().from(schema.accounts).all()) {
     if (account.kind === "credit_card") saveCardEnvelope(tx, account);
@@ -244,7 +278,8 @@ db.transaction((tx) => {
     { id: GROUP.bills, name: "Bills", sortOrder: 1 },
     { id: GROUP.everyday, name: "Everyday", sortOrder: 2 },
     { id: GROUP.lifestyle, name: "Lifestyle", sortOrder: 3 },
-    { id: GROUP.goals, name: "Goals", sortOrder: 4 },
+    { id: GROUP.investing, name: "Investing", isInvesting: true, sortOrder: 4 },
+    { id: GROUP.goals, name: "Goals", sortOrder: 5 },
   ]).run();
   tx.insert(schema.categories).values(CATEGORY_SEEDS.map((c, sortOrder) => ({
     id: cat(c.key), groupId: GROUP[c.group], name: c.name, sortOrder,
@@ -252,26 +287,36 @@ db.transaction((tx) => {
   tx.insert(schema.categoryTargets).values([
     { categoryId: cat("rent"), kind: "monthly", behavior: "set_aside", amountCents: rs(32_000), dueDay: 3 },
     { categoryId: cat("groceries"), kind: "monthly", behavior: "refill", amountCents: rs(9_000) },
-    { categoryId: cat("emergency"), kind: "by_date", amountCents: rs(3_00_000), dueDate: `${addMonths(currentMonth, 18)}-01` },
-    { categoryId: cat("vacation"), kind: "by_date", behavior: "spend", amountCents: rs(1_04_000), dueDate: `${addMonths(currentMonth, 6)}-15`, repeatMonths: 12 },
+    { categoryId: cat("insurance"), kind: "monthly", behavior: "refill", amountCents: rs(24_000) },
+    { categoryId: cat("emergency"), kind: "by_date", amountCents: rs(4_00_000), dueDate: day(addMonths(currentMonth, 18), 1) },
+    { categoryId: cat("vacation"), kind: "by_date", behavior: "spend", amountCents: rs(1_02_000), dueDate: day(addMonths(currentMonth, 6), 15), repeatMonths: 12 },
   ]).run();
   tx.insert(schema.budgets).values(budgetRows).run();
   tx.insert(schema.recurrences).values(recurrenceRows).run();
   tx.insert(schema.recurrences).values({
-    id: id("income:salary"), name: "Salary", payeeName: "Acme Corp payroll", accountId: ACCOUNT.savings,
-    categoryId: cat("salary"), amountCents: rs(1_45_000), cadence: "monthly", anchorDay: startDay,
+    id: id("income:salary"), name: "Salary", payeeName: "Infosys payroll", accountId: ACCOUNT.savings,
+    categoryId: cat("salary"), amountCents: rs(salary), cadence: "monthly", anchorDay: startDay,
     nextDueDate: day(addMonths(currentMonth, 1), 1),
   }).run();
   for (let start = 0; start < rows.length; start += 500) tx.insert(schema.transactions).values(rows.slice(start, start + 500)).run();
   for (const row of rows) if (row.categoryId) learnPayeeCategory(tx, row.payeeName, row.categoryId);
+  const savings = computeBudgetPlan(db, currentMonth, today).readyToAssign - rs(12_500);
+  const monthly = Math.floor(savings / rs(1_000) / MONTHS) * rs(1_000);
+  tx.insert(schema.budgets).values(months.map((month, i) => ({
+    categoryId: cat("emergency"), month, assignedCents: monthly + (i === 0 ? savings - monthly * MONTHS : 0),
+  }))).run();
   validateProjectedState(tx);
 });
 
 if (demoLogin && db.select().from(schema.users).get() === undefined) {
-  const input = signup.parse({ ...demoLogin, name: DEV_NAME });
+  const input = signup.parse({ ...demoLogin, name: "Dev Rao" });
   const hash = await hashPassword(input.password);
   db.transaction(tx => {
-    if (!tx.select().from(schema.users).get()) createUser(tx, input, hash, "owner");
+    if (tx.select().from(schema.users).get()) return;
+    createUser(tx, input, hash, "owner");
+    tx.insert(schema.users).values({
+      id: id("member"), name: "Mira Rao", username: input.username === "mira" ? "mira.rao" : "mira", role: "member",
+    }).run();
   }, { behavior: "immediate" });
 }
 
@@ -279,6 +324,5 @@ const { flows } = periodFlows(db, monthWindow(currentMonth, startDay).startDate,
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 console.log(`Seeded ${config.dbPath}`);
 console.log(`  window        ${ledgerStart} .. ${today} (${MONTHS} months)`);
-console.log(`  transactions  ${rows.length}, budgets ${budgetRows.length}, scheduled items ${recurrenceRows.length + 1}`);
+console.log(`  transactions  ${rows.length}, budgets ${budgetRows.length + MONTHS}, scheduled items ${recurrenceRows.length + 1}`);
 console.log(`  ${currentMonth}       income ${money(flows.incomeCents)}  spending ${money(flows.spendingCents)}  refunds ${money(flows.refundsCents)}`);
-if (demoLogin) console.log(`  login         ${demoLogin.username} / ${demoLogin.password}`);
