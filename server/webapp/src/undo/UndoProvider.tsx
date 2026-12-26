@@ -26,13 +26,6 @@ export interface TrackAssign {
   label: string;
 }
 
-export interface TrackAssignBatch {
-  undo?: ApplyInput;
-  month: string;
-  assignments: Array<{ categoryId: string; previousAssignedCents: number }>;
-  label: string;
-}
-
 export interface TrackTxnCategory {
   transactionId: string;
   previousCategoryId: string | null;
@@ -48,14 +41,12 @@ export interface TrackTxnEdit {
 type UndoEntry =
   | ({ kind: "assign" } & TrackAssign)
   | { kind: "plan"; undo: ApplyInput; label: string }
-  | ({ kind: "assignBatch" } & Omit<TrackAssignBatch, "undo">)
   | ({ kind: "txnCategory" } & TrackTxnCategory)
   | ({ kind: "txnEdit" } & TrackTxnEdit);
 
 interface UndoState {
   trackAssign: (info: TrackAssign) => void;
   trackPlan: (info: { undo: ApplyInput; label: string }) => void;
-  trackAssignBatch: (info: TrackAssignBatch) => void;
   trackTxnCategory: (info: TrackTxnCategory) => void;
   trackTxnEdit: (info: TrackTxnEdit) => void;
 }
@@ -82,7 +73,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     feedbackId.current = null;
   }, []);
 
-  const runInverse = useCallback(async (entry: UndoEntry, request: object): Promise<void> => {
+  const runInverse = useCallback(async (entry: UndoEntry): Promise<void> => {
     switch (entry.kind) {
       case "assign":
         await assign({
@@ -93,18 +84,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
         return;
       case "plan":
         await plan(entry.undo);
-        return;
-      case "assignBatch":
-        while (entry.assignments.length) {
-          const item = entry.assignments[0];
-          if (inFlightRef.current !== request) return;
-          await assign({
-            categoryId: item.categoryId,
-            month: entry.month,
-            assignedCents: item.previousAssignedCents,
-          });
-          entry.assignments.shift();
-        }
         return;
       case "txnCategory":
         await update({ id: entry.transactionId, patch: { categoryId: entry.previousCategoryId } });
@@ -123,7 +102,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     const top = stack[0];
     dismissFeedback();
     try {
-      await runInverse(top, request);
+      await runInverse(top);
       if (inFlightRef.current !== request) return;
       entriesRef.current = entriesRef.current.filter(entry => entry !== top);
       toast.add({ title: `Undid: ${top.label}`, type: "success" });
@@ -196,16 +175,6 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     () => ({
       trackAssign: (info) => push({ kind: "assign", ...info }),
       trackPlan: (info) => push({ kind: "plan", ...info }),
-      trackAssignBatch: (info) => {
-        if (info.assignments.length === 0) return;
-        if (info.undo) return push({ kind: "plan", undo: info.undo, label: info.label });
-        push({
-          kind: "assignBatch",
-          month: info.month,
-          assignments: [...info.assignments],
-          label: info.label,
-        });
-      },
       trackTxnCategory: (info) => push({ kind: "txnCategory", ...info }),
       trackTxnEdit: (info) => push({ kind: "txnEdit", ...info }),
     }),
