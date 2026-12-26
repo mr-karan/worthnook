@@ -67,7 +67,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const expected = Object.entries<Record<string, { operationId: string }>>(spec.paths)
       .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.includes("/ai/") && !path.endsWith("/health") && !path.endsWith("/events"))
       .flatMap(([, methods]) => Object.values(methods).map(op => op.operationId));
-    expect(tools.map(tool => tool.name).sort()).toEqual(expected.sort());
+    expect(tools.map(tool => tool.name).sort()).toEqual([...expected, "read_skill"].sort());
     const resultSchema = spec.paths["/api/v1/budget/snapshot"].get.responses["200"].content["application/json"].schema;
     expect(resultSchema.properties.bills.items.required).toContain("categoryId");
     expect(tools.find(t => t.name === "budget_snapshot")?.outputSchema?.required).toEqual(resultSchema.required);
@@ -189,6 +189,8 @@ test("read-only MCP exposes a compact live snapshot, resources and prompts witho
     const uri = "worthnook://budget/current";
     expect((await client.listResources()).resources.map(r => r.uri)).toContain(uri);
     expect((await client.getPrompt({ name: "review_budget" })).messages[0]?.role).toBe("user");
+    const skill = await client.callTool({ name: "read_skill", arguments: { name: "plan_payday" } });
+    expect(skill.content).toEqual([{ type: "text", text: expect.stringContaining("read-only") }]);
     const before = await client.callTool({ name: "budget_snapshot", arguments: {} });
     expect(before.structuredContent).toMatchObject({ accounts: [], readyToAssign: 0 });
     const card = { name: "Card", kind: "credit_card" };
@@ -275,7 +277,11 @@ test("all skills and live resources are readable with the official client", asyn
     for (const name of names) {
       const prompt = await client.getPrompt({ name });
       const result = await client.readResource({ uri: "worthnook://skills/" + name });
-      expect(result.contents[0]).toMatchObject({ mimeType: "text/markdown", text: z.object({ text: z.string() }).parse(prompt.messages[0]?.content).text });
+      expect(client.getInstructions()).toContain(name);
+      const tool = await client.callTool({ name: "read_skill", arguments: { name } });
+      const { text } = z.object({ text: z.string() }).parse(prompt.messages[0]?.content);
+      expect(result.contents[0]).toMatchObject({ mimeType: "text/markdown", text });
+      expect(tool.content).toEqual([{ type: "text", text }]);
     }
     for (const path of ["bootstrap", "budget/current", "budget/plan", "bills/current", "accounts", "categories",
       "overview", "goals", "reports/review"]) {
