@@ -374,7 +374,7 @@ test("target funding quotes the preview and confirms the actual assignment delta
     "GET /api/v1/budget/auto-assign": { strategies: [{ strategy: "underfunded", deltaCents: 25000 }] },
     "POST /api/v1/budget/auto-assign": { ...plan, changes: [
       { categoryId: "c-food", previousAssignedCents: 500000, assignedCents: 520000 },
-    ] },
+    ], undo: { month: plan.month, revision: "after-auto", scenario: { kind: "assign", assignments: [{ categoryId: "c-food", assignedCents: 500000 }] } } },
   });
   renderPage("/budget", <BudgetPage />);
   fireEvent.click(await screen.findByText("Dining out", { selector: "[data-slot=plan-category-name]" }));

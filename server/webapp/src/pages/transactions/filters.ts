@@ -41,7 +41,7 @@ export const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
 ];
 
 export function isRangeKey(v: string | null): v is RangeKey {
-  return v === "month" || v === "last-month" || v === "3m" || v === "year" || v === "all" || v === "custom";
+  return RANGE_OPTIONS.some((option) => option.key === v);
 }
 
 /** Real dates, because every server register fetch validates a closed [startDate, endDate] interval. */

@@ -36,11 +36,11 @@ export function AutoAssignMenu({ month }: { month: string }) {
   const [open, setOpen] = useState(false);
   const preview = useAutoAssignPreview(month, null, open);
   const autoAssign = useAutoAssign();
-  const { trackAssignBatch } = useUndo();
+  const { trackPlan } = useUndo();
 
   const run = (strategy: AutoAssignStrategy) => autoAssign.mutate({ month, strategy }, {
-    onSuccess: ({ changes, undo }) => changes.length > 0
-      ? trackAssignBatch({ month, undo, label: `${STRATEGY_LABEL[strategy]} applied`, assignments: changes })
+    onSuccess: ({ undo }) => undo
+      ? trackPlan({ undo, label: `${STRATEGY_LABEL[strategy]} applied` })
       : toast.add({ title: "Nothing changed." }),
     onError: (error) => toast.add({ title: error instanceof Error ? error.message : "Could not assign. Try again.", type: "error" }),
   });

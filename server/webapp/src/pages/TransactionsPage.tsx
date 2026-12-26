@@ -269,7 +269,7 @@ export function TransactionsPage() {
           accountIds={accountIds} categoryIds={categoryIds} payeeNames={payeeNames} statuses={statuses} types={types}
           moneyFlow={moneyFlow} uncategorizedOnly={uncategorizedOnly} search={searchInput}
           accounts={activeAccounts.map((account) => ({ id: account.id, label: account.name }))}
-          categoryGroups={categoryGroups} payees={payees} showAccount uncategorizedCount={txnQ.totals?.uncategorizedCount ?? 0}
+          categoryGroups={categoryGroups} payees={payees} uncategorizedCount={txnQ.totals?.uncategorizedCount ?? 0}
           onRange={setRange} onCustom={(which, value) => patchParams((p) => (value ? p.set(which, value) : p.delete(which)))}
           onAccounts={setAccounts} onCategories={setCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch}
           onStatuses={setStatuses} onTypes={setTypes} onMoneyFlow={setMoneyFlow} onToggleUncategorized={toggleUncategorized}
