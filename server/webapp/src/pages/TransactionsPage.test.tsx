@@ -82,7 +82,7 @@ test.each([false, true])("bulk categorisation excludes transfers on narrow and w
   const transfer = row({ id: "pair", payeeName: "Transfer", transferGroupId: "pair", transferAccountId: "a-card" });
   const calls = serve({
     "GET /api/v1/transactions/search": { transactions: [rows[0], transfer], nextCursor: null, totals },
-    "PATCH /api/v1/transactions/t-1": {},
+    "POST /api/v1/transactions/bulk-update": {},
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
@@ -90,7 +90,9 @@ test.each([false, true])("bulk categorisation excludes transfers on narrow and w
   expect(screen.queryByRole("checkbox", { name: "Select Transfer" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
-  await waitFor(() => expect(calls.filter((call) => call.method === "PATCH").map((c) => c.path)).toEqual(["/api/v1/transactions/t-1"]));
+  await waitFor(() => expect(calls.filter((call) => call.method !== "GET")).toEqual([
+    { method: "POST", path: "/api/v1/transactions/bulk-update", body: { transactionIds: ["t-1"], patch: { categoryId: "c-food" } } },
+  ]));
 });
 
 test("an Activity search link issues only its requested query", async () => {
@@ -165,17 +167,12 @@ test("a delayed refresh after saving one row preserves the next row's draft and 
   expect(screen.getByDisplayValue("Unfinished")).toBe(document.activeElement);
 });
 
-test("bulk categorisation runs at most six writes and retries only failed rows", async () => {
-  const batch = Array.from({ length: 8 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
-  const gate = deferred<void>();
+test("a failed bulk categorisation keeps the rows selected for a retry", async () => {
+  const batch = Array.from({ length: 3 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
   let attempts = 0;
   const calls = serve({
     "GET /api/v1/transactions/search": { transactions: batch, nextCursor: null, totals },
-    ...Object.fromEntries(batch.map(t => ["PATCH /api/v1/transactions/" + t.id, async () => {
-      await gate.promise;
-      if (t.id === "3" && ++attempts === 1) return Response.json({}, { status: 503 });
-      return { transaction: t };
-    }])),
+    "POST /api/v1/transactions/bulk-update": () => ++attempts === 1 ? Response.json({}, { status: 503 }) : {},
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
@@ -184,14 +181,34 @@ test("bulk categorisation runs at most six writes and retries only failed rows",
     fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   };
   await apply();
-  const writes = () => calls.filter(c => c.method === "PATCH");
-  await waitFor(() => expect(writes()).toHaveLength(6));
-  gate.resolve();
-  await screen.findByText("1 selected");
-  expect(writes()).toHaveLength(8);
+  await screen.findByText("Categorised 0 of 3 transactions. Retry the remaining selection.");
+  expect(screen.getByText("3 selected")).toBeTruthy();
   await apply();
-  await waitFor(() => expect(writes().slice(8).map(c => c.path)).toEqual(["/api/v1/transactions/3"]));
-  await waitFor(() => expect(screen.queryByText("1 selected")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("3 selected")).toBeNull());
+  expect(calls.filter(c => c.method === "POST").map(c => (c.body as { transactionIds: string[] }).transactionIds)).toEqual([["0", "1", "2"], ["0", "1", "2"]]);
+});
+
+test("a selected row deleted elsewhere leaves the selection, so the retry succeeds", async () => {
+  let listed = [row({ id: "gone", payeeName: "Uber" }), row({ id: "kept", payeeName: "Rapido" })];
+  const calls = serve({
+    "GET /api/v1/transactions/search": () => ({ transactions: listed, nextCursor: null, totals }),
+    "POST /api/v1/transactions/bulk-update": ({ body }: Call) => {
+      if (!(body as { transactionIds: string[] }).transactionIds.includes("gone")) return {};
+      listed = listed.filter(t => t.id !== "gone");
+      return Response.json({ code: "transaction_not_found" }, { status: 404 });
+    },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  const apply = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+    fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
+  };
+  await apply();
+  await screen.findByText("1 selected");
+  await apply();
+  await screen.findByText("Set 1 transaction to Dining out");
+  expect(calls.filter(c => c.method === "POST").map(c => (c.body as { transactionIds: string[] }).transactionIds)).toEqual([["gone", "kept"], ["kept"]]);
 });
 
 test("a complete custom range starts loading while bootstrap is pending", async () => {

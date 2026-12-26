@@ -204,6 +204,8 @@ export function TransactionsPage() {
   }, [boot.data?.categories, boot.data?.categoryGroups]);
 
   const rows = txnQ.transactions;
+  // A row deleted or turned into a transfer elsewhere leaves the selection, or the server would refuse its whole batch on every retry.
+  const selected = useMemo(() => rows.filter((row) => selectedIds.has(row.id) && !row.transferGroupId).map((row) => row.id), [rows, selectedIds]);
   // A link from Overview or Bills can name one row to open.
   const requestedTransaction = searchParams.get("transaction");
   const detailQ = useTransaction(requestedTransaction);
@@ -232,7 +234,7 @@ export function TransactionsPage() {
     statuses.length > 0 || types.length > 0 || moneyFlow !== "all" || uncategorizedOnly || metric !== undefined;
 
   const applyBulkCategory = (nextCategoryId: string | null) => {
-    const ids = [...selectedIds];
+    const ids = selected;
     const name = categoryName(nextCategoryId) ?? "Uncategorised";
     bulkCategorise.mutate({ ids, categoryId: nextCategoryId }, {
       onSuccess: (failed) => {
@@ -301,10 +303,10 @@ export function TransactionsPage() {
         ) : null}
         {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
         {!txnQ.isError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={txnQ.totals} />}
-        {selectedIds.size > 0 ? (
+        {selected.length > 0 ? (
           <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-30 order-last flex justify-center px-2">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
-              <span className="text-sm font-medium tabular-nums">{selectedIds.size} selected</span>
+              <span className="text-sm font-medium tabular-nums">{selected.length} selected</span>
               <Button type="button" variant="ghost" size="sm" onClick={clearSelection}>Cancel</Button>
               <CategoryPicker value={null} groups={categoryGroups} onChange={applyBulkCategory}
                 label="Categorise" disabled={bulkCategorise.isPending}
