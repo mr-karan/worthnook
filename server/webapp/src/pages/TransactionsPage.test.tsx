@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/types";
 import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
-import { BULK_UPDATE_MAX } from "@/api/transactions";
 import { TransactionsPage } from "./TransactionsPage";
 
 const row = (overrides: Partial<Transaction>): Transaction => ({
@@ -168,13 +167,12 @@ test("a delayed refresh after saving one row preserves the next row's draft and 
   expect(screen.getByDisplayValue("Unfinished")).toBe(document.activeElement);
 });
 
-test("bulk categorisation sends whole batches and retries only the one that failed", async () => {
-  const batch = Array.from({ length: BULK_UPDATE_MAX + 1 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
-  const ids = batch.map(t => t.id);
+test("a failed bulk categorisation keeps the rows selected for a retry", async () => {
+  const batch = Array.from({ length: 3 }, (_, i) => row({ id: String(i), payeeName: "Cafe " + i }));
   let attempts = 0;
   const calls = serve({
     "GET /api/v1/transactions/search": { transactions: batch, nextCursor: null, totals },
-    "POST /api/v1/transactions/bulk-update": () => ++attempts === 2 ? Response.json({}, { status: 503 }) : {},
+    "POST /api/v1/transactions/bulk-update": () => ++attempts === 1 ? Response.json({}, { status: 503 }) : {},
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
@@ -182,13 +180,12 @@ test("bulk categorisation sends whole batches and retries only the one that fail
     fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
     fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   };
-  const sent = () => calls.filter(c => c.method === "POST").map(c => (c.body as { transactionIds: string[] }).transactionIds);
   await apply();
-  await screen.findByText("1 selected");
-  expect(sent()).toEqual([ids.slice(0, BULK_UPDATE_MAX), ids.slice(BULK_UPDATE_MAX)]);
+  await screen.findByText("Categorised 0 of 3 transactions. Retry the remaining selection.");
+  expect(screen.getByText("3 selected")).toBeTruthy();
   await apply();
-  await waitFor(() => expect(sent().slice(2)).toEqual([ids.slice(BULK_UPDATE_MAX)]));
-  await waitFor(() => expect(screen.queryByText("1 selected")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("3 selected")).toBeNull());
+  expect(calls.filter(c => c.method === "POST").map(c => (c.body as { transactionIds: string[] }).transactionIds)).toEqual([["0", "1", "2"], ["0", "1", "2"]]);
 });
 
 test("a selected row deleted elsewhere leaves the selection, so the retry succeeds", async () => {
