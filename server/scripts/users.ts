@@ -14,18 +14,19 @@ const USAGE = `Usage:
   bun scripts/users.ts status
   bun scripts/users.ts passwd [username] [--password-stdin]`;
 
-/** Reads one line per prompt with echo off. Ctrl-C aborts. One loop reads them all, because leaving it closes stdin. */
+/** Reads one line per prompt with echo off. Ctrl-C and Ctrl-D abort. One loop reads them all, because leaving it closes stdin. */
 async function readHiddenLines(...prompts: string[]): Promise<string[]> {
   const lines = [""];
+  process.stdin.setEncoding("utf8");
   process.stdin.setRawMode(true);
   process.stderr.write(prompts[0]!);
   try {
     for await (const chunk of process.stdin) {
       for (const char of String(chunk)) {
         const line = lines.at(-1)!;
-        if (char === "\u0003") throw new Error("Cancelled. Nothing was changed.");
+        if (char === "\u0003" || char === "\u0004") throw new Error("Cancelled. Nothing was changed.");
         if (char !== "\r" && char !== "\n") {
-          lines[lines.length - 1] = char === "\u007f" ? line.slice(0, -1) : line + char;
+          lines[lines.length - 1] = char === "\u007f" || char === "\b" ? Array.from(line).slice(0, -1).join("") : line + char;
         } else {
           if (lines.length === prompts.length) return lines;
           process.stderr.write("\n" + prompts[lines.length]);

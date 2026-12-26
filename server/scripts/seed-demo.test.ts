@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { drizzle } from "drizzle-orm/bun-sqlite";
@@ -55,3 +55,18 @@ test.each(["2026-01-01", "2026-02-28", "2028-02-29", "2026-04-30", "2026-12-16",
     }
   },
 );
+
+test("sample data never touches a ledger outside a demo or a throwaway path", () => {
+  // The working directory is neither data/dev nor the temp directory.
+  const dir = mkdtempSync(join(process.cwd(), ".seed-guard-"));
+  const path = join(dir, "real.db");
+  try {
+    const seed = spawnSync("bun", ["scripts/seed-demo.ts", "--force"],
+      { env: { ...process.env, WORTHNOOK_DB_PATH: path, WORTHNOOK_DEMO_MODE: "false" }, encoding: "utf8" });
+    expect(seed.status).toBe(1);
+    expect(seed.stderr).toContain("Nothing was changed.");
+    expect(existsSync(path)).toBe(false);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});

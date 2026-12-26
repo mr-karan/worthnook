@@ -41,7 +41,7 @@ Images are at `ghcr.io/mr-karan/worthnook` for `linux/amd64` and `linux/arm64`.
 | Tag | What you get |
 | --- | --- |
 | `{{version}}` | This release only, as in the Compose file |
-| `{{minor}}` | The newest {{minor}} release |
+| `{{minor}}` | The newest {{minor}} release, until the next minor version is out |
 | `latest` | The newest release |
 
 Pin the exact version, so that an update waits until you have a backup.

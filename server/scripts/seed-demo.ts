@@ -1,4 +1,5 @@
-// Dev data only. `--force` wipes the ledger tables first; `--dev-passwords` sets a known owner login, and only on a throwaway database.
+// Sample data for a demo server or a throwaway database, never a real ledger.
+// `--force` wipes the ledger tables first; `--dev-passwords` sets a known owner login.
 
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
@@ -82,15 +83,19 @@ const CATEGORY_SEEDS: CategorySeed[] = [
 const CATEGORY = Object.fromEntries(CATEGORY_SEEDS.map((c) => [c.key, id(`cat:${c.key}`)])) as Record<string, string>;
 const cat = (key: string) => CATEGORY[key]!;
 
-const config = loadConfig();
-const db = getDb(config.dbPath);
-migrateAndLog(db, getSqliteConnection());
-ensureLedgerSettings(db, config);
-
 function isThrowawayDatabase(path: string): boolean {
   const full = resolve(path);
   return full.includes(`${sep}data${sep}dev${sep}`) || full.startsWith(resolve(tmpdir()));
 }
+
+const config = loadConfig();
+// This script ships in the image, beside people's real ledgers. Check before opening the file.
+if (!config.demo && !isThrowawayDatabase(config.dbPath)) {
+  throw new Error("Sample data goes only into a demo server or a database under data/dev/ or the temp directory. Nothing was changed.");
+}
+const db = getDb(config.dbPath);
+migrateAndLog(db, getSqliteConnection());
+ensureLedgerSettings(db, config);
 
 const LEDGER_TABLES = [
   schema.transactions, schema.recurrences, schema.budgets, schema.categoryTargets, schema.payeeCategories,
@@ -104,9 +109,6 @@ const demoLogin = config.demo
 
 const existing = db.select({ id: schema.accounts.id }).from(schema.accounts).limit(1).get();
 if (existing && !force) throw new Error("The ledger already has accounts. Pass --force to wipe it first.");
-if (devPasswords && !config.demo && !isThrowawayDatabase(config.dbPath)) {
-  throw new Error("--dev-passwords runs only on a database under data/dev/ or the temp directory.");
-}
 
 const today = householdToday(db);
 const startDay = salaryDay(db);

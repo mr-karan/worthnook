@@ -52,6 +52,6 @@ ENV NODE_ENV=production \
   WORTHNOOK_BUILD_REVISION=$WORTHNOOK_BUILD_REVISION
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:' + process.env.WORTHNOOK_PORT + '/api/v1/health'); process.exit(r.ok && (await r.json()).db === true ? 0 : 1)"]
+  CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:' + (process.env.WORTHNOOK_PORT || 8787) + '/api/v1/health'); process.exit(r.ok && (await r.json()).db === true ? 0 : 1)"]
 
 CMD ["bun", "src/index.ts"]
