@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2, WalletCards } from "lucide-react";
 
 import { cn } from "cn";
-import { fmtCents, fmtExact, moneyColumn } from "@/lib/money";
+import { fmtExact, moneyColumn } from "@/lib/money";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";
 import { balanceDisplay, type BalanceDisplay } from "@/components/shell/balanceDisplay";
@@ -167,10 +167,17 @@ function AccountLabel({ account }: { account: Account }) {
   );
 }
 
-function AccountsTable({ groups, range, activity, onEdit, onReview }: RegisterProps) {
+function accountColumns({ groups, activity }: RegisterProps) {
   const accounts = groups.flatMap(group => group.accounts);
-  const balance = moneyColumn(accounts.map(account => account.balanceCents));
-  const spending = moneyColumn(Array.from(activity.byAccount.values(), row => row.spentCents));
+  return {
+    balance: moneyColumn(accounts.map(account => account.balanceCents)),
+    spending: moneyColumn(accounts.map(account => activity.byAccount.get(account.id)?.spentCents ?? 0)),
+  };
+}
+
+function AccountsTable(props: RegisterProps) {
+  const { groups, range, activity, onEdit, onReview } = props;
+  const { balance, spending } = accountColumns(props);
   return (
     <div className="w-full overflow-x-auto rounded-2xl border bg-card shadow-xs dark:shadow-none">
       <Table className="table-fixed">
@@ -227,11 +234,13 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
-function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterProps) {
+function AccountsList(props: RegisterProps) {
+  const { groups, range, activity, onEdit, onReview } = props;
+  const columns = accountColumns(props);
   return (
     <div className="flex flex-col gap-4">
       {groups.map((g) => {
-        const total = balanceDisplay(g.key === "credit", g.totalCents);
+        const total = balanceDisplay(g.key === "credit", g.totalCents, columns.balance);
         return (
           <section key={g.key} aria-label={g.label} className="overflow-hidden rounded-2xl border bg-card shadow-xs dark:shadow-none">
             <header className="flex items-baseline justify-between gap-3 bg-muted px-4 py-2.5">
@@ -240,7 +249,7 @@ function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterPro
             </header>
             <ul className="flex flex-col divide-y">
               {g.accounts.map((a) => {
-                const balance = balanceDisplay(balanceIsOwed(a.kind), a.balanceCents);
+                const balance = balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, columns.balance);
                 return (
                   <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-4 py-3">
                     <div className="flex items-start justify-between gap-1">
@@ -253,7 +262,7 @@ function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterPro
                     <dl className="grid grid-cols-2 gap-3">
                       <div className="flex flex-col">
                         <dt className="text-sm text-muted-foreground">Spent this month</dt>
-                        <dd className="flex min-h-11 items-center text-base"><SpendFigure account={a} range={range} activity={activity} /></dd>
+                        <dd className="flex min-h-11 items-center text-base"><SpendFigure account={a} range={range} activity={activity} format={columns.spending} /></dd>
                       </div>
                       <div className="flex flex-col text-right">
                         <dt className="text-sm text-muted-foreground">Balance</dt>
@@ -271,7 +280,7 @@ function AccountsList({ groups, range, activity, onEdit, onReview }: RegisterPro
   );
 }
 
-function SpendFigure({ account, range, activity, format = fmtCents }: { format?: (cents: number) => string; account: Account; range: DateRange | undefined; activity: RegisterProps["activity"] }) {
+function SpendFigure({ account, range, activity, format }: { format: (cents: number) => string; account: Account; range: DateRange | undefined; activity: RegisterProps["activity"] }) {
   const row = activity.byAccount.get(account.id);
   if (activity.error) return <span className="text-muted-foreground">Unavailable</span>;
   if (activity.loading) return <span className="text-muted-foreground">Loading</span>;

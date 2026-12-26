@@ -118,10 +118,10 @@ function GoalCard({ goal, investing }: { goal: Goal; investing: boolean }) {
       {goal.history.map(row => <div key={row.month} className="flex flex-wrap justify-between gap-1 border-be py-3 text-sm tabular-nums">
         <span>{formatPeriodRange(row.startDate, row.endDate)}</span>
         <span>
-          <Link className="focus-ring hover:underline active:opacity-75" to={"/budget?month=" + row.month + "&category=" + encodeURIComponent(goal.categoryId)}>
+          <Link className="focus-ring inline-flex items-center hover:underline active:opacity-75" to={"/budget?month=" + row.month + "&category=" + encodeURIComponent(goal.categoryId)}>
             {fmtCents(row.assignedCents)} assigned
           </Link>
-          {row.spendingCents !== 0 && <> · <Link className="focus-ring hover:underline active:opacity-75" to={activityEvidenceUrl(row, investing ? "investing" : "spending", goal.categoryId)}>
+          {row.spendingCents !== 0 && <> · <Link className="focus-ring inline-flex items-center hover:underline active:opacity-75" to={activityEvidenceUrl(row, investing ? "investing" : "spending", goal.categoryId)}>
             {fmtCents(row.spendingCents)} {investing ? "invested" : "spent"}
           </Link></>}
         </span>

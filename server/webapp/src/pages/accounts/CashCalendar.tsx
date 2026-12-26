@@ -142,7 +142,7 @@ export function CashCalendar() {
                     <div className="min-w-0 wrap-anywhere">
                       {deposit
                         ? <button type="button" className="focus-ring text-start font-medium hover:underline" onClick={() => setEditing({ bill: deposit })}>{row.name}</button>
-                        : <Link className="focus-ring font-medium hover:underline" to={row.kind === "bill" ? "/bills" : "/transactions?range=all&transaction=" + encodeURIComponent(row.id)}>{row.name}</Link>}
+                        : <Link className="focus-ring inline-flex items-center font-medium hover:underline" to={row.kind === "bill" ? "/bills" : "/transactions?range=all&transaction=" + encodeURIComponent(row.id)}>{row.name}</Link>}
                       <p className="text-xs text-muted-foreground">{current.name}
                         {row.date < data.today && <span className="text-money-out"> · Overdue</span>}
                         {row.kind === "income" && " · Expected"}

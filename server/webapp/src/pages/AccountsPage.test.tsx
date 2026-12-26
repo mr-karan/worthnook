@@ -239,3 +239,12 @@ test("live ledger changes refresh a visible statement without interrupting typin
   expect(streams).toHaveLength(3);
   hidden.mockRestore();
 });
+
+test("on narrow screens every balance shows paise when one of them has paise", async () => {
+  stubMatchMedia(() => true);
+  const accounts = [{ ...bank, balanceCents: 40_000_00 }, { ...bank, id: "a-cash", name: "Cash", kind: "cash", balanceCents: 1_234_50 }];
+  serve({ "GET /api/v1/bootstrap": { ...bootstrap, accounts }, "GET /api/v1/accounts": { accounts } });
+  const { container } = renderPage("/accounts", <AccountsPage />);
+  await screen.findByRole("button", { name: "Reconcile Cash" });
+  expect([...container.querySelectorAll("[data-slot=account-balance]")].map(node => node.textContent)).toEqual(["₹40,000.00", "₹1,234.50"]);
+});

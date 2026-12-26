@@ -64,11 +64,11 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
             <div className="flex flex-col gap-2 rounded-xl bg-muted p-3">
               <div className="flex flex-wrap justify-between gap-1">
                 <span>Cleared through {formatPeriodDate(review.today)}</span>
-                <strong className="tabular-nums">{balanceDisplay(card, posted).text}</strong>
+                <strong className="tabular-nums">{balanceDisplay(card, posted, moneyColumn([posted, review.balanceCents])).text}</strong>
               </div>
               <div className="flex flex-wrap justify-between gap-1 text-muted-foreground">
                 <span>Including pending</span>
-                <span className="tabular-nums">{balanceDisplay(card, review.balanceCents).text}</span>
+                <span className="tabular-nums">{balanceDisplay(card, review.balanceCents, moneyColumn([posted, review.balanceCents])).text}</span>
               </div>
             </div>
             {query.isRefetchError && <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />}

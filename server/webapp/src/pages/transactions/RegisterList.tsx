@@ -157,7 +157,7 @@ export function RegisterList({
   return (
     // An inline-size container collapses to zero in a shrink-to-fit parent, such as Overview's Recent activity.
     <div className="w-full min-w-0">
-    <MoneyColumns value={{ amount: moneyColumn(blocks.flatMap(b => b.kind === "day" ? b.group.rows.map(r => r.amountCents) : [])) }}>
+    <MoneyColumns value={{ amount: moneyColumn(blocks.flatMap(b => b.kind === "day" ? [b.group.netCents ?? 0, ...b.group.rows.map(r => r.amountCents)] : [])) }}>
     <Panel
       className="@container/register w-full"
       flush
