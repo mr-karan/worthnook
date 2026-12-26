@@ -20,7 +20,7 @@ export function HouseholdPanel({ user }: { user: HouseholdUser }) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<{ id: string; url: string }>();
 
-  return <AccessPanel title="Household" description="Everyone can view and edit this ledger. Owners also manage invitations, members and connected apps.">
+  return <AccessPanel title="Household" description="Everyone can view and edit this ledger. Owners can invite people and manage agents.">
     {data?.members.map(person => <AccessRow key={person.id}
       title={<>{person.name}{user.id === person.id && " (you)"} <Badge variant="secondary">{person.role}</Badge></>}
       detail={`@${person.username} · ${person.passkeyCount} ${person.passkeyCount === 1 ? "passkey" : "passkeys"}${person.hasPassword ? " · Password" : ""}`}>

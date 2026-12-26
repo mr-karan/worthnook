@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { authApi, useAuthStatus } from "@/api/auth";
 import { SALARY_DAY_MAX, SALARY_DAY_MIN, useUpdateSettings } from "@/api/settings";
@@ -16,32 +16,42 @@ import { useSession } from "@/hooks/useSession";
 import { api } from "@/lib/api";
 import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
 import { formatPeriodRange } from "./overview/periodDates";
-import { AppsPanel } from "./settings/AppsPanel";
+import { AgentsPanel } from "./settings/AgentsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
 
 export function SettingsPage() {
   const { data } = useAuthStatus();
-  const user = data?.user;
-  return (
-    <>
-      <PageHeader title="Settings" />
-      <div id="security" key={user?.id} className="flex min-w-0 max-w-180 flex-col gap-6">
-        {data?.authenticated === false ?
-          <Link className="text-primary underline" to="/login" state={{ from: "/settings" }}>Sign in to manage access</Link> :
-          <>
-            <AccountPanel />
-            {user && <>
-              <SecurityPanel userId={user.id} hasPassword={data?.hasPassword !== false} />
-              <HouseholdPanel user={user} />
-              {user.role === "owner" && <AppsPanel userId={user.id} />}
-            </>}
-          </>}
-        <LedgerPanel />
+  const user = data?.authenticated === false ? undefined : data?.user;
+  const { hash } = useLocation();
+  const sections = [
+    { id: "ledger", label: "Ledger", content: <LedgerPanel /> },
+    ...(user?.role === "owner" ? [{ id: "agents", label: "Agents", content: <AgentsPanel userId={user.id} /> }] : []),
+    ...(user ? [{ id: "household", label: "Household", content: <HouseholdPanel user={user} /> }] : []),
+    { id: "security", label: "Security", content: <>
+      <AccountPanel />
+      {user && <SecurityPanel userId={user.id} hasPassword={data?.hasPassword !== false} />}
+    </> },
+  ];
+  const current = sections.find(section => "#" + section.id === hash)
+    ?? (data?.recoverySession ? sections.at(-1)! : sections[0]!);
+  return <>
+    <PageHeader title="Settings" />
+    <div key={user?.id} className="grid max-w-240 items-start gap-4 @3xl/page:grid-cols-[11rem_minmax(0,1fr)]">
+      <nav aria-label="Settings" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 @3xl/page:flex-col">
+        {sections.map(section => <Link key={section.id} to={"#" + section.id}
+          aria-current={section === current ? "page" : undefined}
+          className="focus-ring flex min-h-11 grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-current:bg-card aria-current:text-foreground aria-current:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
+          {section.label}
+        </Link>)}
+      </nav>
+      <div className="flex min-w-0 flex-col gap-4">
+        {data?.authenticated === false && <Link className="text-primary underline" to="/login" state={{ from: "/settings" }}>Sign in to manage access</Link>}
+        {data?.authenticated === false && current.id === "security" ? null : current.content}
       </div>
-    </>
-  );
+    </div>
+  </>;
 }
 
 function parseSalaryDay(value: string): number | null {
@@ -108,7 +118,6 @@ function LedgerPanel() {
     <Card aria-labelledby="ledger-heading" className="pb-3">
       <CardHeader>
         <CardTitle><h2 id="ledger-heading">Ledger</h2></CardTitle>
-        <CardDescription>When your month starts and which clock decides today.</CardDescription>
       </CardHeader>
       {status.isPending ? (
         <CardContent><Skeleton role="status" aria-label="Loading settings" className="h-24 w-full" /></CardContent>

@@ -123,10 +123,10 @@ test("a member can rename their passkey and regenerate codes without owner contr
     "PATCH /api/v1/auth/passkeys/p": (call: Call) => { name = (call.body as { name: string }).name; return {}; },
     "POST /api/v1/auth/recovery/regenerate": { recoveryCodes },
   });
-  renderPage("/settings", <SettingsPage />);
+  renderPage("/settings", <SettingsPage />, "/settings#security");
   await screen.findByText("Phone");
   expect(screen.queryByText("Invite member")).toBeNull();
-  expect(screen.queryByText("New API token")).toBeNull();
+  expect(screen.queryByText("Add agent")).toBeNull();
   expect(calls.some(c => c.path.includes("tokens"))).toBe(false);
   expect(screen.getByRole("button", { name: "Delete" }).hasAttribute("disabled")).toBe(true);
   await click("Rename");
@@ -146,7 +146,7 @@ test("older sessions can confirm their password to add a passkey", async () => {
       (call.body as { currentPassword?: string }).currentPassword ? ceremony :
         Response.json({ code: "reauth_required", error: "Sign in again." }, { status: 403 }),
   });
-  renderPage("/settings", <SettingsPage />);
+  renderPage("/settings", <SettingsPage />, "/settings#security");
   await click("Add passkey");
   await screen.findByLabelText("Confirm current password");
   fill("Confirm current password", "fixture password");
@@ -164,7 +164,7 @@ test("an owner can create, copy and revoke an invitation", async () => {
     "POST /api/v1/auth/invites": () => { pending = true; return { ...invite, url }; },
     "DELETE /api/v1/auth/invites/i": () => { pending = false; return {}; },
   });
-  renderPage("/settings", <SettingsPage />);
+  renderPage("/settings", <SettingsPage />, "/settings#household");
   await click("Invite member");
   fill("Label (optional)", "Guest");
   await click("Create invite link");
@@ -187,11 +187,18 @@ test.each(["read-only", "full"])("create a %s MCP token, copy the matching confi
     "PATCH /api/v1/tokens/t": (call: Call) => { token.paused = (call.body as { paused: boolean }).paused; return token; },
     "DELETE /api/v1/tokens/t": () => { active = false; return {}; },
   });
-  renderPage("/settings", <SettingsPage />);
-  await click("New API token");
-  fill("App name", "Desktop");
+  renderPage("/settings", <SettingsPage />, "/settings#agents");
+  await click("Add agent");
+  fill("Agent name", "Desktop");
   fill("Access", scope);
   await click("Create token");
+  await click("Copy command");
+  expect(copy).toHaveBeenCalledWith(`claude mcp add --transport http --scope user worthnook ${url} --header "Authorization: Bearer $(cat "$HOME/.worthnook-token")"`);
+  fill("Set up", "Codex");
+  expect(screen.queryByText(/claude mcp add/)).toBeNull();
+  await click("Copy command");
+  expect(copy).toHaveBeenCalledWith(expect.stringContaining(`codex mcp add worthnook --url ${url} --bearer-token-env-var WORTHNOOK_TOKEN`));
+  fill("Set up", "Other clients");
   await click("Copy MCP JSON");
   expect(copy).toHaveBeenCalledWith(JSON.stringify(config, null, 2));
   expect(calls.find(c => c.method === "POST")?.body).toEqual({ name: "Desktop", scope, expiresAt: null });

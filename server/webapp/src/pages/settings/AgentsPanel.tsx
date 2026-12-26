@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/RecoveryCodes";
 import { Badge } from "@/components/ui/badge";
@@ -9,40 +10,52 @@ import { AccessPanel, AccessRow, shortDate, useAccessPanel } from "./AccessPanel
 import { SettingsField } from "./SettingsField";
 
 type Token = {
-  id: string; name: string; scope: "read-only" | "full"; prefix: string; paused: boolean;
+  id: string; name: string; scope: "read-only" | "full"; paused: boolean;
   expiresAt: number | null; lastUsedAt: number | null;
 };
 type Issued = Token & { token: string; config: { mcpServers: { worthnook: { url: string } } } };
 const path = "/api/v1/tokens";
 
 function Reveal({ issued, close }: { issued: Issued; close: () => void }) {
-  const json = JSON.stringify(issued.config, null, 2);
+  const [client, setClient] = useState("Claude Code");
+  const url = issued.config.mcpServers.worthnook.url;
+  const json = client === "Other clients";
+  const setup = json ? JSON.stringify(issued.config, null, 2)
+    : client === "Codex"
+      ? `export WORTHNOOK_TOKEN="$(cat "$HOME/.worthnook-token")"
+codex mcp add worthnook --url ${url} --bearer-token-env-var WORTHNOOK_TOKEN`
+      : `claude mcp add --transport http --scope user worthnook ${url} --header "Authorization: Bearer $(cat "$HOME/.worthnook-token")"`;
   return <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted p-4">
-    <strong>Save this token now. It won’t be shown again.</strong>
-    <code className="select-all wrap-anywhere">{issued.token}</code>
+    <strong>Save this token now. You won’t see it again.</strong>
+    <code className="select-all text-sm wrap-anywhere">{issued.token}</code>
     <CopyButton value={issued.token} label="Copy token" />
-    <p>Use this JSON with Claude Code or Cursor. For Codex, set the server URL below and supply the token through a bearer token environment variable.</p>
-    <code className="select-all wrap-anywhere">{issued.config.mcpServers.worthnook.url}</code>
-    <pre className="select-all text-xs whitespace-pre-wrap wrap-anywhere">{json}</pre>
-    <CopyButton value={json} label="Copy MCP JSON" />
+    <label className="grid gap-2 font-semibold">Set up
+      <NativeSelect value={client} onChange={e => setClient(e.target.value)}>
+        <option>Claude Code</option><option>Codex</option><option value="Other clients">Other clients (JSON)</option>
+      </NativeSelect>
+    </label>
+    {!json && <p>Save the token in a private file at <code>~/.worthnook-token</code>, then run this in your terminal.</p>}
+    <pre className="select-all text-xs whitespace-pre-wrap wrap-anywhere">{setup}</pre>
+    <CopyButton key={client} value={setup} label={json ? "Copy MCP JSON" : "Copy command"} />
+    {client === "Codex" && <p>Start Codex in this shell. Run the export again in new shells.</p>}
     <Button variant="outline" className="self-start" onClick={close}>Hide token</Button>
   </div>;
 }
 
-export function AppsPanel({ userId }: { userId: string }) {
+export function AgentsPanel({ userId }: { userId: string }) {
   const { data, busy, run, feedback } = useAccessPanel<{ tokens: Token[] }>(userId, path);
   const [open, setOpen] = useState(false);
   const [issued, setIssued] = useState<Issued>();
-  return <AccessPanel title="Connected apps & AI (MCP)" description="Give each app its own API token. Read-only apps can review your finances. Full access lets an app change the ledger.">
+  return <AccessPanel title="Agents" description="Give each agent its own token so you can stop its access separately.">
     {data?.tokens.map(token => {
       const expired = token.expiresAt !== null && token.expiresAt <= Date.now();
       const status = expired ? "Expired" : token.paused ? "Paused" : "Active";
       const url = path + "/" + token.id;
-      const details = [token.scope === "full" ? "Full access" : "Read-only", token.prefix + "…",
-        token.expiresAt ? "Expires " + shortDate(token.expiresAt) : "No expiry",
+      const details = [token.scope === "full" ? "Full access" : "Read-only",
+        token.expiresAt ? (expired ? "Expired " : "Expires ") + shortDate(token.expiresAt) : null,
         token.lastUsedAt ? "Last used " + shortDate(token.lastUsedAt) : "Never used"];
       return <AccessRow key={token.id} title={<>{token.name} <Badge variant={status === "Active" ? "positive" : "secondary"}>{status}</Badge></>}
-        detail={details.join(" · ")}>
+        detail={details.filter(Boolean).join(" · ")}>
         {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() =>
           void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
         <Button variant="destructive" size="sm" disabled={busy} onClick={() => {
@@ -65,18 +78,21 @@ export function AppsPanel({ userId }: { userId: string }) {
           setOpen(false);
         });
       }}>
-        <SettingsField id="token-name" label="App name"><Input required id="token-name" name="name" placeholder="Desktop assistant" /></SettingsField>
+        <SettingsField id="token-name" label="Agent name"><Input required id="token-name" name="name" placeholder="Claude Code" /></SettingsField>
         <SettingsField id="token-scope" label="Access">
-          <NativeSelect id="token-scope" name="scope"><option value="read-only">Read-only</option><option value="full">Full access</option></NativeSelect>
+          <NativeSelect id="token-scope" name="scope"><option value="read-only">Read-only · Can look and suggest</option><option value="full">Full · Can change the ledger</option></NativeSelect>
         </SettingsField>
-        <SettingsField id="token-expiry" label="Expiry (optional)" hint="Use your device’s local time.">
-          <Input id="token-expiry" name="expiry" type="datetime-local" />
-        </SettingsField>
+        <details className="group">
+          <summary className="inline-flex min-h-11 items-center gap-2 font-medium">Set an expiry<ChevronDown aria-hidden className="size-4 group-open:rotate-180" /></summary>
+          <SettingsField id="token-expiry" label="Expiry (local time)">
+            <Input id="token-expiry" name="expiry" type="datetime-local" />
+          </SettingsField>
+        </details>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>Create token</Button>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
         </div>
-      </form> : <Button className="self-start" disabled={busy} onClick={() => setOpen(true)}>New API token</Button>}
+      </form> : <Button className="self-start" disabled={busy} onClick={() => setOpen(true)}>Add agent</Button>}
     {feedback}
   </AccessPanel>;
 }
