@@ -8,6 +8,7 @@ import {
   canonicalCreditCardPaymentsGroupId,
 } from "../canonical_ids.ts";
 import { assignBudget, computeBudgetPlan, moveBudget, CategoryNotFoundError } from "./budget.ts";
+import { applyAutoAssign } from "./auto_assign.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 
 const makeDb = (): Db => migratedTestDb();
@@ -468,6 +469,49 @@ test("a payment transfer into the card decrements its payment envelope", () => {
   const pay = findCat(plan, ccpay("icici"))!;
   expect(pay.activityCents).toBe(0);
   expect(pay.availableCents).toBe(0);
+});
+
+test("moving debt from one card to another pays neither from its envelope", () => {
+  const db = makeDb();
+  addAccount(db, "cash", { openingBalanceCents: 5_000_00 });
+  addAccount(db, "icici", { kind: "credit_card" });
+  addAccount(db, "hdfc", { kind: "credit_card" });
+  addGroup(db, "g1");
+  addCategory(db, "food", "g1");
+  assignBudget(db, { categoryId: "food", month: "2026-03", assignedCents: 500_00 });
+  addTxn(db, { id: "swipe", accountId: "icici", categoryId: "food", amountCents: -300_00, date: "2026-03-05" });
+  addTransfer(db, { group: "balance-transfer", from: "hdfc", to: "icici", amountCents: 300_00, date: "2026-03-20" });
+
+  const plan = computeBudgetPlan(db, "2026-03", TEST_TODAY);
+  expect(findCat(plan, ccpay("icici"))!.availableCents).toBe(300_00);
+  expect(findCat(plan, ccpay("hdfc"))!.availableCents).toBe(0);
+});
+
+test("a card refund on its own is not negative overspending", () => {
+  const db = makeDb();
+  addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
+  addAccount(db, "icici", { kind: "credit_card" });
+  addGroup(db, "g1");
+  addCategory(db, "food", "g1");
+  addTxn(db, { id: "refund", accountId: "icici", categoryId: "food", amountCents: 50_00, date: "2026-07-05" });
+
+  const plan = computeBudgetPlan(db, "2026-07", TEST_TODAY);
+  expect(findCat(plan, "food")).toMatchObject({ availableCents: 50_00, creditOverspentCents: 0 });
+  expect(plan.readyToAssignParts.creditOverspentCents).toBe(0);
+});
+
+test("average spending covers at most the last 12 months", () => {
+  const db = makeDb();
+  addAccount(db, "cash", { openingBalanceCents: 5_000_00 });
+  addGroup(db, "g1");
+  addCategory(db, "food", "g1");
+  addTxn(db, { id: "old", accountId: "cash", categoryId: "food", amountCents: -9_999_00, date: "2025-01-31" });
+  addTxn(db, { id: "first", accountId: "cash", categoryId: "food", amountCents: -120_00, date: "2025-02-01" });
+  addTxn(db, { id: "last", accountId: "cash", categoryId: "food", amountCents: -240_00, date: "2026-01-31" });
+  addTxn(db, { id: "now", accountId: "cash", categoryId: "food", amountCents: -9_999_00, date: "2026-02-01" });
+
+  applyAutoAssign(db, { month: "2026-02", today: TEST_TODAY, strategy: "average_spent" });
+  expect(findCat(computeBudgetPlan(db, "2026-02", TEST_TODAY), "food")!.assignedCents).toBe(30_00);
 });
 
 test("a past month's Ready to Assign counts no money that arrived later", () => {

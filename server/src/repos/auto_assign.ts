@@ -1,7 +1,7 @@
 import type { Db } from "../db/index.ts";
 import { addMonths, monthsBetween } from "../time.ts";
 import { recordCommand } from "./command.ts";
-import { type BudgetCategoryPlan, CategoryNotFoundError, adjustBudgetRow, type categoryMonthFlows, loadPlanInputs, projectPlan } from "./budget.ts";
+import { type BudgetCategoryPlan, CategoryNotFoundError, adjustBudgetRow, loadPlanInputs, projectPlan } from "./budget.ts";
 
 export const AUTO_ASSIGN_STRATEGIES = [
   "underfunded",
@@ -24,31 +24,29 @@ interface History {
 }
 
 /** Averages divide by months since the first assignment or on-budget transaction (max 12), so a new household is not diluted by empty months. */
-export function historyFromFlows(month: string, source: ReturnType<typeof categoryMonthFlows>): History {
+export function planHistory({ month, assigned, activity }: Pick<ReturnType<typeof loadPlanInputs>, "month" | "assigned" | "activity">): History {
   const lastMonth = addMonths(month, -1);
   const from = addMonths(month, -HISTORY_MONTHS);
-  const included = (row: { month: string }) => row.month >= from && row.month < month;
-  const flows = { assigned: source.assigned.filter(included), activity: source.activity.filter(included) };
-
-  const firstMonth = [...flows.assigned.map((r) => r.month), ...flows.activity.map((r) => r.month)].sort()[0];
-  const months = firstMonth === undefined ? 0 : Math.min(HISTORY_MONTHS, monthsBetween(firstMonth, month));
-
-  const lastAssigned = new Map<string, number>();
-  const lastSpent = new Map<string, number>();
-  const assignedSum = new Map<string, number>();
-  const spentSum = new Map<string, number>();
-  const add = (map: Map<string, number>, id: string, cents: number) => map.set(id, (map.get(id) ?? 0) + cents);
-  for (const r of flows.assigned) {
-    if (r.month === lastMonth) add(lastAssigned, r.categoryId, r.assignedCents);
-    add(assignedSum, r.categoryId, r.assignedCents);
-  }
-  for (const r of flows.activity) {
-    if (r.month === lastMonth) add(lastSpent, r.categoryId, -r.netCents);
-    add(spentSum, r.categoryId, -r.netCents);
-  }
-  const average = (sums: Map<string, number>) =>
-    new Map([...sums].map(([id, cents]) => [id, months === 0 ? 0 : Math.round(cents / months)]));
-  return { lastAssigned, lastSpent, averageAssigned: average(assignedSum), averageSpent: average(spentSum) };
+  let firstMonth = month;
+  const read = (source: typeof assigned) => {
+    const last = new Map<string, number>();
+    const sums = new Map<string, number>();
+    for (const [id, byMonth] of source) {
+      for (const [m, cents] of byMonth) {
+        if (m < from || m >= month) continue;
+        if (m < firstMonth) firstMonth = m;
+        if (m === lastMonth) last.set(id, cents);
+        sums.set(id, (sums.get(id) ?? 0) + cents);
+      }
+    }
+    return { last, sums };
+  };
+  const given = read(assigned);
+  const net = read(activity);
+  const months = monthsBetween(firstMonth, month);
+  const spent = (map: Map<string, number>) => new Map([...map].map(([id, cents]) => [id, -cents]));
+  const average = (sums: Map<string, number>) => new Map([...sums].map(([id, cents]) => [id, Math.round(cents / months)]));
+  return { lastAssigned: given.last, lastSpent: spent(net.last), averageAssigned: average(given.sums), averageSpent: average(spent(net.sums)) };
 }
 
 /** Zero deltas are left out. */
@@ -120,7 +118,7 @@ export function previewAutoAssign(
   const inputs = loadPlanInputs(db, args.month, args.today);
   const plan = projectPlan(inputs);
   const categories = scopedCategories(plan, args.categoryIds);
-  const history = historyFromFlows(args.month, inputs.flows);
+  const history = planHistory(inputs);
   return AUTO_ASSIGN_STRATEGIES.map((strategy) => {
     let deltaCents = 0;
     const deltas = strategyDeltas(strategy, categories, plan.readyToAssign, history);
@@ -144,7 +142,7 @@ export function applyAutoAssign(
     const inputs = loadPlanInputs(db, args.month, args.today);
     const plan = projectPlan(inputs);
     const categories = scopedCategories(plan, args.categoryIds);
-    const deltas = strategyDeltas(args.strategy, categories, plan.readyToAssign, historyFromFlows(args.month, inputs.flows));
+    const deltas = strategyDeltas(args.strategy, categories, plan.readyToAssign, planHistory(inputs));
     const assignedById = new Map(categories.map((c) => [c.categoryId, c.assignedCents]));
     const changes: AssignmentChange[] = [];
     for (const [categoryId, delta] of deltas) {
