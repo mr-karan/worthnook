@@ -59,6 +59,16 @@ test("history from a newer version still lists, and undoing it is refused", asyn
   expect(dump(db)).toBe(start);
 });
 
+test("a step with wrong arguments is refused by name and saves nothing", async () => {
+  const { app, db } = testApp();
+  const start = dump(db);
+  const steps = [{ tool: "create_account", args: { body: { name: "Bank" } } }, { tool: "create_account", args: { body: { name: "" } } }];
+  for (const [path, body] of [["changes/preview", { steps }], ["changes", { requestId: crypto.randomUUID(), steps }]] as const) {
+    expect(await send(app, "POST", "/api/v1/" + path, body)).toMatchObject({ status: 400, body: { code: "validation_failed", issues: [{ path: "steps.1.args.body.name" }] } });
+  }
+  expect(dump(db)).toBe(start);
+});
+
 test("a change list cannot reach sign-in or token administration", async () => {
   const { app } = testApp();
   for (const tool of ["create_token", "revoke_token", "change_password", "logout"]) {
