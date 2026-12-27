@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -197,7 +197,8 @@ operation(reportsRouter, "GET", "/review", "monthly_review",
       goalAssignments: db.select({ categoryId: budgets.categoryId, name: categories.name, assignedCents: budgets.assignedCents })
         .from(budgets).innerJoin(categories, eq(categories.id, budgets.categoryId))
         .innerJoin(categoryTargets, eq(categoryTargets.categoryId, budgets.categoryId))
-        .where(and(eq(budgets.month, month), eq(categoryTargets.kind, "by_date"), sql`${budgets.assignedCents} <> 0`))
+        .where(and(eq(budgets.month, month), eq(categoryTargets.kind, "by_date"), lte(categoryTargets.startMonth, month),
+          or(isNull(categoryTargets.endMonth), gte(categoryTargets.endMonth, month)), sql`${budgets.assignedCents} <> 0`))
         .orderBy(categories.name).all(),
       month, startDate: report.startDate, endDate: end, incomeCents: report.incomeCents,
       investingCents: report.investingCents, spendingCents: report.spendingCents, refundsCents: report.refundsCents, netCents: report.netCents,
