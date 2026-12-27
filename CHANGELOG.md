@@ -11,6 +11,13 @@ Updating from 0.9.0 adds one empty table, for access that only adds expenses, an
 - Tag everything that matches your filters at once, including what Activity has not loaded yet. Tick **Select all**, then choose **Select all … matching**. The buttons show how many transactions will change, and one **Undo** takes it all back.
 - Over HTTP and MCP, `POST /transactions/tag-matching` (`tag_matching_transactions`) does the same. It needs the number you expect, and saves nothing if another number matches.
 
+### Changed
+
+- A saved report shows its months as one chart, in time order. Hover, focus or tap a column for its figure, then open its transactions. If one month is far larger than the rest, its column is cut and its value written out, so the others stay readable.
+- Each category in a saved report shows its share of the total, and each merchant how many transactions it has. The largest payments are listed only when the report has one merchant.
+- Saved reports with thousands in them show whole units. Exact amounts are in the total, in Activity and when you hover.
+- The list of saved reports shows what each one includes and its last transaction. Over HTTP and MCP, `GET /reports/saved` also returns `startDate` and `endDate`.
+
 ### Fixed
 
 - If you go back a version, a token whose access level the older version does not know is refused. Before, it got full access. This protects going back to this version and later ones.
