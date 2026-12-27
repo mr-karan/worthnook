@@ -178,7 +178,7 @@ function AccountsTable(props: RegisterProps) {
   const { groups, range, activity, onEdit, onReview } = props;
   const { balance, spending } = accountColumns(props);
   return (
-    <div className="w-full overflow-x-auto rounded-2xl border bg-card shadow-xs dark:shadow-none">
+    <div className="w-full overflow-x-auto surface shadow-xs dark:shadow-none">
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
@@ -241,7 +241,7 @@ function AccountsList(props: RegisterProps) {
       {groups.map((g) => {
         const total = balanceDisplay(g.key === "credit", g.totalCents, columns.balance);
         return (
-          <section key={g.key} aria-label={g.label} className="overflow-hidden rounded-2xl border bg-card shadow-xs dark:shadow-none">
+          <section key={g.key} aria-label={g.label} className="overflow-hidden surface shadow-xs dark:shadow-none">
             <header className="flex items-baseline justify-between gap-3 bg-muted px-4 py-2.5">
               <h2 className="font-semibold">{g.label}</h2>
               <span className={cn("text-sm font-semibold tabular-nums", total.negative && "text-destructive")}>{total.text}</span>

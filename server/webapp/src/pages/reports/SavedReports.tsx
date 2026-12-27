@@ -145,7 +145,7 @@ function Report({ id }: { id: string }) {
         </AlertDescription>
       </Alert>
     ) : <>
-      <section aria-label="Report total" className="grid gap-1 rounded-2xl bg-panel p-5 text-panel-foreground @2xl/page:p-6">
+      <section aria-label="Report total" className="lead grid gap-1 p-5 @2xl/page:p-6">
         <span className="eyebrow text-panel-muted">Net spending</span>
         <strong className="@container"><Link to={url()} className="focus-ring inline-block max-w-full rounded-sm text-[clamp(1.5rem,1rem+4cqi,2.5rem)] hover:underline active:opacity-75">
           <Figure cents={totals.spendingCents} />

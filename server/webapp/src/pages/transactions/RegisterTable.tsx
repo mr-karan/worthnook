@@ -101,7 +101,7 @@ export function RegisterTable({
     <MoneyColumns value={columns}>
     <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
     <div ref={tableRef} role="table" aria-label="Register"
-      className={cn("grid w-full min-w-0 overflow-clip rounded-2xl border bg-card px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>
+      className={cn("grid w-full min-w-0 overflow-clip surface px-2 pb-1 text-sm shadow-xs dark:shadow-none", gridTemplate(showAccount))}>
       <div role="row" className={cn(ROW, "h-11 items-center border-b")}>
         <span role="columnheader" className={cn(CELL, "justify-center")}>
           {selectableIds.length > 0 ? <Checkbox checked={allSelected}

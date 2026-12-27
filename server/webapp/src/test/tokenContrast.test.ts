@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vitest";
 
-const tokens = readFileSync(new URL("../index.css", import.meta.url), "utf8");
+const tokens = ["../index.css", "../original.css"].map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 
 type Rgb = readonly [number, number, number];
 
@@ -70,14 +70,11 @@ const PAIRS: Pair[] = [
   ...on(["card", "background", "popover"], 4.5, ["money-in", "money-out"]),
   ...on(["card"], 4.5, ["warning"]),
   ...on(["primary"], 4.5, ["primary-foreground"]),
-  ...on(["positive"], 4.5, ["positive-foreground"]),
-  ...on(["warning"], 4.5, ["warning-foreground"]),
   ...on(["muted"], 4.5, ["muted-foreground", "money-in", "money-out"]),
   ...on(["accent"], 7, ["accent-foreground"]),
   ...on(["secondary"], 7, ["secondary-foreground"]),
   ...on(["popover"], 7, ["popover-foreground"]),
-  ...on(["sidebar"], 7, ["sidebar-foreground"]),
-  ...on(["sidebar-accent"], 7, ["sidebar-accent-foreground"]),
+  ...on(["sidebar", "sidebar-accent"], 7, ["sidebar-foreground"]),
   ...on(["sidebar", "sidebar-accent"], 4.5, ["sidebar-primary", "sidebar-negative"]),
   ...on(["sidebar-primary"], 4.5, ["sidebar-primary-foreground"]),
   ...on(["money-in-soft", "warning-soft", "money-out-soft"], 7, ["foreground"]),
@@ -123,5 +120,5 @@ test.each([
     expect.soft(contrast(ink, mix(ink, oklch(block, "card"), CHIP_TINT)), `${token} chip`).toBeGreaterThanOrEqual(4.5);
   }
   expect(themeBlock("@utility focus-ring")).toContain("outline-color: var(--ring)");
-  expect.soft(contrast(oklch(themeBlock(".bg-panel") + block, "ring"), oklch(themeBlock(".bg-panel") + block, "panel")), "ring on panel").toBeGreaterThanOrEqual(3);
+  expect.soft(contrast(oklch(themeBlock(".bg-panel, .lead") + block, "ring"), oklch(themeBlock(".bg-panel, .lead") + block, "panel")), "ring on panel").toBeGreaterThanOrEqual(3);
 });

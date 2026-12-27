@@ -23,7 +23,7 @@ export function ReportsPage() {
   const view = VIEWS.find(([key]) => key === params.get("view"))?.[0] ?? "review";
   const month = params.get("month");
   return <>
-    <PageHeader title="Reports" actions={<nav className="flex rounded-xl bg-muted p-1" aria-label="Report">
+    <PageHeader title="Reports" actions={<nav className="view-strip flex" aria-label="Report">
       {VIEWS.map(([key, label, to]) => <Link key={key} to={to}
         aria-current={view === key ? "page" : undefined}
         className={buttonVariants({ size: "sm", variant: view === key ? "outline" : "ghost" })}>
@@ -56,7 +56,7 @@ function Review({ month }: { month?: string }) {
         {boot.data && next <= boot.data.month && <Link className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Next month" to={"/reports?month=" + next}><ChevronRight /></Link>}
       </nav>
     </div>
-    <section className={"grid gap-4 rounded-2xl bg-panel p-5 text-panel-foreground @2xl/page:p-6 " + (investing
+    <section className={"lead grid gap-4 p-5 @2xl/page:p-6 " + (investing
       ? "grid-cols-2 @3xl/page:grid-cols-4"
       : "@2xl/page:grid-cols-[minmax(0,1.2fr)_repeat(2,minmax(0,1fr))]")}>
       {([["net", "Income less spending", r.netCents],

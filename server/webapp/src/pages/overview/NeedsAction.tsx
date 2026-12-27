@@ -91,7 +91,7 @@ export function Standing({ data }: { data?: Bootstrap }) {
   const waiting = decision?.kind === "payday" && room.isLoading;
   return <>
     <div className={cn("flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 @2xl/page:p-6",
-      focus?.urgent ? "bg-money-out-soft text-foreground" : "valley bg-panel text-panel-foreground")}>
+      focus?.urgent ? "bg-money-out-soft text-foreground" : "lead valley")}>
       {waiting && <span role="status" className="min-h-28 text-sm text-panel-muted">Checking available balances…</span>}
       {spending && !focus && <div className="grid gap-1">
         <h3 className="eyebrow text-panel-muted">{spending.payday ? "Available until " + formatPeriodDate(spending.payday) + " deposit" : "Available through " + formatPeriodDate(spending.through)}</h3>
@@ -212,7 +212,7 @@ function NeedsAction({ data, envelopes, overspent, showPayday, leadBill }: {
   const visible = (rows.length ? rows : covered).slice(0, 3);
   const more = [...rows, ...covered].slice(visible.length);
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-5" data-slot="standing-actions">
+    <div className="flex min-w-0 flex-col gap-2 surface p-5" data-slot="standing-actions">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="sheet-title">{rows.length ? "What needs action" : "Coming up"}</h3>
         <span className="text-xs text-muted-foreground">Today · {formatPeriodDate(data.today)}</span>

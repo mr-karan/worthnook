@@ -110,7 +110,7 @@ export function CashCalendar() {
               </NativeSelectOption>)}
             </NativeSelect>}
           </div>
-          <section className="flex flex-col gap-1 rounded-2xl bg-panel p-5 text-panel-foreground" aria-label="Cash flow outlook" aria-live="polite">
+          <section className="flex flex-col gap-1 lead p-5" aria-label="Cash flow outlook" aria-live="polite">
             <span className="text-sm text-panel-muted">{flow.isPlaceholderData ? "Updating…" : formatPeriodRange(data.today, data.through)}</span>
             {firstGap ? <>
               <span className="eyebrow text-panel-muted">First projected shortfall</span>
@@ -128,7 +128,7 @@ export function CashCalendar() {
           {rows.length === 0 ? (
             <EmptyState icon={CalendarDays} title="Nothing scheduled here." hint="Add a bill or schedule your next payday." />
           ) : (
-            <ol className="divide-y rounded-2xl border bg-card px-4" aria-label="Cash flow calendar">
+            <ol className="divide-y surface px-4" aria-label="Cash flow calendar">
               {rows.map(row => {
                 const current = accounts.get(row.accountId)!;
                 const after = balanceDisplay(current.kind === "credit_card", balance(row), projected);

@@ -51,7 +51,7 @@ export function SettingsPage() {
   return <>
     <PageHeader title="Settings" />
     <div key={user?.id} className="grid max-w-240 items-start gap-4 @3xl/page:grid-cols-[11rem_minmax(0,1fr)]">
-      <nav aria-label="Settings" className={cn("flex flex-wrap gap-1 rounded-xl bg-muted p-1 @3xl/page:flex-col", sections.length > 5 && "max-sm:grid max-sm:grid-cols-3")}>
+      <nav aria-label="Settings" className={cn("view-strip flex flex-wrap gap-1 @3xl/page:flex-col", sections.length > 5 && "max-sm:grid max-sm:grid-cols-3")}>
         {sections.map(section => <Link key={section.id} to={"#" + section.id}
           aria-current={section === current ? "page" : undefined}
           className="focus-ring flex min-h-11 grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs @3xl/page:justify-start @3xl/page:px-3">

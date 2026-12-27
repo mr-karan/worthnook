@@ -54,13 +54,13 @@ export function SpendingColumns({ columns, byDay }: { columns: Column[]; byDay: 
       <div className="overflow-x-auto overflow-y-hidden pbe-1">
         <div className="px-3" style={{ minInlineSize: columns.length * 0.75 + "rem" }}>
           <div className="relative mt-12 h-52">
-            {lines.map((line) => <span key={line} aria-hidden="true" className={cn("absolute inset-x-0 border-t", line === 0 && "border-muted-foreground/60")} style={{ bottom: height(line + below) }} />)}
+            {lines.map((line) => <span key={line} aria-hidden="true" className={cn("absolute inset-x-0 border-t [border-top-style:var(--grid-line)] border-(--grid-ink)", line === 0 && "border-muted-foreground/60")} style={{ bottom: height(line + below) }} />)}
             <ol className="absolute inset-0 grid auto-cols-fr grid-flow-col">
               {columns.map((column, i) => {
                 const { spendingCents: value, count, to } = column;
                 const label = count ? `${name(column)}: ${amount(value)}, ${transactions(count)}` : `${name(column)}: no spending`;
                 const isCut = Math.abs(value) > limit;
-                const bar = value ? <span aria-hidden="true" className={cn("absolute inset-x-0 mx-auto w-[70%] max-w-6 min-h-0.5 overflow-hidden", value < 0 ? "rounded-b bg-money-in" : "rounded-t bg-primary")}
+                const bar = value ? <span aria-hidden="true" data-slot="column" className={cn("absolute inset-x-0 mx-auto w-(--column-width) max-w-(--column-most) min-h-0.5 overflow-hidden", value < 0 ? "rounded-b-(--column-corner) bg-money-in" : "rounded-t-(--column-corner) bg-primary")}
                   style={{ height: height(reach(value)), bottom: height(value < 0 ? below - reach(value) : below) }}>
                   {isCut ? <span data-slot="cut" className={cn("absolute -inset-x-1 h-1.5 -skew-y-12 bg-card", value < 0 ? "bottom-[10%]" : "top-[10%]")} /> : null}
                 </span> : null;

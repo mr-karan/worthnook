@@ -313,8 +313,8 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
         </MonthArrows>
       </PageHeader>
       <div data-slot="ready-to-assign" data-state={readyToAssign > 0 ? "pos" : readyToAssign < 0 ? "neg" : "zero"}
-        className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl p-4 @max-md/page:grid @max-md/page:grid-cols-[1fr_auto] @max-md/page:gap-y-0 @md/page:gap-x-8 @2xl/page:p-6",
-          readyToAssign < 0 ? "bg-money-out-soft text-foreground" : "valley bg-panel text-panel-foreground")}>
+        className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 p-4 @max-md/page:grid @max-md/page:grid-cols-[1fr_auto] @max-md/page:gap-y-0 @md/page:gap-x-8 @2xl/page:p-6",
+          readyToAssign < 0 ? "rounded-2xl bg-money-out-soft text-foreground" : "lead valley")}>
         <div className="flex min-w-0 flex-col gap-1">
           <span className={cn("eyebrow", readyToAssign >= 0 && "text-panel-muted")}>{words.label}</span>
           <strong className="text-[clamp(1.5rem,1rem+5cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
@@ -387,7 +387,7 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
       activity: moneyColumn(rows.map(row => row.activityCents)),
       available: moneyColumn(rows.map(row => row.availableCents)),
     }}>
-    <div className="@container/plan w-full overflow-clip rounded-2xl border bg-card shadow-xs">
+    <div className="@container/plan surface w-full overflow-clip shadow-xs">
       <Table className="plan-table table-fixed">
         <TableHeader>
           <TableRow>
@@ -549,7 +549,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
   const row = "flex items-baseline justify-between gap-3 border-b py-2.5";
   return (
     <aside className={INSPECTOR_LAYOUT} data-slot="plan-inspector" aria-label={`${monthTitle(anchor)} plan summary`}>
-      <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-xs dark:shadow-none">
+      <section className="flex flex-col surface gap-1 p-4 shadow-xs dark:shadow-none">
         <h2 className="sheet-title">Plan summary</h2>
         {filtered ? <p className="pt-1 text-sm text-muted-foreground">{`Showing ${visibleCount} of ${categoryCount} categories. Totals cover all of them.`}</p> : null}
         <dl className="flex flex-col text-sm">
@@ -591,7 +591,7 @@ function CategoryInspector({ category, month, readyToAssign, onMove, variant = "
   const note = categoryNote(category);
   return (
     <aside className={variant === "panel" ? INSPECTOR_LAYOUT : "flex flex-col gap-4"} data-slot={variant === "panel" ? "plan-inspector" : undefined} aria-label={`${category.categoryName} details`}>
-      <section className={cn("flex flex-col gap-3", variant === "panel" && "rounded-2xl border bg-card p-4 shadow-xs dark:shadow-none")}>
+      <section className={cn("flex flex-col gap-3", variant === "panel" && "surface p-4 shadow-xs dark:shadow-none")}>
         {variant === "sheet" ? null : (
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-0.5">

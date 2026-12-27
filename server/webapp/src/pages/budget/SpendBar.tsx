@@ -18,9 +18,9 @@ export function SpendBar({ category }: { category: BudgetCategoryPlan }) {
   // Where the budget ended inside a full red track: budget over spending, as a share of the track.
   const tick = state === "over" && percent !== null && percent > 0 ? (100 * 100) / percent : null;
   return (
-    <div data-slot="spend-bar" data-state={state} className="absolute inset-be-1.5 end-2 h-1 w-20 rounded-full bg-muted"
+    <div data-slot="spend-bar" data-state={state} className="absolute meter inset-be-1.5 end-2 h-bar-thin w-20"
       title={percent === null ? "No budget" : `${percent}% of budget spent`} aria-hidden="true">
-      <div className={cn("absolute inset-y-0 start-0 rounded-full", FILL[state])} style={{ width: `${width}%` }} />
+      <div className={cn("absolute inset-y-0 start-0", FILL[state])} style={{ width: `${width}%` }} />
       {tick !== null ? (
         <div className="absolute -inset-y-0.5 w-0.5 bg-foreground" style={{ insetInlineStart: `${tick}%` }} />
       ) : null}

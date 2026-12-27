@@ -1,54 +1,53 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./original.css";
+
+/* A class named only in a test is not used by the app. */
+@source not "./**/*.test.*";
+@source not "./test";
 
 /* Bind the shadcn dark variant to `data-theme` on <html> so the toggle drives both style layers. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Figtree for interface text, Bricolage Grotesque for titles and lead figures (OFL, texts beside the files).
- * Each family loads two subsets: ₹ (U+20B9) lives only in latin-ext. */
-@font-face {
-    font-family: "Figtree";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 300 900;
-    src: url("./assets/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: "Figtree";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 300 900;
-    src: url("./assets/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2-variations");
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: "Bricolage Grotesque";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 200 800;
-    font-stretch: 75% 100%;
-    src: url("./assets/fonts/bricolage-grotesque-latin-opsz-wdth-wght.woff2") format("woff2-variations");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: "Bricolage Grotesque";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 200 800;
-    font-stretch: 75% 100%;
-    src: url("./assets/fonts/bricolage-grotesque-latin-ext-opsz-wdth-wght.woff2") format("woff2-variations");
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
 @theme inline {
-    --font-sans: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-    --font-heading: "Bricolage Grotesque", var(--font-sans);
+    /* Utilities read these names; original.css sets the values. */
+    --font-sans: var(--face-text);
+    --font-heading: var(--face-title);
+    --text-xs: var(--size-xs);
+    --text-sm: var(--size-sm);
+    --text-base: var(--size-base);
+    --text-lg: var(--size-lg);
+    --text-xl: var(--size-xl);
+    --text-2xl: var(--size-2xl);
+    --font-weight-medium: var(--weight-medium);
+    --font-weight-semibold: var(--weight-semibold);
+    --font-weight-bold: var(--weight-bold);
+    --radius-xs: var(--corner-mark);
+    --radius-sm: var(--corner-text);
+    --radius-md: calc(var(--corner-control) * 0.8);
+    --radius-lg: var(--corner-control);
+    --radius-xl: var(--corner-item);
+    --radius-2xl: var(--corner-sheet);
+    --radius-3xl: calc(var(--corner-sheet) + 0.25rem);
+    --radius-4xl: calc(var(--corner-sheet) + 0.5rem);
+    --radius-dialog: var(--corner-dialog);
+    --radius-check: var(--corner-check);
+    --radius-full: var(--corner-pill);
+    --shadow-xs: var(--lift-low);
+    --shadow-md: var(--lift-menu);
+    --shadow-card: var(--lift-card);
+    --shadow-lg: var(--lift-float);
+    --shadow-xl: var(--lift-dialog);
+    --blur-sm: var(--scrim-blur);
+    --spacing-touch: var(--touch);
+    --spacing-bar: var(--bar);
+    --spacing-bar-thin: var(--bar-thin);
+    --spacing-bar-thick: var(--bar-thick);
+    --default-transition-duration: var(--motion);
 
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-accent: var(--sidebar-accent);
     --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -60,7 +59,6 @@
     /* Editable control boundary: --border is decorative; this holds 3:1 so an empty field stays visible. */
     --color-control-border: var(--control-border);
     --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -79,15 +77,16 @@
     /* Money semantics describe an amount, never interaction: --positive only colours
      * a number, separated by hue from --color-primary. Colour is never the only signal. */
     --color-positive: var(--positive);
-    --color-positive-foreground: var(--positive-foreground);
     /* Money moved between the reader's own accounts: neither --positive nor
      * --destructive, and never --primary (teal means interactive). */
     --color-transfer: var(--transfer);
     /* A spending bar that used exactly its budget: a status, not a transfer, so a
      * deeper blue at its own hue. Under is --positive, over is --destructive. */
     --color-met: var(--met);
+    --color-funded: var(--funded);
+    --color-control-edge: var(--control-edge);
+    --color-control-fill: var(--control-fill);
     --color-warning: var(--warning);
-    --color-warning-foreground: var(--warning-foreground);
     /* Chart and key-figure meaning: money-in marks inflows, assets and positive
      * change; money-out marks outflows, debt and overspent. Nothing else. */
     --color-money-in: var(--money-in);
@@ -102,114 +101,6 @@
     --color-panel-foreground: var(--panel-foreground);
     --color-panel-muted: var(--panel-muted);
 
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-/* Light: white sheets on a cool neutral ground; one teal panel carries each page's lead figure. */
-:root {
-    --background: oklch(97.8% 0.005 172);
-    --foreground: oklch(25% 0.026 190);
-    --card: oklch(100% 0 0);
-    --card-foreground: oklch(25% 0.026 190);
-    --popover: oklch(100% 0 0);
-    --popover-foreground: oklch(25% 0.026 190);
-    --primary: oklch(44% 0.087 173);
-    --primary-foreground: oklch(100% 0 0);
-    --secondary: oklch(95.8% 0.007 178);
-    --secondary-foreground: oklch(25% 0.026 190);
-    --muted: oklch(95.8% 0.007 178);
-    --muted-foreground: oklch(46% 0.02 202);
-    --accent: oklch(94% 0.018 170);
-    --accent-foreground: oklch(25% 0.026 190);
-    --destructive: oklch(50% 0.17 27);
-    --destructive-foreground: oklch(100% 0 0);
-    --positive: oklch(45% 0.13 150);
-    --positive-foreground: oklch(100% 0 0);
-    --transfer: oklch(48% 0.11 250);
-    --met: oklch(50% 0.16 265);
-    --warning: oklch(55% 0.12 85);
-    --warning-foreground: oklch(99% 0.004 88);
-    --border: oklch(91% 0.009 182);
-    --input: oklch(88% 0.01 180);
-    --control-border: oklch(62% 0.006 95);
-    --ring: oklch(52% 0.11 197);
-    --money-in: oklch(44% 0.087 173);
-    --money-out: oklch(52% 0.12 35);
-    --money-in-soft: oklch(93% 0.042 164);
-    --warning-soft: oklch(92% 0.085 92);
-    --money-out-soft: oklch(91% 0.045 35);
-    --panel: oklch(40% 0.069 183);
-    --panel-foreground: oklch(100% 0 0);
-    --panel-muted: oklch(91% 0.03 197);
-    --radius: 0.625rem;
-    --sidebar: oklch(29% 0.043 185);
-    --sidebar-foreground: oklch(98% 0.01 165);
-    --sidebar-primary: oklch(89% 0.107 159);
-    --sidebar-primary-foreground: oklch(26% 0.05 185);
-    --sidebar-accent: oklch(38% 0.055 182);
-    --sidebar-accent-foreground: var(--sidebar-foreground);
-    --sidebar-border: oklch(41% 0.041 180);
-    --sidebar-negative: oklch(84% 0.11 32);
-    --sidebar-ring: oklch(89% 0.107 159);
-    /* The signed-in phone shell's bottom tab bar. Toasts sit above it. */
-    --bottom-bar-height: 3.5rem;
-}
-
-/* Dark: the rail sits a step below the ground; sheets and the teal panel sit a step above it. */
-[data-theme="dark"] {
-    --background: oklch(17% 0.013 198);
-    --foreground: oklch(94% 0.006 240);
-    --card: oklch(21.5% 0.016 198);
-    --card-foreground: oklch(94% 0.006 240);
-    --popover: oklch(24% 0.017 198);
-    --popover-foreground: oklch(94% 0.006 240);
-    --primary: oklch(80% 0.09 197);
-    --primary-foreground: oklch(17% 0.02 197);
-    --secondary: oklch(22.5% 0.009 240);
-    --secondary-foreground: oklch(94% 0.006 240);
-    --muted: oklch(22.5% 0.009 240);
-    --muted-foreground: oklch(74% 0.011 240);
-    --accent: oklch(26.5% 0.011 240);
-    --accent-foreground: oklch(94% 0.006 240);
-    /* 78%: light red ink must clear AA on the 10% wash the money chip composites (see tokenContrast). */
-    --destructive: oklch(78% 0.16 25);
-    --destructive-foreground: oklch(17% 0.02 25);
-    /* 86%: grass-green ink must clear AA on the 15% wash the money chip composites. */
-    --positive: oklch(86% 0.13 150);
-    --positive-foreground: oklch(17% 0.03 150);
-    --transfer: oklch(80% 0.1 250);
-    --met: oklch(74% 0.13 265);
-    --warning: oklch(84% 0.13 78);
-    --warning-foreground: oklch(20% 0.03 78);
-    --border: oklch(27% 0.009 240);
-    --input: oklch(32% 0.011 240);
-    --control-border: oklch(62% 0.012 240);
-    --ring: oklch(78% 0.1 197);
-    /* Dark steps are selected, not flipped: in and out sit inside the dark mark
-     * band at equal chroma. */
-    --money-in: oklch(66% 0.1 197);
-    --money-out: oklch(64% 0.1 48);
-    --money-in-soft: oklch(34% 0.06 192);
-    --warning-soft: oklch(35% 0.055 95);
-    --money-out-soft: oklch(32% 0.065 30);
-    --panel: oklch(32% 0.05 185);
-    --panel-foreground: oklch(97% 0.01 197);
-    --panel-muted: oklch(86% 0.035 197);
-    --sidebar: oklch(14% 0.019 195);
-    --sidebar-foreground: oklch(94% 0.006 240);
-    --sidebar-primary: oklch(80% 0.09 197);
-    --sidebar-primary-foreground: oklch(17% 0.02 197);
-    --sidebar-accent: oklch(23% 0.01 240);
-    --sidebar-accent-foreground: oklch(94% 0.006 240);
-    --sidebar-border: oklch(25% 0.008 240);
-    --sidebar-negative: var(--destructive);
-    --sidebar-ring: oklch(78% 0.1 197);
 }
 
 /* Anything focusable shows a solid 2px --ring, offset from the border; inputs
@@ -225,49 +116,88 @@
 /* Headline money: Bricolage set tight so size says it matters; minor digits are set
  * by `Figure`; tabular so a changing figure does not shift its row. */
 @utility figure {
-    font-family: var(--font-heading);
-    font-weight: 650;
+    font-family: var(--face-figure);
+    font-size: calc(1em * var(--figure-scale));
+    font-weight: var(--figure-weight);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.035em;
+    letter-spacing: var(--figure-tracking);
     line-height: 1;
 }
 
 /* A page title and a sheet title: Bricolage at display weight, the landing page's voice. */
 @utility display-title {
     font-family: var(--font-heading);
-    font-weight: 800;
-    letter-spacing: -0.04em;
+    font-weight: var(--title-weight);
+    letter-spacing: var(--title-tracking);
     line-height: 1;
     text-wrap: balance;
 }
 
 @utility sheet-title {
     font-family: var(--font-heading);
-    font-size: 1.1875rem;
+    font-size: var(--sheet-title-size);
     line-height: 1.2;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: var(--sheet-title-weight);
+    letter-spacing: var(--sheet-title-tracking);
 }
 
 @utility eyebrow {
     font-size: var(--text-xs);
     line-height: var(--text-xs--line-height);
-    font-weight: 650;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-weight: var(--eyebrow-weight);
+    letter-spacing: var(--eyebrow-tracking);
+    text-transform: var(--eyebrow-case);
     color: var(--color-muted-foreground);
+}
+
+@utility column-head {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: var(--weight-semibold);
+    letter-spacing: calc(var(--eyebrow-tracking) * 8 / 9);
+    text-transform: var(--eyebrow-case);
+    color: var(--color-muted-foreground);
+}
+
+/* A sheet on the page: a card, a table, a chart. */
+@utility surface {
+    border: var(--edge) solid var(--border);
+    border-radius: var(--radius-2xl);
+    background-color: var(--card);
+}
+
+/* The one panel that carries a page's lead figure. */
+@utility lead {
+    border-radius: var(--radius-2xl);
+    background-color: var(--panel);
+    color: var(--panel-foreground);
+}
+
+/* A bar's track. Its child is the fill. */
+@utility meter {
+    height: var(--bar);
+    border-radius: var(--radius-full);
+    background-color: var(--muted);
+    & > * { border-radius: var(--radius-full); }
+}
+
+/* A row of views or filters. The chosen one has aria-current, aria-pressed or data-active. */
+@utility view-strip {
+    border-radius: var(--radius-xl);
+    background-color: var(--muted);
+    padding: var(--spacing);
 }
 
 @utility touch-form {
     @media (pointer: coarse) {
         & :is(input:not([type="checkbox"], [type="radio"]), select, [data-slot="select-trigger"], [data-slot="input-group"]) {
-            min-height: calc(var(--spacing) * 11);
+            min-height: var(--touch);
         }
         & button:not([role="checkbox"], [role="radio"], [role="switch"]) {
-            min-height: calc(var(--spacing) * 11);
+            min-height: var(--touch);
         }
         :where(& button:not([role="checkbox"], [role="radio"], [role="switch"])) {
-            min-width: calc(var(--spacing) * 11);
+            min-width: var(--touch);
         }
     }
 }
@@ -297,6 +227,10 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+
+    .tabular-nums {
+        font-family: var(--face-number);
     }
 
     html {
@@ -355,7 +289,7 @@
     }
 }
 
-.bg-panel {
+.bg-panel, .lead {
     --ring: var(--panel-foreground);
 }
 
@@ -363,7 +297,7 @@
     .plan-table, .plan-table :is(thead, tbody) { display: block; }
     .plan-table tr {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 8rem;
+        grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 32);
         align-items: center;
     }
 }
@@ -383,7 +317,7 @@
     inset-block: 0;
     inset-inline-end: 0;
     inline-size: min(100%, 34rem);
-    background: url("./assets/valley.svg") right center / cover no-repeat;
+    background: var(--landscape) right center / cover no-repeat;
     mask-image: linear-gradient(90deg, transparent 2%, black 68%);
 }
 @container (width < 40rem) {
@@ -393,16 +327,16 @@
     }
 }
 
-.bg-panel .funding-progress {
+.lead .funding-progress {
     --muted: color-mix(in oklch, var(--panel-foreground) 22%, var(--panel));
     --primary: var(--sidebar-primary);
 }
 .funding-progress {
     appearance: none;
     inline-size: 100%;
-    block-size: 0.5rem;
+    block-size: var(--bar-thick);
     border: 0;
-    border-radius: 1rem;
+    border-radius: var(--radius-full);
     background: var(--muted);
     overflow: clip;
 }
@@ -420,7 +354,7 @@
 }
 
 .auth-landscape {
-    background-image: linear-gradient(var(--panel), transparent 35%), url("./assets/valley.svg");
+    background-image: linear-gradient(var(--panel), transparent 35%), var(--landscape);
     background-position: right bottom;
     background-size: 100% 55%, auto 55%;
     background-repeat: no-repeat;
@@ -453,7 +387,7 @@ details[open] > summary::after {
 
 @media (max-width: 40rem) {
     :is(button, summary, select, textarea, input:not([type="checkbox"], [type="radio"]), a) {
-        min-block-size: 44px;
-        min-inline-size: 44px;
+        min-block-size: var(--touch);
+        min-inline-size: var(--touch);
     }
 }

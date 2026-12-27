@@ -83,7 +83,7 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
   const body = <AssistantBody onClose={() => onOpenChange(false)} />;
   if (isDesktop) {
     return open ? (
-      <aside aria-label="Assistant" className="my-2.5 mr-2.5 flex w-[25rem] shrink-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card shadow-xs dark:shadow-none">
+      <aside aria-label="Assistant" className="my-2.5 mr-2.5 flex w-[25rem] shrink-0 flex-col overflow-hidden rounded-dialog border bg-card shadow-xs dark:shadow-none">
         {body}
       </aside>
     ) : null;

@@ -39,7 +39,10 @@ setup, and an unreachable server. Use seeded data for screenshots.
 
 ## Visual language
 
-The palette lives in [index.css](src/index.css).
+Colours, type, corners, depth, spacing and motion are tokens in
+[original.css](src/original.css). [index.css](src/index.css) maps them to
+utilities. Use `surface` for a sheet on the page, `lead` for the one panel with
+the page's main figure, `meter` for a bar and `view-strip` for a row of views.
 The locally hosted fonts are Figtree for controls and rows, and Bricolage
 Grotesque for titles and lead figures. Both need the Latin Extended subset
 for the rupee sign.
