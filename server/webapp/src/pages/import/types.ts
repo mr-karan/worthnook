@@ -63,7 +63,8 @@ export interface CategoryChoicePayload {
 
 export interface InflowChoicePayload {
   row: number;
-  category: string;
+  category?: string;
+  categoryId?: string;
   kind: "income" | "refund";
 }
 
@@ -101,6 +102,7 @@ export interface RefusedIssue {
   code: RefusedCode;
   reason: string;
   entry?: ImportEntry;
+  text?: string;
 }
 
 export interface SkippedIssue {
@@ -117,6 +119,7 @@ export interface AccountBalancePreview {
   oldOpeningBalanceCents: number;
   openingBalanceCents: number;
   clearedBalanceCents: number;
+  addedCents: number;
 }
 
 export interface ImportPreviewReport {
@@ -130,6 +133,9 @@ export interface ImportPreviewReport {
     rows: (PendingEntry & { matchId: string })[];
   };
   count: number;
+  alreadyImported: number;
+  moneyInCents: number;
+  moneyOutCents: number;
   transfers: number;
   columns: { name: string; samples: string[] }[];
   total: number;

@@ -91,5 +91,5 @@ test("every refused CSV issue carries a stable code", () => {
   expect(read('d;"a"x\n2025-01-31;1').refused).toMatchObject([{ row: 1, code: "bad_header" }]);
   expect(read('d;"open\n2025-01-31;1').refused).toContainEqual(expect.objectContaining({ row: 1, code: "unclosed_quote" }));
   expect(read('d;a\n"2025-01-31;1\n2025-01-31;2').refused).toMatchObject([{ row: 2, code: "unclosed_quote" }]);
-  expect(read("d;a\nnot-a-date;1").refused).toMatchObject([{ row: 2, code: "bad_row" }]);
+  expect(read("d;a\n Total ;1").refused).toMatchObject([{ row: 2, code: "bad_row", text: "Total, 1" }]);
 });

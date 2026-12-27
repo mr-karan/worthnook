@@ -19,6 +19,7 @@ export function StepPreview({
   headingRef,
   preview,
   previewBusy,
+  canImport,
   saving,
   importError,
   staleNotice,
@@ -26,11 +27,12 @@ export function StepPreview({
   onReviewDuplicates,
   onCheckAgain,
   onImport,
-  existingAccountIds,
+  accountNames,
 }: {
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   preview: ImportPreviewReport;
   previewBusy: boolean;
+  canImport: boolean;
   saving: boolean;
   importError: DescribedImportError | null;
   staleNotice: string | null;
@@ -38,7 +40,8 @@ export function StepPreview({
   onReviewDuplicates: () => void;
   onCheckAgain: () => void;
   onImport: () => void;
-  existingAccountIds: Set<string>;
+  /** Accounts already in the ledger, by ID. */
+  accountNames: Map<string, string>;
 }) {
   const [showLeftOut, setShowLeftOut] = useState(false);
 
@@ -93,13 +96,14 @@ export function StepPreview({
             <h3 id="preview-accounts-heading" className="text-sm font-semibold">Account balances</h3>
             <ul className="divide-y rounded-xl border bg-card">
               {preview.accounts.map(account => {
-                const isExisting = existingAccountIds.has(account.id);
+                const existingName = accountNames.get(account.id);
+                const isExisting = existingName !== undefined;
                 const openingChanged = isExisting && account.oldOpeningBalanceCents !== account.openingBalanceCents;
                 return (
                   <li key={account.id} className="flex flex-col gap-1 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="font-medium wrap-anywhere">
-                        {account.name}{" "}
+                        {existingName ?? account.name}{" "}
                         <span className="text-xs font-normal text-muted-foreground">
                           · {isExisting ? accountKindLabel(account.kind) : `New ${accountKindLabel(account.kind).toLowerCase()}`}
                         </span>
@@ -174,7 +178,7 @@ export function StepPreview({
         <div className="flex flex-col items-start gap-2 border-t pt-4">
           <Button
             type="button"
-            disabled={saving || previewBusy || !preview.fingerprint || preview.count === 0}
+            disabled={saving || !canImport || preview.count === 0}
             onClick={onImport}
           >
             {saving ? "Importing…" : buttonLabel}

@@ -89,7 +89,7 @@ export function describeImportError(
         return {
           kind: "connection_unknown",
           title: "The connection dropped during the import.",
-          detail: "We can't tell whether the entries were saved. Check again with a new preview — any rows already saved will show as already imported.",
+          detail: "It isn't clear whether the entries were saved. Check again with a new preview. Any rows already saved will show as already imported.",
         };
       }
       return {
@@ -108,7 +108,7 @@ export function describeImportError(
     return {
       kind: "connection_unknown",
       title: "The connection dropped during the import.",
-      detail: "We can't tell whether the entries were saved. Check again with a new preview — any rows already saved will show as already imported.",
+      detail: "It isn't clear whether the entries were saved. Check again with a new preview. Any rows already saved will show as already imported.",
     };
   }
   return {

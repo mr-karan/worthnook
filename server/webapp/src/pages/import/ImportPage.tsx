@@ -1,5 +1,5 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Link, UNSAFE_DataRouterContext, useBlocker } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useBlocker } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useAccounts } from "@/api/accounts";
@@ -18,7 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
@@ -37,6 +37,7 @@ import {
   type ExistingCategoryOption,
   type InflowDecision,
   inflowComplete,
+  normalizeName,
   StepDecisions,
 } from "./StepDecisions";
 import { type FileFormatState, StepFile } from "./StepFile";
@@ -51,6 +52,7 @@ import type {
   ImportSavedResult,
   InflowChoicePayload,
   PendingEntry,
+  RefusedIssue,
 } from "./types";
 
 const MAX_UPLOAD_BYTES = 16 * 1024 * 1024;
@@ -74,10 +76,6 @@ const EMPTY_COLUMNS: DetectedColumns = {
   accountMode: "fixed",
   fixedAccount: "Bank account",
 };
-
-function normalizeName(name: string): string {
-  return name.trim().toLowerCase();
-}
 
 function buildColumnMapping(columns: DetectedColumns): { mapping: CsvColumnMapping | null; duplicateError: string | null } {
   if (columns.date === undefined) return { mapping: null, duplicateError: null };
@@ -107,8 +105,16 @@ function buildColumnMapping(columns: DetectedColumns): { mapping: CsvColumnMappi
   return { mapping, duplicateError: null };
 }
 
-function RouterLeaveGuard({ dirty }: { dirty: boolean }) {
+const fileSettings = (choices: string | null) => choices && JSON.stringify((JSON.parse(choices) as ImportChoicesPayload).csv);
+
+function LeaveGuard({ dirty }: { dirty: boolean }) {
   const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   if (blocker.state !== "blocked") return null;
   return (
     <AlertDialog open onOpenChange={open => { if (!open) blocker.reset(); }}>
@@ -124,20 +130,6 @@ function RouterLeaveGuard({ dirty }: { dirty: boolean }) {
       </AlertDialogContent>
     </AlertDialog>
   );
-}
-
-function LeaveGuard({ dirty }: { dirty: boolean }) {
-  const dataRouter = useContext(UNSAFE_DataRouterContext);
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
-  return dataRouter ? <RouterLeaveGuard dirty={dirty} /> : null;
 }
 
 export function ImportPage() {
@@ -163,7 +155,7 @@ export function ImportPage() {
   const [transferEntries, setTransferEntries] = useState<Map<number, ImportEntry>>(() => new Map());
   const [pairs, setPairs] = useState<[number, number][]>([]);
   const [ordinary, setOrdinary] = useState<number[]>([]);
-  const [badRows, setBadRows] = useState<Map<number, string>>(() => new Map());
+  const [badRows, setBadRows] = useState<Map<number, RefusedIssue>>(() => new Map());
   const [leaveOut, setLeaveOut] = useState<number[]>([]);
   const [duplicateRows, setDuplicateRows] = useState<Map<number, PendingEntry & { matchId: string }>>(() => new Map());
   const [keepDuplicates, setKeepDuplicates] = useState<number[]>([]);
@@ -174,6 +166,7 @@ export function ImportPage() {
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewError, setPreviewError] = useState<DescribedImportError | null>(null);
   const [previewVersion, setPreviewVersion] = useState(0);
+  const [previewedKey, setPreviewedKey] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -205,7 +198,7 @@ export function ImportPage() {
     () => (accountsQ.data ?? boot.data?.accounts ?? []).filter(a => !a.archived),
     [accountsQ.data, boot.data?.accounts],
   );
-  const existingAccountIds = useMemo(() => new Set(openAccounts.map(a => a.id)), [openAccounts]);
+  const accountNames = useMemo(() => new Map(openAccounts.map(a => [a.id, a.name])), [openAccounts]);
 
   const existingCategories = useMemo<ExistingCategoryOption[]>(() => {
     const groups = new Map((boot.data?.categoryGroups ?? []).map(g => [g.id, g]));
@@ -252,7 +245,6 @@ export function ImportPage() {
             openingText: "",
             accountId: match.id,
             balance: undefined,
-            suggestedMatch: true,
           };
         } else {
           next[name] = {
@@ -350,7 +342,7 @@ export function ImportPage() {
         let changed = false;
         const next = new Map(prev);
         for (const r of newBad) {
-          if (next.get(r.row) !== r.reason) { next.set(r.row, r.reason); changed = true; }
+          if (next.get(r.row)?.reason !== r.reason) { next.set(r.row, r); changed = true; }
         }
         return changed ? next : prev;
       });
@@ -412,30 +404,23 @@ export function ImportPage() {
       }
     }
 
-    const categoriesMap = new Map<string, CategoryChoicePayload>();
+    const categories: CategoryChoicePayload[] = [];
     for (const name of sourceCategories) {
       const dec = categoryDecisions[name];
       if (!dec || dec.mode === "undecided") continue;
-      if (dec.mode === "existing") categoriesMap.set(name, { name, categoryId: dec.categoryId });
-      else if (dec.mode === "new_income") categoriesMap.set(name, { name, income: true });
-      else if (dec.mode === "new_refund") categoriesMap.set(name, { name, income: false });
+      if (dec.mode === "existing") categories.push({ name, categoryId: dec.categoryId });
+      else if (dec.mode === "new_income") categories.push({ name, income: true });
+      else if (dec.mode === "new_refund") categories.push({ name, income: false });
     }
 
     const inflowsPayload: InflowChoicePayload[] = [];
-    const existingById = new Map(existingCategories.map(c => [c.id, c]));
     for (const [rowKey, dec] of Object.entries(inflowDecisions)) {
       const rowNum = Number(rowKey);
       if (!inflowComplete(dec) || !dec.kind) continue;
-      if (dec.categoryMode === "existing") {
-        const cat = existingById.get(dec.categoryId);
-        if (!cat) continue;
-        inflowsPayload.push({ row: rowNum, category: cat.name, kind: dec.kind });
-        if (!categoriesMap.has(cat.name)) {
-          categoriesMap.set(cat.name, { name: cat.name, categoryId: cat.id });
-        }
-      } else {
-        inflowsPayload.push({ row: rowNum, category: dec.newCategoryName.trim(), kind: dec.kind });
-      }
+      // Typing the name of a category that exists means that category, not a second one.
+      const categoryId = dec.categoryMode === "existing" ? dec.categoryId : existingCategories.find(cat =>
+        cat.isIncome === (dec.kind === "income") && normalizeName(cat.name) === normalizeName(dec.newCategoryName))?.id;
+      inflowsPayload.push({ row: rowNum, kind: dec.kind, ...(categoryId ? { categoryId } : { category: dec.newCategoryName.trim() }) });
     }
 
     return {
@@ -451,7 +436,7 @@ export function ImportPage() {
         currency: currencyCode,
       },
       accounts: accountsPayload,
-      categories: [...categoriesMap.values()],
+      categories,
       inflows: inflowsPayload,
       keepDuplicates,
       restoreDeleted,
@@ -468,7 +453,6 @@ export function ImportPage() {
     duplicateTargetIds,
     sourceCategories,
     categoryDecisions,
-    inflowOnlyCategories,
     inflowDecisions,
     existingCategories,
     keepDuplicates,
@@ -483,7 +467,7 @@ export function ImportPage() {
     return payload ? JSON.stringify(payload) : null;
   }, [buildChoicesPayload]);
 
-  const runPreview = useCallback(async (currentFile: File, payload: ImportChoicesPayload) => {
+  const runPreview = useCallback(async (currentFile: File, choices: string) => {
     previewAbort.current?.abort();
     const controller = new AbortController();
     previewAbort.current = controller;
@@ -492,10 +476,11 @@ export function ImportPage() {
     try {
       const body = new FormData();
       body.set("file", currentFile);
-      body.set("choices", JSON.stringify(payload));
+      body.set("choices", choices);
       const report = await api.postForm<ImportPreviewReport>("/api/v1/auth/import/preview", body, controller.signal);
       if (controller.signal.aborted) return null;
       setPreview(report);
+      setPreviewedKey(choices);
       return report;
     } catch (err) {
       if (controller.signal.aborted) return null;
@@ -509,25 +494,30 @@ export function ImportPage() {
   // Automatically preview whenever file or choices change (and date order is settled).
   useEffect(() => {
     if (!file || fileError || !choicesKey || step === "done") return;
-    const payload = JSON.parse(choicesKey) as ImportChoicesPayload;
-    void runPreview(file, payload);
+    // Each preview sends the whole file, so wait for a pause in typing.
+    const timer = window.setTimeout(() => void runPreview(file, choicesKey), 300);
+    return () => window.clearTimeout(timer);
   }, [file, fileError, choicesKey, previewVersion, runPreview, step]);
 
-  const resetDecisionState = () => {
-    setAccountDrafts({});
-    setCategoryDecisions({});
-    setInflowOnlyCategories(new Map());
+  const resetRowDecisions = () => {
     setInflowEntries(new Map());
     setInflowDecisions({});
     setTransferEntries(new Map());
     setPairs([]);
     setOrdinary([]);
-    setBadRows(new Map());
-    setLeaveOut([]);
     setDuplicateRows(new Map());
     setKeepDuplicates([]);
     setDeletedRows(new Map());
     setRestoreDeleted([]);
+  };
+
+  const resetDecisionState = () => {
+    resetRowDecisions();
+    setAccountDrafts({});
+    setCategoryDecisions({});
+    setInflowOnlyCategories(new Map());
+    setBadRows(new Map());
+    setLeaveOut([]);
     setImportError(null);
     setStaleNotice(null);
   };
@@ -604,6 +594,19 @@ export function ImportPage() {
   const handleColumnsChange = (next: DetectedColumns) => {
     resetDecisionState();
     setColumns(next);
+    const dates = next.date !== columns.date;
+    const amounts = next.amount !== columns.amount || next.out !== columns.out || next.in !== columns.in;
+    if (!bytes || !file || (!dates && !amounts)) return;
+    const { dateOrder, dateOrderAmbiguous, ambiguousDateSample, decimal, grouping } =
+      redetectFromSettings(bytes, format.encoding, format.delimiter, format.headerRow, file.name, minorDigits, next);
+    setFormat(prev => ({ ...prev, ...(dates ? { dateOrder, dateOrderAmbiguous, ambiguousDateSample } : {}), ...(amounts ? { decimal, grouping } : {}) }));
+  };
+
+  const handleAccountChange = (name: string, next: AccountDraft) => {
+    const old = accountDrafts[name];
+    // Another destination means other duplicates, transfers and rows, so ask about them again.
+    if (old && (old.action !== next.action || old.accountId !== next.accountId)) resetRowDecisions();
+    setAccountDrafts(prev => ({ ...prev, [name]: next }));
   };
 
   const handleCurrencyChange = (nextCurrency: string) => {
@@ -617,6 +620,10 @@ export function ImportPage() {
     );
   };
 
+  const upToDate = choicesKey !== null && previewedKey === choicesKey && !previewError;
+  const updating = previewBusy || (choicesKey !== null && !upToDate && !previewError);
+  // The first step needs the file read with these settings. Its accounts and categories come later.
+  const fileRead = choicesKey !== null && fileSettings(previewedKey) === fileSettings(choicesKey) && !previewError;
   const fatalRefused = preview?.refused.some(r => r.code === "unclosed_quote" || r.code === "bad_header" || r.code === "no_rows") ?? false;
   const canContinueStep1 = Boolean(
     file &&
@@ -627,18 +634,15 @@ export function ImportPage() {
     preview &&
     !fatalRefused &&
     preview.sourceAccounts.length > 0 &&
-    !previewError,
+    fileRead,
   );
 
-  const accountRefused = new Set(
-    (preview?.refused ?? [])
-      .filter(r => r.code === "account_needed" || r.code === "account_exists" || r.code === "balance_mode_needed")
-      .map(r => r.code),
-  );
+  const importedBefore = (preview?.refused ?? []).some(r => r.code === "account_exists");
   const canContinueStep2 = Boolean(
     sourceAccounts.length > 0 &&
     duplicateTargetIds.size === 0 &&
-    !accountRefused.has("account_exists") &&
+    upToDate &&
+    !importedBefore &&
     sourceAccounts.every(name => {
       const draft = accountDrafts[name];
       if (!draft) return false;
@@ -649,6 +653,7 @@ export function ImportPage() {
   );
 
   const hasDecisions = Boolean(
+    preview?.refused.length ||
     sourceCategories.length > 0 ||
     inflowEntries.size > 0 ||
     transferEntries.size > 0 ||
@@ -659,6 +664,7 @@ export function ImportPage() {
 
   const hasUndecidedCategory = sourceCategories.some(name => (categoryDecisions[name]?.mode ?? "undecided") === "undecided");
   const canContinueStep3 = Boolean(
+    upToDate &&
     preview &&
     !hasUndecidedCategory &&
     preview.refused.length === 0 &&
@@ -666,9 +672,7 @@ export function ImportPage() {
   );
 
   const handleImport = async () => {
-    if (savingRef.current || !file || !preview?.fingerprint) return;
-    const payload = buildChoicesPayload();
-    if (!payload) return;
+    if (savingRef.current || !file || !choicesKey || !upToDate || !preview?.fingerprint) return;
     savingRef.current = true;
     setSaving(true);
     setImportError(null);
@@ -676,18 +680,18 @@ export function ImportPage() {
     try {
       const body = new FormData();
       body.set("file", file);
-      body.set("choices", JSON.stringify(payload));
+      body.set("choices", choicesKey);
       body.set("fingerprint", preview.fingerprint);
       const saved = await api.postForm<ImportSavedResult>("/api/v1/auth/import", body);
       setSavedResult(saved);
-      setSavedAccounts(preview.accounts);
+      setSavedAccounts(preview.accounts.map(a => ({ ...a, name: accountNames.get(a.id) ?? a.name })));
       setStep("done");
       void invalidateLedger(client);
     } catch (err) {
       const described = describeImportError(err, "import", currencyCode);
       if (described.kind === "stale") {
         setStaleNotice(`${described.title} ${described.detail}`);
-        const renewed = await runPreview(file, payload);
+        const renewed = await runPreview(file, choicesKey);
         if (renewed && renewed.refused.length > 0) setStep(3);
       } else {
         setImportError(described);
@@ -699,19 +703,17 @@ export function ImportPage() {
   };
 
   const handleCheckAgain = async () => {
-    if (!file) return;
-    const payload = buildChoicesPayload();
-    if (!payload) return;
-    const renewed = await runPreview(file, payload);
+    if (!file || !choicesKey) return;
+    const renewed = await runPreview(file, choicesKey);
     if (!renewed) return;
     setImportError(null);
-    const alreadyCount = renewed.skipped.filter(s => s.reason === "Already imported.").length;
+    const alreadyCount = renewed.alreadyImported;
     if (renewed.count === 0 && alreadyCount > 0) {
-      setStaleNotice(`Checked again: all ${alreadyCount.toLocaleString()} entries were already imported.`);
+      setStaleNotice("Your import was saved. Everything in this file is in the ledger.");
     } else if (alreadyCount > 0) {
-      setStaleNotice(`Checked again: ${alreadyCount.toLocaleString()} already imported, ${renewed.count.toLocaleString()} still left to import.`);
+      setStaleNotice(`Checked again: ${alreadyCount.toLocaleString()} already imported, ${renewed.count.toLocaleString()} still to import.`);
     } else {
-      setStaleNotice("Checked again: nothing from this file was saved yet. You can try importing again.");
+      setStaleNotice("Nothing from this file was saved. You can import it again.");
     }
   };
 
@@ -859,7 +861,7 @@ export function ImportPage() {
             onFormatChange={handleFormatChange}
             onColumnsChange={handleColumnsChange}
             preview={preview}
-            previewBusy={previewBusy}
+            previewBusy={updating && !fileRead}
             previewError={previewError}
             onRetryPreview={() => setPreviewVersion(v => v + 1)}
             duplicateColumnError={duplicateColumnError}
@@ -868,15 +870,25 @@ export function ImportPage() {
           />
         )}
 
+        {step !== 1 && step !== "done" && previewError && (
+          <Alert variant="destructive">
+            <AlertTitle>{previewError.title}</AlertTitle>
+            <AlertDescription className="flex flex-col items-start gap-2">
+              {previewError.detail}
+              <Button type="button" variant="outline" size="sm" onClick={() => setPreviewVersion(v => v + 1)}>Try again</Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {step === 2 && (
           <StepAccounts
             headingRef={headingRef}
             sourceAccounts={sourceAccounts}
             existingAccounts={openAccounts}
             drafts={accountDrafts}
-            onChange={(name, next) => setAccountDrafts(prev => ({ ...prev, [name]: next }))}
+            onChange={handleAccountChange}
             preview={preview}
-            previewBusy={previewBusy}
+            previewBusy={updating}
             duplicateTargetIds={duplicateTargetIds}
             onBack={() => setStep(1)}
             onContinue={() => setStep(hasDecisions ? 3 : 4)}
@@ -903,7 +915,7 @@ export function ImportPage() {
               setPairs(nextPairs);
               setOrdinary(nextOrdinary);
             }}
-            badRows={[...badRows.entries()].map(([row, reason]) => ({ row, reason }))}
+            badRows={[...badRows.values()]}
             leaveOut={leaveOut}
             onLeaveOutChange={setLeaveOut}
             duplicateRows={[...duplicateRows.values()]}
@@ -913,7 +925,7 @@ export function ImportPage() {
             restoreDeleted={restoreDeleted}
             onRestoreDeletedChange={setRestoreDeleted}
             preview={preview}
-            previewBusy={previewBusy}
+            previewBusy={updating}
             onBack={() => setStep(2)}
             onBackToFile={() => setStep(1)}
             onContinue={() => setStep(4)}
@@ -925,7 +937,8 @@ export function ImportPage() {
           <StepPreview
             headingRef={headingRef}
             preview={preview}
-            previewBusy={previewBusy}
+            previewBusy={updating}
+            canImport={upToDate && preview.fingerprint !== null}
             saving={saving}
             importError={importError}
             staleNotice={staleNotice}
@@ -936,7 +949,7 @@ export function ImportPage() {
             }}
             onCheckAgain={() => void handleCheckAgain()}
             onImport={() => void handleImport()}
-            existingAccountIds={existingAccountIds}
+            accountNames={accountNames}
           />
         )}
 

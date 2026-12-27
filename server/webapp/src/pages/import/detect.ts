@@ -168,38 +168,20 @@ function looksLikeAmount(raw: string): boolean {
   return /^[+-]?\s*\(?[^\d]*\d[\d,.\s'\u00a0\u202f]*\)?(?:\s*(?:dr|cr))?$/i.test(trimmed) && /\d/.test(trimmed);
 }
 
+/** The header is the row with the most familiar column names. Without any, it is the row just above the first date. */
 export function detectHeaderRow(records: ParsedRecord[]): number {
-  const nonEmpty = records.filter(r => r.fields.some(f => f.trim() !== ""));
-  if (nonEmpty.length === 0) return 1;
-  // Find the dominant column width from the data area (up to 60 rows).
-  const sample = nonEmpty.slice(0, 60);
-  const counts = new Map<number, number>();
-  for (const r of sample) {
-    const trimmedLen = trimTrailingEmpty(r.fields, 1).length;
-    if (trimmedLen >= 2) counts.set(trimmedLen, (counts.get(trimmedLen) ?? 0) + 1);
+  const rows = records.filter(r => r.fields.some(f => f.trim())).slice(0, 60);
+  const isData = (r: ParsedRecord) => r.fields.some(looksLikeDate);
+  let best: ParsedRecord | undefined, most = 1;
+  for (const row of rows) {
+    const known = isData(row) ? 0 : row.fields.filter(f => KNOWN_HEADERS.has(normalizeHeader(f))).length;
+    if (known > most) { best = row; most = known; }
   }
-  let width = 0;
-  let bestCount = 0;
-  for (const [w, c] of counts) {
-    if (c > bestCount || (c === bestCount && w > width)) {
-      width = w;
-      bestCount = c;
-    }
-  }
-  if (width < 2) return 1;
-
-  const candidates = sample.filter(r => trimTrailingEmpty(r.fields, width).length === width);
-  const first = candidates[0];
-  if (!first) return 1;
-
-  const fields = first.fields.slice(0, width);
-  const hasDateOrAmount = fields.some(f => looksLikeDate(f) || looksLikeAmount(f));
-  const knownMatches = fields.filter(f => KNOWN_HEADERS.has(normalizeHeader(f))).length;
-  if (knownMatches >= 1 && !hasDateOrAmount) return first.record;
-  if (!hasDateOrAmount && candidates[1]?.fields.some(f => looksLikeDate(f) || looksLikeAmount(f))) {
-    return first.record;
-  }
-  return 0;
+  if (best) return best.record;
+  const first = rows.findIndex(isData);
+  if (first < 0) return 1;
+  const above = rows[first - 1];
+  return above && above.fields.filter(f => f.trim()).length >= 2 && !above.fields.some(looksLikeAmount) ? above.record : 0;
 }
 
 export interface DetectedColumns {
@@ -534,6 +516,15 @@ export interface DetectedCsv {
   grouping: CsvGrouping;
 }
 
+type DetectedValues = Pick<DetectedCsv, "dateOrder" | "dateOrderAmbiguous" | "ambiguousDateSample" | "decimal" | "grouping">;
+
+function detectValues(rows: string[][], columns: DetectedColumns, minorDigits: number): DetectedValues {
+  const read = (index: number | undefined) => index === undefined ? [] : rows.map(row => row[index] ?? "");
+  const { dateOrder, ambiguous, sampleRaw } = detectDateOrder(read(columns.date));
+  const amounts = columns.amountMode === "single" ? read(columns.amount) : [...read(columns.out), ...read(columns.in)];
+  return { dateOrder, dateOrderAmbiguous: ambiguous, ambiguousDateSample: sampleRaw, ...detectNumberFormat(amounts, minorDigits) };
+}
+
 /** Extract column headers, sample values, and detected format settings from raw CSV bytes. */
 export function detectCsv(bytes: Uint8Array, fileName: string, minorDigits: number): DetectedCsv {
   const { encoding, text } = decodeBytes(bytes);
@@ -543,7 +534,7 @@ export function detectCsv(bytes: Uint8Array, fileName: string, minorDigits: numb
   return analyzeRecords(encoding, delimiter, headerRow, records, fileName, minorDigits);
 }
 
-/** Re-detect column mapping, date order, and number format when encoding, delimiter, or headerRow changes. */
+/** Detects the rest again after a person corrects the encoding, the separator, the header row or the columns. */
 export function redetectFromSettings(
   bytes: Uint8Array,
   encoding: CsvEncoding,
@@ -551,15 +542,10 @@ export function redetectFromSettings(
   headerRow: number,
   fileName: string,
   minorDigits: number,
+  columns?: DetectedColumns,
 ): DetectedCsv {
-  let text: string;
-  try {
-    text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
-  } catch {
-    text = new TextDecoder("windows-1252").decode(bytes);
-  }
-  const records = scanRecords(text, delimiter);
-  return analyzeRecords(encoding, delimiter, headerRow, records, fileName, minorDigits);
+  const text = new TextDecoder(encoding).decode(bytes);
+  return analyzeRecords(encoding, delimiter, headerRow, scanRecords(text, delimiter), fileName, minorDigits, columns);
 }
 
 function analyzeRecords(
@@ -569,6 +555,7 @@ function analyzeRecords(
   records: ParsedRecord[],
   fileName: string,
   minorDigits: number,
+  chosen?: DetectedColumns,
 ): DetectedCsv {
   let headerFields: string[] = [];
   const dataRows: string[][] = [];
@@ -587,26 +574,14 @@ function analyzeRecords(
     samples: dataRows.slice(0, 5).map(row => row[i] ?? ""),
   }));
 
-  const columns = detectColumns(
+  const columns = chosen ?? detectColumns(
     headers.map(h => h.name),
     dataRows,
     fileName,
     headerRow > 0,
   );
 
-  const dateValues = columns.date !== undefined ? dataRows.map(row => row[columns.date!] ?? "") : [];
-  const { dateOrder, ambiguous: dateOrderAmbiguous, sampleRaw: ambiguousDateSample } = detectDateOrder(dateValues);
-
-  const amountValues: string[] = [];
-  if (columns.amountMode === "single" && columns.amount !== undefined) {
-    for (const row of dataRows) amountValues.push(row[columns.amount] ?? "");
-  } else if (columns.amountMode === "split") {
-    for (const row of dataRows) {
-      if (columns.out !== undefined) amountValues.push(row[columns.out] ?? "");
-      if (columns.in !== undefined) amountValues.push(row[columns.in] ?? "");
-    }
-  }
-  const { decimal, grouping } = detectNumberFormat(amountValues, minorDigits);
+  const values = detectValues(dataRows, columns, minorDigits);
 
   return {
     encoding,
@@ -614,10 +589,6 @@ function analyzeRecords(
     headerRow,
     headers,
     columns,
-    dateOrder,
-    dateOrderAmbiguous,
-    ambiguousDateSample,
-    decimal,
-    grouping,
+    ...values,
   };
 }

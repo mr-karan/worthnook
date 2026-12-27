@@ -55,8 +55,12 @@ function run(tx: DbOrTx, { bytes, choices, input }: Awaited<ReturnType<typeof pr
   const result = writeImport(tx, entries, choices);
   refused.push(...result.refused);
   skipped.push(...result.skipped);
+  const left = new Set(choices.accounts.filter(a => a.action === "skip").map(a => a.name));
+  const sum = (amounts: number[]) => amounts.reduce((total, cents) => total + cents, 0);
   const report = { ...result, refused, skipped, columns, total, samples: entries.slice(0, 5),
-    sourceAccounts: [...new Set(entries.map(e => e.account))], sourceCategories: [...new Set(entries.map(e => e.category).filter(Boolean))] };
+    moneyInCents: sum(entries.map(e => Math.max(e.amountCents, 0))), moneyOutCents: sum(entries.map(e => Math.max(-e.amountCents, 0))),
+    sourceAccounts: [...new Set(entries.map(e => e.account))],
+    sourceCategories: [...new Set(entries.flatMap(e => e.category && !left.has(e.account) ? [e.category] : []))] };
   const fingerprint = choices.csv.columns && !refused.length ? revision(tx, input) + "." + hash(report) : null;
   return { ...report, fingerprint };
 }

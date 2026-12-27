@@ -131,3 +131,17 @@ test("non-boolean status column is not mistakenly mapped to cleared", () => {
   const detected = detectCsv(utf8(csv), "bank.csv", 2);
   expect(detected.columns.cleared).toBeUndefined();
 });
+
+test("a statement with title lines above the header and a total below it is read from the header", () => {
+  const text = "Statement of account,,,,,\nPeriod,1 Dec 2026 to 31 Dec 2026,,,,\nDate,Narration,Chq./Ref.No.,Withdrawal Amt.,Deposit Amt.,Closing Balance\n"
+    + '01/12/26,SHOP,1,"1,250.50",,0.00\n15/12/26,SALARY,2,,"1,40,000.00",0.00\nTotal,,,"1,250.50","1,40,000.00",\n';
+  expect(detectCsv(new TextEncoder().encode(text), "statement.csv", 2)).toMatchObject({
+    headerRow: 3, dateOrder: "DMY", decimal: ".", grouping: ",", columns: { date: 0, payee: 1, amountMode: "split", out: 3, in: 4 },
+  });
+});
+
+test("unfamiliar column names are found above the first date, and a file without names has none", () => {
+  const read = (text: string) => detectCsv(new TextEncoder().encode(text), "x.csv", 2).headerRow;
+  expect(read("Dag,Wat,Hoeveel\n2026-12-01,Shop,5\n")).toBe(1);
+  expect(read("2026-12-01,Shop,5\n2026-12-02,Shop,6\n")).toBe(0);
+});

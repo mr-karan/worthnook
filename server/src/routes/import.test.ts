@@ -484,3 +484,33 @@ test("every refused decision carries a stable code", async () => {
   expect((await upload(file + "2025-02-03,-1,Bank,Cafe,Food,\n", choices)).body.refused)
     .toMatchObject([{ code: "account_exists" }]);
 });
+
+test("money in can go to a chosen category even when the file uses its name for another", async () => {
+  const { call, upload, save, entries } = setup();
+  const { body: { group } } = await call("category-groups", { name: "Own" });
+  const [food, other] = await Promise.all(["Food", "Other"].map(async name => (await call("categories", { name, groupId: group.id })).body.category.id));
+  const data = file + "2025-02-03,4,Bank,Shop,,\n";
+  const mapped = { ...choices, categories: [{ name: "Food", categoryId: other }] };
+  const { count, preview } = await save(data, { ...mapped, inflows: [{ row: 3, categoryId: food, kind: "refund" }] });
+  expect(count).toBe(2);
+  expect(preview).toMatchObject({ moneyInCents: 400, moneyOutCents: 310, alreadyImported: 0 });
+  expect(entries().map(e => e.categoryId)).toEqual([other, food]);
+  expect((await upload(data, { ...mapped, inflows: [{ row: 3, categoryId: food, kind: "income" }], accounts: [{ ...bank, name: "Bank" }] })).body.alreadyImported).toBe(2);
+  for (const bad of [{}, { categoryId: food, category: "Food" }]) {
+    expect((await upload(data, { ...mapped, inflows: [{ row: 3, kind: "refund", ...bad }] })).status).toBe(400);
+  }
+});
+
+test("a skipped account's categories need no choice", async () => {
+  const { upload } = setup();
+  const { body } = await upload(file + "2025-02-03,-4,Cash,Shop,Fun,\n", { csv, accounts: [bank, { name: "Cash", action: "skip" }] });
+  expect(body).toMatchObject({ sourceAccounts: ["Bank", "Cash"], sourceCategories: ["Food"] });
+});
+
+test("the balance choice counts entries that still need a decision", async () => {
+  const { call, upload } = setup();
+  const { body: { account } } = await call("accounts", { name: "Current", openingBalanceCents: 5000 });
+  const { body } = await upload(file + "2025-02-03,40,Bank,Pay,,\n", { csv, accounts: [{ name: "Bank", action: "add", accountId: account.id }] });
+  expect(body.accounts).toMatchObject([{ beforeCents: 5000, addedCents: 3690 }]);
+  expect(body.refused.map((r: { code: string }) => r.code)).toEqual(["inflow_needs_category", "balance_mode_needed"]);
+});

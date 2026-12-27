@@ -1,18 +1,18 @@
 import { useState } from "react";
 
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { fmtExact } from "@/lib/money";
 import { cn } from "cn";
 import { formatEntryDate } from "./detect";
 import { ExpandableList } from "./ExpandableList";
-import type { ImportEntry, ImportPreviewReport, PendingEntry } from "./types";
+import type { ImportEntry, ImportPreviewReport, PendingEntry, RefusedCode, RefusedIssue } from "./types";
 
 export interface ExistingCategoryOption {
   id: string;
@@ -42,7 +42,9 @@ export function inflowComplete(decision: InflowDecision | undefined): boolean {
     : decision.newCategoryName.trim() !== "";
 }
 
-function normalizeName(name: string): string {
+const HAS_CONTROL = new Set<RefusedCode>(["bad_row", "possible_transfer", "inflow_needs_category", "inflow_category_kind", "invalid_category"]);
+
+export function normalizeName(name: string): string {
   return name.trim().toLowerCase();
 }
 
@@ -91,7 +93,7 @@ export function StepDecisions({
   pairs: [number, number][];
   ordinary: number[];
   onTransfersChange: (nextPairs: [number, number][], nextOrdinary: number[]) => void;
-  badRows: { row: number; reason: string }[];
+  badRows: RefusedIssue[];
   leaveOut: number[];
   onLeaveOutChange: (next: number[]) => void;
   duplicateRows: (PendingEntry & { matchId: string })[];
@@ -126,16 +128,15 @@ export function StepDecisions({
   const keepSet = new Set(keepDuplicates);
   const restoreSet = new Set(restoreDeleted);
 
-  const badByReason = new Map<string, number[]>();
+  const badByReason = new Map<string, RefusedIssue[]>();
   for (const item of badRows) {
-    const list = badByReason.get(item.reason) ?? [];
-    list.push(item.row);
-    badByReason.set(item.reason, list);
+    const list = badByReason.get(item.reason);
+    if (list) list.push(item);
+    else badByReason.set(item.reason, [item]);
   }
 
-  const transferWarnings = (preview?.refused ?? []).filter(
-    r => r.code === "transfer_notes_too_long" || r.code === "transfer_missing_pair" || r.code === "invalid_transfer_pair",
-  );
+  // Everything else has its own control below.
+  const others = (preview?.refused ?? []).filter(r => !HAS_CONTROL.has(r.code));
   const invalidCategoryIssues = (preview?.refused ?? []).filter(r => r.code === "invalid_category");
 
   // Group inflows by payee name so 40 salaries from one employer are one choice.
@@ -170,6 +171,14 @@ export function StepDecisions({
         <CardDescription>Review what needs a choice before the final preview.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
+        {others.length > 0 && (
+          <Alert variant="destructive">
+            <AlertTitle>Change these before you import</AlertTitle>
+            <AlertDescription>
+              <ExpandableList items={others} limit={5} keyOf={(_, i) => i} renderItem={item => <>Row {item.row}: {item.reason}</>} />
+            </AlertDescription>
+          </Alert>
+        )}
         {sourceCategories.length > 0 && (
           <section aria-labelledby="dec-categories-heading" className="flex flex-col gap-3">
             <h3 id="dec-categories-heading" className="text-sm font-semibold">Categories in the file</h3>
@@ -273,10 +282,12 @@ export function StepDecisions({
                 }}
               />
             )}
-            <div className="flex flex-col gap-3">
-              {[...inflowsByPayee.entries()].map(([key, group], idx) => (
+            <ExpandableList
+              items={[...inflowsByPayee.entries()]}
+              limit={10}
+              keyOf={([key]) => key}
+              renderItem={([, group], idx) => (
                 <InflowPayeeGroup
-                  key={key || `empty-${idx}`}
                   idBase={`inflow-group-${idx}`}
                   label={group.label}
                   rows={group.rows}
@@ -285,19 +296,14 @@ export function StepDecisions({
                   expenseCategories={expenseCategories}
                   onUpdate={onInflowsChange}
                 />
-              ))}
-            </div>
+              )}
+            />
           </section>
         )}
 
         {transferEntries.length > 0 && (
           <section aria-labelledby="dec-transfers-heading" className="flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0">
             <h3 id="dec-transfers-heading" className="text-sm font-semibold">Possible transfers</h3>
-            {transferWarnings.map(w => (
-              <Alert key={`${w.row}-${w.code}`} variant="destructive">
-                <AlertTitle>Row {w.row}: {w.reason}</AlertTitle>
-              </Alert>
-            ))}
             <ExpandableList
               items={[...transferGroups.entries()]}
               limit={5}
@@ -326,7 +332,8 @@ export function StepDecisions({
               </Button>
             </div>
             <div className="flex flex-col gap-3">
-              {[...badByReason.entries()].map(([reason, rows], idx) => {
+              {[...badByReason].map(([reason, issues], idx) => {
+                const rows = issues.map(issue => issue.row);
                 const allLeft = rows.every(r => leaveSet.has(r));
                 const checkId = `leave-out-group-${idx}`;
                 return (
@@ -336,11 +343,11 @@ export function StepDecisions({
                       <Badge variant="secondary">{rows.length.toLocaleString()} {rows.length === 1 ? "row" : "rows"}</Badge>
                     </div>
                     <ExpandableList
-                      items={rows}
+                      items={issues}
                       limit={5}
-                      className="flex flex-wrap gap-1.5 text-xs text-muted-foreground tabular-nums"
-                      keyOf={row => row}
-                      renderItem={row => <span className="rounded bg-muted px-1.5 py-0.5">Row {row}</span>}
+                      className="flex flex-col gap-1 text-xs text-muted-foreground wrap-anywhere"
+                      keyOf={issue => issue.row}
+                      renderItem={issue => <>Row {issue.row}{issue.text && `: ${issue.text}`}</>}
                     />
                     <div className="flex items-center gap-2 pt-1">
                       <Checkbox
@@ -492,10 +499,9 @@ function InflowControlFields({
   return (
     <div className="grid gap-2 sm:grid-cols-3">
       <Field>
-        <FieldLabel htmlFor={`${idBase}-kind`} className="sr-only">Kind</FieldLabel>
         <NativeSelect
           id={`${idBase}-kind`}
-          aria-label="Inflow kind"
+          aria-label="Income or refund"
           className="w-full"
           value={value.kind}
           onChange={event => {
@@ -504,25 +510,19 @@ function InflowControlFields({
               onChange({ kind: "", categoryMode: "existing", categoryId: "", newCategoryName: "" });
               return;
             }
-            const nextOpts = kind === "income" ? incomeCategories : expenseCategories;
-            const first = nextOpts[0];
-            onChange(
-              first
-                ? { kind, categoryMode: "existing", categoryId: first.id, newCategoryName: "" }
-                : { kind, categoryMode: "new", categoryId: "", newCategoryName: value.newCategoryName },
-            );
+            const any = kind === "income" ? incomeCategories.length : expenseCategories.length;
+            onChange({ kind, categoryMode: any ? "existing" : "new", categoryId: "", newCategoryName: any ? "" : value.newCategoryName });
           }}
         >
-          <NativeSelectOption value="">Choose kind…</NativeSelectOption>
+          <NativeSelectOption value="">Income or refund…</NativeSelectOption>
           <NativeSelectOption value="income">Income</NativeSelectOption>
           <NativeSelectOption value="refund">Refund</NativeSelectOption>
         </NativeSelect>
       </Field>
       <Field>
-        <FieldLabel htmlFor={`${idBase}-cat`} className="sr-only">Category</FieldLabel>
         <NativeSelect
           id={`${idBase}-cat`}
-          aria-label="Inflow category"
+          aria-label="Category"
           className="w-full"
           disabled={!value.kind}
           value={selectVal}
@@ -546,7 +546,6 @@ function InflowControlFields({
       </Field>
       {value.kind && value.categoryMode === "new" && (
         <Field>
-          <FieldLabel htmlFor={`${idBase}-new-name`} className="sr-only">New category name</FieldLabel>
           <Input
             id={`${idBase}-new-name`}
             aria-label="New category name"
@@ -757,6 +756,7 @@ function TransferGroupCard({
           <label className="flex cursor-pointer items-center gap-2">
             <input
               type="radio"
+              className="accent-primary"
               name={idBase}
               checked={isPaired}
               onChange={() => setPair(out.row, into.row)}
@@ -766,6 +766,7 @@ function TransferGroupCard({
           <label className="flex cursor-pointer items-center gap-2">
             <input
               type="radio"
+              className="accent-primary"
               name={idBase}
               checked={isSeparate}
               onChange={() => setSeparate([out.row, into.row])}

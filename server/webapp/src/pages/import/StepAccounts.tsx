@@ -15,7 +15,6 @@ export interface AccountDraft {
   openingText: string;
   accountId: string;
   balance?: "keep" | "add";
-  suggestedMatch?: boolean;
 }
 
 const KIND_OPTIONS: readonly { value: AccountKind; label: string }[] = [
@@ -60,11 +59,7 @@ export function StepAccounts({
 }) {
   const existingById = new Map(existingAccounts.map(a => [a.id, a]));
   const previewByName = new Map<string, AccountBalancePreview>((preview?.accounts ?? []).map(a => [a.name, a]));
-  const existsRefusedNames = new Set(
-    (preview?.refused ?? [])
-      .filter(r => r.code === "account_exists")
-      .map(r => r.reason),
-  );
+  const importedBefore = (preview?.refused ?? []).some(r => r.code === "account_exists");
   const allSkipped = sourceAccounts.length > 0 && sourceAccounts.every(name => drafts[name]?.action === "skip");
 
   return (
@@ -86,23 +81,20 @@ export function StepAccounts({
           const opening = parseOpeningBalance(draft.openingText);
           const target = draft.action === "add" ? existingById.get(draft.accountId) : undefined;
           const isDuplicateTarget = draft.action === "add" && duplicateTargetIds.has(draft.accountId);
-          const existsIssue = [...existsRefusedNames].find(reason => reason.startsWith(`${name} `) || reason.includes(name));
+          // A new account keeps the ID of the one an earlier import made from this name.
+          const earlier = importedBefore && draft.action === "new" && previewAcc ? existingById.get(previewAcc.id) : undefined;
+          const suggested = target?.name.trim().toLowerCase() === name.trim().toLowerCase();
 
-          let delta = 0;
-          if (previewAcc) {
-            delta = draft.action === "add" && draft.balance === "keep"
-              ? previewAcc.oldOpeningBalanceCents - previewAcc.openingBalanceCents
-              : previewAcc.afterCents - previewAcc.beforeCents;
-          }
-          const afterIfAdd = target ? target.balanceCents + delta : 0;
-          const newOpeningIfKeep = target ? target.openingBalanceCents - delta : 0;
+          const added = previewAcc?.addedCents ?? 0;
+          const afterIfAdd = target ? target.balanceCents + added : 0;
+          const newOpeningIfKeep = target ? target.openingBalanceCents - added : 0;
 
           return (
             <section key={name} aria-labelledby={`${idBase}-title`} className="flex flex-col gap-4 rounded-xl border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 id={`${idBase}-title`} className="font-semibold wrap-anywhere">{name}</h3>
-                {draft.suggestedMatch && draft.action === "add" && (
-                  <Badge variant="secondary">Matches existing</Badge>
+                {suggested && (
+                  <Badge variant="secondary">Same name</Badge>
                 )}
               </div>
 
@@ -111,6 +103,7 @@ export function StepAccounts({
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="radio"
+                    className="accent-primary"
                     name={`${idBase}-action`}
                     value="new"
                     checked={draft.action === "new"}
@@ -122,6 +115,7 @@ export function StepAccounts({
                   <label className="flex cursor-pointer items-center gap-2 text-sm">
                     <input
                       type="radio"
+                      className="accent-primary"
                       name={`${idBase}-action`}
                       value="add"
                       checked={draft.action === "add"}
@@ -138,6 +132,7 @@ export function StepAccounts({
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="radio"
+                    className="accent-primary"
                     name={`${idBase}-action`}
                     value="skip"
                     checked={draft.action === "skip"}
@@ -149,24 +144,19 @@ export function StepAccounts({
 
               {draft.action === "new" && (
                 <div className="flex flex-col gap-4">
-                  {existsIssue && (
+                  {earlier && (
                     <Alert variant="warning">
-                      <AlertTitle>{existsIssue}</AlertTitle>
-                      {existingAccounts.length > 0 && (
-                        <div className="pt-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const match = existingAccounts.find(a => a.name.trim().toLowerCase() === name.trim().toLowerCase()) ?? existingAccounts[0]!;
-                              onChange(name, { ...draft, action: "add", accountId: match.id, balance: undefined });
-                            }}
-                          >
-                            Switch to Add to existing
-                          </Button>
-                        </div>
-                      )}
+                      <AlertTitle>{earlier.name} was made by an earlier import of this account.</AlertTitle>
+                      <div className="pt-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onChange(name, { ...draft, action: "add", accountId: earlier.id, balance: undefined })}
+                        >
+                          Add to {earlier.name}
+                        </Button>
+                      </div>
                     </Alert>
                   )}
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -205,7 +195,7 @@ export function StepAccounts({
                   </div>
                   {previewAcc && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                      Balance after import: <strong className="text-foreground">{fmtExact(previewAcc.afterCents)}</strong>
+                      Balance after import: <strong className="text-foreground">{fmtExact((opening.cents ?? 0) + added)}</strong>
                     </p>
                   )}
                 </div>
@@ -235,7 +225,7 @@ export function StepAccounts({
                     <div className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3 text-sm">
                       <div className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums">
                         <span>Today’s balance: <strong>{fmtExact(target.balanceCents)}</strong></span>
-                        {previewAcc && (
+                        {previewAcc && draft.balance && (
                           <span>
                             Balance after:{" "}
                             <strong>
@@ -249,9 +239,9 @@ export function StepAccounts({
                         <label className="flex cursor-pointer items-start gap-2">
                           <input
                             type="radio"
+                            className="mt-1 accent-primary"
                             name={`${idBase}-balance`}
                             value="keep"
-                            className="mt-1"
                             checked={draft.balance === "keep"}
                             onChange={() => onChange(name, { ...draft, balance: "keep" })}
                           />
@@ -266,9 +256,9 @@ export function StepAccounts({
                         <label className="flex cursor-pointer items-start gap-2">
                           <input
                             type="radio"
+                            className="mt-1 accent-primary"
                             name={`${idBase}-balance`}
                             value="add"
-                            className="mt-1"
                             checked={draft.balance === "add"}
                             onChange={() => onChange(name, { ...draft, balance: "add" })}
                           />

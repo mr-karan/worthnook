@@ -126,7 +126,8 @@ function parseDate(value: string, order: string, latest: string) {
     const date = [part("Y").padStart(4, "20"), part("M").padStart(2, "0"), part("D").padStart(2, "0")].join("-");
     if (isValidYmd(date) && date >= EARLIEST_TRANSACTION_DATE && date <= latest) return date;
   }
-  throw new Error(`Use a real date in ${order} order between ${EARLIEST_TRANSACTION_DATE} and ${latest}.`);
+  const words = { YMD: "year, month, day", DMY: "day, month, year", MDY: "month, day, year" }[order];
+  throw new Error(`No real date between ${EARLIEST_TRANSACTION_DATE} and ${latest} when read as ${words}.`);
 }
 
 function entry(row: number, fields: string[], o: Format): Entry {
@@ -202,7 +203,8 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
       entries.push(entry(row, fields, format));
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      refused.push({ row, code: reason === unclosed ? "unclosed_quote" : "bad_row", reason: error.message });
+      refused.push({ row, code: reason === unclosed ? "unclosed_quote" : "bad_row", reason: error.message,
+        text: fields.map(field => field.trim().slice(0, 60)).filter(Boolean).join(", ").slice(0, 120) });
     }
   }
   if (!total) refused.push({ row: Math.max(1, options.headerRow), code: "no_rows", reason: "No data rows found." });
