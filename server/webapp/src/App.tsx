@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 
 import { AuthShell } from "@/components/shell/AuthShell";
@@ -8,20 +8,9 @@ import { LoginPage, SessionPending } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { InviteAcceptPage, SetupPage } from "@/pages/SetupPage";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
+import { PAGES } from "@/pages/pages";
 
-function lazyPage<K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) {
-  return lazy(() => loader().then((module) => ({ default: module[name] })));
-}
-
-const AppShell = lazyPage(() => import("@/components/shell/AppShell"), "AppShell");
-const AccountsPage = lazyPage(() => import("@/pages/AccountsPage"), "AccountsPage");
-const GoalsPage = lazyPage(() => import("@/pages/GoalsPage"), "GoalsPage");
-const ReportsPage = lazyPage(() => import("@/pages/ReportsPage"), "ReportsPage");
-const BillsPage = lazyPage(() => import("@/pages/BillsPage"), "BillsPage");
-const BudgetPage = lazyPage(() => import("@/pages/BudgetPage"), "BudgetPage");
-const OverviewPage = lazyPage(() => import("@/pages/OverviewPage"), "OverviewPage");
-const SettingsPage = lazyPage(() => import("@/pages/SettingsPage"), "SettingsPage");
-const TransactionsPage = lazyPage(() => import("@/pages/TransactionsPage"), "TransactionsPage");
+const AppShell = lazy(() => import("@/components/shell/AppShell").then((module) => ({ default: module.AppShell })));
 
 export function App() {
   const { data } = useAuthStatus();
@@ -43,14 +32,7 @@ export function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
           <Route element={<Suspense fallback={<SessionPending />}><AppShell /></Suspense>}>
-            <Route path="overview" element={<OverviewPage />} />
-            <Route path="budget" element={<BudgetPage />} />
-            <Route path="transactions" element={<TransactionsPage />} />
-            <Route path="goals" element={<GoalsPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="bills" element={<BillsPage />} />
-            <Route path="accounts" element={<AccountsPage />} />
-            <Route path="settings" element={<SettingsPage />} />
+            {Object.entries(PAGES).map(([path, { Page }]) => <Route key={path} path={path} element={<Page />} />)}
           </Route>
         </Routes>
       </div>

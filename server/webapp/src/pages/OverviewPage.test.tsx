@@ -130,3 +130,31 @@ test.each(["owner", "member"])("first account options for a %s", async role => {
     expect(screen.getByText(/bootstrap_household/).textContent).toContain(location.origin + "/api/v1/mcp");
   } else expect(screen.queryByText(/agent/i)).toBeNull();
 });
+
+test("an edit from recent activity shows the confirmed row before the figures refresh", async () => {
+  stubMatchMedia();
+  const range = { startDate: "2026-12-01", endDate: "2026-12-31" };
+  const cafe = { id: "cafe", accountId: "a-hdfc", payeeName: "Cafe", date: "2026-12-05", amountCents: -550_00, notes: null, cleared: true, categoryId: "c-food", transferGroupId: null };
+  const overview = {
+    currencyCode: "INR",
+    period: { ...range, month: "2026-12", cycleEnd: range.endDate, isCurrent: true, previousAsOf: "2026-11-30", nextAsOf: null,
+      comparison: { days: 6, current: range, previous: range, shortened: false } },
+    comparison: { available: false, reason: "No baseline" },
+    flows: { spendingCents: 550_00, incomeCents: 0 }, categories: [], otherCategoryCents: 0, recentActivity: [cafe],
+  };
+  const refresh = deferred<unknown>();
+  let saved = false;
+  mockServer({
+    "GET /api/v1/auth/status": authStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/payees": { payees: [] },
+    "GET /api/v1/overview": () => (saved ? refresh.promise : overview),
+    "PATCH /api/v1/transactions/cafe": () => { saved = true; return { transaction: { ...cafe, payeeName: "Bakery" } }; },
+  });
+  renderPage("/overview", <OverviewPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Transaction details for Cafe" }));
+  fireEvent.change(await screen.findByRole("combobox", { name: "Payee" }), { target: { value: "Bakery" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("button", { name: "Transaction details for Bakery" })).toBeTruthy();
+  refresh.resolve(overview);
+});

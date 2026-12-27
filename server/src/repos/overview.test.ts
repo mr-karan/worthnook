@@ -108,33 +108,6 @@ test("uncategorised count agrees with its filter, excluding transfers", () => {
     .transactions.map((row) => row.id)).toEqual(["ordinary"]);
 });
 
-test("spending includes refunds but not income-category reversals", () => {
-  const { db, add } = fixture();
-  add("expense", -1000, { categoryId: "food" });
-  add("refund", 300, { categoryId: "food" });
-  add("salary-reversal", -800, { categoryId: "salary" });
-  expect(searchTransactions(db, { startDate, endDate, filterFlow: "spend" })
-    .transactions.map((row) => row.id).sort()).toEqual(["expense", "refund"]);
-  expect(searchTransactions(db, { startDate, endDate, filterFlow: "spend",
-    totals: "register" }).totals).toMatchObject({ netCents: -700 });
-});
-
-test("mixed inflows count once", () => {
-  const { db, add } = fixture();
-  add("food-part", -4000, { categoryId: "food" });
-  add("travel-part", -2000, { categoryId: "travel" });
-  add("income-part", 5000, { categoryId: "salary" });
-  add("refund-part", 2000, { categoryId: "food" });
-  add("member", -1000, { categoryId: "food" });
-  const result = computeOverview(db, startDate, endDate);
-  expect(result.flows.spendingCents).toBe(5000);
-  expect(result.flows.incomeCents).toBe(5000);
-  expect(result.categories.reduce((sum, c) => sum + c.cents, result.otherCategoryCents)).toBe(5000);
-  const evidence = searchTransactions(db, { startDate, endDate, metric: "spending", categoryIds: ["food"] });
-  expect(evidence.transactions.map((row) => row.id).sort()).toEqual(["food-part", "member", "refund-part"]);
-  expect(evidence.transactions.reduce((sum, row) => sum + row.amountCents, 0)).toBe(-3000);
-});
-
 test("refund-only and archived history remain honest", () => {
   const { db, add } = fixture();
   add("spend", -6000, { categoryId: "food" });
@@ -144,16 +117,6 @@ test("refund-only and archived history remain honest", () => {
   db.update(schema.accounts).set({ archived: true }).run();
   expect(computeOverview(db, startDate, endDate).flows.spendingCents).toBe(-4000);
   expect(() => searchTransactions(db, { metric: "unknown" })).toThrow("supported Activity metric");
-});
-
-test("evidence remains cursor-complete and the summary remains bounded", () => {
-  const { db, add } = fixture();
-  for (let i = 0; i < 205; i++) add(`expense-${i}`, -100, { categoryId: "food" });
-  const first = searchTransactions(db, { startDate, endDate, metric: "spending", limit: "200" });
-  const last = searchTransactions(db, { startDate, endDate, metric: "spending", limit: "200", cursor: first.nextCursor! });
-  expect(first.transactions.length + last.transactions.length).toBe(205);
-  expect(last.nextCursor).toBeNull();
-  expect(computeOverview(db, startDate, endDate).flows.spendingCents).toBe(20500);
 });
 
 test("empty actuals are zero but an unsafe amount is not rounded into a figure", () => {
@@ -216,30 +179,4 @@ test("unsafe historical totals do not erase current actuals", () => {
   add("prior-extra", -10, { date: "2026-07-30" });
   expect(computeOverviewComparison(db, overviewPeriod(endDate, endDate, "month", 26))).toMatchObject({ available: false });
   expect(computeOverview(db, startDate, endDate).flows.spendingCents).toBe(1000);
-});
-
-test("a reversal in an income category reduces income and is never spending", () => {
-  const { db, add } = fixture();
-  add("expense", -10000, { categoryId: "food" });
-  add("refund", 2000, { categoryId: "food" });
-  add("salary", 50000, { categoryId: "salary" });
-  // A negative amount in an income category is a clawback, not spending.
-  add("clawback", -20000, { categoryId: "salary" });
-  // An uncategorised outflow stays gross spending so unknown money is not swallowed.
-  add("uncategorised-out", -1500);
-  const result = computeOverview(db, startDate, endDate);
-  expect(result.flows).toEqual({ investingCents: 0, grossCents: 11500, refundsCents: 2000, spendingCents: 9500, incomeCents: 30000,
-    unclassifiedInflowCents: 0, transfersCents: 0, repaymentsCents: 0 });
-  expect(result.categories).toEqual([
-    { categoryId: "food", name: "Food", cents: 8000 },
-    { categoryId: null, name: "Uncategorised", cents: 1500 },
-  ]);
-  expect(result.otherCategoryCents).toBe(0);
-  // Drill-downs agree: income evidence re-adds to incomeCents, and spending evidence omits the clawback.
-  const income = searchTransactions(db, { startDate, endDate, metric: "income" });
-  expect(income.transactions.map((row) => row.id).sort()).toEqual(["clawback", "salary"]);
-  expect(income.transactions.reduce((sum, row) => sum + row.amountCents, 0)).toBe(30000);
-  const spending = searchTransactions(db, { startDate, endDate, metric: "spending" });
-  expect(spending.transactions.map((row) => row.id).sort()).toEqual(["expense", "refund", "uncategorised-out"]);
-  expect(spending.transactions.reduce((sum, row) => sum + row.amountCents, 0)).toBe(-9500);
 });

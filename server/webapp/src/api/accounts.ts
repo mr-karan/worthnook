@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import type { Account, AccountKind } from "@/lib/types";
@@ -6,14 +6,13 @@ import type { Account, AccountKind } from "@/lib/types";
 import { invalidateLedger, LEDGER } from "./ledger";
 
 /** Every account, archived included, with live balances. */
-export function useAccounts(enabled = true) {
-  return useQuery({
-    enabled,
-    queryKey: [LEDGER, "accounts"],
-    queryFn: ({ signal }) => api.get<{ accounts: Account[] }>("/api/v1/accounts", signal),
-    select: (d) => d.accounts,
-  });
-}
+export const accountsQuery = queryOptions({
+  queryKey: [LEDGER, "accounts"],
+  queryFn: ({ signal }) => api.get<{ accounts: Account[] }>("/api/v1/accounts", signal),
+  select: (d) => d.accounts,
+});
+
+export const useAccounts = (enabled = true) => useQuery({ ...accountsQuery, enabled });
 
 interface Review {
   accountId: string;
@@ -31,7 +30,6 @@ export function useAccountReview(accountId: string) {
     queryFn: ({ signal }) => api.get<Review>(`/api/v1/accounts/${accountId}/reconcile`, signal),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    gcTime: 0,
   });
 }
 

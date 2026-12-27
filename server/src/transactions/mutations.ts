@@ -56,7 +56,6 @@ export function patchTransaction(db: Db, id: string, patch: TransactionPatch): T
 export function createTransaction(db: DbOrTx, row: NewTransaction): Transaction {
   return recordCommand(db, (tx) => {
     const inserted = tx.insert(transactions).values(row).returning().get();
-    if (!inserted) throw new Error("Transaction insert returned no row");
     if (inserted.transferGroupId) return inserted;
     if (inserted.categoryId !== null) {
       learnPayeeCategory(tx, inserted.payeeName, inserted.categoryId);

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, infiniteQueryOptions, queryOptions, useInfiniteQuery, useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api, ApiError } from "@/lib/api";
@@ -6,6 +6,7 @@ import type { DateRange } from "@/lib/dates";
 import type { Transaction } from "@/lib/types";
 
 import { invalidateLedger, LEDGER } from "./ledger";
+import type { OverviewResponse } from "./overview";
 
 const SEARCH_PAGE_SIZE = 200;
 
@@ -63,19 +64,24 @@ export function transactionSearchPath(range: DateRange, filters: string, query?:
   return `/api/v1/transactions/search?${p}`;
 }
 
-/** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
-export function useTransactionPages(range: DateRange, filters: string, query?: string, metric?: string, enabled = true) {
-  const search = query?.trim() || undefined;
-  const result = useInfiniteQuery({
+export const transactionPagesQuery = (range: DateRange, filters: string, search?: string, metric?: string) =>
+  infiniteQueryOptions({
     queryKey: [LEDGER, "transaction-search", range, filters, search, metric],
-    enabled,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => api.get<TransactionSearchResponse>(transactionSearchPath(range, filters, search, metric, pageParam), signal),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  const transactions = useMemo(() => result.data?.pages.flatMap((page) => page.transactions) ?? [], [result.data]);
-  return { ...result, transactions, totals: result.data?.pages[0]?.totals };
+
+/** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
+export function useTransactionPages(range: DateRange, filters: string, query?: string, metric?: string, enabled = true) {
+  const txnQ = useInfiniteQuery({ ...transactionPagesQuery(range, filters, query?.trim() || undefined, metric), enabled });
+  const transactions = useMemo(() => txnQ.data?.pages.flatMap((page) => page.transactions) ?? [], [txnQ.data]);
+  // Not spread: that reads every field, so the page would draw again whenever a refresh starts or ends.
+  return { txnQ, transactions, totals: txnQ.data?.pages[0]?.totals };
 }
+
+/** Whether the register on screen is loading or refreshing. */
+export const useRegisterBusy = () => useIsFetching({ queryKey: [LEDGER, "transaction-search"], type: "active" }) > 0;
 
 type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId">;
 
@@ -128,7 +134,15 @@ export function useUpdateTransaction() {
   return useMutation({
     mutationFn: (vars: { id: string; patch: TransactionUpdate }) =>
       api.patch<{ transaction: Transaction }>(`/api/v1/transactions/${vars.id}`, vars.patch),
-    onSuccess: () => invalidateLedger(client),
+    // Show the row the server confirmed now. Totals keep the server's last figures until the refresh, which reads every loaded page.
+    onSuccess: ({ transaction: saved }) => {
+      const confirm = (rows: Transaction[]) => rows.map((row) => (row.id === saved.id ? saved : row));
+      client.setQueriesData<InfiniteData<TransactionSearchResponse>>({ queryKey: [LEDGER, "transaction-search"] }, (data) => data && {
+        ...data, pages: data.pages.map((page) => ({ ...page, transactions: confirm(page.transactions) })),
+      });
+      client.setQueriesData<OverviewResponse>({ queryKey: [LEDGER, "overview"] }, (data) => data && { ...data, recentActivity: confirm(data.recentActivity) });
+      void invalidateLedger(client);
+    },
   });
 }
 
@@ -143,12 +157,13 @@ export function useDeleteTransaction() {
 export interface AccountActivity { accountId: string; entries: number; spentCents: number }
 
 /** Each account's spending in the window, from the server's own flow buckets. */
-export function useAccountActivity(range: DateRange | undefined) {
-  const params = range ? new URLSearchParams({ startDate: range.startDate, endDate: range.endDate, limit: "1", totals: "accounts" }) : null;
-  return useQuery({
+export const accountActivityQuery = (range: DateRange) =>
+  queryOptions({
     queryKey: [LEDGER, "account-activity", range],
-    enabled: params !== null,
-    queryFn: ({ signal }) => api.get<{ totals: AccountActivity[] }>(`/api/v1/transactions/search?${params}`, signal),
+    queryFn: ({ signal }) => api.get<{ totals: AccountActivity[] }>(
+      `/api/v1/transactions/search?${new URLSearchParams({ ...range, limit: "1", totals: "accounts" })}`, signal),
     select: (d) => d.totals,
   });
-}
+
+export const useAccountActivity = (range: DateRange | undefined) =>
+  useQuery({ ...accountActivityQuery(range ?? { startDate: "", endDate: "" }), enabled: range !== undefined });

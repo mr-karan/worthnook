@@ -115,6 +115,8 @@ describe("conversion", () => {
     expect(result.ok && result.linkedExisting).toBe(true);
     if (!result.ok) return;
     expect(result.mirror.id).toBe("recv");
+    // Both legs take the day the money left.
+    expect([result.primary.date, result.mirror.date]).toEqual(["2026-08-26", "2026-08-26"]);
     expect(result.primary.transferGroupId).toBe(result.mirror.transferGroupId);
 
     const after = await summary();
@@ -146,6 +148,8 @@ describe("conversion", () => {
         tx("a", "hdfc", -5000, "2026-08-04", { payeeName: "CRED" }),
         tx("b", "magnus", 5000, "2026-08-04", { payeeName: "BBPS Payment received" }),
         tx("c", "magnus", 5000, "2026-08-05", { payeeName: "BBPS Payment received" }),
+        tx("d", "hdfc", -5000, "2026-08-04", { payeeName: "CRED" }),
+        tx("last-month", "amex", 5000, "2026-07-04", { payeeName: "BBPS Payment received" }),
       ])
       .run();
     expect(convertToTransfer(db, "a", "hdfc")).toMatchObject({ ok: false, status: 400 });
@@ -157,6 +161,7 @@ describe("conversion", () => {
     const chosen = convertToTransfer(db, "a", "magnus", { counterpartTransactionId: "c" });
     expect(chosen.ok && chosen.mirror.id).toBe("c");
     expect(convertToTransfer(db, "a", "amex")).toMatchObject({ ok: false, status: 400 });
+    expect(convertToTransfer(db, "d", "amex")).toMatchObject({ ok: true, linkedExisting: false });
   });
 });
 
