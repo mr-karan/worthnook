@@ -1,5 +1,6 @@
 import { desc, isNotNull } from "drizzle-orm";
 import { changes } from "../db/schema.ts";
+import { isImport } from "../imports/kinds.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { respell } from "../transactions/tags.ts";
 import { restoreRows } from "./journal.ts";
@@ -20,7 +21,7 @@ export function undoneChanges(db: DbOrTx) {
 export function undoChange(tx: DbOrTx, change: Pick<typeof changes.$inferSelect, "id" | "operation" | "rows">, moves?: Parameters<typeof refuseOldCurrency>[2]) {
   refuseOldCurrency(tx, change, moves);
   // Undoing an import removes what it added, so what was deleted by hand since is no obstacle.
-  restoreRows(tx, change.rows, change.operation === "import_csv");
+  restoreRows(tx, change.rows, isImport(change.operation));
   const tagged = change.rows.flatMap(({ table, before }) => table === "transactions" && before?.tags && before.tags !== "[]" ? [String(before.id)] : []);
   if (tagged.length) respell(tx, tagged);
 }

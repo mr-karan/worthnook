@@ -7,6 +7,7 @@ import { requestId } from "hono/request-id";
 import { ZodError } from "zod";
 
 import { ownerConfig } from "./server_settings.ts";
+import { IMPORT_PREVIEWS, IMPORTS } from "./imports/kinds.ts";
 import { currentAlerts } from "./alerts/alerts.ts";
 import type { App } from "./auth/apps.ts";
 import type { ExpenseToken } from "./auth/expense_tokens.ts";
@@ -107,7 +108,7 @@ export function createApp(ctx: AppContext) {
     onError: (c) => jsonError(c, 413, "payload_too_large", "Payload too large"),
   });
   // Imports check the owner before applying their own limit.
-  app.use("*", (c, next) => c.req.method === "POST" && matchedOperations(c).some(name => name === "preview_import" || name === "import_csv")
+  app.use("*", (c, next) => c.req.method === "POST" && matchedOperations(c).some(name => IMPORTS.includes(name) || IMPORT_PREVIEWS.includes(name))
     ? next() : usual(c, next));
 
   app.use("*", async (c, next) => {

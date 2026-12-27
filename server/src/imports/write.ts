@@ -3,18 +3,33 @@ import { z } from "zod";
 
 import { withBalances } from "../accounts/balances.ts";
 import { canonicalCreditCardPaymentsGroupId, stableId } from "../canonical_ids.ts";
-import { ACCOUNT_KINDS, accounts, categories, categoryGroups, changes, payeeCategories, transactions } from "../db/schema.ts";
+import { ACCOUNT_KINDS, accounts, budgets, categories, categoryGroups, changes, payeeCategories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { undoneChanges } from "../ledger/undo.ts";
-import { saveCardEnvelope } from "../repos/budget.ts";
+import { computeBudgetPlan, saveCardEnvelope } from "../repos/budget.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { nameField, moneyField } from "../routes/_fields.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
+import { IMPORTS } from "./kinds.ts";
 import { transfers } from "./transfers.ts";
 
 export interface Entry {
   row: number; account: string; date: string; amountCents: number; cleared: boolean;
   payeeName: string | null; notes: string | null; category: string | null; transferAccount: string | null;
+  /** The entry's own ID in the app it comes from. Without one, its content identifies it. */
+  sourceId?: string;
+}
+export interface KnownCategory { id: string; name: string; hidden: boolean; sortOrder: number; group: { id: string; name: string; isIncome: boolean; sortOrder: number } }
+/** What a budget file says about its entries that a CSV cannot. Accounts and categories go by the names the entries use. */
+export interface Known {
+  accounts: Map<string, { id: string; archived: boolean; openingBalanceCents: number; sortOrder: number }>;
+  categories: Map<string, KnownCategory>;
+  pairs: [number, number][];
+  /** Transfers whose two sides do not match, so a person has to decide. */
+  unclear: Entry[];
+  /** Every entry of the file, with the ones a person leaves out. */
+  all: Pick<Entry, "row" | "account" | "date" | "amountCents" | "category">[];
+  plan: { assigned: { month: string; category: string; cents: number; carries: boolean }[]; held: Map<string, number> } | null;
 }
 export interface Pending extends Entry { id: string; accountId: string }
 export type RefusedCode =
@@ -68,7 +83,7 @@ function previousImports(tx: DbOrTx, missing: string[]) {
   const rows = tx.all<{ id: string }>(sql`
     SELECT item.value ->> '$.after.id' AS id
     FROM ${changes}, json_each(${changes.rows}) AS item
-    WHERE ${changes.operation} = 'import_csv'
+    WHERE ${changes.operation} IN (SELECT value FROM json_each(${JSON.stringify(IMPORTS)}))
       AND ${changes.id} NOT IN (SELECT value FROM json_each(${JSON.stringify([...undone])}))
       AND item.value ->> '$.table' = 'transactions' AND item.value ->> '$.before' IS NULL
       AND item.value ->> '$.after.id' IN (SELECT value FROM json_each(${JSON.stringify(missing)}))`);
@@ -115,7 +130,7 @@ function selectEntries(tx: DbOrTx, rows: Pending[], choices: Choices, skipped: I
   return { entries, alreadyImported, deleted, likelyDuplicates: { count: duplicates.length, totalCents, rows: duplicates } };
 }
 
-function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[]) {
+function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[], known?: Known) {
   const spent = new Set(entries.filter(e => e.amountCents < 0).map(e => e.category));
   const mapping = new Map(choices.categories.map(c => [c.name, c]));
   const inflows = new Map(choices.inflows.map(i => [i.row, i]));
@@ -123,7 +138,27 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
     .from(categories).innerJoin(categoryGroups, eq(categories.groupId, categoryGroups.id)).all().map(c => [c.id, c]));
   const made = new Set<string>();
   const cardGroup = canonicalCreditCardPaymentsGroupId();
-  return (entry: Entry) => {
+  function make(name: string, income: boolean) {
+    const source = known?.categories.get(name);
+    const group = source?.group.isIncome === income ? source.group
+      : { id: stableId("import:group:" + income), name: income ? "Imported income" : "Imported expenses", isIncome: income, sortOrder: 0 };
+    const id = source?.group === group ? source.id : stableId("import:category:" + group.id + ":" + name);
+    return { id, save() {
+      if (made.has(id)) return;
+      const { id: groupId, name: groupName, isIncome, sortOrder } = group;
+      tx.insert(categoryGroups).values({ id: groupId, name: groupName, isIncome, sortOrder }).onConflictDoNothing().run();
+      tx.insert(categories).values({ id, groupId, name, ...(source && { hidden: source.hidden, sortOrder: source.sortOrder }) }).run();
+      made.add(id);
+    } };
+  }
+  /** A budget file knows which categories are income. For a CSV a person says so. */
+  const kindOf = (name: string) => known?.categories.get(name)?.group.isIncome ?? mapping.get(name)?.income;
+  for (const [name, { categoryId, income }] of mapping) {
+    const own = known?.categories.get(name)?.group.isIncome, found = existing.get(categoryId ?? "");
+    if (own === undefined || ((income ?? own) === own && (!categoryId || (found?.income === own && found.group !== cardGroup)))) continue;
+    refused.push({ row: 1, code: "invalid_category", reason: `${name} is ${own ? "an income" : "a spending"} category in this budget. Choose one of the same kind.` });
+  }
+  function categoryFor(entry: Entry) {
     function refuse(code: RefusedCode, reason: string) {
       refused.push({ row: entry.row, code, reason, entry });
     }
@@ -135,48 +170,82 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
     }
     const choice = inflow ? undefined : mapping.get(name!);
     const categoryId = inflow?.categoryId ?? choice?.categoryId;
-    if (!inflow && !spent.has(name!) && !choice?.categoryId && choice?.income === undefined) {
+    const told = kindOf(name!);
+    if (!inflow && !spent.has(name!) && !choice?.categoryId && told === undefined) {
       return refuse("inflow_category_kind", `Choose whether ${name} is income or refunds.`);
     }
-    const income = inflow ? inflow.kind === "income" : choice?.income ?? false;
-    const groupId = stableId("import:group:" + income);
-    const id = categoryId ?? stableId("import:category:" + groupId + ":" + name);
+    const income = inflow ? inflow.kind === "income" : told ?? false;
+    const fresh = make(name ?? "", income);
+    const id = categoryId ?? fresh.id;
     const found = existing.get(id);
     if (found && found.group !== cardGroup &&
-        ((choice?.categoryId && choice.income === undefined) || found.income === income)) return id;
+        ((choice?.categoryId && told === undefined) || found.income === income)) return id;
     if (categoryId || found) return refuse("invalid_category", "Choose a matching category outside the card payment group.");
-    if (!made.has(id)) {
-      tx.insert(categoryGroups).values({ id: groupId, name: income ? "Imported income" : "Imported expenses", isIncome: income }).onConflictDoNothing().run();
-      tx.insert(categories).values({ id, groupId, name: name! }).run();
-      made.add(id);
-    }
+    fresh.save();
     return id;
+  }
+  /** Where a category of the file ended up, made now if no entry needed it. */
+  function place(name: string) {
+    const mapped = mapping.get(name)?.categoryId;
+    if (mapped && existing.has(mapped)) return mapped;
+    const own = make(name, kindOf(name)!);
+    if (!existing.has(own.id)) own.save();
+    return own.id;
+  }
+  return { categoryFor, place };
+}
+
+/** Brings the plan of a budget file into a ledger that has none. Returns the month of a 0 it had to add, if that changes a figure. */
+function writePlan(tx: DbOrTx, entries: Entry[], known: Known, place: (name: string) => string) {
+  const months = new Map<string, Map<string, number>>();
+  const set = (id: string, month: string, cents: number) => {
+    const byMonth = months.get(id) ?? new Map<string, number>();
+    months.set(id, byMonth.set(month, safe((byMonth.get(month) ?? 0) + cents)));
   };
+  for (const name of known.categories.keys()) place(name);
+  const assigned = known.plan!.assigned.filter(a => a.cents);
+  for (const { month, category, cents } of assigned) set(place(category), month, cents);
+  // The plan starts at its first amount. A 0 in the month of the first entry keeps what was left over before that.
+  const first = entries.reduce((min, e) => e.date < min ? e.date : min, "9999").slice(0, 7);
+  const spending = [...known.categories.values()].find(c => !c.group.isIncome);
+  const start = assigned.reduce((min, a) => a.month < min ? a.month : min, "9999");
+  const save = tx.insert(budgets).values({ categoryId: sql.placeholder("categoryId"), month: sql.placeholder("month"), assignedCents: sql.placeholder("assignedCents") }).prepare();
+  for (const [categoryId, byMonth] of months) for (const [month, assignedCents] of byMonth) save.run({ categoryId, month, assignedCents });
+  if (!assigned.length || !spending || start <= first) return null;
+  const available = () => JSON.stringify(computeBudgetPlan(tx, start, start + "-01").groups.map(g => g.categories.map(c => c.availableCents)));
+  const without = available();
+  tx.insert(budgets).values({ categoryId: place(spending.name), month: first, assignedCents: 0 }).run();
+  return available() === without ? null : first;
 }
 
 /** The caller owns the command and rolls it back for a preview or any refusal. */
-export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
+export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known?: Known, withPlan = false) {
   const refused: Issue[] = [], skipped: Issue[] = [];
   const before = new Map(withBalances(tx, tx.select().from(accounts).all()).map(a => [a.id, a]));
   const targets = new Map(choices.accounts.map(c => [c.name, c]));
   const grouped = Map.groupBy(source, e => e.account);
+  // An account with only an opening balance still counts.
+  for (const name of known?.accounts.keys() ?? []) if (!grouped.has(name)) grouped.set(name, []);
+  const rowOf = (name: string) => grouped.get(name)![0]?.row ?? 1;
   const plans = new Map<string, Exclude<Choices["accounts"][number], { action: "skip" }>>();
   const rows: Pending[] = [];
   const seen = new Map<string, number>();
   for (const [name, entries] of grouped) {
     const choice = targets.get(name);
     if (!choice || choice.action === "skip") {
-      for (const { row } of entries) {
-        if (choice) skipped.push({ row, reason: "Account skipped." });
-        else refused.push({ row, code: "account_needed", reason: "Choose an account." });
-      }
+      if (choice) for (const { row } of entries) skipped.push({ row, reason: "Account skipped." });
+      else for (const row of entries.length ? entries.map(e => e.row) : [1]) refused.push({ row, code: "account_needed", reason: "Choose an account." });
       continue;
     }
-    const id = choice.action === "new" ? stableId("import:account:" + name) : choice.accountId;
+    const id = choice.action === "new" ? known?.accounts.get(name)?.id ?? stableId("import:account:" + name) : choice.accountId;
     if (choice.action === "add" && !before.has(id)) throw new DomainError("Choose an existing account.", 400, "unknown_account");
     if (plans.has(id)) throw new DomainError("Choose a different destination for each account.", 400, "repeated_account");
     plans.set(id, choice);
     for (const e of entries) {
+      if (e.sourceId) {
+        rows.push({ ...e, accountId: id, id: stableId("import:entry:" + e.sourceId) });
+        continue;
+      }
       const content = JSON.stringify([id, e.date, e.amountCents, e.payeeName, e.notes, e.category, e.transferAccount]);
       const occurrence = (seen.get(content) ?? 0) + 1;
       seen.set(content, occurrence);
@@ -184,19 +253,21 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
     }
   }
   const { entries, alreadyImported, deleted, likelyDuplicates } = selectEntries(tx, rows, choices, skipped);
-  const { totals, undecided, count, transfers } = writeEntries(tx, entries, choices, refused);
+  const { totals, undecided, count, transfers, place } =
+    writeEntries(tx, entries, known ? { ...choices, ...knownTransfers(known, entries, choices, refused) } : choices, refused, known);
   const updated = [];
   for (const [id, choice] of plans) {
     const old = before.get(id);
     if (!old && choice.action === "new") {
-      const created = { id, name: choice.name, kind: choice.kind, openingBalanceCents: choice.openingBalanceCents, sortOrder: 0 };
+      const { openingBalanceCents = choice.openingBalanceCents, archived = false, sortOrder = 0 } = known?.accounts.get(choice.name) ?? {};
+      const created = { id, name: choice.name, kind: choice.kind, openingBalanceCents, archived, sortOrder };
       tx.insert(accounts).values(created).run();
       if (created.kind === "credit_card") saveCardEnvelope(tx, created);
       updated.push(created);
     } else if (old) {
       const balance = choice.action === "add" ? choice.balance : undefined;
       if (!balance && (choice.action === "add" || totals.has(id) || undecided.has(id))) {
-        refused.push({ row: grouped.get(choice.name)![0]!.row,
+        refused.push({ row: rowOf(choice.name),
           code: choice.action === "new" ? "account_exists" : "balance_mode_needed",
           reason: choice.action === "new"
             ? `${old.name} was imported before${old.archived ? " and is archived. Bring it back, then add to it" : ". Add to it"} instead of making a new account.`
@@ -207,12 +278,13 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
       updated.push({ ...old, openingBalanceCents });
     }
   }
+  const addedMonth = withPlan ? writePlan(tx, entries, known!, place) : null;
   const balances = withBalances(tx, updated).map(a => {
     const old = before.get(a.id), choice = plans.get(a.id)!;
     const total = totals.get(a.id) ?? 0;
-    const expected = choice.action === "new" && !old ? choice.balanceCents ?? safe(choice.openingBalanceCents + total)
+    const expected = choice.action === "new" && !old ? choice.balanceCents ?? safe(a.openingBalanceCents + total)
       : safe(old!.balanceCents + (choice.action === "add" && choice.balance === "keep" ? 0 : total));
-    if (expected !== a.balanceCents) refused.push({ row: grouped.get(choice.name)![0]!.row,
+    if (expected !== a.balanceCents) refused.push({ row: rowOf(choice.name),
       code: "balance_mismatch",
       reason: `The balance for ${choice.name} does not match the file.` });
     return { id: a.id, name: choice.name, kind: a.kind, beforeCents: old?.balanceCents ?? 0, afterCents: safe(a.balanceCents),
@@ -221,12 +293,26 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
       // With the entries that still need a decision, so a choice about the balance shows the real result.
       addedCents: safe(total + (undecided.get(a.id) ?? 0)) };
   });
-  return { accounts: balances, refused, skipped, alreadyImported, deleted, likelyDuplicates, count, transfers };
+  return { accounts: balances, refused, skipped, alreadyImported, deleted, likelyDuplicates, count, transfers, addedMonth, place };
 }
 
-function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[]) {
+/** The file knows its transfers, so nothing is guessed from amounts. One whose other side stays out is an ordinary entry. */
+function knownTransfers(known: Known, entries: Pending[], choices: Choices, refused: Issue[]) {
+  const here = new Set(entries.map(e => e.row));
+  const decided = new Set([...choices.ordinary, ...choices.pairs.flat()]);
+  const pairs = known.pairs.filter(([a, b]) => !decided.has(a) && !decided.has(b) && here.has(a) && here.has(b));
+  for (const e of known.unclear) {
+    if (!decided.has(e.row) && here.has(e.row)) {
+      refused.push({ row: e.row, code: "possible_transfer", reason: "The two sides of this transfer don't match. Choose the matching row or mark this as a separate entry.", entry: e });
+    }
+  }
+  const linked = new Set([...pairs, ...choices.pairs].flat());
+  return { pairs: [...pairs, ...choices.pairs], ordinary: entries.map(e => e.row).filter(row => !linked.has(row)) };
+}
+
+function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[], known?: Known) {
   const links = transfers(entries, choices.pairs, choices.ordinary, refused);
-  const categoryFor = categoryWriter(tx, entries, choices, refused);
+  const { categoryFor, place } = categoryWriter(tx, entries, choices, refused, known);
   const unresolved = new Set(refused.map(issue => issue.row));
   let count = 0;
   const memories = new Map<string, { date: string; categoryId: string }>();
@@ -246,7 +332,7 @@ function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused:
       continue;
     }
     count++;
-    insert.run({ ...e, categoryId, transferAccountId: null, transferGroupId: null, ...link });
+    insert.run({ ...e, categoryId, transferAccountId: null, transferGroupId: null, ...link, ...(link && known && { payeeName: null }) });
     add(totals, e);
     const key = normalizePayeeKey(e.payeeName);
     if (key && categoryId && (memories.get(key)?.date ?? "") <= e.date) memories.set(key, { date: e.date, categoryId });
@@ -255,5 +341,5 @@ function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused:
     normalizedPayee: sql.placeholder("normalizedPayee"), categoryId: sql.placeholder("categoryId"),
   }).onConflictDoNothing().prepare();
   for (const [normalizedPayee, { categoryId }] of memories) remember.run({ normalizedPayee, categoryId });
-  return { totals, undecided, count, transfers: links.size / 2 };
+  return { totals, undecided, count, transfers: links.size / 2, place };
 }
