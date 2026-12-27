@@ -9,6 +9,7 @@ import type { DbOrTx } from "../repos/command.ts";
 import { apiTokens, sessions, users } from "../db/schema.ts";
 import { DomainError, jsonError } from "../errors.ts";
 import { newId } from "../repos/command.ts";
+import { isAppToken, resolveApp } from "./apps.ts";
 import { expenseTokenMay, isExpenseToken, resolveExpenseToken } from "./expense_tokens.ts";
 import { hashToken, resolveToken } from "./tokens.ts";
 import { publicOrigin } from "./origin.ts";
@@ -211,6 +212,13 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
         c.set("expenseToken", token);
         c.set("sessionId", token.id);
         return next();
+      }
+      if (isAppToken(credential.token)) {
+        const app = resolveApp(c.get("db"), credential.token);
+        if (!app) return unauthorized();
+        if (app.paused) return jsonError(c, 403, "token_paused", "This token is paused.");
+        // Nothing is open to apps yet.
+        return jsonError(c, 403, "app_access", "This app may not use this.");
       }
       const token = resolveToken(c.get("db"), credential.token);
       if (!token) return unauthorized();

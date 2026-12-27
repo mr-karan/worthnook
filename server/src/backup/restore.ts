@@ -79,7 +79,7 @@ export async function restoreGeneration(
     const staged = new Database(tempPath);
     try {
       const has = (table: string) => staged.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
-      for (const table of ["api_tokens", "expense_tokens"]) {
+      for (const table of ["api_tokens", "expense_tokens", "apps"]) {
         if (has(table)) staged.run(`UPDATE ${table} SET paused = 1 WHERE paused = 0`);
       }
       // A second copy must not notify people's phones. Each phone adds itself again when the app is next opened there.

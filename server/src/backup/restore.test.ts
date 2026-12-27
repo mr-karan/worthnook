@@ -149,13 +149,14 @@ describe("restore", { timeout: 20_000 }, () => {
       live.run("INSERT INTO api_tokens(id,name,token_hash,prefix,scope) VALUES ('1','test','dummy','wnk_','full')");
       live.run("INSERT INTO users(id,name,username,role) VALUES ('u','Asha','asha','owner')");
       live.run("INSERT INTO expense_tokens(id,user_id,name,token_hash,prefix,account_ids,max_amount_cents,created_at) VALUES ('1','u','test','dummy','wnk_add_','[]',1,0)");
+      live.run("INSERT INTO apps(id,name,access,token_hash,prefix) VALUES ('1','test','{}','dummy','wnk_app_')");
       const push = { keys: { x: "x", y: "y", d: "d" }, devices: [{ endpoint: "https://web.push.apple.com/1" }] };
       live.run("INSERT INTO server_settings(name,value) VALUES ('push',?)", [JSON.stringify(push)]);
       const to = join(root, "copy.db");
       await restoreGeneration({ from: await backUp(root, source), to, force: false });
       const copy = new Database(to, { readonly: true });
       try {
-        for (const table of ["api_tokens", "expense_tokens"]) {
+        for (const table of ["api_tokens", "expense_tokens", "apps"]) {
           expect(copy.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 1 });
           expect(live.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 0 });
         }
