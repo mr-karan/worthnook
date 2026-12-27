@@ -16,7 +16,7 @@ This version does not change the database.
 
 ### Changed
 
-- On a phone, **Log expense** is now in the bottom bar, where a thumb reaches it. Dialogs are sheets at the bottom of the screen. They stay above the keyboard, and close when you pull their top down.
+- On a phone, **Log expense** is now in the bottom bar, where a thumb reaches it. Dialogs are sheets at the bottom of the screen. They stay above the keyboard. Pull the top down to close one, unless you have changed something in it.
 - Fields on an iPad and other tablets no longer make the page zoom in.
 - A read that gets no answer in 20 seconds now fails with a message. Before, it could load for minutes on a phone that had lost its connection.
 - The browser bar and the installed app's title bar take the colour of the page.

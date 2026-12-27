@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject, type TouchEvent } from "react";
 
 /**
  * Keeps --keyboard at the height an on-screen keyboard covers. Phones draw it over the page and
@@ -18,14 +18,27 @@ export function followKeyboard(view = window.visualViewport, root = document.doc
 
 const CLOSE_AFTER_PX = 110;
 const FLICK_PX_PER_MS = 0.5;
+const CONTROL = 'button:not([data-slot="dialog-close"]), [role="option"], [role="checkbox"], [role="switch"], [role="radio"]';
 const isSheet = () => window.matchMedia("(max-width: 40rem)").matches;
 
-/** On a phone a dialog is a sheet. Pulling its top down closes it, the same way its Close button does. */
+/**
+ * On a phone a dialog is a sheet. Pulling its top down closes it, the same way its Close button does.
+ * Closing drops what is in the form, and a pull is easy to make by accident, so the sheet goes back up
+ * once somebody has used a field or button in it. `data-changed` is for a form that opens with unsaved values.
+ */
 export function pullToClose() {
   let from: { y: number; at: number } | null = null;
+  let changed = false;
   const move = (popup: HTMLElement, y: number) => { popup.style.translate = y ? `0 ${y}px` : ""; };
   const pulled = (event: TouchEvent<HTMLElement>) => Math.max(0, event.changedTouches[0]!.clientY - from!.y);
   return {
+    // While capturing, so that a picker's list, which is drawn outside the sheet, counts too.
+    onChangeCapture() { changed = true; },
+    onClickCapture(event: MouseEvent<HTMLElement>) {
+      const control = (event.target as Element).closest(CONTROL);
+      // Opening a list or a section changes nothing yet.
+      if (control && !control.hasAttribute("aria-expanded")) changed = true;
+    },
     onTouchStart(event: TouchEvent<HTMLElement>) {
       const { clientY } = event.touches[0]!;
       const target = event.target as Element;
@@ -44,8 +57,9 @@ export function pullToClose() {
       const flicked = distance > 24 && distance / Math.max(1, event.timeStamp - from.at) > FLICK_PX_PER_MS;
       from = null;
       popup.style.transition = "";
-      if (distance > CLOSE_AFTER_PX || flicked) popup.querySelector<HTMLElement>('[data-slot="dialog-close"]')?.click();
-      // A form that is saving stays open, so the sheet goes back unless it is closing.
+      const keep = changed || popup.hasAttribute("data-changed");
+      if (!keep && (distance > CLOSE_AFTER_PX || flicked)) popup.querySelector<HTMLElement>('[data-slot="dialog-close"]')?.click();
+      // The sheet goes back unless it is closing. A form that is saving stays open too.
       requestAnimationFrame(() => { if (!popup.hasAttribute("data-closed")) move(popup, 0); });
     },
     onTouchCancel(event: TouchEvent<HTMLElement>) {

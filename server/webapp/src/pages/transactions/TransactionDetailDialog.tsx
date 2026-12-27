@@ -300,6 +300,7 @@ export function TransactionDetailDialog({
         }}
       >
         <DialogContent
+          data-changed={unsaved && Object.keys(unsaved).length > 0 ? "" : undefined}
           aria-labelledby="txn-dialog-title"
           aria-describedby="txn-dialog-summary"
           className="flex max-h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[32rem]"
