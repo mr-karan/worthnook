@@ -29,7 +29,7 @@ Only the household owner signed in on the web app can import. This also applies 
 
 In Actual, open **Settings**, choose **Export data**, and give Worthnook the zip file as it is. Exports from versions 25.12 and 26.12 were compared with Actual's own figures: account balances, cleared balances, activity by category and month, and assigned amounts are the same to the cent.
 
-- **Accounts.** Actual doesn't say which accounts are credit cards, so check each account's type. Opening balances come over. Closed accounts come in archived.
+- **Accounts.** Actual doesn't say which accounts are credit cards, so check each account's type. Opening balances come over and always count as cleared. Closed accounts come in archived.
 - **Assigned amounts.** They come in only when your ledger has no accounts or amounts yet, your month starts on the 1st, and the budget isn't a tracking budget. Otherwise only the entries come in.
 - **Transfers** stay transfers. If the two sides have different dates, both take the date the money left. If the amounts differ, you decide.
 - **Splits** become one entry for each part. If the parts don't add up to the total, the rest comes in as an entry without a category.
