@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
+import { z } from "zod";
 
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import type { Db } from "../db/index.ts";
@@ -428,6 +429,32 @@ test.each(open.filter(([name]) => name !== "events"))("%s gets through with exac
   const empty = route(name).method === "GET" ? areas.filter(area => area !== "reports" && !ONLY_TOTALS[name]?.includes(area) && ![...shown].some(kind => MARKS[kind]!.areas.includes(area))) : [];
   const sorted = (names: Iterable<string> = []) => [...names].sort();
   expect({ shows: sorted(seen), writes, unused, empty }).toEqual({ shows: sorted(SHOWS[name]), writes: sorted(ALSO_CHANGES[name]), unused: [], empty: [] });
+});
+
+test("the filters an app can send without reading transactions are a fixed list", () => {
+  const plain = new Set(["month", "months", "startDay", "startDate", "endDate", "startMonth", "endMonth", "limit"]);
+  const filters = open.filter(([, needs]) => !needs.transactions).flatMap(([name]) => {
+    const { method, schema } = route(name);
+    const fields = method === "GET" && schema instanceof z.ZodObject ? Object.keys(schema.shape).filter(field => !plain.has(field)) : [];
+    return fields.length ? [[name, fields]] : [];
+  });
+  // Text, notes, tags or a transaction's ID would let an app guess, and watch a total for the answer.
+  expect(Object.fromEntries(filters)).toEqual({
+    preview_auto_assign: ["categoryId"], goal_outlook: ["categoryId", "monthlyCents"], list_payees: ["query"],
+    // Reports show every category already. An account needs its own area, below.
+    spending_trends: ["categoryId", "accountId"], income_expense: ["categoryId", "accountId"],
+    compare_forecast: ["everydayCents", "extraCents", "cutCents"],
+  });
+});
+
+test.each(["spending_trends", "income_expense"])("%s by account needs accounts too", async name => {
+  const { app, db } = ledger();
+  const reports = appWith(db, { reports: "read" }), both = appWith(db, { reports: "read", accounts: "read" });
+  expect((await call(app, name, { query: "categoryId=" + FOOD }, reports)).status).toBe(200);
+  for (const query of ["accountId=" + BANK, `accountId=${BANK}&accountId=${CARD}`, "%61ccountId=" + BANK, "accountId="]) {
+    expect(await call(app, name, { query }, reports), query).toMatchObject({ status: 403, body: { code: "app_access", needs: { accounts: "read" } } });
+  }
+  expect((await call(app, name, { query: "accountId=" + BANK }, both)).status).toBe(200);
 });
 
 test("one path belongs to one operation, apart from search", () => {

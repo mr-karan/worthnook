@@ -74,6 +74,12 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   [null, ["update_settings", "create_saved_report", "update_saved_report", "delete_saved_report"]],
 ];
 
+/** What a filter needs besides, because the totals it gives say more than the reply without it. */
+const FILTER_NEEDS: Record<string, Record<string, Needs>> = {
+  spending_trends: { accountId: { accounts: "read" } },
+  income_expense: { accountId: { accounts: "read" } },
+};
+
 const needs = new Map(NEEDS.flatMap(([areas, names]) => names.map(name => [name, areas] as const)));
 
 /** Whether the saved access allows this. An area or level this version does not know allows nothing. */
@@ -83,14 +89,15 @@ function allows(access: unknown, area: Area, level: "read" | "change") {
   return saved === "change" || (level === "read" && saved === "read");
 }
 
-/** What an app lacks for these operations: an empty object if it may go on, null if they are closed to every app. */
-export function lacks(access: unknown, operations: readonly string[]): Needs {
+/** What an app lacks for these operations with these filters: an empty object if it may go on, null if they are closed to every app. */
+export function lacks(access: unknown, operations: readonly string[], filters: readonly string[] = []): Needs {
   const missing: { [A in Area]?: "read" | "change" } = {};
   if (!operations.length) return null;
   for (const name of operations) {
     const areas = needs.get(name);
     if (!areas) return null;
-    for (const [area, level] of Object.entries(areas) as [Area, "read" | "change"][]) {
+    const wanted = [areas, ...filters.map(filter => FILTER_NEEDS[name]?.[filter] ?? {})].flatMap(Object.entries);
+    for (const [area, level] of wanted as [Area, "read" | "change"][]) {
       if (!allows(access, area, level) && missing[area] !== "change") missing[area] = level;
     }
   }

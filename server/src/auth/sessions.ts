@@ -218,7 +218,7 @@ export function sessionAuth(requireAuth: boolean, operationNames: (c: Context<Ap
         const app = resolveApp(c.get("db"), credential.token);
         if (!app) return unauthorized();
         if (app.paused) return jsonError(c, 403, "token_paused", "This token is paused.");
-        const missing = lacks(app.access, operationNames(c));
+        const missing = lacks(app.access, operationNames(c), Object.keys(c.req.queries()));
         if (!missing) return jsonError(c, 403, "app_access", "Apps can't use this.");
         if (Object.keys(missing).length) {
           return jsonError(c, 403, "app_access", "This app needs more access. The owner can change it in Worthnook.", { needs: missing });
