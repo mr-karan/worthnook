@@ -6,7 +6,13 @@ import type { Bootstrap } from "@/lib/types";
 /** Every ledger read lives under this key, so one invalidation after a write refreshes them all. */
 export const LEDGER = "ledger";
 
+/** How many refreshes have begun, so an event that arrives before one can tell it is already covered. */
+export let ledgerRefreshes = 0;
+
 export function invalidateLedger(client: QueryClient): Promise<void> {
+  ledgerRefreshes += 1;
+  // A read already under way may predate the write, and invalidating alone leaves a first load running.
+  void client.cancelQueries({ queryKey: [LEDGER] });
   return client.invalidateQueries({ queryKey: [LEDGER] });
 }
 
