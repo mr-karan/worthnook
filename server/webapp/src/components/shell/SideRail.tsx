@@ -90,7 +90,7 @@ export function AccountLinks({ onOpenAddAccount, onNavigate }: {
   return (
     <section aria-label="Account balances" className="flex flex-col gap-1">
       {launch.isLoading ? <p className="px-3 text-sm text-muted-foreground">Loading accounts…</p>
-        : launch.isError ? <Button variant="link" onClick={() => void launch.refetch()}>Retry loading accounts</Button>
+        : launch.isLoadingError ? <Button variant="link" onClick={() => void launch.refetch()}>Retry loading accounts</Button>
           : groups.map((group) => <AccountGroup key={group.key} group={group} currentAccountId={currentAccountId} onNavigate={onNavigate} />)}
       <Button variant="ghost" size="sm" className="justify-start rounded-lg px-3 text-primary" onClick={onOpenAddAccount}>
         <Plus aria-hidden="true" /> Add account

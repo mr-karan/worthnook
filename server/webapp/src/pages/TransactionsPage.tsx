@@ -342,7 +342,7 @@ export function TransactionsPage() {
           <Alert aria-label="Overview evidence">
             <AlertTitle>
               {METRIC_LABELS[metric]}{" · "}
-              {txnQ.isError ? "Could not load this figure" : !totals ? "Loading…" : (
+              {txnQ.isLoadingError ? "Could not load this figure" : !totals ? "Loading…" : (
                 <b className="tabular-nums">{totals.metricCents === null ? "Unavailable" : fmtCents(totals.metricCents)}</b>
               )}
             </AlertTitle>
@@ -355,7 +355,7 @@ export function TransactionsPage() {
           </Alert>
         ) : null}
         {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
-        {!txnQ.isError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={totals} />}
+        {!txnQ.isLoadingError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={totals} />}
         {selected.length > 0 ? (
           <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-30 order-last flex justify-center px-2">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
@@ -401,7 +401,6 @@ export function TransactionsPage() {
             </AlertDescription>
           </Alert>
         ) : null}
-        {txnQ.isRefetchError && <ErrorState message={txnQ.error.message} onRetry={() => void txnQ.refetch()} />}
         {txnQ.isFetchNextPageError ? (
           <Alert variant="destructive">
             <AlertTitle>Some transactions did not load.</AlertTitle>

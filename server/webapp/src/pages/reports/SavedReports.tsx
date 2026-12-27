@@ -54,7 +54,7 @@ function List() {
   const navigate = useNavigate();
   const query = useQuery(savedReportsQuery);
   const words = useFilterNames();
-  if (query.isError) return <ErrorState title="Could not load your reports." message={query.error.message} onRetry={() => void query.refetch()} />;
+  if (query.isLoadingError) return <ErrorState title="Could not load your reports." message={query.error.message} onRetry={() => void query.refetch()} />;
   if (!query.data) return <Skeleton className="h-64" />;
   const { reports } = query.data;
   const amount = roundedColumn(reports.map((report) => report.spendingCents ?? 0));

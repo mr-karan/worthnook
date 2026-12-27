@@ -105,6 +105,7 @@ WORTHNOOK_TRUST_PROXY=true
 }
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>Both replace the <code>X-Forwarded-*</code> headers a visitor sends. If your proxy doesn't, leave out <code>WORTHNOOK_TRUST_PROXY</code>, or a visitor can get around the login limit. A proxy in a container must join Worthnook's Docker network and use <code>worthnook:8787</code>.</p>
+<p>A proxy that rewrites the app's scripts, styles or icons blocks updates because the app checks their checksums. It may add to <code>index.html</code>, such as an analytics script.</p>
 <h2 id="back-up">Back up</h2>
 <p>The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted, and they include any keys you saved in the app.</p>
 <div class="copyable"><pre><code class="language-sh">docker compose exec worthnook bun run db:backup -- --output-dir /data/backups
