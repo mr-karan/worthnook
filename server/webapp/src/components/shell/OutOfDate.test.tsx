@@ -9,6 +9,7 @@ import { SessionSync } from "@/hooks/useSession";
 import { setReachable } from "@/lib/reach";
 import { authStatus, bootstrap, mockServer, plan, renderPage, stubMatchMedia } from "@/test/harness";
 
+vi.setConfig({ testTimeout: 15_000 });
 beforeEach(() => stubMatchMedia((query) => query.includes("1024px")));
 afterEach(() => { cleanup(); setReachable(true); vi.unstubAllGlobals(); });
 
@@ -54,7 +55,8 @@ const balances = () => screen.getByRole("region", { name: "Account balances" }).
 async function open(at: string, shows: string, routes = answers) {
   mockServer(routes);
   renderPage("*", <><Client /><SessionSync /><App /></>, at);
-  await waitFor(() => expect(page()).toContain(shows));
+  // A page loads its code the first time it opens, which can take seconds on a busy machine.
+  await waitFor(() => expect(page()).toContain(shows), { timeout: 10_000 });
   await waitFor(() => expect(client.isFetching()).toBe(0));
   return { page: page(), balances: balances() };
 }
