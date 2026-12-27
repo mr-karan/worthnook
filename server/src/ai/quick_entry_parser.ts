@@ -75,6 +75,8 @@ export interface QuickEntryContext {
   categories: { id: string; name: string; isIncome?: boolean }[];
   /** Payee memory: a display name and the category last saved for it. */
   payees: { name: string; categoryId: string }[];
+  /** Every payee in the ledger, remembered or not, as normalizePayeeKey writes it. */
+  payeeKeys: ReadonlySet<string>;
 }
 
 const llmResponse = z.object({
@@ -149,26 +151,34 @@ function resolveAccount(ctx: QuickEntryContext, hint: string | null): string | n
   return byLast4.length === 1 ? byLast4[0]!.id : null;
 }
 
-const AMOUNT_LAST_RE = /^(.+?)\s+(\d{1,3}(?:,\d{2,3})*,\d{3}|\d{1,9})(?:\.(\d{1,4}))?$/u;
+// The only number in the line, last, written plainly or with Indian or Western commas. Eight plain digits may be a date.
+const AMOUNT_LAST_RE = /^(\D+?)\s+([1-9]\d?(?:,\d{2})*,\d{3}|[1-9]\d{0,2}(?:,\d{3})+|0|[1-9]\d{0,6})(?:\.(\d{1,2}))?$/u;
 const MONEY_IN_RE = /\b(?:got|received|salary|refund(?:ed)?|cashback)\b/iu;
 
 /**
  * Reads a line that is only a remembered payee, optionally one account's full name, and a plain amount: what a
- * suggestion plus an amount gives. Any other word, a second match or possible income returns null, for the model to read.
+ * suggestion plus an amount gives. Anything that could mean something else returns null, for the model to read.
  */
 function readKnownLine(ctx: QuickEntryContext): QuickEntryResult | null {
   const match = AMOUNT_LAST_RE.exec(ctx.text.trim());
-  if (!match || MONEY_IN_RE.test(ctx.text)) return null;
+  if (!match || MONEY_IN_RE.test(ctx.text) || inferExplicitDate(ctx.text, ctx.today)) return null;
   const [, words, whole, fraction = ""] = match;
   if (fraction.length > ctx.minorDigits) return null;
+  // Where money has three decimals, "1,200" may be one and a bit. "5.12" may be a day, and "4821" the account's own digits.
+  if (ctx.minorDigits > 2 && whole!.includes(",")) return null;
+  if (Number(whole) <= 31 && Number(fraction) >= 1 && Number(fraction) <= 12) return null;
+  if (ctx.accounts.some((account) => account.last4 === whole)) return null;
   const amountCents = Number(whole!.replace(/,/g, "") + fraction.padEnd(ctx.minorDigits, "0"));
   if (amountCents === 0) return null;
-  const line = normalizePayeeKey(words);
-  const readings = ctx.payees.flatMap((payee) => [null, ...ctx.accounts]
-    .filter((account) => normalizePayeeKey(account ? `${payee.name} ${account.name}` : payee.name) === line)
+
+  const readings = (text: string) => ctx.payees.flatMap((payee) => [null, ...ctx.accounts]
+    .filter((account) => normalizePayeeKey(account ? `${payee.name} ${account.name}` : payee.name) === normalizePayeeKey(text))
     .map((account) => ({ payee, account })));
-  if (readings.length !== 1) return null;
-  const { payee, account } = readings[0]!;
+  const [reading, second] = readings(words!);
+  if (!reading || second) return null;
+  const { payee, account } = reading;
+  // The whole line may name something ("Store 24"), and "Cafe Axis" may be a payee and not the Axis account.
+  if (readings(ctx.text).length || ctx.payeeKeys.has(normalizePayeeKey(ctx.text)!) || (account && ctx.payeeKeys.has(normalizePayeeKey(words)!))) return null;
   const category = ctx.categories.find((c) => c.id === payee.categoryId);
   if (!category || category.isIncome) return null;
   return {

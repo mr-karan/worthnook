@@ -21,6 +21,7 @@ function baseReq(overrides: Partial<QuickEntryContext> = {}): QuickEntryContext 
     accounts: [],
     categories: [],
     payees: [],
+    payeeKeys: new Set(),
     ...overrides,
   };
 }

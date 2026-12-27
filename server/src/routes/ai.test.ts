@@ -6,6 +6,7 @@ vi.mock("../llm/client.ts", async (importOriginal) => ({
   chatJson: vi.fn(),
 }));
 
+import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import * as schema from "../db/schema.ts";
 import { chatJson } from "../llm/client.ts";
 import { send, testApp } from "../test_support.ts";
@@ -30,7 +31,9 @@ function makeApp() {
 }
 
 test("the server supplies the ledger context, so a client sends only the note", async () => {
-  const { app } = makeApp();
+  const { app, db } = makeApp();
+  db.insert(schema.categoryGroups).values({ id: canonicalCreditCardPaymentsGroupId(), name: "Credit card payments" }).run();
+  db.insert(schema.categories).values({ id: "envelope", groupId: canonicalCreditCardPaymentsGroupId(), name: "Millennia envelope" }).run();
   mockChat.mockResolvedValue({ amount_minor: 34000, is_income: false, payee: "Swiggy", account_hint: "7730", confidence: 0.9 });
   const res = await send(app, "POST", "/api/v1/ai/parse", { text: "swiggy 340 on 7730" });
   expect(res.status).toBe(200);
@@ -42,6 +45,7 @@ test("the server supplies the ledger context, so a client sends only the note", 
   expect(prompt).toContain('"HDFC Millennia"');
   expect(prompt).not.toContain("Old wallet");
   expect(prompt).not.toContain("Hidden stuff");
+  expect(prompt).not.toContain("Millennia envelope");
   expect(prompt).toContain("currency: INR");
 });
 
@@ -77,6 +81,11 @@ test("a suggestion plus an amount is read from the ledger, unless the payee pays
   const res = await send(app, "POST", "/api/v1/ai/parse", { text: `${suggestions[0].text} 520` });
   expect(res.body).toMatchObject({ amountCents: 52000, payeeName: "Swiggy", categoryId: "food", isIncome: false });
   expect(mockChat).not.toHaveBeenCalled();
+  expect((await send(app, "GET", "/api/v1/transactions/search?startDate=2026-01-01&endDate=2027-12-31&limit=50")).body.transactions).toHaveLength(3);
+  // Someone booked without a category: the ledger knows the name, and memory does not.
+  await send(app, "POST", "/api/v1/transactions", { accountId: "hdfc", amountCents: -100, date: "2026-09-01", payeeName: "Swiggy HDFC Savings" });
+  mockChat.mockResolvedValue({ amount_minor: 52000, payee: "Swiggy HDFC Savings", confidence: 0.9 });
+  expect((await send(app, "POST", "/api/v1/ai/parse", { text: "Swiggy HDFC Savings 520" })).body.payeeName).toBe("Swiggy HDFC Savings");
   mockChat.mockResolvedValue({ amount_minor: 5000000, is_income: true, payee: "Acme", confidence: 0.9 });
   expect((await send(app, "POST", "/api/v1/ai/parse", { text: "Acme 50000" })).body.isIncome).toBe(true);
 });
