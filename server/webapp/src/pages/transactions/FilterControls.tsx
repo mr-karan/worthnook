@@ -61,7 +61,7 @@ function useReturnFocus(open: boolean, trigger: RefObject<HTMLButtonElement | nu
 }
 
 function periodLabel(rangeKey: RangeKey, customStart: string, customEnd: string): string {
-  if (rangeKey === "custom" && customStart && customEnd) return `${customStart} → ${customEnd}`;
+  if (rangeKey === "custom" && (customStart || customEnd)) return customStart && customEnd ? `${customStart} → ${customEnd}` : customStart ? `From ${customStart}` : `Until ${customEnd}`;
   return RANGE_OPTIONS.find((option) => option.key === rangeKey)?.label ?? "This month";
 }
 

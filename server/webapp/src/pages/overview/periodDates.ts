@@ -12,6 +12,12 @@ export function formatPeriodRange(startDate: string, endDate: string): string {
   return `${start} – ${formatPeriodDate(endDate)}`;
 }
 
+/** A range that may be open at either end. */
+export function formatOpenRange(startDate?: string, endDate?: string): string {
+  if (startDate && endDate) return formatPeriodRange(startDate, endDate);
+  return startDate ? `From ${formatPeriodDate(startDate)}` : endDate ? `Until ${formatPeriodDate(endDate)}` : "All time";
+}
+
 /** The month up to `asOf`, as the server will answer it, so Previous works before the answer arrives. */
 export function loadingPeriod(asOf: string | undefined, salaryDay: number | undefined) {
   const date = parseIsoDate(asOf ?? "");

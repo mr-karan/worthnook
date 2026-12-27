@@ -41,10 +41,18 @@ export function isRangeKey(v: string | null): v is RangeKey {
   return RANGE_OPTIONS.some((option) => option.key === v);
 }
 
+/** The range's own dates, without the ends that only stand for "all time". */
+export function rangeEnds({ startDate, endDate }: DateRange): { startDate?: string; endDate?: string } {
+  return {
+    ...(startDate > ALL_TIME_RANGE.startDate && { startDate }),
+    ...(endDate < ALL_TIME_RANGE.endDate && { endDate }),
+  };
+}
+
 /** Real dates, because every server register fetch validates a closed [startDate, endDate] interval. */
 export const ALL_TIME_RANGE: DateRange = { startDate: "1900-01-01", endDate: "9999-12-31" };
 
-/** Inclusive; a custom range missing an endpoint falls back to this month. */
+/** Inclusive; a custom range may be open at one end, and without either date is this month. */
 export function rangeToDates(
   key: RangeKey,
   customStart: string,
@@ -54,12 +62,10 @@ export function rangeToDates(
   previousMonth?: DateRange,
   threeMonthStart?: string,
 ): DateRange {
-  if (key === "month" || (key === "custom" && (!customStart || !customEnd))) return currentMonth ?? ALL_TIME_RANGE;
+  if (key === "month" || (key === "custom" && !customStart && !customEnd)) return currentMonth ?? ALL_TIME_RANGE;
   if (key === "last-month") return previousMonth ?? ALL_TIME_RANGE;
   if (key === "3m") return threeMonthStart ? { startDate: threeMonthStart, endDate: iso(now) } : ALL_TIME_RANGE;
-  if (key === "custom" && customStart && customEnd) {
-    return { startDate: customStart, endDate: customEnd };
-  }
+  if (key === "custom") return { startDate: customStart || ALL_TIME_RANGE.startDate, endDate: customEnd || ALL_TIME_RANGE.endDate };
   if (key === "all") return ALL_TIME_RANGE;
   return { startDate: iso(new Date(now.getFullYear(), 0, 1)), endDate: iso(now) };
 }
@@ -73,7 +79,8 @@ export interface RangeScope {
 export function activeRangeScope(key: RangeKey, range: DateRange): RangeScope {
   const label = RANGE_OPTIONS.find((option) => option.key === key)?.label ?? "This month";
   if (key === "all") return { label, detail: "every transaction", unbounded: true };
-  return { label, detail: `${range.startDate} → ${range.endDate}`, unbounded: false };
+  const { startDate, endDate } = rangeEnds(range);
+  return { label, detail: startDate && endDate ? `${startDate} → ${endDate}` : startDate ? `from ${startDate}` : `until ${endDate}`, unbounded: false };
 }
 
 export interface CatGroup {
