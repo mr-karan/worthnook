@@ -76,7 +76,7 @@ function GoalCard({ goal, investing }: { goal: Goal; investing: boolean }) {
   const projection = preview === null ? goal : trial.data?.[0];
   const required = goal.requiredCents;
   const percent = Math.min(100, Math.floor(goal.coveredCents / goal.targetCents * 100));
-  return <section className="row-span-4 grid min-w-0 grid-rows-subgrid gap-4 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]" aria-label={goal.name}>
+  return <section className="row-span-4 grid min-w-0 grid-rows-subgrid gap-4 surface p-[clamp(1rem,2cqi,1.5rem)]" aria-label={goal.name}>
     <div className="flex items-center gap-3">
       <CategoryMark name={goal.name} className="size-11 shrink-0 rounded-xl bg-money-in-soft p-2.5 text-money-in" />
       <div className="min-w-0">

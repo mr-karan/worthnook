@@ -1,0 +1,206 @@
+/* The look: every colour, size, corner, shadow and duration the app uses. index.css maps them to utilities. */
+
+/* Figtree for interface text, Bricolage Grotesque for titles and lead figures (OFL, texts beside the files).
+ * Each family loads two subsets: ₹ (U+20B9) lives only in latin-ext. */
+@font-face {
+    font-family: "Figtree";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300 900;
+    src: url("./assets/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Figtree";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300 900;
+    src: url("./assets/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Bricolage Grotesque";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    font-stretch: 75% 100%;
+    src: url("./assets/fonts/bricolage-grotesque-latin-opsz-wdth-wght.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Bricolage Grotesque";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    font-stretch: 75% 100%;
+    src: url("./assets/fonts/bricolage-grotesque-latin-ext-opsz-wdth-wght.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@layer theme {
+/* Light: white sheets on a cool neutral ground; one teal panel carries each page's lead figure. */
+:root {
+    --background: oklch(97.8% 0.005 172);
+    --foreground: oklch(25% 0.026 190);
+    --card: oklch(100% 0 0);
+    --card-foreground: oklch(25% 0.026 190);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: oklch(25% 0.026 190);
+    --primary: oklch(44% 0.087 173);
+    --primary-foreground: oklch(100% 0 0);
+    --secondary: oklch(95.8% 0.007 178);
+    --secondary-foreground: oklch(25% 0.026 190);
+    --muted: oklch(95.8% 0.007 178);
+    --muted-foreground: oklch(46% 0.02 202);
+    --accent: oklch(94% 0.018 170);
+    --accent-foreground: oklch(25% 0.026 190);
+    --destructive: oklch(50% 0.17 27);
+    --positive: oklch(45% 0.13 150);
+    --transfer: oklch(48% 0.11 250);
+    --met: oklch(50% 0.16 265);
+    --warning: oklch(55% 0.12 85);
+    --border: oklch(91% 0.009 182);
+    --input: oklch(88% 0.01 180);
+    --control-border: oklch(62% 0.006 95);
+    --ring: oklch(52% 0.11 197);
+    --money-in: oklch(44% 0.087 173);
+    --money-out: oklch(52% 0.12 35);
+    --money-in-soft: oklch(93% 0.042 164);
+    --warning-soft: oklch(92% 0.085 92);
+    --money-out-soft: oklch(91% 0.045 35);
+    /* Ink on a funded category's amount. */
+    --funded: var(--primary);
+    --control-edge: color-mix(in oklab, var(--control-border) 40%, transparent);
+    --control-fill: var(--card);
+    --panel: oklch(40% 0.069 183);
+    --panel-foreground: oklch(100% 0 0);
+    --panel-muted: oklch(91% 0.03 197);
+    --sidebar: oklch(29% 0.043 185);
+    --sidebar-foreground: oklch(98% 0.01 165);
+    --sidebar-primary: oklch(89% 0.107 159);
+    --sidebar-primary-foreground: oklch(26% 0.05 185);
+    --sidebar-accent: oklch(38% 0.055 182);
+    --sidebar-border: oklch(41% 0.041 180);
+    --sidebar-negative: oklch(84% 0.11 32);
+    --sidebar-ring: oklch(89% 0.107 159);
+    /* The signed-in phone shell's bottom tab bar. Toasts sit above it. */
+    --bottom-bar-height: 3.5rem;
+
+    /* Type. Sizes keep Tailwind's line-height ratios. */
+    --face-text: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --face-title: "Bricolage Grotesque", var(--face-text);
+    --face-figure: var(--face-title);
+    /* Amounts in rows. */
+    --face-number: inherit;
+    --size-xs: 0.75rem;
+    --size-sm: 0.875rem;
+    --size-base: 1rem;
+    --size-lg: 1.125rem;
+    --size-xl: 1.25rem;
+    --size-2xl: 1.5rem;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+    --title-size: clamp(1.625rem, 1.3rem + 1cqi, 2rem);
+    --title-weight: 800;
+    --title-tracking: -0.04em;
+    --sheet-title-size: 1.1875rem;
+    --sheet-title-weight: 700;
+    --sheet-title-tracking: -0.02em;
+    --figure-scale: 1;
+    --figure-weight: 650;
+    --figure-tracking: -0.035em;
+    --eyebrow-case: uppercase;
+    --eyebrow-tracking: 0.09em;
+    --eyebrow-weight: 650;
+
+    /* Shape, by what the corner belongs to. */
+    --corner-mark: 0.25rem;
+    --corner-text: 0.375rem;
+    --corner-check: 5px;
+    --corner-control: 0.625rem;
+    --corner-item: 0.875rem;
+    --corner-sheet: 1.125rem;
+    --corner-dialog: 1.5rem;
+    --corner-pill: calc(infinity * 1px);
+
+    /* Depth and edges. */
+    --edge: 1px;
+    --lift-low: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --lift-menu: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --lift-card: 0 10px 15px -3px var(--card-shade), 0 4px 6px -4px var(--card-shade);
+    --card-shade: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --lift-float: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --lift-dialog: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    --scrim: color-mix(in oklab, #000 30%, transparent);
+    --scrim-blur: 8px;
+
+    /* Space. A touch target does not shrink with the rest. */
+    --spacing: 0.25rem;
+    --touch: 2.75rem;
+    --rail-width: 16rem;
+
+    /* Bars and charts. */
+    --bar: 0.375rem;
+    --bar-thin: 0.25rem;
+    --bar-thick: 0.5rem;
+    --column-width: 70%;
+    --column-most: 1.5rem;
+    --column-corner: var(--corner-mark);
+    --grid-line: solid;
+    --grid-ink: var(--border);
+
+    --motion-quick: 100ms;
+    --motion: 150ms;
+    --motion-slow: 200ms;
+    --landscape: url("./assets/valley.svg");
+}
+
+/* Dark: the rail sits a step below the ground; sheets and the teal panel sit a step above it. */
+[data-theme="dark"] {
+    --background: oklch(17% 0.013 198);
+    --foreground: oklch(94% 0.006 240);
+    --card: oklch(21.5% 0.016 198);
+    --card-foreground: oklch(94% 0.006 240);
+    --popover: oklch(24% 0.017 198);
+    --popover-foreground: oklch(94% 0.006 240);
+    --primary: oklch(80% 0.09 197);
+    --primary-foreground: oklch(17% 0.02 197);
+    --secondary: oklch(22.5% 0.009 240);
+    --secondary-foreground: oklch(94% 0.006 240);
+    --muted: oklch(22.5% 0.009 240);
+    --muted-foreground: oklch(74% 0.011 240);
+    --accent: oklch(26.5% 0.011 240);
+    --accent-foreground: oklch(94% 0.006 240);
+    /* 78%: light red ink must clear AA on the 10% wash the money chip composites (see tokenContrast). */
+    --destructive: oklch(78% 0.16 25);
+    /* 86%: grass-green ink must clear AA on the 15% wash the money chip composites. */
+    --positive: oklch(86% 0.13 150);
+    --transfer: oklch(80% 0.1 250);
+    --met: oklch(74% 0.13 265);
+    --warning: oklch(84% 0.13 78);
+    --border: oklch(27% 0.009 240);
+    --input: oklch(32% 0.011 240);
+    --control-border: oklch(62% 0.012 240);
+    --ring: oklch(78% 0.1 197);
+    /* Dark steps are selected, not flipped: in and out sit inside the dark mark
+     * band at equal chroma. */
+    --money-in: oklch(66% 0.1 197);
+    --money-out: oklch(64% 0.1 48);
+    --money-in-soft: oklch(34% 0.06 192);
+    --warning-soft: oklch(35% 0.055 95);
+    --money-out-soft: oklch(32% 0.065 30);
+    --control-fill: transparent;
+    --panel: oklch(32% 0.05 185);
+    --panel-foreground: oklch(97% 0.01 197);
+    --panel-muted: oklch(86% 0.035 197);
+    --sidebar: oklch(14% 0.019 195);
+    --sidebar-foreground: oklch(94% 0.006 240);
+    --sidebar-primary: oklch(80% 0.09 197);
+    --sidebar-primary-foreground: oklch(17% 0.02 197);
+    --sidebar-accent: oklch(23% 0.01 240);
+    --sidebar-border: oklch(25% 0.008 240);
+    --sidebar-negative: var(--destructive);
+    --sidebar-ring: oklch(78% 0.1 197);
+}
+}

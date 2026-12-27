@@ -45,7 +45,7 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 
 ## Clients
 
-- Edit the palette in `server/webapp/src/index.css`. The web app is a responsive installable PWA for desktop and mobile browsers.
+- Edit colours, type, corners, depth and spacing in `server/webapp/src/original.css`. Components read those tokens and hold no such values of their own. The web app is a responsive installable PWA for desktop and mobile browsers.
 
 ## Server settings
 

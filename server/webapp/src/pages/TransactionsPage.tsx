@@ -495,7 +495,7 @@ function RegisterStats({ showEconomic, showMovement, totals }: {
     );
   }
   return (
-    <section className="grid grid-cols-2 gap-y-1 rounded-2xl border bg-card px-1 py-2 shadow-xs @3xl/page:flex @3xl/page:divide-x @3xl/page:px-0 @3xl/page:py-0 dark:shadow-none" aria-label="Register totals" aria-busy={!totals || undefined}>
+    <section className="grid grid-cols-2 gap-y-1 surface px-1 py-2 shadow-xs @3xl/page:flex @3xl/page:divide-x @3xl/page:px-0 @3xl/page:py-0 dark:shadow-none" aria-label="Register totals" aria-busy={!totals || undefined}>
       {showEconomic && <>
         <RegisterStat label="Income" value={totals ? fmtCents(totals.incomeCents) : null} tone={totals && amountTone(totals.incomeCents)} />
         <RegisterStat label="Spending" value={totals ? fmtCents(totals.spendingCents) : null} />

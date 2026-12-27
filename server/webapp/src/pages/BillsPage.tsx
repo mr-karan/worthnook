@@ -42,8 +42,8 @@ export function BillsPage() {
         <ErrorState title="Could not load bills." message={summary.error.message} onRetry={() => void summary.refetch()} />
       ) : !data ? (
         <div role="status" aria-label="Loading bills" aria-busy="true" className="flex flex-col gap-4">
-          <Skeleton className="h-44 w-full rounded-[1.75rem]" />
-          <Skeleton className="h-64 w-full rounded-[1.25rem]" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
         </div>
       ) : data.totals.committedCents === 0 && data.otherBills.length === 0 ? (
         <EmptyState icon={CalendarClock} title="No bills yet."
@@ -85,7 +85,7 @@ export function BillsPage() {
 
 function BillsLead({ summary: { period, totals } }: { summary: BillsSummary }) {
   return (
-    <section aria-labelledby="bills-lead" className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 rounded-2xl bg-panel p-5 text-panel-foreground @2xl/page:p-6">
+    <section aria-labelledby="bills-lead" className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 lead p-5 @2xl/page:p-6">
       <div className="flex flex-col gap-1">
         <h2 id="bills-lead" className="eyebrow text-panel-muted">Left to pay</h2>
         <strong className="text-[clamp(1.875rem,1.2rem+3.5cqi,2.75rem)]"><Figure cents={totals.unpaidCents} /></strong>
@@ -103,7 +103,7 @@ function BillsLead({ summary: { period, totals } }: { summary: BillsSummary }) {
 
 function BillSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-1 rounded-2xl border bg-card p-4 @2xl/page:px-6">
+    <section aria-label={title} className="flex flex-col gap-1 surface p-4 @2xl/page:px-6">
       <h2 className="sheet-title">{title}</h2>
       <ul className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 @3xl/page:grid-cols-[minmax(0,1fr)_auto_auto_7rem]">{children}</ul>
     </section>

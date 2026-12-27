@@ -32,8 +32,8 @@ export function CategoryBreakdown({ data }: { data: OverviewResponse }) {
                   </span>
                 </span>
                 {proportional ? (
-                  <span aria-hidden="true" className="col-start-2 h-1.5 overflow-clip rounded-full bg-muted">
-                    <span data-slot="overview-row-bar" className="block h-full rounded-full bg-primary"
+                  <span aria-hidden="true" className="col-start-2 overflow-clip meter">
+                    <span data-slot="overview-row-bar" className="block h-full bg-primary"
                       style={{ width: `${(row.cents / total) * 100}%` }} />
                   </span>
                 ) : null}

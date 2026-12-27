@@ -68,7 +68,7 @@ function FirstAccount() {
   return <>
     <PageHeader title="Set up your budget" />
     <section className={owner ? STANDING_GRID : undefined}>
-      {owner && <div className="flex min-w-0 flex-col items-start gap-4 rounded-2xl bg-panel p-6 text-panel-foreground">
+      {owner && <div className="flex min-w-0 flex-col items-start gap-4 lead p-6">
         <h2 className="font-heading text-xl font-semibold">Set up with an agent</h2>
         <p>Connect an agent with full access in <Link to="/settings#agents" className="focus-ring inline-flex items-center font-semibold underline">Settings → Agents</Link>, then send it this prompt.</p>
         <blockquote className="rounded-xl bg-card p-4 text-foreground wrap-anywhere">{prompt}</blockquote>
@@ -84,7 +84,7 @@ function Actuals({ data, investing }: { data: OverviewResponse; investing: boole
   const { period, flows } = data;
   const range = { startDate: period.startDate, endDate: period.endDate };
   return (
-    <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4" aria-label="Period totals">
+    <section className="flex flex-col gap-1 surface p-4" aria-label="Period totals">
       <div className="grid gap-4 @3xl/page:grid-cols-3 @3xl/page:divide-x @3xl/page:[&>*+*]:ps-2">
         <section aria-label="Spending summary" className="flex flex-col">
           <Link className="focus-ring group flex flex-col gap-1 rounded-lg" to={activityEvidenceUrl(range, "spending")}>

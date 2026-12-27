@@ -95,7 +95,7 @@ export function AvailablePill({ category }: { category: BudgetCategoryPlan }) {
   return (
     <Badge
       variant={STATUS_VARIANT[category.status]}
-      className={cn("h-auto min-h-7 min-w-20 max-w-full justify-end rounded-lg px-2 whitespace-normal wrap-anywhere text-sm font-bold tabular-nums", category.status === "funded" && "text-primary", category.status === "empty" && "text-muted-foreground")}
+      className={cn("h-auto min-h-7 min-w-20 max-w-full justify-end rounded-lg px-2 whitespace-normal wrap-anywhere text-sm font-bold tabular-nums", category.status === "funded" && "text-funded", category.status === "empty" && "text-muted-foreground")}
       data-status={category.status}
       data-overspent={category.status === "overspent_card" ? "credit" : category.status === "overspent" ? "cash" : undefined}
     >

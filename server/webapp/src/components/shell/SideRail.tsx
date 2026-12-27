@@ -34,7 +34,7 @@ export function SideRail({ children, onOpenAddAccount, onShortcuts }: {
   const [balancesOpen, setBalancesOpen] = usePersistedDisclosure("wn.nav.balances", true);
 
   return (
-    <aside className="workspace-rail flex w-64 shrink-0 flex-col gap-5 bg-sidebar px-3 py-4 text-sidebar-foreground">
+    <aside className="workspace-rail flex w-(--rail-width) shrink-0 flex-col gap-5 bg-sidebar px-3 py-4 text-sidebar-foreground">
       <div className="flex flex-col gap-6 px-2 pbs-2">
         <Brand />
         {children}
@@ -120,7 +120,7 @@ function AccountGroup({ group, currentAccountId, onNavigate }: {
           const balance = balanceDisplay(group.key === "credit", account.balanceCents, format);
           return (
             <Link key={account.id} to={accountRegisterUrl(account.id)} onClick={onNavigate} aria-current={active ? "page" : undefined}
-              className={cn("focus-ring flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-accent active:bg-accent pointer-coarse:min-h-11",
+              className={cn("focus-ring flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-accent active:bg-accent pointer-coarse:min-h-touch",
                 active && "bg-accent font-semibold")}>
               <span className="min-w-0 flex-1 wrap-anywhere">{account.name}</span>
               <span className={cn("min-w-0 text-end text-xs tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</span>

@@ -9,7 +9,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground shadow-xs inset-shadow-2xs inset-shadow-white/15 hover:bg-primary/88",
         outline:
-          "border-control-border/40 bg-card shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-control-border/40 dark:bg-transparent dark:shadow-none dark:hover:bg-input/30",
+          "border-control-edge bg-control-fill shadow-xs dark:border-control-edge hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:shadow-none dark:hover:bg-input/30",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -20,14 +20,14 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3 pointer-coarse:h-11 pointer-coarse:px-4",
-        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-11 pointer-coarse:min-inline-11",
-        sm: "h-8 gap-1 px-3.5 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 pointer-coarse:min-block-11 pointer-coarse:min-inline-11",
-        lg: "h-10 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 pointer-coarse:h-11",
-        icon: "size-9 pointer-coarse:size-11",
-        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-11 pointer-coarse:min-inline-11",
-        "icon-sm": "size-8 pointer-coarse:min-block-11 pointer-coarse:min-inline-11",
-        "icon-lg": "size-10 pointer-coarse:size-11",
+          "h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3 pointer-coarse:h-touch pointer-coarse:px-4",
+        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        sm: "h-8 gap-1 px-3.5 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        lg: "h-10 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 pointer-coarse:h-touch",
+        icon: "size-9 pointer-coarse:size-touch",
+        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        "icon-sm": "size-8 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        "icon-lg": "size-10 pointer-coarse:size-touch",
       },
     },
     defaultVariants: {

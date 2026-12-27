@@ -26,7 +26,7 @@ export function ForecastPanel() {
   const fields = { everydayCents: "Everyday spending", extraCents: "Extra cost", cutCents: "Cut everyday spending by" };
   const changed = Object.entries(values).some(([key, raw]) => String(parseMajorUnits(raw || "0", { allowZero: true })) !== (params[key] ?? "0"));
   return <>
-    <form className="grid gap-3 rounded-2xl border bg-card p-4" onSubmit={e => {
+    <form className="grid gap-3 surface p-4" onSubmit={e => {
       e.preventDefault();
       const next: Record<string, string> = {};
       for (const [key, raw] of Object.entries(values)) {
@@ -69,7 +69,7 @@ function Chart({ data, changed }: { data: Forecast; changed: boolean }) {
   const y = (n: number) => max === min ? 80 : 150 - (n - min) / (max - min) * 140;
   const x = (i: number) => 6 + 588 * i / end;
   const date = selected === 0 ? data.today : data.paths[0].points[selected - 1].date;
-  return <section className="grid gap-4 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]">
+  return <section className="grid gap-4 surface p-[clamp(1rem,2cqi,1.5rem)]">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="sheet-title">Cash less card debt</h2>
       <p className="text-sm text-muted-foreground">{changed ? "Compare to update the chart" : "Today · " + fmtCents(data.openingCents)}</p>
