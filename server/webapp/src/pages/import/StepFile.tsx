@@ -212,8 +212,8 @@ export function StepFile({
                 <Alert variant="warning"><AlertTitle>The date column has no dates in it. Choose another column below.</AlertTitle></Alert>
               )}
 
-              {format.dateOrderAmbiguous && format.dateOrder === null && (
-                <Alert variant="warning">
+              {format.dateOrderAmbiguous && (
+                <Alert variant={format.dateOrder ? "default" : "warning"}>
                   <AlertTitle>Choose how dates are written</AlertTitle>
                   <AlertDescription className="flex flex-col gap-3 pt-1">
                     <p>

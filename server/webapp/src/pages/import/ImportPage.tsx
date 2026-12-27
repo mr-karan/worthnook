@@ -583,11 +583,7 @@ export function ImportPage() {
         flipSign: format.flipSign,
       });
     } else {
-      setFormat(prev => ({
-        ...prev,
-        ...patch,
-        ...(patch.dateOrder !== undefined ? { dateOrderAmbiguous: false } : {}),
-      }));
+      setFormat(prev => ({ ...prev, ...patch }));
     }
   };
 

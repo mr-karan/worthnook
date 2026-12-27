@@ -205,7 +205,7 @@ function ImportPanel({ signedIn }: { signedIn: boolean }) {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              Sign in as the owner to import a CSV. The server refuses imports while login is turned off.
+              Sign in as the owner to import a CSV.
             </p>
             <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "outline", size: "sm" })}>
               Sign in

@@ -2,27 +2,28 @@
 
 Bring past entries in from your bank or another budget app without typing them by hand. In **Settings**, open **Ledger** and choose **Import CSV**. On an empty ledger, you can also start from the first screen.
 
-Only the household owner signed in on the web app can import. Import is off in the demo, and the server refuses imports while login is turned off.
+Only the household owner signed in on the web app can import. This also applies when login is turned off on your server: sign in first. Import is off in the demo.
 
 ## What a file needs
 
 - A CSV file up to 16 MB, with at most 25,000 entries and 200 columns. Split a longer history into smaller files and import them one at a time.
 - Every amount in your ledger's currency. Nothing is converted. On an empty ledger, choose your currency before you start.
 - A date column, and either one signed amount column or separate money-out and money-in columns.
+- Plus or minus signs, brackets or Dr/Cr inside the amount to tell money out from money in. A file with unsigned amounts and a separate Dr/Cr column isn’t supported yet.
 - Optional columns: account, payee, category, note, cleared status, currency and transfer account. Without an account column, every row goes into one account.
 - Names up to 200 characters, notes up to 2,000, and dates or amounts up to 64.
 
 ## Check the file and choices
 
-1. **File.** Drop or choose your CSV. Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping, and shows all of them so you can fix anything that looks wrong. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.
+1. **File.** Drop or choose your CSV. Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open **How the file is written** for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.
 2. **Accounts.** For each account in the file, choose **New account** (with its type and the balance before the first entry), **Add to existing**, or **Skip**. An existing account with the same name is suggested automatically. When adding to an existing account, choose **Keep today’s balance** (for older history, adjusting the starting balance) or **Add on top** (for missing entries).
 3. **Decisions.** Shown only when something needs a choice, with matching rows grouped together:
    - **Categories.** An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A category with only money in asks whether it is income or refunds.
    - **Money in without a category.** Mark as income or refund and choose a category for all rows at once, by payee, or one row at a time.
    - **Possible transfers.** Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries.
-   - **Rows that can’t be read.** Shown with their row number and reason. Leaving them out is always your choice.
+   - **Rows that can’t be read.** Shown with their row number, their text and the reason. Leaving them out is always your choice.
    - **Likely duplicates and deleted entries.** Left out unless you choose to keep them or bring them back.
-4. **Preview and save.** Check each account's balance before and after, how many entries come in, and what is left out and why. Choose **Import** to save. Worthnook makes a backup first, then saves everything as one change. If the ledger changes while you review the preview, the preview renews before anything is saved.
+4. **Preview and save.** Check each account's balance before and after, how many entries come in, and what is left out and why. Choose **Import** to save. Worthnook makes a backup first, then saves everything as one change. A large file can take several seconds on a slow disk. If the ledger changes while you review the preview, the preview renews before anything is saved.
 
 ## Import a newer file later
 

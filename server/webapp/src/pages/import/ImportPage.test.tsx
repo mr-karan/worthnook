@@ -135,6 +135,7 @@ test("ambiguous dates ask before previewing, and Step 1 shows formatted dates as
   fireEvent.click(screen.getByLabelText(/Day first: 1 Dec 2026/));
   expect(await screen.findByText("1 Dec 2026")).toBeTruthy();
   expect(sent.at(-1)?.csv.dateOrder).toBe("DMY");
+  expect((screen.getByLabelText("Day first: 1 Dec 2026") as HTMLInputElement).checked).toBe(true);
   await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
 });
 
@@ -527,7 +528,7 @@ test("member, demo, and login-off access rules on Settings, empty Overview, and 
   mockServer({ "GET /api/v1/auth/status": loginOffStatus });
   renderPage("/settings", <SettingsPage />);
   await screen.findByRole("heading", { name: "Import" });
-  expect(screen.getByText(/refuses imports while login is turned off/)).toBeTruthy();
+  expect(screen.getByText("Sign in as the owner to import a CSV.")).toBeTruthy();
   cleanup();
 
   renderImport();
