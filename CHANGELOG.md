@@ -4,6 +4,11 @@
 
 Updating from 0.11.0 adds one empty table, for apps. It changes no entries. To go back to 0.11.0, start the old version on the same database. It refuses the apps' tokens and leaves the table alone. If you restore a backup there, it does not pause apps, so pause or remove them after you update again.
 
+### Added
+
+- Connect apps that you or others built. In **Settings**, open **Apps** and choose **Add app**. Each app gets its own token, and may read or change only the areas you choose: transactions, accounts, plan, bills, payees and reports. The page says what each area shows. Sign-in, backups, the assistant and the server's settings stay closed to every app.
+- **What it changed** lists every change an app made. Undo one of them, or all at once. What others changed since stays, and the page says why.
+
 ### Changed
 
 - A new version reaches your phone much sooner. Before, it could stay on the old one for many visits if you only opened the app for a few seconds on a slow connection.

@@ -150,7 +150,7 @@ test("a member can rename their passkey and regenerate codes without owner contr
   renderPage("/settings", <SettingsPage />, "/settings#security");
   await screen.findByText("Phone");
   expect(screen.queryByText("Invite member")).toBeNull();
-  expect(screen.queryByText("Add agent")).toBeNull();
+  for (const name of ["Agents", "Apps"]) expect(screen.queryByRole("link", { name })).toBeNull();
   expect(calls.some(c => c.path.includes("tokens"))).toBe(false);
   expect(screen.getByRole("button", { name: "Delete" }).hasAttribute("disabled")).toBe(true);
   await click("Rename");
@@ -290,6 +290,114 @@ test("an agent that only adds expenses is created for a person with its accounts
   await waitFor(() => expect(calls.find(call => call.path === "/api/v1/changes/undo")?.body).toEqual({ id: 9 }));
   await click("Revoke");
   await waitFor(() => expect(screen.queryByText("Chat")).toBeNull());
+});
+
+const app = { id: "a", name: "Bill calendar", access: { bills: "change", reports: "read" }, paused: false, expiresAt: null, lastUsedAt: null, changesLeft: 0 };
+const appsPath = "/api/v1/tokens/apps";
+
+test("an app gets a token once and only the access chosen, with what each area shows, and can be given less", async () => {
+  let apps: object[] = [];
+  const calls = mockServer({
+    ...settings,
+    ["GET " + appsPath]: () => ({ apps }),
+    ["POST " + appsPath]: ({ body }: Call) => { apps = [{ ...app, ...body as object }]; return { app: apps[0], token: "wnk_app_secret" }; },
+    [`PATCH ${appsPath}/a`]: ({ body }: Call) => { apps = [{ ...apps[0], ...body as object }]; return { app: apps[0] }; },
+  });
+  const sent = (method: string) => calls.filter(call => call.method === method).map(call => call.body);
+  renderPage("/settings", <SettingsPage />, "/settings#apps");
+  await click("Add app");
+  fill("App name", "Bill calendar");
+  const shows = (label: string) => document.getElementById(screen.getByLabelText(label).getAttribute("aria-describedby")!)!.textContent;
+  expect(shows("Reports")).toMatch(/payee, with their names. A total can be a single purchase/);
+  expect(shows("Plan")).toMatch(/what you spend in each category, the names of your cards and what bills still need/);
+  expect(shows("Accounts")).toMatch(/balances/);
+  for (const label of ["Payees", "Reports"]) expect([...(screen.getByLabelText(label) as HTMLSelectElement).options].map(option => option.value)).toEqual(["", "read"]);
+  fill("Reports", "read");
+  expect(screen.queryByText(/moves figures in others/)).toBeNull();
+  fill("Bills", "change");
+  fill("Plan", "read");
+  fill("Plan", "");
+  screen.getByText(/moves figures in others/);
+  await click("Create token");
+  await screen.findByText("wnk_app_secret");
+  expect(sent("POST")).toEqual([{ name: "Bill calendar", access: { bills: "change", reports: "read" }, expiresAt: null }]);
+  await click("Copy token");
+  expect(copy).toHaveBeenCalledWith("wnk_app_secret");
+  expect(window.location.href + JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toContain("wnk_app_secret");
+  await click("Hide token");
+  expect(screen.queryByText("wnk_app_secret")).toBeNull();
+  await screen.findByText("Changes bills · Reads reports · Never used");
+  await click("Edit");
+  fill("Bills", "read");
+  await click("Save");
+  await screen.findByText("Reads bills, reports · Never used");
+  expect(sent("PATCH")).toEqual([{ name: "Bill calendar", access: { bills: "read", reports: "read" } }]);
+});
+
+test("removing an app says what is not undone, offers to pause and undo it in that order, and shows what stayed and why", async () => {
+  let apps: Record<string, unknown>[] = [{ ...app, changesLeft: 3 }];
+  const at = Date.UTC(2026, 6, 12, 12);
+  const calls = mockServer({
+    ...settings,
+    ["GET " + appsPath]: () => ({ apps }),
+    [`PATCH ${appsPath}/a`]: ({ body }: Call) => { apps = [{ ...apps[0], ...body as object }]; return { app: apps[0] }; },
+    [`POST ${appsPath}/a/undo`]: () => {
+      apps = [{ ...apps[0], changesLeft: 2 }];
+      return { undone: 1, kept: [
+        { id: 2, at, operation: "create_category", rows: [{ name: "Pets", before: null, after: {} }], code: "projection_invalid", reason: "Something added later depends on it." },
+        { id: 1, at, operation: "create_bill", rows: [], code: "change_superseded", reason: "A later change touched the same data. Undo that one first." }] };
+    },
+    ["DELETE " + appsPath + "/a"]: () => { apps = []; return {}; },
+  });
+  renderPage("/settings", <SettingsPage />, "/settings#apps");
+  await click("Remove");
+  await screen.findByText(/^3 changes by Bill calendar are not undone\..*only one by one\.$/);
+  await click("Pause and undo everything");
+  await screen.findByText("1 change undone. 2 changes stayed:");
+  screen.getByText(/^Create category · Pets, .*2026\. Something added later depends on it\.$/);
+  screen.getByText(/^Create bill, .*2026\. It was changed again since\.$/);
+  expect(calls.filter(call => call.method !== "GET").map(call => `${call.method} ${call.path}`)).toEqual([`PATCH ${appsPath}/a`, `POST ${appsPath}/a/undo`]);
+  await screen.findByText(/^2 changes by/);
+  // It is paused now, so there is nothing left to pause.
+  screen.getByRole("button", { name: "Undo everything" });
+  await click("Remove and keep its changes");
+  await waitFor(() => expect(screen.queryByText("Bill calendar")).toBeNull());
+});
+
+test("if an app can't be paused, nothing is undone", async () => {
+  const calls = mockServer({
+    ...settings, ["GET " + appsPath]: { apps: [{ ...app, changesLeft: 1 }] },
+    [`PATCH ${appsPath}/a`]: () => Response.json({ error: "Could not pause.", code: "x" }, { status: 503 }),
+  });
+  renderPage("/settings", <SettingsPage />, "/settings#apps");
+  await click("Remove");
+  await click("Pause and undo everything");
+  await screen.findByText("Could not pause.");
+  expect(calls.some(call => call.path.endsWith("/undo"))).toBe(false);
+});
+
+test("what an app changed is listed page by page, and one change can be undone", async () => {
+  const change = (id: number) => ({ id, at: Date.UTC(2026, 6, 1) + id, operation: "create_bill", undone: id === 24, rows: [{ name: "Bill " + id, before: null, after: { amountCents: -id * 100 } }] });
+  const all = Array.from({ length: 25 }, (_, i) => change(25 - i));
+  const calls = mockServer({
+    ...settings, ["GET " + appsPath]: { apps: [{ ...app, changesLeft: 24 }] },
+    [`GET ${appsPath}/a/changes`]: ({ path }: Call) => {
+      const before = Number(new URLSearchParams(path.split("?")[1]).get("before") ?? 99);
+      return { changes: all.filter(({ id }) => id < before).slice(0, 20) };
+    },
+    "POST /api/v1/changes/undo": ({ body }: Call) => { all.find(({ id }) => id === (body as { id: number }).id)!.undone = true; return {}; },
+  });
+  renderPage("/settings", <SettingsPage />, "/settings#apps");
+  await click("What it changed");
+  await screen.findByText("Create bill · Bill 25 ·", { exact: false });
+  expect(screen.getAllByText("Undone").length).toBe(1);
+  expect(screen.queryByText(/Bill 5 ·/)).toBeNull();
+  await click("Show older");
+  await screen.findByText(/Bill 1 ·/);
+  expect(screen.queryByRole("button", { name: "Show older" })).toBeNull();
+  await click("Undo Create bill · Bill 25");
+  await waitFor(() => expect(screen.getAllByText("Undone").length).toBe(2));
+  expect(calls.filter(call => call.method === "POST").map(call => call.body)).toEqual([{ id: 25 }]);
 });
 
 test("a recovery session can reset a forgotten password without the old password", async () => {

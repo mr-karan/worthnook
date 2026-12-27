@@ -21,6 +21,7 @@ import { formatPeriodRange } from "./overview/periodDates";
 import { AgentsPanel } from "./settings/AgentsPanel";
 import { AlertsPanel } from "./settings/AlertsPanel";
 import { AppearancePanel } from "./settings/AppearancePanel";
+import { AppsPanel } from "./settings/AppsPanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
@@ -43,7 +44,10 @@ export function SettingsPage() {
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
     ] : []),
     ...(user && !data?.demo ? [{ id: "alerts", label: "Alerts", content: <><NotificationsPanel />{ownerId && <AlertsPanel userId={ownerId} />}</> }] : []),
-    ...(user?.role === "owner" ? [{ id: "agents", label: "Agents", content: <AgentsPanel userId={user.id} /> }] : []),
+    ...(user?.role === "owner" ? [
+      { id: "agents", label: "Agents", content: <AgentsPanel userId={user.id} /> },
+      { id: "apps", label: "Apps", content: <AppsPanel userId={user.id} /> },
+    ] : []),
     ...(user ? [{ id: "household", label: "Household", content: <HouseholdPanel user={user} /> }] : []),
     { id: "security", label: "Security", content: <>
       <AccountPanel />

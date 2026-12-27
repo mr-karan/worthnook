@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { createSession, hashToken } from "../auth/sessions.ts";
-import { apps, changes, users } from "../db/schema.ts";
+import { apps, changes, payeeCategories, users } from "../db/schema.ts";
 import { onLedgerChange } from "../repos/command.ts";
 import { send, testApp } from "../test_support.ts";
 
@@ -92,8 +92,8 @@ test("undoing an app keeps what others did, and lists what it could not undo", a
   const { undone, kept } = await undo();
   expect(undone).toBe(2);
   expect(kept).toMatchObject([
-    { operation: "create_category", code: "projection_invalid", reason: "Something added later depends on it." },
-    { operation: "create_transaction", code: "change_superseded" },
+    { operation: "create_category", code: "projection_invalid", reason: "Something added later depends on it.", rows: [{ name: "Pets" }] },
+    { operation: "create_transaction", code: "change_superseded", rows: [{ name: "Edited" }] },
   ]);
   expect(await payees()).toEqual(["Edited", "Mine", "Vet"]);
   expect((await owner("GET", "categories")).categories.map((row: any) => row.id)).toEqual([category.id]);
@@ -141,6 +141,20 @@ test("undoing an app brings back nothing that no longer fits: a missing category
   expect((await undo()).kept).toMatchObject([{ operation: "clear_target", code: "currency_locked" }, { operation: "delete_transaction" }]);
 });
 
+test("undoing a purchase never brings back a remembered category that is gone, and leaves the purchase whole", async () => {
+  const { db, owner, helper, group, buy, payees, undo } = await shared();
+  const add = async (name: string) => (await owner("POST", "categories", { name, groupId: group.id })).category.id as string;
+  const first = await add("Food"), second = await add("Treats");
+  const remembered = () => db.select().from(payeeCategories).all().map(row => row.categoryId);
+  await owner("POST", "transactions", buy("Baker", { categoryId: first }));
+  expect(remembered()).toEqual([first]);
+  await helper("POST", "transactions", buy("Baker", { categoryId: second }));
+  await owner("DELETE", "categories/" + first);
+  expect(await undo()).toMatchObject({ undone: 0, kept: [{ operation: "create_transaction", code: "projection_invalid" }] });
+  expect(await payees()).toEqual(["Baker", "Baker"]);
+  expect(remembered()).toEqual([second]);
+});
+
 test("undoing an app again only reaches what is not undone, and one change of it can be redone", async () => {
   const { owner, helper, buy, payees, did, undo } = await shared();
   const { transaction } = await helper("POST", "transactions", buy("First"));
@@ -148,8 +162,11 @@ test("undoing an app again only reaches what is not undone, and one change of it
   await helper("PATCH", "transactions/" + transaction.id, { payeeName: "Third" });
   // The owner undoes one by hand.
   await owner("POST", "changes/undo", { id: (await did())[0].id });
+  const left = async () => (await owner("GET", "tokens/apps")).apps[0].changesLeft;
+  expect(await left()).toBe(2);
   expect(await undo()).toEqual({ undone: 2, kept: [] });
   expect(await undo()).toEqual({ undone: 0, kept: [] });
+  expect(await left()).toBe(0);
   const [last] = (await owner("GET", "changes?limit=1")).changes;
   const { id } = await owner("POST", "changes/undo", { id: last.id });
   expect(await payees()).toEqual(["First"]);
