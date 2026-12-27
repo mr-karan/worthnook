@@ -6,7 +6,7 @@ import { useBootstrap } from "@/api/ledger";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { fmtCentsSigned } from "@/lib/money";
+import { fmtCents } from "@/lib/money";
 import { cn } from "cn";
 
 const STATUS_TONE: Record<CategoryStatus, string> = {
@@ -87,7 +87,7 @@ function CategoryOptions({ groups, value, choose }: {
             <span className="min-w-0 flex-1 truncate">{category.name}</span>
             {envelope ? (
               <span data-slot="category-available" className={cn("shrink-0 text-xs tabular-nums", STATUS_TONE[envelope.status])}>
-                {fmtCentsSigned(envelope.availableCents)}
+                {fmtCents(envelope.availableCents)}
               </span>
             ) : null}
             {value === category.id ? <Check /> : null}

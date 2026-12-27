@@ -30,14 +30,14 @@ export function disableLegacyAlterTable(sqlite: Database): void {
 }
 
 export function optimizeSqlite(
-  sqlite: Database = getSqliteConnection(),
+  sqlite: Database,
   initial = false,
 ): void {
   sqlite.run(initial ? "PRAGMA optimize=0x10002" : "PRAGMA optimize");
 }
 
 export function scheduleSqliteOptimize(
-  sqlite: Database = getSqliteConnection(),
+  sqlite: Database,
   intervalMs = MAINTENANCE_INTERVAL_MS,
   reportError: (error: unknown) => void = (error) =>
     log.warn("sqlite_optimize_failed", { err: error instanceof Error ? error.message : String(error) }),
@@ -70,5 +70,3 @@ export function getDb(databasePath: string): Db {
   _db = drizzle(sqlite, { schema });
   return _db;
 }
-
-export { schema };
