@@ -115,27 +115,35 @@ export function useTransactionPages(range: DateRange, filters: string, query?: s
 /** Whether the register on screen is loading or refreshing. */
 export const useRegisterBusy = () => useIsFetching({ queryKey: [LEDGER, "transaction-search"], type: "active" }) > 0;
 
-type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[] };
+export type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[] };
 
-async function createTransaction(body: NewTransaction) {
+// A phone with no way home gets no answer at all. Sending again is safe, because the ID stays the same.
+const CREATE_TIMEOUT_MS = 20_000;
+const postTransaction = (body: NewTransaction, timeout = CREATE_TIMEOUT_MS) =>
+  api.post<{ transaction: Transaction }>("/api/v1/transactions", body, timeout);
+
+export const SAVED_DIFFERENTLY = "saved_differently";
+
+/** Resolves only when the server holds this transaction as it is here, from this try or an earlier one. */
+export async function createTransaction(body: NewTransaction, timeout?: number) {
   try {
-    return await api.post<{ transaction: Transaction }>("/api/v1/transactions", body);
+    return await postTransaction(body, timeout);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 409 && error.details?.code === "transaction_id_conflict")) throw error;
     // A lost response may hide a committed write. Only acknowledge the same draft.
     const { transaction } = await api.get<{ transaction: Transaction }>(`/api/v1/transactions/${body.id}`);
     const { tags = [], ...fields } = body;
     if (Object.entries(fields).some(([key, value]) => transaction[key as keyof typeof fields] !== value) || !sameTags(tags, transaction.tags)) {
-      throw new Error("An earlier version was already saved. Check Activity before editing it.");
+      throw new ApiError("An earlier version was already saved. Check Activity before editing it.", 409, { code: SAVED_DIFFERENTLY });
     }
     return { transaction };
   }
 }
 
-export function useCreateTransaction() {
+export function useCreateTransaction(timeout?: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: createTransaction,
+    mutationFn: (body: NewTransaction) => createTransaction(body, timeout),
     onSuccess: () => { void invalidateLedger(client); },
   });
 }

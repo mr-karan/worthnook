@@ -158,12 +158,12 @@ async function exchange<T>(path: string, init: RequestInit, read: (res: Response
 /** For an answer that is read as it arrives, so it has no time limit. */
 export const send = (path: string, init: RequestInit = {}): Promise<Response> => exchange(path, init, (res) => Promise.resolve(res));
 
-const request = <T>(path: string, init: RequestInit = {}): Promise<T> =>
-  exchange(path, init, (res) => res.json() as Promise<T>, init.method === undefined ? READ_TIMEOUT_MS : undefined);
+const request = <T>(path: string, init: RequestInit = {}, timeout = init.method === undefined ? READ_TIMEOUT_MS : undefined): Promise<T> =>
+  exchange(path, init, (res) => res.json() as Promise<T>, timeout);
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
-  post: <T>(path: string, body: unknown = {}) => request<T>(path, { method: "POST", body: JSON.stringify(body) }),
+  post: <T>(path: string, body: unknown = {}, timeout?: number) => request<T>(path, { method: "POST", body: JSON.stringify(body) }, timeout),
   patch: <T>(path: string, body: unknown) => request<T>(path, { method: "PATCH", body: JSON.stringify(body) }),
   put: <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body: JSON.stringify(body) }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),

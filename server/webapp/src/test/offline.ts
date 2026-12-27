@@ -13,6 +13,7 @@ export function stubCaches() {
         match: async (path: string) => store.get(path)?.clone(),
         put: async (path: string, response: Response) => { store.set(path, response); },
         delete: async (path: string) => store.delete(path),
+        keys: async () => [...store.keys()].map((path) => ({ url: "https://worthnook.test" + path })),
       };
     },
   });
