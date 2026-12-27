@@ -61,7 +61,7 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
     "list_passkeys", "rename_passkey", "delete_passkey", "list_members", "remove_member", "create_invite", "revoke_invite",
     "check_invite", "accept_invite", "get_server_settings", "update_assistant", "test_assistant", "update_alerts",
     "test_alerts", "update_backups", "get_push", "add_push_device", "test_push", "remove_push_device",
-    "list_tokens", "create_token", "update_token", "revoke_token", "list_apps", "add_app", "update_app", "remove_app",
+    "list_tokens", "create_token", "update_token", "revoke_token", "list_apps", "add_app", "update_app", "remove_app", "list_app_changes", "undo_app",
     "list_expense_tokens", "create_expense_token", "update_expense_token", "revoke_expense_token", "undo_expense_token"]],
   // For tokens that can only add expenses.
   [null, ["expense_choices", "add_expense", "undo_expense"]],

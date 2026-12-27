@@ -289,7 +289,7 @@ export const changes = sqliteTable("changes", {
   actor: text("actor"),
   operation: text("operation"),
   undoes: integer("undoes"),
-  // The expense token that made it. Names can be reused, so undo and limits go by this.
+  // The app or expense token that made it. Names can be reused, so undo and limits go by this.
   accessId: text("access_id"),
   // Sent by make_changes, so a retry finds what it already saved. add_expense stores only the hash.
   requestId: text("request_id").unique(),

@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import type { Db } from "../db/index.ts";
-import { accounts, apps, budgets, categories, categoryGroups, categoryTargets, changes, payeeCategories, recurrences, savedReports, transactions } from "../db/schema.ts";
+import { accounts, apps, budgets, categories, categoryGroups, categoryTargets, changes, payeeCategories, recurrences, savedReports, transactions, users } from "../db/schema.ts";
 import { AUTO_ASSIGN_STRATEGIES } from "../repos/auto_assign.ts";
 import { saveCardEnvelope } from "../repos/budget.ts";
 import { recordCommand } from "../repos/command.ts";
 import { operations } from "../routes/operation.ts";
 import { send, testApp } from "../test_support.ts";
+import { createSession } from "./sessions.ts";
 import { type Area, lacks, NEEDS } from "./app_access.ts";
 import { addApp, type AppAccess } from "./apps.ts";
 
@@ -343,6 +344,10 @@ async function call(app: ReturnType<typeof testApp>["app"], name: string, sample
   const url = path.replace(`:${param}`, encodeURIComponent(sample.id ?? "")) + (sample.query ? "?" + sample.query : "");
   return send(app, method, url, body, token ? { authorization: "Bearer " + token } : {});
 }
+function ownerOf(db: Db) {
+  const { id } = db.insert(users).values({ id: crypto.randomUUID(), name: "Asha", username: "asha", role: "owner" }).returning().get();
+  return { authorization: "Bearer " + createSession(db, id).token };
+}
 const appWith = (db: Db, access: unknown) => addApp(db, { name: "App", access: access as AppAccess }).token;
 
 test("every operation has one entry, and every entry is an operation", () => {
@@ -555,4 +560,34 @@ test("each app has its own share of the streams, also on a server without sign-i
     expect(await stream(headers)).toBe(503);
   }
   await Promise.all(open.map(response => response.body!.cancel()));
+});
+
+const rowsOf = (db: Db) => [...tables(db)].map(([name, rows]) => [name, (JSON.parse(rows) as object[]).map(row => JSON.stringify(row)).sort()]);
+const writes = open.map(([name]) => name).filter(name => route(name).method !== "GET" && !["preview_plan", "compare_plans"].includes(name));
+
+test("everything an app can save is recorded as its own, and undoing the app puts all of it back", async () => {
+  const { app, db } = ledger();
+  const undo = async (id: string) => (await send(app, "POST", `/api/v1/tokens/apps/${id}/undo`, undefined, owner)).body;
+  const owner = ownerOf(db);
+  const start = rowsOf(db);
+  for (const name of writes) {
+    const { app: { id }, token } = addApp(db, { name, access: EVERYTHING });
+    for (const sample of CALLS[name]!.filter(({ status = 200 }) => status < 300)) {
+      expect((await call(app, name, sample, token)).status, name).toBeLessThan(300);
+      const [made] = db.select().from(changes).orderBy(desc(changes.id)).limit(1).all();
+      expect(made, name).toMatchObject({ operation: name, accessId: id, actor: name });
+      expect(rowsOf(db), name).not.toEqual(start);
+      expect(await undo(id), name).toEqual({ undone: 1, kept: [] });
+      expect(rowsOf(db), name).toEqual(start);
+    }
+  }
+  // All of them after each other, by one app. Some no longer fit what is there, and are refused.
+  const { app: { id }, token } = addApp(db, { name: "Busy", access: EVERYTHING });
+  let saved = 0;
+  for (const name of writes) for (const sample of CALLS[name]!) if ((await call(app, name, sample, token)).status < 300) saved += 1;
+  expect(saved).toBeGreaterThan(30);
+  const recorded = db.select().from(changes).where(eq(changes.accessId, id)).all().length;
+  expect(recorded).toBeGreaterThan(30);
+  expect(await undo(id)).toEqual({ undone: recorded, kept: [] });
+  expect(rowsOf(db)).toEqual(start);
 });

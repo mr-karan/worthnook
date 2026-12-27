@@ -39,13 +39,18 @@ export function refuseCurrencyChange(tx: DbOrTx, rows: RowChange[]) {
   }
 }
 
-/** Undoing a change from before the currency moved would bring its amounts back under the wrong one. */
-export function refuseOldCurrency(db: DbOrTx, change: { id: number; rows: RowChange[] }) {
-  if (!change.rows.some(row => Object.hasOwn(AMOUNTS, row.table))) return;
-  const [moved] = db.all<{ currency: string }>(sql`SELECT row.value ->> '$.before.currencyCode' AS currency
+/** Each time the currency moved after a change, oldest first, with the one it moved from. */
+export function currencyMoves(db: DbOrTx, after: number) {
+  return db.all<{ id: number; currency: string }>(sql`SELECT ${changes.id} AS id, row.value ->> '$.before.currencyCode' AS currency
     FROM ${changes}, json_each(${changes.rows}) AS row
-    WHERE ${changes.id} > ${change.id} AND row.value ->> '$.table' = 'settings'
-      AND row.value ->> '$.before.currencyCode' <> row.value ->> '$.after.currencyCode' ORDER BY ${changes.id} LIMIT 1`);
+    WHERE ${changes.id} > ${after} AND row.value ->> '$.table' = 'settings'
+      AND row.value ->> '$.before.currencyCode' <> row.value ->> '$.after.currencyCode' ORDER BY ${changes.id}`);
+}
+
+/** Undoing a change from before the currency moved would bring its amounts back under the wrong one. */
+export function refuseOldCurrency(db: DbOrTx, change: { id: number; rows: RowChange[] }, moves?: ReturnType<typeof currencyMoves>) {
+  if (!change.rows.some(row => Object.hasOwn(AMOUNTS, row.table))) return;
+  const moved = (moves ?? currencyMoves(db, change.id)).find(({ id }) => id > change.id);
   if (moved && moved.currency !== readSettings(db).currencyCode) {
     throw new DomainError(`This change was made in ${moved.currency}. The ledger now uses ${readSettings(db).currencyCode}.`, 409, "currency_locked");
   }

@@ -6,7 +6,9 @@ import type { AppEnv } from "../app.ts";
 import { addApp, appAccess, appFields } from "../auth/apps.ts";
 import { apps } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
+import { appChanges, undoApp } from "../ledger/app_changes.ts";
 import { createdJson, nameField } from "./_fields.ts";
+import { listed, listQuery } from "./changes.ts";
 import { operation } from "./operation.ts";
 
 /** Mounted under /tokens, so only an owner's session reaches it. */
@@ -34,8 +36,26 @@ operation(appsRouter, "PATCH", "/:id", "update_app", "Rename, pause or resume an
     return c.json({ app });
   });
 
-operation(appsRouter, "DELETE", "/:id", "remove_app", "Remove an app and its token. What it saved stays.", null, c => {
+operation(appsRouter, "DELETE", "/:id", "remove_app", "Remove an app and its token. What it saved stays. To take that back, use undo_app first.", null, c => {
   const app = c.get("db").delete(apps).where(eq(apps.id, c.req.param("id"))).returning({ id: apps.id }).get();
   if (!app) throw missing();
   return c.json({ ...app, deleted: true });
 });
+
+/** Refuses an app that is gone, and an ID that belongs to something else. */
+function existing(db: AppEnv["Variables"]["db"], id: string) {
+  if (!db.select({ id: apps.id }).from(apps).where(eq(apps.id, id)).get()) throw missing();
+  return id;
+}
+
+operation(appsRouter, "GET", "/:id/changes", "list_app_changes",
+  "List what an app changed, newest first, with the first five rows before and after and whether each is undone.", listQuery, (c, page) => {
+    const db = c.get("db");
+    return c.json({ changes: appChanges(db, existing(db, c.req.param("id")), page).map(({ undone, ...change }) => ({ ...listed(change), undone })) });
+  });
+
+operation(appsRouter, "POST", "/:id/undo", "undo_app",
+  "Undo everything an app changed, each change on its own. One that later changes touched or depend on stays whole, and is listed in kept.", null, c => {
+    const db = c.get("db");
+    return c.json(undoApp(db, existing(db, c.req.param("id"))));
+  });

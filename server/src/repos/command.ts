@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, max } from "drizzle-orm";
 import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import { categories, changes, transactions } from "../db/schema.ts";
 import type { Db } from "../db/index.ts";
@@ -132,7 +132,6 @@ export function recordChange<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?:
     includeScope(parent, scope);
     return { value: runInCommand(parent.tx, callback), changeId: null };
   }
-  const listeners = observers.get(db);
   let changeId: number | null = null;
   startJournal(db);
   const value = db.transaction(tx => {
@@ -150,12 +149,25 @@ export function recordChange<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?:
     });
     // Take the write lock before the first read. A command that reads first fails at once if another process writes in between.
   }, { behavior: "immediate" });
-  if (listeners && changeId !== null) {
-    for (const notify of listeners) {
-      try { notify(ledgerOperation.getStore()?.name); } catch { /* A disconnected observer cannot undo a commit. */ }
-    }
-  }
+  if (changeId !== null) notifyObservers(db);
   return { value, changeId };
+}
+
+/** Commits several `recordChange` calls on `tx` together. Each is checked, recorded and undone on its own, and one that throws leaves nothing. */
+export function recordTogether<T>(db: Db, callback: (tx: DbOrTx) => Synchronous<T>): T;
+export function recordTogether<T>(db: Db, callback: (tx: DbOrTx) => T): T {
+  if (commandContext.getStore()) throw new Error("recordTogether cannot run inside a command");
+  const last = () => db.select({ id: max(changes.id) }).from(changes).get()!.id;
+  const before = last();
+  const value = db.transaction(tx => runInCommand(tx, callback), { behavior: "immediate" });
+  if (last() !== before) notifyObservers(db);
+  return value;
+}
+
+function notifyObservers(db: DbOrTx) {
+  for (const notify of observers.get(db) ?? []) {
+    try { notify(ledgerOperation.getStore()?.name); } catch { /* A disconnected observer cannot undo a commit. */ }
+  }
 }
 
 export function newId(): string {
