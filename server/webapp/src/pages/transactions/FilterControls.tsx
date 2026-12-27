@@ -23,7 +23,7 @@ export interface FilterState {
 }
 
 export interface FilterControlsProps extends FilterState {
-  accounts: Choice[]; categoryGroups: CatGroup[]; payees: Choice[]; showAccount: boolean;
+  accounts: Choice[]; categoryGroups: CatGroup[]; payees: Choice[];
   uncategorizedCount: number; layout: "bar" | "mobile";
   onRange: (key: RangeKey) => void; onCustom: (which: "start" | "end", value: string) => void;
   onAccounts: (ids: string[]) => void; onCategories: (ids: string[]) => void;
@@ -38,17 +38,16 @@ const TYPE_CHOICES: Choice[] = TRANSACTION_TYPES.map((id) => ({ id, label: TYPE_
 const MONEY_FLOW_CHOICES: Choice[] = MONEY_FLOW_ORDER.map((id) => ({ id, label: MONEY_FLOW_LABELS[id] }));
 
 function pickerDimensions(props: FilterControlsProps): FilterDimension[] {
-  const { accountIds, categoryIds, payeeNames, statuses, types, moneyFlow, accounts, categoryGroups, payees, showAccount, onAccounts, onCategories, onPayees, onPayeeSearch, onStatuses, onTypes, onMoneyFlow } = props;
+  const { accountIds, categoryIds, payeeNames, statuses, types, moneyFlow, accounts, categoryGroups, payees, onAccounts, onCategories, onPayees, onPayeeSearch, onStatuses, onTypes, onMoneyFlow } = props;
   const categories = categoryGroups.flatMap((group) => group.categories.map((category) => ({ id: category.id, label: category.name, detail: group.group })));
-  const dimensions: FilterDimension[] = [
+  return [
+    { key: "account", label: "Account", choices: accounts, selected: accountIds, onChange: onAccounts, mode: "multi" },
     { key: "category", label: "Category", choices: categories, selected: categoryIds, onChange: onCategories, mode: "multi" },
     { key: "payee", label: "Payee", choices: payees, selected: payeeNames, onChange: onPayees, mode: "multi", onSearch: onPayeeSearch },
     { key: "status", label: "Status", choices: STATUS_CHOICES, selected: statuses, onChange: (next) => onStatuses(next as TransactionStatus[]), mode: "multi" },
     { key: "type", label: "Type", choices: TYPE_CHOICES, selected: types, onChange: (next) => onTypes(next as TransactionType[]), mode: "multi" },
     { key: "flow", label: "Money flow", choices: MONEY_FLOW_CHOICES, selected: [moneyFlow], onChange: (next) => onMoneyFlow((next[0] ?? "all") as MoneyFlow), mode: "single", emptyValue: "all" },
   ];
-  if (showAccount) dimensions.unshift({ key: "account", label: "Account", choices: accounts, selected: accountIds, onChange: onAccounts, mode: "multi" });
-  return dimensions;
 }
 
 /** The shared popover never restores focus, so return it to the opener unless an outside click focused another control. */

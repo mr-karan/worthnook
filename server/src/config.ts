@@ -13,14 +13,6 @@ function getOptionalEnv(name: string): string | undefined {
   return process.env[name]?.trim() || undefined;
 }
 
-function getFirstOptionalEnv(...names: string[]): string | undefined {
-  for (const name of names) {
-    const value = getOptionalEnv(name);
-    if (value) return value;
-  }
-  return undefined;
-}
-
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 const FALSE_VALUES = new Set(["0", "false", "no", "off"]);
 
@@ -152,7 +144,7 @@ export function reasoningFormatForModel(
 }
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-// The most accurate cheap model in the parser evaluation (server/eval).
+// The most accurate cheap model in the parser evaluation.
 const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
 
 function isOpenRouter(baseUrl: string): boolean {
@@ -183,30 +175,18 @@ export function loadConfig(): AppConfig {
     false,
   );
   // OPENROUTER_API_KEY / OPENAI_API_KEY count only when ambient keys are allowed; an explicit WORTHNOOK_MODEL_API_KEY wins.
-  const ambientApiKey = allowAmbientModelKeys
-    ? getFirstOptionalEnv("OPENROUTER_API_KEY", "OPENAI_API_KEY")
-    : undefined;
-  const realModelApiKey =
-    getOptionalEnv("WORTHNOOK_MODEL_API_KEY") ?? ambientApiKey;
-  const openRouterApiKey = allowAmbientModelKeys
-    ? getOptionalEnv("OPENROUTER_API_KEY")
-    : undefined;
-  const openAiApiKey = allowAmbientModelKeys
-    ? getOptionalEnv("OPENAI_API_KEY")
-    : undefined;
+  const ambient = (name: string) => allowAmbientModelKeys ? getOptionalEnv(name) : undefined;
+  const openRouterApiKey = ambient("OPENROUTER_API_KEY");
+  const openAiApiKey = ambient("OPENAI_API_KEY");
+  const realModelApiKey = getOptionalEnv("WORTHNOOK_MODEL_API_KEY") ?? openRouterApiKey ?? openAiApiKey;
 
-  const modelBaseUrl =
-    getFirstOptionalEnv(
-      "WORTHNOOK_MODEL_BASE_URL",
-      ...(allowAmbientModelKeys
-        ? ["OPENROUTER_BASE_URL", "OPENAI_BASE_URL"]
-        : []),
-    ) ?? (openAiApiKey && !openRouterApiKey ? "https://api.openai.com/v1" : OPENROUTER_BASE_URL);
+  const modelBaseUrl = getOptionalEnv("WORTHNOOK_MODEL_BASE_URL") ?? ambient("OPENROUTER_BASE_URL") ?? ambient("OPENAI_BASE_URL")
+    ?? (openAiApiKey && !openRouterApiKey ? "https://api.openai.com/v1" : OPENROUTER_BASE_URL);
   // summarizeConfig prints this URL at boot, so credentials in it would leak into the log.
   if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i.test(modelBaseUrl)) {
     throw new Error("config: WORTHNOOK_MODEL_BASE_URL must not contain credentials");
   }
-  const explicitModelId = getFirstOptionalEnv("WORTHNOOK_MODEL_ID");
+  const explicitModelId = getOptionalEnv("WORTHNOOK_MODEL_ID");
   // Only OpenRouter gets a default model; a guessed name on another provider fails on the first request instead of at boot.
   if (realModelApiKey && !explicitModelId && !isOpenRouter(modelBaseUrl)) {
     throw new Error("config: set WORTHNOOK_MODEL_ID, because only OpenRouter has a default model");

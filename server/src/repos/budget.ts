@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { eq, gte, isNull, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
 import {
@@ -15,14 +15,12 @@ import {
   canonicalCreditCardPaymentsGroupId,
 } from "../canonical_ids.ts";
 import { billLedger, type Occurrence } from "../bills/schedule.ts";
-import { isOrdinaryFlow } from "../transactions/predicates.ts";
 import { type DbOrTx, recordCommand } from "./command.ts";
-import { householdMonth, monthContaining, monthKeySql, monthWindow } from "../month.ts";
+import { householdMonth, monthContaining, monthWindow } from "../month.ts";
 import { addMonths, monthsBetween } from "../time.ts";
 import { type CardSpend, type MonthMap, rollEnvelopes } from "../budget/rollover.ts";
 import { spendProgress, type SpendProgress } from "../budget/spend.ts";
 import { salaryDay } from "../ledger/settings.ts";
-import { budgetReadWindow } from "./budget_window.ts";
 import { DomainError } from "../errors.ts";
 import {
   type CategoryStatus,
@@ -118,49 +116,53 @@ export function saveCardEnvelope(tx: DbOrTx, card: Pick<PlanAccountRow, "id" | "
     .onConflictDoUpdate({ target: categories.id, set: fields }).run();
 }
 
-/** cardAccountId null groups every non-card account together. */
-export interface CategoryMonthActivity {
-  categoryId: string;
-  cardAccountId: string | null;
-  month: string;
-  netCents: number;
-  grossCents: number;
+function addTo(map: Map<string, MonthMap>, key: string, month: string, cents: number) {
+  let byMonth = map.get(key);
+  if (!byMonth) map.set(key, byMonth = new Map());
+  byMonth.set(month, (byMonth.get(month) ?? 0) + cents);
 }
 
-export interface CategoryMonthAssigned {
-  categoryId: string;
-  month: string;
-  assignedCents: number;
-}
-
-// Each card keeps its own group because the rollover splits card overspending by card.
-export function categoryMonthFlows(
-  db: Db,
-  from: string,
-  to: string,
-  startDay: number,
-): { activity: CategoryMonthActivity[]; assigned: CategoryMonthAssigned[] } {
-  const txMonth = monthKeySql(transactions.date, startDay);
-  const cardAccountId = sql<string | null>`CASE WHEN ${accounts.kind} = 'credit_card' THEN ${accounts.id} END`;
-  const activity = db
-    .select({
-      categoryId: sql<string>`${transactions.categoryId}`,
-      cardAccountId,
-      month: txMonth,
-      netCents: sql<number>`COALESCE(SUM(${transactions.amountCents}), 0)`,
-      grossCents: sql<number>`COALESCE(SUM(CASE WHEN ${transactions.amountCents} < 0 THEN -${transactions.amountCents} ELSE 0 END), 0)`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-    .where(sql`${isOrdinaryFlow()} AND ${transactions.categoryId} IS NOT NULL AND ${transactions.date} >= ${monthWindow(from, startDay).startDate} AND ${transactions.date} <= ${monthWindow(to, startDay).endDate}`)
-    .groupBy(transactions.categoryId, cardAccountId, txMonth)
-    .all();
-  const assigned = db
-    .select({ categoryId: budgets.categoryId, month: budgets.month, assignedCents: budgets.assignedCents })
-    .from(budgets)
-    .where(sql`${budgets.month} >= ${from} AND ${budgets.month} <= ${to}`)
-    .all();
-  return { activity, assigned };
+/** Adds up every row through `endDate` in one unsorted scan. GROUP BY would sort them first, for groups of about one row. */
+function monthlyFlows(db: Db, endDate: string, startDay: number, cards: ReadonlySet<string>) {
+  const activity = new Map<string, MonthMap>();
+  const cashSpend = new Map<string, MonthMap>();
+  const cardSpend = new Map<string, Map<string, Map<string, CardSpend>>>();
+  const payments = new Map<string, MonthMap>();
+  let cashActivityCents = 0;
+  const monthOf = new Map<string, string>();
+  const rows = db.select({
+    accountId: transactions.accountId, categoryId: transactions.categoryId, date: transactions.date, cents: transactions.amountCents,
+    transferGroupId: transactions.transferGroupId, transferAccountId: transactions.transferAccountId,
+  }).from(transactions)
+    // "+" keeps SQLite off the date index, which would look up every row out of order.
+    .where(sql`+${transactions.date} <= ${endDate}`).values() as [string, string | null, string, number, string | null, string | null][];
+  for (const [accountId, categoryId, date, cents, transferGroupId, transferAccountId] of rows) {
+    const isCard = cards.has(accountId);
+    if (!isCard) cashActivityCents += cents;
+    let month = monthOf.get(date);
+    if (month === undefined) monthOf.set(date, month = monthContaining(date, startDay));
+    if (transferGroupId !== null) {
+      // Only cash to card payments count: card to card transfers move debt.
+      if (isCard && cents > 0 && !cards.has(transferAccountId!)) {
+        addTo(payments, accountId, month, cents);
+      }
+    } else if (categoryId !== null) {
+      addTo(activity, categoryId, month, cents);
+      if (!isCard) {
+        if (cents < 0) addTo(cashSpend, categoryId, month, -cents);
+        continue;
+      }
+      let byMonth = cardSpend.get(categoryId);
+      if (!byMonth) cardSpend.set(categoryId, byMonth = new Map());
+      let byCard = byMonth.get(month);
+      if (!byCard) byMonth.set(month, byCard = new Map());
+      let spend = byCard.get(accountId);
+      if (!spend) byCard.set(accountId, spend = { grossCents: 0, netCents: 0 });
+      if (cents < 0) spend.grossCents -= cents;
+      spend.netCents -= cents;
+    }
+  }
+  return { activity, cashSpend, cardSpend, payments, cashActivityCents };
 }
 
 type PlanAccountRow = Pick<typeof accounts.$inferSelect, "id" | "name" | "kind" | "archived" | "sortOrder" | "openingBalanceCents">;
@@ -184,7 +186,7 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
   const cardRows = accountRows.filter((r) => r.kind === "credit_card");
   const budgetCashRows = accountRows.filter((r) => r.kind !== "credit_card");
   const startDay = salaryDay(db);
-  const { startDate, endDate, budgetStartMonth, freshStartDate } = budgetReadWindow(db, month, startDay);
+  const { startDate, endDate } = monthWindow(month, startDay);
 
   // Income groups are not envelopes; their inflow lands in Ready to Assign.
   const catRows = db
@@ -215,15 +217,23 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
       groupName: CCPAY_GROUP_NAME, groupSort: CCPAY_GROUP_SORT_ORDER, catSort: card.sortOrder });
   }
 
+  const envelopes = new Set(catRows.map(r => r.categoryId));
+  const currentMonth = monthContaining(today, startDay);
+  const assigned = new Map<string, MonthMap>();
+  let budgetStartMonth = month;
+  // Money assigned to a later month already has a job; a past month's figure ignores later money, as its cash does.
+  let laterAssignedCents = 0;
+  for (const row of db.select().from(budgets).all()) {
+    if (row.month > month) {
+      if (month >= currentMonth && envelopes.has(row.categoryId)) laterAssignedCents += row.assignedCents;
+      continue;
+    }
+    if (row.month < budgetStartMonth) budgetStartMonth = row.month;
+    addTo(assigned, row.categoryId, row.month, row.assignedCents);
+  }
   // The rollover walks month by month because a negative balance resets instead of summing forward.
   const months = Array.from({ length: monthsBetween(budgetStartMonth, month) + 1 }, (_, i) => addMonths(budgetStartMonth, i));
-  const isCard = sql`${accounts.kind} = 'credit_card'`;
-
-  const addTo = (map: Map<string, MonthMap>, key: string, m: string, cents: number) => {
-    let byMonth = map.get(key);
-    if (!byMonth) { byMonth = new Map(); map.set(key, byMonth); }
-    byMonth.set(m, (byMonth.get(m) ?? 0) + cents);
-  };
+  const { cashActivityCents, ...flows } = monthlyFlows(db, endDate, startDay, new Set(cardRows.map(r => r.id)));
 
   // Each category's targets from this month on, earliest first.
   const targetsByCat = new Map<string, CategoryTarget[]>();
@@ -231,60 +241,11 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
     .where(or(isNull(categoryTargets.endMonth), gte(categoryTargets.endMonth, month))).orderBy(categoryTargets.startMonth).all()) {
     targetsByCat.set(row.categoryId, [...targetsByCat.get(row.categoryId) ?? [], targetFromRow(row)]);
   }
-  // Extend the same grouped read for history and purchases before the first assignment.
-  // Only the months array controls when rollover starts.
-  const countPurchases = [...targetsByCat.values()].flat().some(t => t.kind === "by_date" && t.countPurchases);
-  const historyStart = addMonths(month, -12);
-  const from = countPurchases ? "0001-01" : budgetStartMonth < historyStart ? budgetStartMonth : historyStart;
-  const flows = categoryMonthFlows(db, from, month, startDay);
-  const activity = new Map<string, MonthMap>();
-  const cashSpend = new Map<string, MonthMap>();
-  const cardSpend = new Map<string, Map<string, Map<string, CardSpend>>>();
-  for (const row of flows.activity) {
-    addTo(activity, row.categoryId, row.month, row.netCents);
-    if (row.cardAccountId !== null) {
-      let byMonth = cardSpend.get(row.categoryId);
-      if (!byMonth) { byMonth = new Map(); cardSpend.set(row.categoryId, byMonth); }
-      let byCard = byMonth.get(row.month);
-      if (!byCard) { byCard = new Map(); byMonth.set(row.month, byCard); }
-      byCard.set(row.cardAccountId, { grossCents: row.grossCents, netCents: -row.netCents });
-    } else {
-      addTo(cashSpend, row.categoryId, row.month, row.grossCents);
-    }
-  }
-
-  const assigned = new Map<string, MonthMap>();
-  for (const row of flows.assigned) addTo(assigned, row.categoryId, row.month, row.assignedCents);
-
-  // Only cash to card payments count: card to card transfers move debt.
-  const payments = new Map<string, MonthMap>();
-  if (cardRows.length && budgetCashRows.length) {
-    const txMonth = monthKeySql(transactions.date, startDay);
-    for (const row of db
-      .select({ accountId: transactions.accountId, month: txMonth, cents: sql<number>`SUM(${transactions.amountCents})` })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(sql`${isCard} AND ${transactions.transferGroupId} IS NOT NULL AND ${transactions.amountCents} > 0 AND ${transactions.date} >= ${freshStartDate} AND ${transactions.date} <= ${endDate} AND ${inArray(transactions.transferAccountId, budgetCashRows.map((r) => r.id))}`)
-      .groupBy(transactions.accountId, txMonth)
-      .all()) {
-      addTo(payments, row.accountId, row.month, row.cents);
-    }
-  }
-
   // Card debt is not cash: the budgeted part sits in the payment envelope, the rest is debt the plan does not hold.
   const cashOpeningCents = budgetCashRows.reduce((sum, r) => sum + r.openingBalanceCents, 0);
-  const cashActivityCents =
-    db
-      .select({ cents: sql<number>`COALESCE(SUM(${transactions.amountCents}), 0)` })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      // Bounded by the plan month's end so a past month's Ready to Assign ignores later money.
-      .where(sql`NOT ${isCard} AND ${transactions.date} <= ${endDate}`)
-      .get()?.cents ?? 0;
   const cashCents = cashOpeningCents + cashActivityCents;
 
   // Unpaid bill occurrences still ahead this month; the current month drops those dated before today.
-  const currentMonth = monthContaining(today, startDay);
   const upcomingFrom = month === currentMonth && today > startDate ? today : startDate;
   const upcomingByCat = new Map<string, number>();
   for (const { bill, dueDate } of openBills ?? billLedger(db, endDate, today).open) {
@@ -292,15 +253,8 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
     upcomingByCat.set(bill.categoryId, (upcomingByCat.get(bill.categoryId) ?? 0) - bill.amountCents);
   }
 
-  // Money assigned to a later month already has a job; a past month's figure ignores later money, as its cash does.
-  const laterAssignedCents = month < currentMonth ? 0 : db
-    .select({ cents: sql<number>`COALESCE(SUM(${budgets.assignedCents}), 0)` })
-    .from(budgets)
-    .where(and(sql`${budgets.month} > ${month}`, inArray(budgets.categoryId, catRows.map((r) => r.categoryId))))
-    .get()?.cents ?? 0;
-
   return { month, today, startDay, startDate, endDate, cashCents, laterAssignedCents, catRows, upcomingByCat,
-    targetsByCat, paymentCategories, months, assigned, activity, cashSpend, cardSpend, payments, flows } as const;
+    targetsByCat, paymentCategories, months, assigned, ...flows } as const;
 }
 
 export function computeBudgetPlan(db: Db, month: string, today: string, openBills?: Occurrence[], overrides?: ReadonlyMap<string, number>) {

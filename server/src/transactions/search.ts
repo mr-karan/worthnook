@@ -57,7 +57,7 @@ export type TransactionSearchParams = {
   accountIds?: string[];
   categoryIds?: string[];
   metric?: string;
-  totals?: string;
+  totals?: "register" | "accounts";
   filterPayeeNames?: string[];
   filterStatuses?: string[];
   filterTypes?: string[];
@@ -212,11 +212,6 @@ export function searchTransactions(
     throw new TransactionSearchValidationError("metric is not a supported Activity metric");
   }
 
-  if (raw.query !== undefined && raw.query.length > 512) {
-    throw new TransactionSearchValidationError(
-      "query must be at most 512 characters",
-    );
-  }
   if (startDate && endDate && startDate > endDate) {
     throw new TransactionSearchValidationError(
       "startDate must be on or before endDate",
@@ -230,9 +225,6 @@ export function searchTransactions(
     throw new TransactionSearchValidationError(
       "minAmountCents must be less than or equal to maxAmountCents",
     );
-  }
-  if (raw.totals !== undefined && raw.totals !== "register" && raw.totals !== "accounts") {
-    throw new TransactionSearchValidationError("totals must be register or accounts");
   }
   if (raw.totals && (!startDate || !endDate)) {
     throw new TransactionSearchValidationError("totals require startDate and endDate");

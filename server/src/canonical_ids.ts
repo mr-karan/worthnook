@@ -1,18 +1,11 @@
 import { createHash } from "node:crypto";
 
-export const WORTHNOOK_ID_NAMESPACE = "6f4a9d2c-8b1e-5c3a-9f7d-2e6b4a0c1d8f";
+const NAMESPACE = Buffer.from("6f4a9d2c8b1e5c3a9f7d2e6b4a0c1d8f", "hex");
 
-function namespaceBytes(namespace: string): Buffer {
-  const hex = namespace.replace(/-/g, "");
-  if (hex.length !== 32 || /[^0-9a-fA-F]/.test(hex)) {
-    throw new Error(`invalid UUID namespace: ${namespace}`);
-  }
-  return Buffer.from(hex, "hex");
-}
-
-export function uuidv5(namespace: string, name: string): string {
+/** A version 5 UUID in Worthnook's own namespace: the same name always gives the same id. */
+export function stableId(name: string): string {
   const bytes = createHash("sha1")
-    .update(namespaceBytes(namespace))
+    .update(NAMESPACE)
     .update(Buffer.from(name, "utf8"))
     .digest()
     .subarray(0, 16);
@@ -23,9 +16,9 @@ export function uuidv5(namespace: string, name: string): string {
 }
 
 export function canonicalCreditCardPaymentCategoryId(accountId: string): string {
-  return uuidv5(WORTHNOOK_ID_NAMESPACE, `ccpay:${accountId}`);
+  return stableId(`ccpay:${accountId}`);
 }
 
 export function canonicalCreditCardPaymentsGroupId(): string {
-  return uuidv5(WORTHNOOK_ID_NAMESPACE, "ccpay-group");
+  return stableId("ccpay-group");
 }
