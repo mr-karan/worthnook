@@ -103,7 +103,7 @@ export async function send(path: string, init: RequestInit = {}): Promise<Respon
   if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers, credentials: "same-origin" });
+    res = await fetch(path, { cache: "no-cache", ...init, headers, credentials: "same-origin" });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
     throw new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not confirm the change. Check before trying again.", 0);
