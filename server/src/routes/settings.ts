@@ -32,7 +32,8 @@ const view = (db: Db) => ({ ...readSettings(db), currencyLocked: currencyLocked(
 export const settingsRouter = new Hono<AppEnv>();
 
 operation(settingsRouter, "GET", "/", "get_settings",
-  "Read currency, minor digits, timezone and budget start day.", null, (c) => c.json(view(c.get("db"))));
+  "Read currency, minor digits, timezone and budget start day.", null, (c) => c.json(view(c.get("db"))),
+  { reply: z.object({ currencyCode: z.string(), minorDigits: z.int(), timezone: z.string(), salaryDay: z.int(), currencyLocked: z.boolean() }) });
 
 operation(settingsRouter, "PATCH", "/", "update_settings",
   "Set the timezone, the day the budget month starts, or the currency of an empty ledger.", patchBody, (c, body) => {

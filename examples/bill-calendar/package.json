@@ -1,0 +1,17 @@
+{
+  "name": "bill-calendar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun bill-calendar.ts",
+    "types": "openapi-typescript \"$WORTHNOOK_URL/api/v1/openapi.json\" -o worthnook.d.ts"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "^5.9.0"
+  }
+}

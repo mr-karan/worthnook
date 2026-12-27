@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Build an app · Worthnook docs</title>
+    <meta name="description" content="An app is a program that uses your Worthnook server with its own token. You choose what it may read and change. It runs outside Worthnook, on a computer you trust.">
+    <link rel="canonical" href="https://worthnook.app/docs/apps/">
+    <link rel="alternate" type="text/markdown" href="/docs/apps.md">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/clips.css?v=1">
+    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <script src="/app.js?v=7" defer></script>
+    <script src="/clips.js?v=1" defer></script>
+    <script src="/docs.js?v=a598f445" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Worthnook</a>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/mr-karan/worthnook">GitHub</a>
+      <button id="theme" hidden type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
+      </button>
+    </header>
+    <details class="menu">
+      <summary>All docs pages</summary>
+      <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-the-example">Start from the example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+    </details>
+    <div class="page">
+      <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-the-example">Start from the example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+      <main id="main">
+        <article id="start">
+<h1 id="build-an-app">Build an app</h1>
+<p>An app is a program that uses your Worthnook server with its own token. You choose what it may read and change. It runs outside Worthnook, on a computer you trust.</p>
+<ol>
+<li>In <strong>Settings</strong>, open <strong>Apps</strong> and choose <strong>Add app</strong>.</li>
+<li>Name it and choose its access. Leave everything it does not need on <strong>No access</strong>.</li>
+<li>Choose <strong>Create token</strong> and copy it into the app. The token is shown once.</li>
+</ol>
+<h2 id="keep-the-token-safe">Keep the token safe</h2>
+<p>The token is a password for the areas you chose. Whoever has it can use them, from anywhere that reaches your server.</p>
+<ul>
+<li>Run the app where you would keep a password. Use HTTPS if the server is on another computer.</li>
+<li>Give it to the app through its environment or a prompt. Keep it out of code, links and Git.</li>
+<li>A web page can be an app too. The token is then in the browser, where every script on that page can read it. Ask for the token when the page opens and don't save it. Never put it in the page's own code, because everyone who opens the page gets that.</li>
+</ul>
+<p>If a token may have leaked, choose <strong>Pause</strong> or <strong>Remove</strong> in <strong>Settings</strong>.</p>
+<h2 id="what-each-area-shows">What each area shows</h2>
+<table>
+<thead>
+<tr><th>Area</th><th>An app that may read it sees</th></tr>
+</thead>
+<tbody>
+<tr><td>Transactions</td><td>Each one with its date, amount, payee, notes and tags, and which account, category and bill it belongs to</td></tr>
+<tr><td>Accounts</td><td>Names, balances, last four digits, and the statement and due days of cards</td></tr>
+<tr><td>Plan</td><td>Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards and what bills still need</td></tr>
+<tr><td>Bills</td><td>Each one with its name, payee, amount, dates, notes, account and category</td></tr>
+<tr><td>Payees</td><td>Their names and how often you use them</td></tr>
+<tr><td>Reports</td><td>Income, investing, and spending by day, category and payee, with their names. A total can be a single purchase. Also your saved reports</td></tr>
+</tbody>
+</table>
+<p><strong>Read and change</strong> includes reading. Payees and reports are read-only. A change in one area moves figures in others: a new transaction also changes balances, your plan and reports.</p>
+<p>Every app can read the currency, the timezone and the budget month, and can tell that something changed. No app can reach sign-in, people, tokens, backups, the assistant or the server's settings.</p>
+<h2 id="start-from-the-example">Start from the example</h2>
+<p><a href="https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a> puts your bills in a calendar file. It reads bills and nothing else. Copy its folder and change it.</p>
+<p>It makes its types from your server, so your editor knows every request:</p>
+<div class="copyable"><pre><code class="language-sh">bunx openapi-typescript https://budget.example.com/api/v1/openapi.json -o worthnook.d.ts
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>In that file <code>x-app-access</code> says which areas a request needs. A request without it is closed to apps.</p>
+<h2 id="know-the-basics">Know the basics</h2>
+<ul>
+<li>Send the token as <code>Authorization: Bearer</code>, to addresses under <code>/api/v1</code>.</li>
+<li><code>GET /app</code> returns the app's own name, access and expiry.</li>
+<li>Amounts are whole minor units, such as paise or cents. Money out is negative. <code>GET /settings</code> gives the currency and its number of decimals.</li>
+<li>Dates are <code>YYYY-MM-DD</code>.</li>
+<li>A refusal has an <code>error</code> to show people and a <code>code</code> for the program. With the code <code>app_access</code>, <code>needs</code> lists the access that is missing.</li>
+<li><code>GET /events</code> stays open and sends <code>ledger</code> after each saved change. It doesn't say what changed, so read again what you show.</li>
+</ul>
+<p>The <a href="https://github.com/mr-karan/worthnook/blob/main/server/README.md">HTTP API guide</a> has common requests and how to retry a write safely.</p>
+<h2 id="see-and-undo-what-an-app-did">See and undo what an app did</h2>
+<p>In <strong>Settings</strong>, open <strong>Apps</strong> and choose <strong>What it changed</strong>. You can undo one change, or choose <strong>Pause and undo everything</strong>. What others changed since stays, and the page says why.</p>
+<p>Do this before you remove an app. Afterwards its changes can only be undone one by one, by an <a href="/docs/agents/">agent</a> with full access.</p>
+        </article>
+        <p class="after"><a href="/docs/self-hosting/">Next: Run your own server</a><a href="/docs/apps.md">This page as Markdown</a></p>
+      </main>
+    </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
+  </body>
+</html>

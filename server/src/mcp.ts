@@ -94,7 +94,7 @@ export function mountMcp(app: Hono<AppEnv>, operations: Operation[], version: st
   }>();
   const isExpense = (op: Operation) => op.path.startsWith("/api/v1/expenses");
   const expenseTools = operations.filter(isExpense).map(op => ({ op, inputSchema: toolInput(op) }));
-  const tools = operations.filter(op => !isExpense(op) && !op.path.startsWith("/api/v1/tokens") && !op.path.startsWith("/api/v1/auth/") && op.name !== "health" && op.name !== "events").map(op => ({ op, inputSchema: toolInput(op) }));
+  const tools = operations.filter(op => !isExpense(op) && !op.path.startsWith("/api/v1/tokens") && !op.path.startsWith("/api/v1/auth/") && !["health", "events", "get_app"].includes(op.name)).map(op => ({ op, inputSchema: toolInput(op) }));
 
   /** Three tools and nothing else: no resources, guides or live updates. */
   function buildExpenses() {

@@ -17,6 +17,8 @@ worthnook "$API/budget/plan" | jq '{month, readyToAssign}'
 
 The token also works with the [read-only MCP endpoint](MCP.md). To make changes, issue a separate token with `--scope full`. Owners can pause or revoke tokens in **Settings → Agents**. Clearing a shell variable leaves the token active.
 
+For a program that needs only some areas, such as bills, [add an app](https://worthnook.app/docs/apps/) and use its token.
+
 ## Follow ledger changes
 
 Use a signed-in browser session or either Bearer scope. For a script, use the helper above.

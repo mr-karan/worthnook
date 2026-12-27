@@ -28,6 +28,11 @@ const fields = {
   notes: textField.nullable(),
 };
 
+const reply = z.object({ bills: z.array(z.object({
+  id: z.string(), ...fields, amountCents: z.int(), nextDueDate: z.string(), name: z.string(), payeeName: z.string().nullable(), notes: z.string().nullable(),
+  accountName: z.string(), categoryName: z.string().nullable(), createdAt: z.int(), updatedAt: z.int(),
+})) });
+
 export const createSchema = z.strictObject({
   ...fields,
   payeeName: fields.payeeName.default(null),
@@ -63,7 +68,7 @@ const summaryQuery = z.strictObject({ month: monthField.optional() });
 export const billsRouter = new Hono<AppEnv>();
 
 operation(billsRouter, "GET", "/", "list_bills",
-  "List bill schedules, including inactive schedules.", null, (c) => c.json({ bills: listBills(c.get("db")) }));
+  "List bill schedules, including inactive schedules.", null, (c) => c.json({ bills: listBills(c.get("db")) }), { reply });
 
 // Registered before /:id routes so "summary" is never read as an id.
 operation(billsRouter, "GET", "/summary", "bills_summary",

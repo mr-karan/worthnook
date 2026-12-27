@@ -1,0 +1,4 @@
+node_modules/
+openapi.json
+worthnook.d.ts
+*.ics

@@ -8,6 +8,7 @@ Updating from 0.11.0 adds one empty table, for apps. It changes no entries. To g
 
 - Connect apps that you or others built. In **Settings**, open **Apps** and choose **Add app**. Each app gets its own token, and may read or change only the areas you choose: transactions, accounts, plan, bills, payees and reports. The page says what each area shows. Sign-in, backups, the assistant and the server's settings stay closed to every app.
 - **What it changed** lists every change an app made. Undo one of them, or all at once. What others changed since stays, and the page says why.
+- Build your own app from an example that puts your bills in a calendar file. The [apps guide](https://worthnook.app/docs/apps/) says what each area shows and how to keep a token safe. The OpenAPI file lists the access each request needs.
 
 ### Changed
 

@@ -24,5 +24,6 @@ With ₹30,000, you might assign ₹18,000 to Rent, ₹8,000 to Groceries and �
 - [Share the budget](household.md)
 - [Install it on a phone](household.md#install-it-on-a-phone)
 - [Connect an agent](agents.md)
+- [Build an app](apps.md)
 - [Run a server](self-hosting.md)
 - [Open it from other devices](self-hosting.md#open-it-from-other-devices)
