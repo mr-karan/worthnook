@@ -2,13 +2,17 @@
 
 ## [Unreleased]
 
-### Added
-
-- Three more example apps: a page for a screen at home that shows what each category has left, a script that rounds up each purchase into savings, and a weekly note of what you spent. The [apps guide](https://worthnook.app/docs/apps/) lists them with the access each one needs.
-
 ### Changed
 
 - Undo tells you which entries, bills or other changes are in the way. It keeps a payee's newer category when it can.
+
+## [0.12.1] - 2026-12-27
+
+Updating does not change the database's structure. To go back to 0.12.0, start the old version again. You do not need to restore a backup.
+
+### Added
+
+- Three more example apps: a page for a screen at home that shows what each category has left, a script that rounds up each purchase into savings, and a weekly note of what you spent. The [apps guide](https://worthnook.app/docs/apps/) lists them with the access each one needs.
 
 ### Fixed
 
