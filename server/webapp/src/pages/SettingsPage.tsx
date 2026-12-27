@@ -144,7 +144,7 @@ function LedgerPanel() {
       </CardHeader>
       {status.isPending ? (
         <CardContent><Skeleton role="status" aria-label="Loading settings" className="h-24 w-full" /></CardContent>
-      ) : status.isError ? (
+      ) : status.isLoadingError ? (
         <CardContent><ErrorState title="Could not load the settings." message={status.error.message} onRetry={() => void status.refetch()} /></CardContent>
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-col gap-6">

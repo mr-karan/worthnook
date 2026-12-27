@@ -69,20 +69,20 @@ export function CashCalendar() {
   const low = cashPayments.reduce<CashEvent | undefined>((min, e) => !min || balance(e) < balance(min) ? e : min, undefined);
   const cards = boot.data?.bills.reminders.filter(r => r.kind === "card" && (!account || account.id === r.sourceId));
   const deposits = new Map(boot.data?.bills.otherBills.filter(b => b.amountCents > 0).map(b => [b.id, b]));
-  const error = boot.error ?? flow.error;
+  const failed = boot.isLoadingError ? boot : flow.isLoadingError ? flow : null;
   return (
     <>
       <PageHeader title="Cash flow" actions={
         <>
           <Link to="/accounts" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft aria-hidden />Accounts</Link>
-          <Button size="sm" onClick={() => setEditing({ bill: null })} disabled={!accounts.size || !!error}>
+          <Button size="sm" onClick={() => setEditing({ bill: null })} disabled={!accounts.size || !!failed}>
             <Plus aria-hidden />Schedule income
           </Button>
         </>
       } />
-      {error ? <ErrorState message={error.message} onRetry={() => {
+      {failed ? <ErrorState message={failed.error.message} onRetry={() => {
         if (skip) setIncome("none");
-        else void (boot.error ? boot.refetch() : flow.refetch());
+        else void failed.refetch();
       }} />
         : !data ? <Skeleton className="h-80" /> : <>
           <div className="flex flex-wrap items-center gap-3">

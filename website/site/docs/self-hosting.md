@@ -81,6 +81,8 @@ location / {
 
 Both replace the `X-Forwarded-*` headers a visitor sends. If your proxy doesn't, leave out `WORTHNOOK_TRUST_PROXY`, or a visitor can get around the login limit. A proxy in a container must join Worthnook's Docker network and use `worthnook:8787`.
 
+A proxy that rewrites the app's scripts, styles or icons blocks updates because the app checks their checksums. You can add to `index.html`.
+
 ## Back up
 
 The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted, and they include any keys you saved in the app.

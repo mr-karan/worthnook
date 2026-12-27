@@ -54,7 +54,7 @@ export function ForecastPanel() {
       </div>
       {error && <p role="alert" className="text-sm text-money-out">{error}</p>}
     </form>
-    {query.isError ? <ErrorState title="Could not forecast balances." message={query.error.message} onRetry={() => void query.refetch()} /> :
+    {query.isLoadingError ? <ErrorState title="Could not forecast balances." message={query.error.message} onRetry={() => void query.refetch()} /> :
       !query.data ? <Skeleton className="h-72" /> : <Chart key={JSON.stringify([months, params])} data={query.data} changed={changed} />}
   </>;
 }

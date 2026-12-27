@@ -85,9 +85,9 @@ export function Standing({ data }: { data?: Bootstrap }) {
   const envelopes = data.budget.groups.flatMap(group => group.categories);
   const deficits = envelopes.filter(row => isOverspent(row.status)).sort((a, b) => a.availableCents - b.availableCents);
   const decision = nextDecision(data, envelopes, deficits[0]);
-  const spending = decision?.kind === "setup" || room.isError ? undefined : room.data;
+  const spending = decision?.kind === "setup" || room.isLoadingError ? undefined : room.data;
   const lowBalance = moneyColumn(spending?.accounts.map(a => a.lowCents) ?? []);
-  const focus = !room.isError && decision?.kind === "payday" ? null : decision;
+  const focus = !room.isLoadingError && decision?.kind === "payday" ? null : decision;
   const waiting = decision?.kind === "payday" && room.isLoading;
   return <>
     <div className={cn("flex min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 @2xl/page:p-6",
@@ -121,7 +121,7 @@ export function Standing({ data }: { data?: Bootstrap }) {
       {spending && spending.shortfallCents > 0 && <Link className="focus-ring text-sm font-semibold underline active:opacity-75" to={spending.accounts.some(a => a.lowCents < 0) ? "/accounts?view=calendar" : "/budget"}>
         Check a {fmtCents(spending.shortfallCents)} shortfall
       </Link>}
-      {decision?.kind !== "setup" && room.isError && <button onClick={() => void room.refetch()} className="focus-ring self-start text-sm underline active:opacity-75">Retry spending estimate</button>}
+      {decision?.kind !== "setup" && room.isLoadingError && <button onClick={() => void room.refetch()} className="focus-ring self-start text-sm underline active:opacity-75">Retry spending estimate</button>}
       <Link to="/bills" className="focus-ring flex flex-wrap items-baseline justify-between gap-2 border-bs border-current/20 pbs-4 text-sm hover:underline active:opacity-80">
         <span>Unpaid bills this month</span>
         <strong className="text-base tabular-nums">{fmtCents(data.bills.totals.unpaidCents)}</strong>

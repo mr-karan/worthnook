@@ -51,7 +51,7 @@ export function OverviewPage() {
       {period && <Link className="focus-ring inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-primary hover:underline active:opacity-75"
         to={"/reports?month=" + period.month}>Monthly review <ArrowRight className="size-4" aria-hidden="true" /></Link>}
     </div>
-    {query.isError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
+    {query.isLoadingError ? <ErrorState title="Could not load this period." message={query.error.message} onRetry={() => void query.refetch()} /> : null}
     {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.data ? <Actuals data={query.data} investing={!!boot.data?.categoryGroups.some(g => g.isInvesting)} /> : null}
     <div className="grid min-w-0 gap-4 @3xl/page:grid-cols-2 @3xl/page:items-start">
       {query.data && <CategoryBreakdown data={query.data} />}
