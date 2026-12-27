@@ -3,7 +3,9 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { CategoryPicker, type CategoryPickerGroup } from "@/components/CategoryPicker";
 
 import { currencySymbol } from "@/lib/money";
+import type { TagDraft } from "@/lib/tags";
 import { DateField } from "@/components/DateField";
+import { TagsInput } from "@/components/TagsInput";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
@@ -70,6 +72,8 @@ export interface TransactionFieldsProps {
   shape: TransactionFieldsShape;
   notes: string;
   onNotesChange: (value: string) => void;
+  tags: TagDraft;
+  onTagsChange: (value: TagDraft) => void;
 }
 
 export function ReadOnlyFact({ label, children }: { label: string; children: ReactNode }) {
@@ -126,6 +130,10 @@ export function TransactionFields(props: TransactionFieldsProps) {
           placeholder="Add a note"
           className="min-h-14"
         />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${idPrefix}-tags`}>Tags</FieldLabel>
+        <TagsInput id={`${idPrefix}-tags`} value={props.tags} onChange={props.onTagsChange} disabled={disabled} />
       </Field>
     </FieldGroup>
   );

@@ -37,7 +37,7 @@ async function settled() {
 
 const row = (id: string, amountCents: number) => ({
   id, accountId: "a-hdfc", categoryId: null, payeeName: "Swiggy", amountCents, date: "2026-12-05", occurredAt: null, notes: null, cleared: true, origin: "manual",
-  transferAccountId: null, transferGroupId: null, recurrenceId: null, createdAt: 1, updatedAt: 1,
+  transferAccountId: null, transferGroupId: null, recurrenceId: null, tags: [], createdAt: 1, updatedAt: 1,
 });
 
 test("a refresh that changes nothing does not draw the register again, and holds Load more until it ends", async () => {

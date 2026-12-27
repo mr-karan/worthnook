@@ -26,7 +26,7 @@ operation(savedReportsRouter, "GET", "/", "list_saved_reports",
 });
 
 operation(savedReportsRouter, "GET", "/:id", "read_saved_report",
-  "Read a saved report: total spending less refunds, by category, payee and day or month, and the largest purchases. totals is null when gone lists a deleted account or category, or a payee no transaction has.",
+  "Read a saved report: total spending less refunds, by category, payee and day or month, and the largest purchases. totals is null when gone lists a deleted account or category, or a payee or tag no transaction has.",
   null, (c) => c.json(readReport(c.get("db"), requireReport(c.get("db"), c.req.param("id")))));
 
 operation(savedReportsRouter, "POST", "/", "create_saved_report",

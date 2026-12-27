@@ -10,7 +10,7 @@ import { TransactionsPage } from "./TransactionsPage";
 
 const row = (overrides: Partial<Transaction>): Transaction => ({
   id: "t-1", accountId: "a-hdfc", categoryId: null, payeeName: "Swiggy", amountCents: -340_00, date: "2026-12-05", occurredAt: null,
-  notes: null, cleared: true, origin: "manual", transferAccountId: null, transferGroupId: null, recurrenceId: null,
+  notes: null, cleared: true, origin: "manual", transferAccountId: null, transferGroupId: null, recurrenceId: null, tags: [],
   createdAt: 1, updatedAt: 1, ...overrides,
 });
 

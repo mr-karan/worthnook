@@ -55,6 +55,7 @@ export interface Transaction {
   transferAccountId: string | null;
   transferGroupId: string | null;
   recurrenceId: string | null;
+  tags: string[];
   createdAt: number;
   updatedAt: number;
 }

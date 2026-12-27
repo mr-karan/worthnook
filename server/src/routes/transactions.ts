@@ -12,11 +12,12 @@ import {
   createTransaction,
   deleteTransaction,
   patchTransaction,
+  tagTransactions,
   TransactionNotFoundError,
 } from "../transactions/mutations.ts";
 import { searchTransactions, type TransactionSearchParams } from "../transactions/search.ts";
 import { createTransferPair } from "../transactions/transfers.ts";
-import { createdJson, list, moneyField, nameField, textField, transactionDateField } from "./_fields.ts";
+import { createdJson, list, moneyField, nameField, tagsField, textField, transactionDateField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
 const createSchema = z.strictObject({
@@ -32,6 +33,7 @@ const createSchema = z.strictObject({
   cleared: z.boolean().default(true),
   // Set for a transfer: the server writes the mirrored leg on this account.
   transferAccountId: z.string().min(1).nullable().optional(),
+  tags: tagsField.optional().describe("Labels such as a trip or a project"),
 });
 
 // PATCH must not inherit POST defaults: an unrelated edit would rewrite cleared.
@@ -44,6 +46,7 @@ const patchSchema = z.strictObject({
   occurredAt: z.number().int().safe().nullable().optional(),
   notes: textField.nullable().optional(),
   cleared: z.boolean().optional(),
+  tags: tagsField.optional().describe("Replaces every tag. An empty list removes them."),
 });
 
 const repeated = z.union([z.string(), z.array(z.string())]).optional();
@@ -60,6 +63,8 @@ const searchQuerySchema = z.strictObject({
   filterFlow: z.string().optional(),
   filterGrouping: z.string().optional(),
   excludeCategoryId: repeated,
+  tag: repeated.describe("Transactions with any of these tags"),
+  excludeTag: repeated,
   excludeUncategorised: z.enum(["true", "false"]).optional(),
   minAmountCents: z.string().optional(),
   maxAmountCents: z.string().optional(),
@@ -76,10 +81,11 @@ const convertSchema = z.strictObject({
 });
 
 function searchParams(input: z.output<typeof searchQuerySchema>): TransactionSearchParams {
-  const { accountId, categoryId, filterPayee, filterStatus, filterType, excludeCategoryId, ...rest } = input;
+  const { accountId, categoryId, filterPayee, filterStatus, filterType, excludeCategoryId, tag, excludeTag, ...rest } = input;
   return {
     ...rest, accountIds: list(accountId), categoryIds: list(categoryId), filterPayeeNames: list(filterPayee),
     filterStatuses: list(filterStatus), filterTypes: list(filterType), excludeCategoryIds: list(excludeCategoryId),
+    tags: list(tag), excludeTags: list(excludeTag),
   };
 }
 
@@ -119,6 +125,7 @@ operation(transactionsRouter, "POST", "/", "create_transaction",
     cleared: parsed.cleared,
     origin: "manual" as const,
     transferAccountId: parsed.transferAccountId ?? null,
+    tags: parsed.tags ?? [],
     createdAt: at,
     updatedAt: at,
   };
@@ -144,13 +151,17 @@ const bulkUpdate = z.strictObject({
   transactionIds: z.array(z.string().min(1).max(128)).min(1).max(200)
     .refine(ids => new Set(ids).size === ids.length, "Select each transaction once."),
   patch: patchSchema.pick({ categoryId: true, cleared: true, payeeName: true })
+    .extend({ addTags: tagsField.optional(), removeTags: tagsField.optional() })
     .refine(fields => Object.keys(fields).length > 0, "Choose at least one field."),
 });
 
 operation(transactionsRouter, "POST", "/bulk-update", "bulk_update_transactions",
-  "Update category, cleared status or payee on up to 200 transactions together.", bulkUpdate, (c, { transactionIds, patch }) => {
+  "Update category, cleared status or payee, or add and remove tags, on up to 200 transactions together.", bulkUpdate, (c, { transactionIds, patch: { addTags: add, removeTags: remove, ...patch } }) => {
     const db = c.get("db");
-    const rows = recordCommand(db, () => transactionIds.map(id => patchTransaction(db, id, patch)), { transactionIds });
+    const rows = recordCommand(db, () => {
+      if (add || remove) tagTransactions(db, transactionIds, { add, remove });
+      return transactionIds.map(id => patchTransaction(db, id, patch));
+    }, { transactionIds });
     return c.json({ transactions: rows, changedCount: rows.length });
   });
 

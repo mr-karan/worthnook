@@ -12,6 +12,7 @@ import type { Transaction } from "@/lib/types";
 import { Panel } from "@/components/Panel";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { toast } from "@/components/ui/toast";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -267,6 +268,15 @@ function TransactionNote({ notes }: { notes: string }) {
   );
 }
 
+export function RowTags({ tags }: { tags: string[] }) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-1">
+      <span className="sr-only">Tags</span>
+      {tags.map((tag) => <Badge key={tag} variant="secondary" className="h-5 max-w-40 px-2 font-medium"><span className="truncate" title={tag}>{tag}</span></Badge>)}
+    </span>
+  );
+}
+
 function DotList({ items }: { items: ReactNode[] }) {
   return (
     <>
@@ -387,6 +397,7 @@ const Row = memo(function Row({
         </ItemTitle>
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
           <DotList items={details} />
+          {txn.tags.length ? <RowTags tags={txn.tags} /> : null}
         </div>
       </ItemContent>
 

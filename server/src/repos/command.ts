@@ -115,39 +115,46 @@ export function checkCommand(tx: DbOrTx, scope?: TransactionScope): RowChange[] 
 }
 
 /** A nested call joins the outer transaction, so one command commits, rolls back and validates once. */
-export function recordCommand<T>(
+export function recordCommand<T>(db: DbOrTx, callback: (tx: DbOrTx) => Synchronous<T>, scope?: TransactionScope): T {
+  return recordChange(db, callback, scope).value;
+}
+
+/** `recordCommand`, with the ID to undo it by. Null if nothing changed, or inside another command, whose change covers this one. */
+export function recordChange<T>(
   db: DbOrTx,
   callback: (tx: DbOrTx) => Synchronous<T>,
   scope?: TransactionScope,
-): T;
-export function recordCommand<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?: TransactionScope): T {
+): { value: T; changeId: number | null };
+export function recordChange<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?: TransactionScope): { value: T; changeId: number | null } {
   const parent = commandContext.getStore();
   if (parent !== undefined) {
     includeScope(parent, scope);
-    return runInCommand(parent.tx, callback);
+    return { value: runInCommand(parent.tx, callback), changeId: null };
   }
   const listeners = observers.get(db);
-  let changed = false;
+  let changeId: number | null = null;
   startJournal(db);
-  const result = db.transaction(tx => {
+  const value = db.transaction(tx => {
     const context: CommandContext = { tx, scope: { transactionIds: [] } };
     includeScope(context, scope);
     return commandContext.run(context, () => {
       const value = runInCommand(tx, callback);
       const rows = checkCommand(tx, context.scope);
-      changed = rows.length > 0;
       const operation = ledgerOperation.getStore();
-      if (changed) tx.insert(changes).values({ ...operation?.change, actor: operation?.actor(), operation: operation?.name, rows }).run();
+      if (rows.length) {
+        changeId = tx.insert(changes).values({ ...operation?.change, actor: operation?.actor(), operation: operation?.name, rows })
+          .returning({ id: changes.id }).get().id;
+      }
       return value;
     });
     // Take the write lock before the first read. A command that reads first fails at once if another process writes in between.
   }, { behavior: "immediate" });
-  if (listeners && changed) {
+  if (listeners && changeId !== null) {
     for (const notify of listeners) {
       try { notify(ledgerOperation.getStore()?.name); } catch { /* A disconnected observer cannot undo a commit. */ }
     }
   }
-  return result;
+  return { value, changeId };
 }
 
 export function newId(): string {

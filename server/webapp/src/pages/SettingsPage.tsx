@@ -25,6 +25,7 @@ import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
+import { TagsPanel } from "./settings/TagsPanel";
 
 export function SettingsPage() {
   const { data } = useAuthStatus();
@@ -33,7 +34,7 @@ export function SettingsPage() {
   // Everyone is an owner on the demo, so it keeps the server's settings.
   const ownerId = user?.role === "owner" && !data?.demo ? user.id : undefined;
   const sections = [
-    { id: "ledger", label: "Ledger", content: <><LedgerPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
+    { id: "ledger", label: "Ledger", content: <><LedgerPanel /><TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
     ...(ownerId ? [
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
       { id: "alerts", label: "Alerts", content: <AlertsPanel userId={ownerId} /> },

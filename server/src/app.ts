@@ -37,6 +37,7 @@ import { bootstrapRouter } from "./routes/bootstrap.ts";
 import { reportsRouter } from "./routes/reports.ts";
 import { savedReportsRouter } from "./routes/saved_reports.ts";
 import { settingsRouter } from "./routes/settings.ts";
+import { tagsRouter } from "./routes/tags.ts";
 import { tokensRouter } from "./routes/tokens.ts";
 import { transactionsRouter } from "./routes/transactions.ts";
 import { webRouter } from "./routes/web.ts";
@@ -131,7 +132,7 @@ export function createApp(ctx: AppContext) {
   // Sign-in, tokens, health and live events depend on more than the ledger, so they stay out.
   const unchanged = ledgerEtag();
   for (const path of ["accounts", "alerts", "bills", "bootstrap", "budget", "cash-flow", "categories", "category-groups", "changes",
-    "month", "overview", "payees", "reports", "settings", "transactions"]) app.use(`/api/v1/${path}/*`, unchanged);
+    "month", "overview", "payees", "reports", "settings", "tags", "transactions"]) app.use(`/api/v1/${path}/*`, unchanged);
 
   app.route("/api/v1/health", healthRouter);
   app.route("/api/v1/auth", authRouter);
@@ -143,6 +144,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/categories", categoriesRouter.categories);
   app.route("/api/v1/payees", payeesRouter);
   app.route("/api/v1/transactions", transactionsRouter);
+  app.route("/api/v1/tags", tagsRouter);
   app.route("/api/v1/budget", budgetRouter);
   app.route("/api/v1/bills", billsRouter);
   app.route("/api/v1/bootstrap", bootstrapRouter);

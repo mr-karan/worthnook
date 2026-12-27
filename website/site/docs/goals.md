@@ -19,12 +19,14 @@ To keep SIPs out of your spending, edit their group in **Plan** and set **Group 
 
 ## Total a trip or a project
 
-1. In **Activity**, choose the period and the categories, accounts or payees.
+1. In **Activity**, choose the period and the tags, categories, accounts or payees.
 2. Choose **Save as report**, enter a name and choose **Save**.
 
 The report stays in **Reports**, under **Saved**. It counts purchases less refunds, and picks up new ones that match. Choose a figure to see its transactions. For a project that is still going, choose a period without an end.
 
-If you delete a category or account that the report uses, it shows no total until you choose **Edit filters** and remove or replace it.
+To tag purchases you have already logged, select them in **Activity** and choose **Tag**. To rename or delete a tag everywhere, open **Settings** and find **Tags** under **Ledger**.
+
+If you delete a category, account or tag that the report uses, it shows no total until you choose **Edit filters** and remove or replace it.
 
 ## Try a higher rent
 

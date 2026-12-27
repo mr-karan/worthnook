@@ -32,7 +32,7 @@ function serve(asked: Record<string, unknown> = {}) {
     "GET /api/v1/reports/goals": online(() => []),
     "GET /api/v1/transactions/search": online(() => ({ nextCursor: null, transactions: [
       { id: "t-1", accountId: "a-hdfc", categoryId: null, payeeName: "Swiggy", amountCents: -340_00, date: "2026-12-05", occurredAt: null, notes: null, cleared: true, origin: "manual",
-        transferAccountId: null, transferGroupId: null, recurrenceId: null, createdAt: 1, updatedAt: 1 },
+        transferAccountId: null, transferGroupId: null, recurrenceId: null, tags: [], createdAt: 1, updatedAt: 1 },
     ] })),
     ...asked,
   });

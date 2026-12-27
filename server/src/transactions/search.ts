@@ -25,6 +25,7 @@ import { DomainError } from "../errors.ts";
 import { periodFlowsByAccount } from "../repos/overview.ts";
 import { addDays, addMonths, dayDiff, isValidYmd } from "../time.ts";
 import { ACTIVITY_METRICS, activityBucket, activityMetricPredicate, type ActivityMetric } from "./activity_metrics.ts";
+import { hasTag, tagSpelling } from "./tags.ts";
 
 function uncategorisedPredicate(): SQL {
   return and(isNull(transactions.categoryId), isOrdinaryFlow())!;
@@ -65,6 +66,8 @@ export type TransactionSearchParams = {
   filterFlow?: string;
   filterGrouping?: string;
   excludeCategoryIds?: string[];
+  tags?: string[];
+  excludeTags?: string[];
   excludeUncategorised?: string;
   minAmountCents?: string;
   maxAmountCents?: string;
@@ -273,6 +276,11 @@ export function searchTransactions(
   if (endDate) conditions.push(lte(transactions.date, endDate));
   if (raw.accountIds?.length) conditions.push(inArray(transactions.accountId, raw.accountIds));
   if (raw.categoryIds?.length) conditions.push(inArray(transactions.categoryId, raw.categoryIds));
+  if (raw.tags?.length || raw.excludeTags?.length) {
+    const { spell } = tagSpelling(db);
+    if (raw.tags?.length) conditions.push(hasTag(raw.tags.map(spell)));
+    if (raw.excludeTags?.length) conditions.push(sql`NOT ${hasTag(raw.excludeTags.map(spell))}`);
+  }
   if (raw.uncategorised === "true") conditions.push(uncategorisedPredicate());
   if (minAmountCents !== undefined)
     conditions.push(gte(transactions.amountCents, minAmountCents));

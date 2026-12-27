@@ -6,6 +6,7 @@ import { usePayees } from "@/api/payees";
 import { useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
 import { useBootstrap } from "@/api/ledger";
 import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { draftTags, tagDraft } from "@/lib/tags";
 import { TransactionFields, type Direction } from "@/components/TransactionFields";
 import {
   AlertDialog,
@@ -132,6 +133,7 @@ export function TransactionDetailDialog({
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
+  const [tags, setTags] = useState(tagDraft);
   const [amount, setAmount] = useState("");
   const [direction, setDirection] = useState<Direction>("out");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -149,6 +151,7 @@ export function TransactionDetailDialog({
     setAccountId(transaction.accountId);
     setCategoryId(unsaved?.categoryId !== undefined ? unsaved.categoryId : transaction.categoryId);
     setNotes(unsaved?.notes ?? transaction.notes ?? "");
+    setTags(tagDraft(transaction.tags));
     setAmount(unsaved?.amount ?? amountDraft(transaction.amountCents));
     setDirection(unsaved?.direction ?? directionOf(transaction.amountCents));
     setBaseline(transaction);
@@ -193,7 +196,7 @@ export function TransactionDetailDialog({
   const draftPatch = (): TransactionUpdate | null => {
     const unsignedCents = parseMajorUnits(amount);
     return rowPatch(committed, {
-      date, payeeName, accountId, categoryId, notes,
+      date, payeeName, accountId, categoryId, notes, tags: draftTags(tags),
       amountCents: unsignedCents === null ? null : direction === "out" ? -unsignedCents : unsignedCents,
     });
   };
@@ -356,6 +359,8 @@ export function TransactionDetailDialog({
                 }}
                 notes={notes}
                 onNotesChange={(value) => { changed(); setNotes(value); }}
+                tags={tags}
+                onTagsChange={(value) => { changed(); setTags(value); }}
               />
 
               {saveError ? (

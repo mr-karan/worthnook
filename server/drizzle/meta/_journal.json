@@ -71,6 +71,13 @@
       "when": 1798358839156,
       "tag": "0009_saved_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798359736282,
+      "tag": "0010_transaction_tags",
+      "breakpoints": true
     }
   ]
 }

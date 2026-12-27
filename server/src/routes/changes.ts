@@ -10,6 +10,7 @@ import { DomainError } from "../errors.ts";
 import { describeRow, restoreRows, type RowChange } from "../ledger/journal.ts";
 import { householdToday, refuseOldCurrency, salaryDay } from "../ledger/settings.ts";
 import { monthContaining } from "../month.ts";
+import { respell } from "../transactions/tags.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
 import { checkCommand, ledgerOperation, recordCommand } from "../repos/command.ts";
 import { monthField } from "./_fields.ts";
@@ -115,6 +116,8 @@ export function mountChanges(app: Hono<AppEnv>) {
       ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { undoes: change.id } }, () => recordCommand(db, tx => {
         refuseOldCurrency(tx, change);
         restoreRows(tx, change.rows);
+        const tagged = change.rows.flatMap(({ table, before }) => table === "transactions" && before?.tags && before.tags !== "[]" ? [String(before.id)] : []);
+        if (tagged.length) respell(tx, tagged);
       }));
       const undo = db.select().from(changes).orderBy(desc(changes.id)).limit(1).get()!;
       return c.json({ id: undo.id, undoes: change.id, ...summary(undo.rows) });

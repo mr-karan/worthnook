@@ -5,6 +5,7 @@ import { ArrowLeft, Receipt, SearchX } from "lucide-react";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap, useHouseholdMonth } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
+import { useTags } from "@/api/tags";
 import { type RegisterTotals, useBulkSetCategory, useRegisterBusy, useTransaction, useTransactionPages } from "@/api/transactions";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryPicker } from "@/components/CategoryPicker";
@@ -47,6 +48,7 @@ import {
 import { RegisterList, type SelectionApi } from "./transactions/RegisterList";
 import { EditReport, SaveReport } from "./transactions/SaveReport";
 import { RegisterTable } from "./transactions/RegisterTable";
+import { TagSelected } from "./transactions/TagSelected";
 import { uncategorizedNote } from "./transactions/registerFormat";
 import { TransactionDetailDialog, type UnsavedRowEdits } from "./transactions/TransactionDetailDialog";
 
@@ -66,7 +68,7 @@ export function TransactionsPage() {
   const customDate = (key: string) => { const date = searchParams.get(key) ?? ""; return isIsoDate(date) ? date : ""; };
   const customStart = customDate("start");
   const customEnd = customDate("end");
-  const { accountIds, categoryIds, exceptCategoryIds, payeeNames, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
+  const { accountIds, categoryIds, exceptCategoryIds, payeeNames, tags, exceptTags, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
   const accountId = accountIds.length === 1 ? accountIds[0] : null;
   const rawMoneyFlow = searchParams.get("flow");
   const moneyFlow: MoneyFlow = rawMoneyFlow === "in" || rawMoneyFlow === "out" || rawMoneyFlow === "spend" ? rawMoneyFlow : "all";
@@ -96,10 +98,12 @@ export function TransactionsPage() {
   const setCategoryIds = (ids: string[]) => setRepeatedParam("category", ids);
   const setExceptCategoryIds = (ids: string[]) => setRepeatedParam("except", ids);
   const setPayeeNames = (names: string[]) => setRepeatedParam("payee", names);
+  const setTags = (next: string[]) => setRepeatedParam("tag", next);
+  const setExceptTags = (next: string[]) => setRepeatedParam("exceptTag", next);
   const setStatuses = (next: TransactionStatus[]) => setRepeatedParam("status", next);
   const setTypes = (next: TransactionType[]) => setRepeatedParam("type", next);
-  const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "status", "type", "flow"]) p.delete(k); });
-  const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
+  const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "tag", "exceptTag", "status", "type", "flow"]) p.delete(k); });
+  const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "tag", "exceptTag", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
 
   const [searchInput, setSearchInput] = useState(search);
   useEffect(() => setSearchInput(search), [search]);
@@ -177,12 +181,14 @@ export function TransactionsPage() {
     for (const id of categoryIds) params.append("categoryId", id);
     for (const id of exceptCategoryIds) params.append("excludeCategoryId", id);
     for (const name of payeeNames) params.append("filterPayee", name);
+    for (const tag of tags) params.append("tag", tag);
+    for (const tag of exceptTags) params.append("excludeTag", tag);
     for (const status of statuses) params.append("filterStatus", status);
     for (const type of types) params.append("filterType", type);
     if (moneyFlow !== "all") params.set("filterFlow", moneyFlow);
     if (uncategorizedOnly) params.set("uncategorised", "true");
     return params.toString();
-  }, [accountIds, categoryIds, exceptCategoryIds, payeeNames, statuses, types, moneyFlow, uncategorizedOnly]);
+  }, [accountIds, categoryIds, exceptCategoryIds, payeeNames, tags, exceptTags, statuses, types, moneyFlow, uncategorizedOnly]);
 
   const accountsQ = useAccounts();
   const { txnQ, transactions: rows, totals } = useTransactionPages(range, filters, search, metric, rangeReady);
@@ -193,6 +199,12 @@ export function TransactionsPage() {
     return () => clearTimeout(t);
   }, [payeeSearch]);
   const payeesQ = usePayees(true, payeeQuery);
+  const tagsQ = useTags();
+  // A chosen tag stays listed so it can be cleared, even if no transaction has it any more.
+  const tagChoices = useMemo(() => [
+    ...[...tags, ...exceptTags].filter((name, i, all) => all.indexOf(name) === i && !tagsQ.data?.some((tag) => tag.name === name)).map((name) => ({ id: name, label: name })),
+    ...(tagsQ.data ?? []).map(({ name, count }) => ({ id: name, label: name, detail: String(count) })),
+  ], [tagsQ.data, tags, exceptTags]);
   const bulkCategorise = useBulkSetCategory();
 
   const accounts = useMemo(() => accountsQ.data ?? boot.data?.accounts ?? [], [accountsQ.data, boot.data?.accounts]);
@@ -248,6 +260,8 @@ export function TransactionsPage() {
     ...(categoryIds.length > 0 && { categoryId: categoryIds }),
     ...(exceptCategoryIds.length > 0 && { excludeCategoryId: exceptCategoryIds }),
     ...(payeeNames.length > 0 && { filterPayee: payeeNames }),
+    ...(tags.length > 0 && { tag: tags }),
+    ...(exceptTags.length > 0 && { excludeTag: exceptTags }),
     ...(uncategorizedOnly && { uncategorised: true as const }),
   };
   const unsaved = [
@@ -256,7 +270,7 @@ export function TransactionsPage() {
     ...(metric && metric !== "spending" ? [METRIC_LABELS[metric]] : []),
   ];
   const rangeScope = useMemo(() => activeRangeScope(rangeKey, range), [rangeKey, range]);
-  const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || exceptCategoryIds.length > 0 || payeeNames.length > 0 ||
+  const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || exceptCategoryIds.length > 0 || payeeNames.length > 0 || tags.length > 0 || exceptTags.length > 0 ||
     statuses.length > 0 || types.length > 0 || moneyFlow !== "all" || uncategorizedOnly || metric !== undefined;
 
   const applyBulkCategory = (nextCategoryId: string | null) => {
@@ -292,12 +306,12 @@ export function TransactionsPage() {
       <div className="grid min-w-0 gap-4">
         <FilterControls layout={isMobile ? "mobile" : "bar"}
           rangeKey={rangeKey} customStart={customStart} customEnd={customEnd}
-          accountIds={accountIds} categoryIds={categoryIds} exceptCategoryIds={exceptCategoryIds} payeeNames={payeeNames} statuses={statuses} types={types}
+          accountIds={accountIds} categoryIds={categoryIds} exceptCategoryIds={exceptCategoryIds} payeeNames={payeeNames} tags={tags} exceptTags={exceptTags} statuses={statuses} types={types}
           moneyFlow={moneyFlow} uncategorizedOnly={uncategorizedOnly} search={searchInput}
           accounts={accountChoices}
-          categoryGroups={categoryGroups} payees={payees} uncategorizedCount={totals?.uncategorizedCount ?? 0}
+          categoryGroups={categoryGroups} payees={payees} tagChoices={tagChoices} uncategorizedCount={totals?.uncategorizedCount ?? 0}
           onRange={setRange} onCustom={(which, value) => patchParams((p) => (value ? p.set(which, value) : p.delete(which)))}
-          onAccounts={setAccounts} onCategories={setCategoryIds} onExceptCategories={setExceptCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch}
+          onAccounts={setAccounts} onCategories={setCategoryIds} onExceptCategories={setExceptCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch} onTags={setTags} onExceptTags={setExceptTags}
           onStatuses={setStatuses} onTypes={setTypes} onMoneyFlow={setMoneyFlow} onToggleUncategorized={toggleUncategorized}
           onSearch={setSearchInput} onClearCriteria={clearCriteria} />
         {editedReport ? <EditReport id={editedReport} filters={{ ...reportFilters, ...rangeEnds(range) }} unsaved={unsaved} ready={rangeReady} /> : null}
@@ -309,6 +323,8 @@ export function TransactionsPage() {
             ...categoryIds.map((id) => ({ key: `category-${id}`, label: `Category: ${chipCategory(id)}`, remove: () => setCategoryIds(categoryIds.filter((value) => value !== id)) })),
             ...exceptCategoryIds.map((id) => ({ key: `except-${id}`, label: `Except: ${chipCategory(id)}`, remove: () => setExceptCategoryIds(exceptCategoryIds.filter((value) => value !== id)) })),
             ...payeeNames.map((name) => ({ key: `payee-${name}`, label: `Payee: ${name}`, remove: () => setPayeeNames(payeeNames.filter((value) => value !== name)) })),
+            ...tags.map((tag) => ({ key: `tag-${tag}`, label: `Tag: ${tag}`, remove: () => setTags(tags.filter((value) => value !== tag)) })),
+            ...exceptTags.map((tag) => ({ key: `except-tag-${tag}`, label: `Except tag: ${tag}`, remove: () => setExceptTags(exceptTags.filter((value) => value !== tag)) })),
             ...statuses.map((status) => ({ key: `status-${status}`, label: `Status: ${STATUS_LABELS[status]}`, remove: () => setStatuses(statuses.filter((value) => value !== status)) })),
             ...types.map((type) => ({ key: `type-${type}`, label: `Type: ${TYPE_LABELS[type]}`, remove: () => setTypes(types.filter((value) => value !== type)) })),
             ...(moneyFlow !== "all" ? [{ key: "flow", label: `Money flow: ${MONEY_FLOW_LABELS[moneyFlow]}`, remove: () => setMoneyFlow("all") }] : []),
@@ -341,6 +357,7 @@ export function TransactionsPage() {
               <CategoryPicker value={null} groups={categoryGroups} onChange={applyBulkCategory}
                 label="Categorise" disabled={bulkCategorise.isPending}
                 trigger={<Button type="button" size="sm" variant="outline" />} />
+              <TagSelected ids={selected} onDone={(failed) => setSelectedIds((current) => new Set(failed.filter((id) => current.has(id))))} />
             </div>
           </div>
         ) : null}
