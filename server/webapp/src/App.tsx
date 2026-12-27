@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 
 import { AuthShell } from "@/components/shell/AuthShell";
@@ -6,9 +6,12 @@ import { AppEntry } from "@/components/shell/AppEntry";
 import { useAuthStatus } from "@/api/auth";
 import { LoginPage, SessionPending } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { InviteAcceptPage, SetupPage } from "@/pages/SetupPage";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { AppShell, PAGES } from "@/pages/pages";
+
+// Seen once per person, so everyone else's first load does without them.
+const SetupPage = lazy(() => import("@/pages/SetupPage").then((module) => ({ default: module.SetupPage })));
+const InviteAcceptPage = lazy(() => import("@/pages/SetupPage").then((module) => ({ default: module.InviteAcceptPage })));
 
 export function App() {
   const { data } = useAuthStatus();
@@ -25,8 +28,8 @@ export function App() {
           <Route element={<AuthShell />}>
             <Route index element={<AppEntry />} />
             <Route path="login" element={<LoginPage />} />
-            <Route path="invite/:token" element={<InviteAcceptPage />} />
-            <Route path="setup" element={<SetupPage />} />
+            <Route path="invite/:token" element={<Suspense fallback={<SessionPending />}><InviteAcceptPage /></Suspense>} />
+            <Route path="setup" element={<Suspense fallback={<SessionPending />}><SetupPage /></Suspense>} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
           <Route element={<Suspense fallback={<SessionPending />}><AppShell.Page /></Suspense>}>
