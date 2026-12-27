@@ -355,6 +355,8 @@ test("a deleted entry in the way is marked, and importing it again clears the wa
   const { id, accountId } = entries()[0]!;
   await call("transactions/" + id, undefined, "DELETE");
   expect((await undo(changeId)).body.blockers).toMatchObject([{ id, deleted: true, payeeName: "Cafe" }]);
+  // Later, as a person would, so the entry gets another creation time.
+  await Bun.sleep(1100);
   await save(file, { csv, accounts: [{ name: "Bank", action: "add", accountId, balance: "add" }], restoreDeleted: [2] });
   expect((await undo(changeId)).status).toBe(200);
   expect(entries()).toEqual([]);

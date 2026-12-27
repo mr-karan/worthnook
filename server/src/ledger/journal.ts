@@ -95,7 +95,9 @@ export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
     const changed = changedFields(row);
     const fields = columns.filter(c => changed.includes(c.field) || (row.table === "payee_categories" && c.field === "categoryId"));
     const exists = () => tx.all(sql`SELECT 1 FROM ${table} WHERE ${where}`).length > 0;
-    const same = row.after ? tx.all(sql`SELECT 1 FROM ${table} WHERE ${and(set([...key, ...fields], row.after))}`).length > 0 : !exists();
+    // An entry deleted and imported again is the same but for when it was made.
+    const compared = fields.filter(c => c.field !== "createdAt");
+    const same = row.after ? tx.all(sql`SELECT 1 FROM ${table} WHERE ${and(set([...key, ...compared], row.after))}`).length > 0 : !exists();
     if (!same) {
       if (row.table !== "payee_categories") conflicts.push({ ...row, deleted: !exists() });
       continue;
