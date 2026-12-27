@@ -132,15 +132,16 @@ export function undoExpense(db: Db, access: ExpenseToken, id: string) {
   const change = db.select().from(changes).where(and(addedBy(access.id), eq(addedId, id))).get();
   if (!change) throw new DomainError("This access did not add an expense with this ID.", 404, "expense_not_found");
   if (change.at < nowMs() - UNDO_MS) throw new DomainError("This expense is more than 7 days old. Change it in the app.", 409, "expense_too_old");
-  ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { accessId: access.id, undoes: change.id } }, () => recordChange(db, tx => {
-    if (!live(tx, id)) return;
-    try {
-      undoChange(tx, change);
-    } catch (error) {
-      if (!isSuperseded(error)) throw error;
-      throw new DomainError("Somebody has changed this expense since. Change it in the app.", 409, "expense_changed");
-    }
-  }));
+  try {
+    ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { accessId: access.id, undoes: change.id } }, () => recordChange(db, tx => {
+      if (live(tx, id)) undoChange(tx, change);
+    }));
+  } catch (error) {
+    // The details name other rows of the ledger, which this access may not see.
+    if (isSuperseded(error)) throw new DomainError("Somebody has changed this expense since. Change it in the app.", 409, "expense_changed");
+    if (error instanceof DomainError) throw new DomainError("This expense can't be undone here. Change it in the app.", 409, "expense_changed");
+    throw error;
+  }
   return { id, undone: true };
 }
 

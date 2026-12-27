@@ -74,6 +74,18 @@ test("blank lines and spare separators are ignored, and only chosen rows are lef
   expect(open).toMatchObject({ refused: [{ row: 2 }], skipped: [] });
 });
 
+test("padded cells, endless columns and empty lines are refused quickly", () => {
+  const spaces = " ".repeat(100_000), start = performance.now();
+  for (const line of [`2025-01-31;1${spaces}x`, `2025-01-31;-${spaces}x`, `2025-01-31${spaces}x;1`, `2025-01-31 1${spaces}:;1`]) {
+    expect(read("d;a\n" + line).refused).toMatchObject([{ row: 2, reason: expect.stringContaining("64") }]);
+  }
+  expect(read(`d;a\n2025-01-31;1${spaces}`).entries).toHaveLength(1);
+  expect(() => read("d;a\n" + ";".repeat(1_000_000))).toThrow("200 columns");
+  expect(() => read("d;a\n" + "\n".repeat(1_000_000))).toThrow("too many lines");
+  expect(read(`d;${"x".repeat(100_000)}\n2025-01-31;${"1".repeat(100_000)}`).columns[1]).toEqual({ name: "x".repeat(200), samples: ["1".repeat(200)] });
+  expect(performance.now() - start).toBeLessThan(1000);
+});
+
 test("every refused CSV issue carries a stable code", () => {
   expect(read("d;a\n").refused).toMatchObject([{ row: 1, code: "no_rows" }]);
   expect(read('d;"a"x\n2025-01-31;1').refused).toMatchObject([{ row: 1, code: "bad_header" }]);

@@ -446,6 +446,11 @@ test("a newer export for an account imported before says to add to it", async ()
   expect(body).toMatchObject({ fingerprint: null, refused: [{ reason: expect.stringMatching(/Bank was imported before. Add to it/) }] });
 });
 
+test("with login turned off nobody can import", async () => {
+  const { app } = testApp({ requireAuth: false });
+  for (const path of [base, base + "/preview"]) expect((await app.request(path, { method: "POST", body: "x" })).status).toBe(401);
+});
+
 test("every refused decision carries a stable code", async () => {
   const { call, upload, save } = setup();
   const { body: { account } } = await call("accounts", { name: "Current" });

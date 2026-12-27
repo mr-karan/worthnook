@@ -239,6 +239,18 @@ test("an access undoes its own expense for 7 days, unless somebody has changed i
   expect(rows().map(row => row.id)).toContain(id);
 });
 
+test("a refused undo never tells an access about other rows", async () => {
+  const { db, asOwner, issue } = await household();
+  const asha = await issue();
+  const { id } = (await asha.add()).body.expense;
+  await asOwner("PATCH", "/api/v1/transactions/" + id, { notes: "with Ravi" });
+  expect(Object.keys((await asha.undo(id)).body).sort()).toEqual(["code", "error"]);
+  const next = (await asha.add({ amountCents: 9_00 })).body.expense.id;
+  db.insert(schema.transactions).values({ id: "private", accountId: "missing", date: TODAY, amountCents: -1 }).run();
+  const { status, body } = await asha.undo(next);
+  expect({ status, body }).toEqual({ status: 409, body: { code: "expense_changed", error: "This expense can't be undone here. Change it in the app." } });
+});
+
 test("undoing everything an access added is one change, leaves other expenses and names those changed since", async () => {
   const { asOwner, issue, rows } = await household();
   const asha = await issue(), ravi = await issue({ userId: "ravi" });
