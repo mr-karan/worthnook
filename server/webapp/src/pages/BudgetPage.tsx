@@ -28,7 +28,7 @@ import { toast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatPeriodRange } from "./overview/periodDates";
 import { isMonthKey, monthTitle, shiftMonth as shiftMonthKey } from "@/lib/dates";
-import { currencyMinorDigits, fmtCents, fmtCentsSigned, fmtExact, moneyColumn, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, fmtCents, fmtExact, moneyColumn, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import { cn } from "cn";
 import { useUndo } from "@/undo/UndoProvider";
 import { AutoAssignMenu } from "./budget/AutoAssignMenu";
@@ -498,7 +498,7 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
           ) : null}
         </Button>
         <div className="ps-9 text-xs text-muted-foreground tabular-nums @max-[34rem]/plan:hidden @[40rem]/plan:hidden">
-          Activity {fmtCentsSigned(category.activityCents)}
+          Activity {fmtCents(category.activityCents)}
         </div>
       </TableCell>
       <TableCell className="py-2 text-end tabular-nums @max-[34rem]/plan:col-start-1 @max-[34rem]/plan:row-start-2 @max-[34rem]/plan:pbs-0 @max-[34rem]/plan:ps-4">
