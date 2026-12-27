@@ -1,5 +1,6 @@
 import { eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
+
 import { withBalances } from "../accounts/balances.ts";
 import { canonicalCreditCardPaymentsGroupId, stableId } from "../canonical_ids.ts";
 import { ACCOUNT_KINDS, accounts, categories, categoryGroups, changes, payeeCategories, transactions } from "../db/schema.ts";
@@ -34,6 +35,7 @@ export const decisions = {
     .refine(rows => new Set(rows.map(r => r.row)).size === rows.length, "Choose each inflow once").default([]),
   keepDuplicates: z.array(row).default([]), restoreDeleted: z.array(row).default([]),
   pairs: z.array(z.tuple([row, row])).default([]), ordinary: z.array(row).default([]),
+  leaveOut: z.array(row).default([]),
 };
 type Choices = z.output<z.ZodObject<typeof decisions>>;
 
@@ -94,7 +96,8 @@ function selectEntries(tx: DbOrTx, rows: Pending[], choices: Choices, skipped: I
   return { entries, deleted, likelyDuplicates: { count: duplicates.length, totalCents, rows: duplicates } };
 }
 
-function categoryWriter(tx: DbOrTx, choices: Choices, refused: Issue[]) {
+function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[]) {
+  const spent = new Set(entries.filter(e => e.amountCents < 0).map(e => e.category));
   const mapping = new Map(choices.categories.map(c => [c.name, c]));
   const inflows = new Map(choices.inflows.map(i => [i.row, i]));
   const existing = new Map(tx.select({ id: categories.id, group: categories.groupId, income: categoryGroups.isIncome })
@@ -112,6 +115,9 @@ function categoryWriter(tx: DbOrTx, choices: Choices, refused: Issue[]) {
       return null;
     }
     const choice = mapping.get(name);
+    if (!inflow && !spent.has(name) && !choice?.categoryId && choice?.income === undefined) {
+      return refuse(`Choose whether ${name} is income or refunds.`);
+    }
     const income = inflow ? inflow.kind === "income" : choice?.income ?? false;
     const groupId = stableId("import:group:" + income);
     const id = choice?.categoryId ?? stableId("import:category:" + groupId + ":" + name);
@@ -167,7 +173,9 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
     } else if (old) {
       const balance = choice.action === "add" ? choice.balance : undefined;
       if (!balance && (choice.action === "add" || totals.has(id))) {
-        refused.push({ row: grouped.get(choice.name)![0]!.row, reason: "Choose whether to keep today's balance or add on top." });
+        refused.push({ row: grouped.get(choice.name)![0]!.row, reason: choice.action === "new"
+          ? `${old.name} was imported before. Add to it instead of making a new account.`
+          : "Choose whether to keep today's balance or add on top." });
       }
       const openingBalanceCents = safe(old.openingBalanceCents - (balance === "keep" ? totals.get(id) ?? 0 : 0));
       if (old.openingBalanceCents !== openingBalanceCents) tx.update(accounts).set({ openingBalanceCents }).where(eq(accounts.id, id)).run();
@@ -190,7 +198,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
 
 function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[]) {
   const links = transfers(entries, choices.pairs, choices.ordinary, refused);
-  const categoryFor = categoryWriter(tx, choices, refused);
+  const categoryFor = categoryWriter(tx, entries, choices, refused);
   const unresolved = new Set(refused.map(issue => issue.row));
   let count = 0;
   const memories = new Map<string, { date: string; categoryId: string }>();

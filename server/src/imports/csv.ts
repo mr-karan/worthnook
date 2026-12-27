@@ -1,4 +1,5 @@
 import { z } from "zod";
+
 import { DomainError } from "../errors.ts";
 import { NAME_MAX_CHARS, TEXT_MAX_CHARS } from "../limits.ts";
 import { EARLIEST_TRANSACTION_DATE, isValidYmd } from "../time.ts";
@@ -31,7 +32,10 @@ export const csvOptions = z.strictObject({
 }).refine(o => o.decimal !== o.grouping, "Choose different decimal and grouping marks");
 
 type Options = z.output<typeof csvOptions>;
+type Format = Options & { digits: number; latest: string; amountPattern: RegExp };
 const limit = 25_000;
+const unclosed = "Unclosed quote.";
+const months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 /** Keep physical line numbers even when one record spans several lines. */
 function* records(text: string, delimiter: string) {
@@ -51,7 +55,7 @@ function* records(text: string, delimiter: string) {
           i++;
         }
         fields.push(text.slice(start, i).replaceAll('""', '"'));
-        if (i === text.length) reason = "Unclosed quote.";
+        if (i === text.length) reason = unclosed;
         else i++;
       } else {
         while (i < text.length && text[i] !== delimiter && text[i] !== "\r" && text[i] !== "\n") {
@@ -74,9 +78,20 @@ function* records(text: string, delimiter: string) {
   }
 }
 
-function amount(value: string, { decimal, grouping }: Options, digits: number) {
-  const negative = value.startsWith("-");
-  const parts = value.replace(/^[+-]/, "").split(decimal);
+/** Only the ledger's own currency sign or code may stand next to an amount. */
+function amountPattern(currency: string) {
+  const sign = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+    .formatToParts(0).find(part => part.type === "currency")!.value;
+  const mark = `(?:${RegExp.escape(sign)}|${currency})?`;
+  return new RegExp(`^(\\()?([+-])?\\s*${mark}\\s*([+-])?(.+?)\\s*${mark}(\\))?\\s*(dr|cr)?$`, "i");
+}
+
+function amount(value: string, { decimal, grouping, digits, amountPattern }: Format) {
+  const [, open, before, after, number = "", close, side] = amountPattern.exec(value) ?? [];
+  const signs = [open, before, after, side].filter(Boolean);
+  if (signs.length > 1 || Boolean(open) !== Boolean(close)) throw new Error("Use one sign: a minus, brackets, or Dr and Cr.");
+  const negative = ["(", "-", "dr"].includes(signs[0]?.toLowerCase() ?? "");
+  const parts = number.split(decimal);
   const [whole = "", fraction = ""] = parts;
   const groups = grouping ? whole.split(grouping) : [whole];
   const grouped = groups.join(",");
@@ -92,16 +107,26 @@ function amount(value: string, { decimal, grouping }: Options, digits: number) {
 }
 
 function parseDate(value: string, order: string, latest: string) {
-  const parts = value.split(/[-./]/);
+  let text = value.replace(/[T ,]+\d{1,2}:\d{2}.*$/, "");
+  const named = /^(?<day>\d{1,2})[-/. ](?<month>[a-z]{3,9})[-/., ]+(?<year>\d{4}|\d{2})$/i.exec(text)
+    ?? /^(?<month>[a-z]{3,9})\.? (?<day>\d{1,2}),? (?<year>\d{4})$/i.exec(text);
+  if (named) {
+    const { day, month, year } = named.groups!;
+    text = [day, months.findIndex(name => name.startsWith(month!.toLowerCase())) + 1, year].join("-");
+    order = "DMY";
+  }
+  const parts = text.split(/[-./]/);
   const part = (key: string) => parts[order.indexOf(key)]!;
-  if (/^\d{1,4}([-./])\d{1,2}\1\d{1,4}$/.test(value) && part("Y").length === 4 && part("D").length <= 2) {
-    const date = [part("Y"), part("M").padStart(2, "0"), part("D").padStart(2, "0")].join("-");
+  // With the year first, two digits look the same as a day, so ask for all four.
+  if (/^\d{1,4}([-./])\d{1,2}\1\d{1,4}$/.test(text) && part("D").length <= 2
+      && (part("Y").length === 4 || (part("Y").length === 2 && order !== "YMD"))) {
+    const date = [part("Y").padStart(4, "20"), part("M").padStart(2, "0"), part("D").padStart(2, "0")].join("-");
     if (isValidYmd(date) && date >= EARLIEST_TRANSACTION_DATE && date <= latest) return date;
   }
   throw new Error(`Use a real date in ${order} order between ${EARLIEST_TRANSACTION_DATE} and ${latest}.`);
 }
 
-function entry(row: number, fields: string[], o: Options, digits: number, latest: string): Entry {
+function entry(row: number, fields: string[], o: Format): Entry {
   const c = o.columns!;
   const get = (i?: number) => i === undefined ? "" : fields[i]!.trim();
   const name = (i?: number) => {
@@ -111,12 +136,12 @@ function entry(row: number, fields: string[], o: Options, digits: number, latest
   const account = c.fixedAccount ?? name(c.account);
   if (!account) throw new Error("Missing account.");
   if (c.currency !== undefined && get(c.currency) !== o.currency) throw new Error(`Currency must be ${o.currency}.`);
-  const date = parseDate(get(c.date), o.dateOrder, latest);
+  const date = parseDate(get(c.date), o.dateOrder, o.latest);
   let cents: number;
-  if (c.amount !== undefined) cents = amount(get(c.amount), o, digits);
+  if (c.amount !== undefined) cents = amount(get(c.amount), o);
   else {
-    const out = get(c.out) ? amount(get(c.out), o, digits) : 0;
-    const into = get(c.in) ? amount(get(c.in), o, digits) : 0;
+    const out = get(c.out) ? amount(get(c.out), o) : 0;
+    const into = get(c.in) ? amount(get(c.in), o) : 0;
     if (out < 0 || into < 0 || (out && into) || (!get(c.out) && !get(c.in))) throw new Error("Use one non-negative amount in money in or money out.");
     cents = into - out;
   }
@@ -129,14 +154,16 @@ function entry(row: number, fields: string[], o: Options, digits: number, latest
     cleared: c.cleared === undefined || ["1", "y", "yes", "true", "cleared"].includes(flag) };
 }
 
-export function readCsv(bytes: Uint8Array, options: Options, digits: number, latest: string) {
+export function readCsv(bytes: Uint8Array, options: Options, digits: number, latest: string, leaveOut: number[] = []) {
   let text: string;
   try {
     text = new TextDecoder(options.encoding, { fatal: true }).decode(bytes);
   } catch {
     throw new DomainError("The file does not match the chosen encoding.", 400, "invalid_encoding");
   }
-  const entries: Entry[] = [], refused: Issue[] = [];
+  const entries: Entry[] = [], refused: Issue[] = [], skipped: Issue[] = [];
+  const format = { ...options, digits, latest, amountPattern: amountPattern(options.currency) };
+  const left = new Set(leaveOut);
   let columns: { name: string; samples: string[] }[] = [];
   let record = 0, total = 0;
   for (const { row, fields, reason } of records(text, options.delimiter)) {
@@ -148,7 +175,14 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
         continue;
       }
     }
+    if (fields.every(field => !field.trim())) continue;
     if (++total > limit) throw new DomainError(`Import at most ${limit} entries at a time.`, 413, "too_many_entries", { row });
+    // An unclosed quote takes in the rest of the file, so nobody can leave out that row alone.
+    if (left.has(row) && reason !== unclosed) {
+      skipped.push({ row, reason: "Left out by you." });
+      continue;
+    }
+    while (fields.length > columns.length && !fields.at(-1)) fields.pop();
     try {
       if (reason) throw new Error(reason);
       if (fields.length !== columns.length) throw new Error(`Expected ${columns.length} columns, found ${fields.length}.`);
@@ -156,12 +190,12 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
       if (total <= 5) fields.forEach((value, i) => columns[i]!.samples.push(value));
       if (!options.columns) continue;
       if (Object.values(options.columns).some(i => typeof i === "number" && i >= fields.length)) throw new Error("A chosen column is missing.");
-      entries.push(entry(row, fields, options, digits, latest));
+      entries.push(entry(row, fields, format));
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       refused.push({ row, reason: error.message });
     }
   }
   if (!total) refused.push({ row: Math.max(1, options.headerRow), reason: "No data rows found." });
-  return { columns, total, entries, refused };
+  return { columns, total, entries, refused, skipped };
 }

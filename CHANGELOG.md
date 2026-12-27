@@ -2,13 +2,13 @@
 
 ## [Unreleased]
 
-### Changed
-
-- Undo tells you which entries, bills or other changes are in the way. It keeps a payee’s newer category when it can.
-
 ### Added
 
 - Three more example apps: a page for a screen at home that shows what each category has left, a script that rounds up each purchase into savings, and a weekly note of what you spent. The [apps guide](https://worthnook.app/docs/apps/) lists them with the access each one needs.
+
+### Changed
+
+- Undo tells you which entries, bills or other changes are in the way. It keeps a payee's newer category when it can.
 
 ### Fixed
 

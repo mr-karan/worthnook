@@ -419,3 +419,29 @@ test("a source balance must match down to the last minor unit", async () => {
   expect(dump()).toEqual(before);
   expect((await upload(file, { csv, accounts: [{ ...bank, balanceCents: 9690 }] })).body.fingerprint).toBeTruthy();
 });
+
+test("a row that cannot be read can be left out, and the choice is part of the preview", async () => {
+  const { upload, save, entries } = setup();
+  const data = file + "Total,-3.10,,,,\n";
+  const { body } = await upload(data, choices);
+  expect(body).toMatchObject({ fingerprint: null, refused: [{ row: 3 }] });
+  const { preview, count } = await save(data, { ...choices, leaveOut: [3] });
+  expect(count).toBe(1);
+  expect(preview.skipped).toEqual([{ row: 3, reason: "Left out by you." }]);
+  expect(entries()).toHaveLength(1);
+});
+
+test("a category with only money in is never silently a refund", async () => {
+  const { upload, save, db } = setup();
+  const data = file + "2025-02-03,400,Bank,Work,Salary,\n";
+  expect((await upload(data, choices)).body).toMatchObject({ fingerprint: null, refused: [{ row: 3, reason: expect.stringContaining("Salary") }] });
+  await save(data, { ...choices, categories: [{ name: "Salary", income: true }] });
+  expect(periodFlows(db, "2025-02-01", "2025-02-28").flows).toMatchObject({ spendingCents: 310, incomeCents: 40000 });
+});
+
+test("a newer export for an account imported before says to add to it", async () => {
+  const { upload, save } = setup();
+  await save();
+  const { body } = await upload(file + "2025-02-03,-1,Bank,Cafe,Food,\n", choices);
+  expect(body).toMatchObject({ fingerprint: null, refused: [{ reason: expect.stringMatching(/Bank was imported before. Add to it/) }] });
+});

@@ -50,10 +50,12 @@ async function prepare({ file, choices }: z.output<typeof upload>) {
 function run(tx: DbOrTx, { bytes, choices, input }: Awaited<ReturnType<typeof prepare>>) {
   const { currencyCode, minorDigits } = readSettings(tx);
   if (choices.csv.currency !== currencyCode) throw new DomainError(`Only ${currencyCode} can be imported.`, 422, "currency_mismatch");
-  const { columns, entries, total, refused } = readCsv(bytes, choices.csv, minorDigits, latestTransactionDate());
+  const { columns, entries, total, refused, skipped } =
+    readCsv(bytes, choices.csv, minorDigits, latestTransactionDate(), choices.leaveOut);
   const result = writeImport(tx, entries, choices);
   refused.push(...result.refused);
-  const report = { ...result, refused, columns, total, samples: entries.slice(0, 5),
+  skipped.push(...result.skipped);
+  const report = { ...result, refused, skipped, columns, total, samples: entries.slice(0, 5),
     sourceAccounts: [...new Set(entries.map(e => e.account))], sourceCategories: [...new Set(entries.map(e => e.category).filter(Boolean))] };
   const fingerprint = choices.csv.columns && !refused.length ? revision(tx, input) + "." + hash(report) : null;
   return { ...report, fingerprint };

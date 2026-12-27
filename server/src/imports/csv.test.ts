@@ -45,3 +45,31 @@ test("bad rows are named without shortening data or guessing a column", () => {
 test("stop at 25,001 instead of importing a prefix", () => {
   expect(() => read("d;a\n" + "2025-01-01;1\n".repeat(25_001))).toThrow("25000");
 });
+
+test.each([
+  ["DMY", "05/12/26", "2026-12-05"], ["MDY", "12/5/26", "2026-12-05"], ["YMD", "05 Dec 2026", "2026-12-05"], ["YMD", "5-Sept-26", "2026-09-05"],
+  ["DMY", "December 5, 2026", "2026-12-05"], ["YMD", "2026-12-05T23:59:59Z", "2026-12-05"], ["DMY", "05/12/2026, 10:33 AM", "2026-12-05"],
+])("%s reads %s", (dateOrder, date, expected) => {
+  expect(read(`d;a\n${date};1`, { dateOrder }).entries[0]?.date).toBe(expected);
+});
+test.each([["YMD", "05/12/26"], ["DMY", "05 Foo 2026"], ["DMY", "31 Feb 2026"], ["DMY", "2026/12/05"], ["MDY", "2026/12/05"], ["DMY", "05/12/126"]])(
+  "%s refuses %s", (dateOrder, date) => {
+    expect(read(`d;a\n${date};1`, { dateOrder }).refused).toMatchObject([{ row: 2 }]);
+  });
+test.each([
+  ["\u20b91,234.50", 123450], ["-\u20b9 12", -1200], ["\u20b9-12", -1200], ["12 INR", 1200], ["(12.50)", -1250], ["(\u20b912)", -1200],
+  ["12.50 Dr", -1250], ["12.50CR", 1250],
+])("amount %s is exact", (value, expected) => {
+  expect(read("d;a\n2025-01-31;" + value, { grouping: "," }).entries[0]?.amountCents).toBe(expected);
+});
+test.each(["$12", "1\u20b92", "(12", "12)", "-12 Dr", "(-12)", "--12", "\u20b9", "12 USD", "12-"])("amount %s cannot be read", value => {
+  expect(read("d;a\n2025-01-31;" + value).refused).toMatchObject([{ row: 2 }]);
+});
+test("blank lines and spare separators are ignored, and only chosen rows are left out", () => {
+  const data = "d;a\n\n2025-01-31;1;;\n;\nTotal;1\n2025-01-31;2\n \n";
+  expect(read(data)).toMatchObject({ total: 3, refused: [{ row: 5 }], entries: [{ row: 3 }, { row: 6 }] });
+  const result = readCsv(Buffer.from(data), csvOptions.parse({ currency: "INR", columns, delimiter: ";" }), 2, "2026-12-31", [5, 6]);
+  expect(result).toMatchObject({ refused: [], entries: [{ row: 3 }], skipped: [{ row: 5, reason: "Left out by you." }, { row: 6 }] });
+  const open = readCsv(Buffer.from('d;a\n"2025-01-31;1\n2025-01-31;2'), csvOptions.parse({ currency: "INR", columns, delimiter: ";" }), 2, "2026-12-31", [2]);
+  expect(open).toMatchObject({ refused: [{ row: 2 }], skipped: [] });
+});
