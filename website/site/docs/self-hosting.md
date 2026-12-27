@@ -24,7 +24,7 @@ If port 8787 is taken, add `WORTHNOOK_HOST_PORT=8790` to a file named `.env` bes
 docker run -d --name worthnook --restart unless-stopped \
   -p 127.0.0.1:8787:8787 \
   -v worthnook-data:/data \
-  ghcr.io/mr-karan/worthnook:0.12.0
+  ghcr.io/mr-karan/worthnook:0.12.1
 ```
 
 The sections below use Compose. With `docker run`, use `docker exec` for `docker compose exec` and `docker cp` for `docker compose cp`.
@@ -35,7 +35,7 @@ Images are at `ghcr.io/mr-karan/worthnook` for `linux/amd64` and `linux/arm64`.
 
 | Tag | What you get |
 | --- | --- |
-| `0.12.0` | This release only, as in the Compose file |
+| `0.12.1` | This release only, as in the Compose file |
 | `0.12` | The newest 0.12 release, until the next minor version is out |
 | `latest` | The newest release |
 
@@ -112,7 +112,7 @@ docker compose run --rm worthnook bun run db:restore -- \
 docker compose up -d --wait
 ```
 
-With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.12.0` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
+With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:0.12.1` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
 
 The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in **Settings**, under **Agents**.
 
