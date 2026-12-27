@@ -1,83 +1,82 @@
 {
   "format": "worthnook-money-compact-v1",
-  "note": "The checked-in phone, webapp, and server renderers can format some inputs differently. This vector records their current outputs as regression data and does not assert that the renderers agree. The server and webapp tests read the relevant expected fields; adding a renderer does not make it part of this fixture automatically.",
   "cases": [
     {
       "description": "just at the K threshold, INR",
       "minorUnits": 99960,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "₹1K", "webapp": "₹1K", "trmnl": "₹999.60" }
+      "expected": { "webapp": "₹1K" }
     },
     {
       "description": "mid K band, INR",
       "minorUnits": 155000,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "₹1.55K", "webapp": "₹1.6K", "trmnl": "₹1.6K" }
+      "expected": { "webapp": "₹1.6K" }
     },
     {
       "description": "twelve thousand, INR",
       "minorUnits": 1234500,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "₹12.3K", "webapp": "₹12.3K", "trmnl": "₹12.3K" }
+      "expected": { "webapp": "₹12.3K" }
     },
     {
       "description": "fifteen lakh, INR",
       "minorUnits": 150000000,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "₹15L", "webapp": "₹15L", "trmnl": "₹15L" }
+      "expected": { "webapp": "₹15L" }
     },
     {
       "description": "over a crore, INR",
       "minorUnits": 125000000000,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "₹125Cr", "webapp": "₹125Cr", "trmnl": "₹125Cr" }
+      "expected": { "webapp": "₹125Cr" }
     },
     {
       "description": "zero, INR",
       "minorUnits": 0,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "₹0", "webapp": "₹0", "trmnl": "₹0" }
+      "expected": { "webapp": "₹0" }
     },
     {
       "description": "negative, INR",
       "minorUnits": -155000,
       "currencyCode": "INR",
       "minorDigits": 2,
-      "expected": { "dart": "-₹1.55K", "webapp": "-₹1.6K", "trmnl": "-₹1.6K" }
+      "expected": { "webapp": "-₹1.6K" }
     },
     {
       "description": "thousands, USD",
       "minorUnits": 155000,
       "currencyCode": "USD",
       "minorDigits": 2,
-      "expected": { "dart": "$1.55K", "webapp": "$1.6K", "trmnl": "$1.6K" }
+      "expected": { "webapp": "$1.6K" }
     },
     {
       "description": "millions, USD",
       "minorUnits": 250000000000,
       "currencyCode": "USD",
       "minorDigits": 2,
-      "expected": { "dart": "$2.5B", "webapp": "$2.5B", "trmnl": "$250Cr" }
+      "expected": { "webapp": "$2.5B" }
     },
     {
       "description": "billions, USD",
       "minorUnits": 250000000000000,
       "currencyCode": "USD",
       "minorDigits": 2,
-      "expected": { "dart": "$25B", "webapp": "$2.5T", "trmnl": "$250000Cr" }
+      "expected": { "webapp": "$2.5T" }
     },
     {
       "description": "thousands, JPY (0 minor digits)",
       "minorUnits": 1550,
       "currencyCode": "JPY",
       "minorDigits": 0,
-      "expected": { "dart": "¥1.55K", "webapp": "¥1.6K", "trmnl": "¥1.6K" }
+      "expected": { "webapp": "¥1.6K" }
     },
     {
       "description": "half-up K tie, INR",

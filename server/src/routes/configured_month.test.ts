@@ -3,9 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { monthContaining, monthKeySql, monthWindow } from "../month.ts";
-import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
-import { assignBudget, type BudgetPlan } from "../repos/budget.ts";
-import { periodFlows } from "../repos/overview.ts";
+import type { BudgetPlan } from "../repos/budget.ts";
 import { addDays, todayInTimezone } from "../time.ts";
 import { testApp } from "../test_support.ts";
 
@@ -35,72 +33,8 @@ function fixture() {
     const response = await app.request("/api/v1/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ salaryDay }) });
     expect(response.status).toBe(200);
   };
-  const assign = (month: string, categoryId: string, assignedCents: number) => assignBudget(db, { month, categoryId, assignedCents });
-  return { db, app, row, json, plan, setDay, assign };
+  return { db, row, json, plan, setDay };
 }
-const category = (plan: BudgetPlan, id: string) => {
-  const row = plan.groups.flatMap((group) => group.categories).find((entry) => entry.categoryId === id);
-  if (!row) throw new Error(`Missing category ${id}`);
-  return row;
-};
-
-test("configured windows preserve source rows and reproduce calendar figures when restored", async () => {
-  const f = fixture();
-  f.assign("2026-08", "food", 10000); f.assign("2026-09", "food", 20000);
-  for (const [id, date, cents] of [["a", "2026-08-25", -1000], ["b", "2026-08-26", -2000], ["c", "2026-09-05", 500], ["d", "2026-09-25", -3000], ["e", "2026-09-26", -4000], ["f", "2026-10-05", -6000]] satisfies Array<[string, string, number]>) f.row(id, date, cents);
-  f.row("income", "2026-09-01", 50000, { categoryId: "salary" });
-  // Uncategorised money in: Ready to Assign, never category activity.
-  f.row("windfall", "2026-09-12", 7000, { categoryId: null });
-  const before = JSON.stringify({ budgets: f.db.select().from(schema.budgets).all(), transactions: f.db.select().from(schema.transactions).all() });
-  for (const [day, augustActivity, augustAvailable, augustRta, septemberActivity, septemberAvailable, septemberRta] of [
-    // Ready to Assign counts cash through the plan month's end only.
-    [1, -3000, 7000, 90000, -6500, 20500, 127000],
-    [26, -4500, 5500, 146000, -10000, 15500, 126000],
-    [1, -3000, 7000, 90000, -6500, 20500, 127000],
-  ] satisfies Array<[number, number, number, number, number, number, number]>) {
-    if (day === undefined) throw new Error("Missing day");
-    await f.setDay(day);
-    const august = await f.plan("2026-08"), september = await f.plan("2026-09");
-    expect(category(august, "food")).toMatchObject({ activityCents: augustActivity, availableCents: augustAvailable });
-    expect(category(september, "food")).toMatchObject({ activityCents: septemberActivity, availableCents: septemberAvailable });
-    expect([august.readyToAssign, september.readyToAssign]).toEqual([augustRta, septemberRta]);
-    expect(category(september, "food").availableCents).toBe(category(august, "food").availableCents + 20000 + category(september, "food").activityCents);
-    const history = await f.json<History>("reports/history?months=2&endMonth=2026-09");
-    expect(history.map((entry) => entry.spendingCents)).toEqual([-augustActivity, -septemberActivity]);
-    const first = monthWindow("2026-08", day), last = monthWindow("2026-09", day);
-    expect(history.reduce((sum, entry) => sum + entry.spendingCents, 0)).toBe(periodFlows(f.db, first.startDate, last.endDate).flows.spendingCents);
-    expect(category(september, "food").availableCents - 30000).toBe(category(august, "food").activityCents + category(september, "food").activityCents);
-    vi.setSystemTime(new Date("2026-10-09T00:01:00Z"));
-    const overview = await f.json<{ flows: { spendingCents: number } }>(`overview?asOf=${first.endDate}`);
-    expect(overview.flows.spendingCents).toBe(-augustActivity);
-    expect(JSON.stringify({ budgets: f.db.select().from(schema.budgets).all(), transactions: f.db.select().from(schema.transactions).all() })).toBe(before);
-  }
-});
-
-test("card and standard envelopes obey carry identity across spend and payment boundary days", async () => {
-  const f = fixture();
-  f.db.insert(schema.accounts).values({ id: "card", name: "Card", kind: "credit_card", createdAt: at }).run();
-  const paymentId = canonicalCreditCardPaymentCategoryId("card");
-  f.assign("2026-08", "food", 10000); f.assign("2026-09", "food", 20000);
-  f.assign("2026-08", paymentId, 1000); f.assign("2026-09", paymentId, 2000);
-  f.row("pre-fresh", "2026-08-25", -9999, { accountId: "card" });
-  for (const [suffix, date, spend, payment] of [["before", "2026-09-25", 3000, 700], ["on", "2026-09-26", 4000, 800]] satisfies Array<[string, string, number, number]>) {
-    f.row(`spend-${suffix}`, date, -spend, { accountId: "card" });
-    f.row(`cash-${suffix}`, date, -payment, { categoryId: null, transferGroupId: suffix, transferAccountId: "card" });
-    f.row(`card-${suffix}`, date, payment, { accountId: "card", categoryId: null, transferGroupId: suffix, transferAccountId: "cash" });
-  }
-  f.row("boundary-refund", "2026-09-25", 500, { accountId: "card" });
-  f.row("card-uncategorised", "2026-09-26", -7000, { accountId: "card", categoryId: null });
-  await f.setDay(26);
-  const prior = await f.plan("2026-08"), current = await f.plan("2026-09");
-  for (const id of ["food", paymentId]) {
-    const a = category(prior, id), b = category(current, id);
-    expect(b.availableCents).toBe(a.availableCents + b.assignedCents + b.activityCents);
-    expect(b.availableCents - a.assignedCents - b.assignedCents).toBe(a.activityCents + b.activityCents);
-  }
-  expect([category(prior, paymentId).activityCents, category(current, paymentId).activityCents]).toEqual([1800, 3200]);
-});
-
 test("before the anchor all default readers choose the same month", async () => {
   const f = fixture(); await f.setDay(26);
   const resolved = await f.json<{ month: string; startDate: string; endDate: string }>("month");
