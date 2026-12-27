@@ -12,7 +12,7 @@ import { operation } from "./operation.ts";
 export const tagsRouter = new Hono<AppEnv>();
 
 operation(tagsRouter, "GET", "/", "list_tags",
-  "List every tag and how many transactions have it. Tag a transaction with create_transaction, update_transaction or bulk_update_transactions.", null,
+  "List every tag and how many transactions have it. Tag transactions with create_transaction, update_transaction, bulk_update_transactions or tag_matching_transactions.", null,
   (c) => c.json({ tags: listTags(c.get("db")) }));
 
 function requireTag(tx: DbOrTx, tag: string): string {

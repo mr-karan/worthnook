@@ -148,6 +148,58 @@ test("tagging the selected transactions adds or removes, and a failure keeps the
   ]);
 });
 
+test("everything the filters match can be tagged in one change, with its number in view and one undo", async () => {
+  const path = "/api/v1/transactions/tag-matching";
+  let matching = 450;
+  const transfer = { ...row("t-3", "Card bill", []), categoryId: null, transferGroupId: "g", transferAccountId: "a-hdfc" };
+  const calls = serve({
+    "GET /api/v1/transactions/search": ({ path }: Call) => (path.endsWith("limit=1")
+      ? { transactions: [rows[0]], nextCursor: "n", totals: { ...totals, entryCount: matching } }
+      : { transactions: [...rows, transfer], nextCursor: "next", totals: { ...totals, entryCount: 460 } }),
+    [`POST ${path}`]: ({ body }: Call) => ((body as { count: number }).count === matching ? { count: matching, changedCount: 440, changeId: 7 }
+      : Response.json({ error: `${matching} transactions match now, not 450. Nothing changed.`, code: "count_changed", count: matching }, { status: 409 })),
+    "POST /api/v1/changes/undo": { id: 8 },
+  });
+  activity("?range=custom&start=2026-01-01&end=2026-12-31&tag=Goa&payee=Swiggy&payee=Airline&q=trip");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Select all 450 matching" }));
+  expect(screen.getByText("450 selected")).toBeTruthy();
+  expect(document.querySelectorAll("[data-selected]")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Categorise" })).toBeNull();
+
+  // Leaving one row out goes back to the rows on screen.
+  fireEvent.click(screen.getAllByRole("checkbox", { name: /Swiggy/ })[0]!);
+  expect(screen.getByText("1 selected")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /matching/ })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Select all 450 matching" }));
+
+  matching = 451;
+  fireEvent.click(screen.getByRole("button", { name: "Tag" }));
+  fireEvent.change(await screen.findByLabelText("Tags", { selector: "input" }), { target: { value: "House" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add to 450" }));
+  expect(await screen.findByText("451 transactions match now, not 450. Nothing changed.")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Add to 451" }));
+  await screen.findByText("Added House to 440 transactions");
+  expect(screen.queryByRole("region", { name: "Selected transactions" })).toBeNull();
+  const filters = { startDate: "2026-01-01", endDate: "2026-12-31", query: "trip", filterPayee: ["Swiggy", "Airline"], tag: "Goa", filterType: "standard" };
+  expect(bodies(calls, "POST", path)).toEqual([{ filters, count: 450, addTags: ["House"] }, { filters, count: 451, addTags: ["House"] }]);
+  expect(calls.some((call) => call.path.includes("bulk-update"))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(bodies(calls, "POST", "/api/v1/changes/undo")).toEqual([{ id: 7 }]));
+});
+
+test("a list that is fully loaded does not offer more, and new filters clear the selection", async () => {
+  const calls = serve();
+  activity("?range=all&tag=Goa");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  expect(screen.getByText("2 selected")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /matching/ })).toBeNull();
+  expect(calls.some((call) => call.path.includes("limit=1"))).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: /Remove Tag: Goa filter/ }));
+  await waitFor(() => expect(screen.queryByText("2 selected")).toBeNull());
+});
+
 test("Settings renames, merges and deletes a tag, and undo takes back that change", async () => {
   const calls = serve({
     "PATCH /api/v1/tags": { tag: "House", changedCount: 3, changeId: 41 }, "DELETE /api/v1/tags": { deleted: true, changedCount: 9, changeId: 42 },

@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, type SQL } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
 import type { NewTransaction, Transaction } from "../db/schema.ts";
@@ -54,12 +54,12 @@ export function patchTransaction(db: Db, id: string, patch: TransactionPatch): T
   }, { transactionIds: [id] });
 }
 
-/** Adds and removes tags on each transaction in one command. */
-export function tagTransactions(db: DbOrTx, ids: string[], { add = [], remove = [] }: { add?: string[]; remove?: string[] }): number {
+/** Adds and removes tags on the rows that match in one command, and returns how many changed. */
+export function tagTransactions(db: DbOrTx, where: SQL | undefined, { add = [], remove = [] }: { add?: string[]; remove?: string[] }): number {
   return recordCommand(db, (tx) => {
     const { set, spell } = tagSpelling(tx);
     const added = set(add), dropped = new Set(remove.map(spell));
-    return retag(tx, inArray(transactions.id, ids), (tags) => set([...tags.filter((tag) => !dropped.has(tag)), ...added]));
+    return retag(tx, where, (tags) => set([...tags.filter((tag) => !dropped.has(tag)), ...added]));
   });
 }
 

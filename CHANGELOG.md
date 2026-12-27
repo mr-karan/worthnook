@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Tag everything that matches your filters at once, including what Activity has not loaded yet. Tick **Select all**, then choose **Select all … matching**. The buttons show how many transactions will change, and one **Undo** takes it all back.
+- Over HTTP and MCP, `POST /transactions/tag-matching` (`tag_matching_transactions`) does the same. It needs the number you expect, and saves nothing if another number matches.
+
+### Fixed
+
+- A list of changes with a wrong value in one step (`make_changes`, `preview_changes`) now says which step and field is wrong. Before, it answered "Internal server error".
+
 ## [0.9.0] - 2026-12-27
 
 Updating from 0.8.0 adds one empty table, for saved reports, and one column, for tags. To go back to 0.8.0 or 0.7.0, start the old version again. You do not need to restore a backup. The old version ignores saved reports and tags, and keeps them, with these limits:

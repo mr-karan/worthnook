@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { desc, eq, lt } from "drizzle-orm";
 import type { Context, Hono } from "hono";
-import { z, ZodError } from "zod";
+import { z, ZodError, ZodRealError } from "zod";
 
 import type { AppEnv } from "../app.ts";
 import { changes } from "../db/schema.ts";
@@ -64,7 +64,10 @@ export function mountChanges(app: Hono<AppEnv>) {
         const data = op.handle(context as never, (op.schema && (isQuery(op.method) ? op.schema.parse(query) : args.body)) as never);
         if (step.as) ids[step.as] = (Object.values(data)[0] as { id: string }).id;
       } catch (error) {
-        if (error instanceof ZodError) throw new ZodError(error.issues.map(issue => ({ ...issue, path: ["steps", index, "args", ...issue.path] })));
+        if (error instanceof ZodError) {
+          // Hono only passes on what extends Error, and ZodError does not.
+          throw new ZodRealError(error.issues.map(issue => ({ ...issue, path: ["steps", index, "args", ...issue.path] })));
+        }
         if (error instanceof DomainError) throw new DomainError(`Step ${index + 1} (${step.tool}): ${error.message}`, error.status, error.code, { ...error.details, step: index + 1 });
         throw error;
       }

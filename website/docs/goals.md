@@ -24,7 +24,9 @@ To keep SIPs out of your spending, edit their group in **Plan** and set **Group 
 
 The report stays in **Reports**, under **Saved**. It counts purchases less refunds, and picks up new ones that match. Choose a figure to see its transactions. For a project that is still going, choose a period without an end.
 
-To tag purchases you have already logged, select them in **Activity** and choose **Tag**. To rename or delete a tag everywhere, open **Settings** and find **Tags** under **Ledger**.
+To tag purchases you have already logged, select them in **Activity** and choose **Tag**. If the filters match more than the list shows, tick **Select all**, then choose **Select all … matching** to tag every one of them. One **Undo** takes it all back.
+
+To rename or delete a tag everywhere, open **Settings** and find **Tags** under **Ledger**.
 
 If you delete a category, account or tag that the report uses, it shows no total until you choose **Edit filters** and remove or replace it.
 

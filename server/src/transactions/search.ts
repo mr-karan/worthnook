@@ -22,6 +22,7 @@ import { z } from "zod";
 import type { Db } from "../db/index.ts";
 import { categories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
+import type { DbOrTx } from "../repos/command.ts";
 import { periodFlowsByAccount } from "../repos/overview.ts";
 import { addDays, addMonths, dayDiff, isValidYmd } from "../time.ts";
 import { ACTIVITY_METRICS, activityBucket, activityMetricPredicate, type ActivityMetric } from "./activity_metrics.ts";
@@ -216,17 +217,12 @@ function afterCursor(cursor: SearchCursor): SQL {
   )!;
 }
 
-/** Fetches one extra row to tell a full final page from one with a successor. */
-export function searchTransactions(
-  db: Db,
-  raw: TransactionSearchParams,
-): TransactionSearchResult {
+/** The rows a search lists on all its pages. Every write that takes a search's filters must use these conditions too. */
+export function searchConditions(db: DbOrTx, raw: TransactionSearchParams): SQL[] {
   const startDate = parseDate(raw.startDate, "startDate");
   const endDate = parseDate(raw.endDate, "endDate");
   const minAmountCents = parseInteger(raw.minAmountCents, "minAmountCents");
   const maxAmountCents = parseInteger(raw.maxAmountCents, "maxAmountCents");
-  const limit = parseLimit(raw.limit);
-  const cursor = decodeCursor(raw.cursor);
   if (raw.metric !== undefined && !ACTIVITY_METRICS.includes(raw.metric as ActivityMetric)) {
     throw new TransactionSearchValidationError("metric is not a supported Activity metric");
   }
@@ -287,10 +283,21 @@ export function searchTransactions(
   if (maxAmountCents !== undefined)
     conditions.push(lte(transactions.amountCents, maxAmountCents));
   conditions.push(...registerFilterConditions(raw));
+  return conditions;
+}
+
+/** Fetches one extra row to tell a full final page from one with a successor. */
+export function searchTransactions(
+  db: Db,
+  raw: TransactionSearchParams,
+): TransactionSearchResult {
+  const limit = parseLimit(raw.limit);
+  const cursor = decodeCursor(raw.cursor);
+  const conditions = searchConditions(db, raw);
   const totals = raw.totals === "register"
     ? registerTotals(db, conditions, raw)
     : raw.totals === "accounts"
-      ? accountActivity(db, startDate!, endDate!)
+      ? accountActivity(db, raw.startDate!, raw.endDate!)
       : raw.totals === "spending"
         ? spendingTotals(db, conditions)
         : undefined;
