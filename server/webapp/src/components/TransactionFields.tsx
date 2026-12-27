@@ -3,6 +3,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { CategoryPicker, type CategoryPickerGroup } from "@/components/CategoryPicker";
 
 import { currencySymbol } from "@/lib/money";
+import type { TagDraft } from "@/lib/tags";
 import { DateField } from "@/components/DateField";
 import { TagsInput } from "@/components/TagsInput";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -71,8 +72,8 @@ export interface TransactionFieldsProps {
   shape: TransactionFieldsShape;
   notes: string;
   onNotesChange: (value: string) => void;
-  tags: string[];
-  onTagsChange: (value: string[]) => void;
+  tags: TagDraft;
+  onTagsChange: (value: TagDraft) => void;
 }
 
 export function ReadOnlyFact({ label, children }: { label: string; children: ReactNode }) {

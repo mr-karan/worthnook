@@ -37,7 +37,7 @@ function TagRow({ tag, others }: { tag: Tag; others: Tag[] }) {
     if (name.trim() === tag.name) return setName(null);
     rename.mutate({ tag: tag.name, name: name.trim() }, { onSuccess: (saved) => {
       setName(null);
-      trackChange({ changeId: saved.changeId, label: merges ? `${tag.name} merged into ${saved.tag}` : `${tag.name} renamed to ${saved.tag}` });
+      if (saved.changeId !== null) trackChange({ changeId: saved.changeId, label: merges ? `${tag.name} merged into ${saved.tag}` : `${tag.name} renamed to ${saved.tag}` });
     } });
   };
 
@@ -47,7 +47,9 @@ function TagRow({ tag, others }: { tag: Tag; others: Tag[] }) {
         <Button variant="ghost" size="sm" disabled={busy} aria-label={`Rename ${tag.name}`} onClick={() => { remove.reset(); setName(tag.name); }}>Rename</Button>
         <Button variant="ghost" size="sm" className="text-destructive" disabled={busy} aria-label={`Delete ${tag.name}`} onClick={() => {
           rename.reset();
-          remove.mutate(tag.name, { onSuccess: ({ changeId, changedCount }) => trackChange({ changeId, label: `${tag.name} removed from ${transactions(changedCount)}` }) });
+          remove.mutate(tag.name, { onSuccess: ({ changeId, changedCount }) => {
+            if (changeId !== null) trackChange({ changeId, label: `${tag.name} removed from ${transactions(changedCount)}` });
+          } });
         }}>{remove.isPending ? "Deleting…" : "Delete"}</Button>
       </AccessRow>
     ) : (

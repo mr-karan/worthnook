@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { invalidateLedger, LEDGER } from "./ledger";
 
 export interface Tag { name: string; count: number }
-interface Changed { changedCount: number; changeId: number }
+interface Changed { changedCount: number; changeId: number | null }
 
 const PATH = "/api/v1/tags";
 

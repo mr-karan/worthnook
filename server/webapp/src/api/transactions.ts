@@ -113,20 +113,23 @@ export function useCreateTransaction() {
 // The server's limit for one bulk update (server/src/routes/transactions.ts).
 export const BULK_UPDATE_MAX = 200;
 
-/** Each batch saves whole or not at all. Returns the ids the server did not confirm. */
-export const setCategory = ({ ids, categoryId }: { ids: string[]; categoryId: string | null }) => bulkUpdate(ids, { categoryId });
+/** Returns the ids the server did not confirm. */
+export const setCategory = async ({ ids, categoryId }: { ids: string[]; categoryId: string | null }) => (await bulkUpdate(ids, { categoryId })).failed;
 
+/** Each batch saves whole or not at all. Returns the ids the server did not confirm, and why. */
 async function bulkUpdate(ids: string[], patch: { categoryId: string | null } | { addTags?: string[]; removeTags?: string[] }) {
   const failed: string[] = [];
+  let reason = "";
   for (let at = 0; at < ids.length; at += BULK_UPDATE_MAX) {
     const transactionIds = ids.slice(at, at + BULK_UPDATE_MAX);
     try {
       await api.post("/api/v1/transactions/bulk-update", { transactionIds, patch });
-    } catch {
+    } catch (error) {
       failed.push(...transactionIds);
+      reason = error instanceof Error ? error.message : "Could not save. Try again.";
     }
   }
-  return failed;
+  return { failed, reason };
 }
 
 export function useBulkSetCategory() {

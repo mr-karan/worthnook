@@ -9,6 +9,7 @@ import { useCreateTransaction } from "@/api/transactions";
 import { type CategorySource, useParseQuickEntry, type QuickEntryDraft } from "@/api/ai";
 import { useAiEnabled } from "@/hooks/useSession";
 import { currencyMinorDigits, currencySymbol, fmtCents, fmtExact, formatMajorUnits, majorUnitErrorText, readMajorUnits, type MajorUnitReading } from "@/lib/money";
+import { draftTags, tagDraft } from "@/lib/tags";
 import { ApiError, formErrors } from "@/lib/api";
 import { cn } from "cn";
 import { AccountSelect, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
@@ -178,7 +179,7 @@ export function QuickAddDialog({
   const [date, setDate] = useState("");
   const [dateTouched, setDateTouched] = useState(false);
   const [notes, setNotes] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  const [tags, setTags] = useState(tagDraft);
   const [serverAmountError, setServerAmountError] = useState(false);
   const [serverDateError, setServerDateError] = useState<string | null>(null);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
@@ -207,7 +208,7 @@ export function QuickAddDialog({
     setDate(today ?? "");
     setDateTouched(false);
     setNotes("");
-    setTags([]);
+    setTags(tagDraft());
     setAccountId(lastAccountId(activeAccounts.map((a) => a.id)) ?? activeAccounts[0]?.id ?? "");
     setTransferAccountId("");
   }, [open]);
@@ -353,7 +354,7 @@ export function QuickAddDialog({
         payeeName: isTransfer ? null : rememberPayee || null,
         notes: notes.trim() || null,
         transferAccountId: isTransfer ? transferAccountId : null,
-        ...(tags.length > 0 && { tags }),
+        ...(draftTags(tags).length > 0 && { tags: draftTags(tags) }),
       },
       {
         onSuccess: ({ transaction }) => {
