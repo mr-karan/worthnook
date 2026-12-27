@@ -6,6 +6,7 @@ import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { ZodError } from "zod";
 
+import { aiConfig } from "./ai/settings.ts";
 import { currentAlerts } from "./alerts/alerts.ts";
 import { sessionAuth, type LiveSession } from "./auth/sessions.ts";
 import type { AppConfig } from "./config.ts";
@@ -106,7 +107,7 @@ export function createApp(ctx: AppContext) {
   app.use("/api/v1/auth/setup", rateLimit({ max: 10, windowMs: 60_000, bucket: "setup", trustProxy }));
   app.use("/api/v1/auth/login", rateLimit({ max: 10, windowMs: 60_000, bucket: "login", trustProxy }));
   app.use("/api/v1/auth/password", rateLimit({ max: 10, windowMs: 60_000, bucket: "password", trustProxy }));
-  for (const path of ["passkeys/login/*", "passkeys/register/*", "recovery/*", "invites/*"]) {
+  for (const path of ["passkeys/login/*", "passkeys/register/*", "recovery/*", "invites/*", "ai/test"]) {
     app.use("/api/v1/auth/" + path, rateLimit({ max: 20, windowMs: 60_000, bucket: path, trustProxy }));
   }
   // Mounted after the session gate so an unauthenticated caller cannot spend the owner's model budget.
@@ -118,7 +119,7 @@ export function createApp(ctx: AppContext) {
     maxConcurrent: config.rateLimit.aiConcurrent,
   }));
   app.use("/api/v1/ai/*", async (c, next) => {
-    if (!config.ai.enabled) return jsonError(c, 503, "unavailable", "AI is not configured on this server");
+    if (!aiConfig(ctx.db, config).ai.enabled) return jsonError(c, 503, "unavailable", "AI is not configured on this server");
     return next();
   });
 
@@ -151,7 +152,7 @@ export function createApp(ctx: AppContext) {
   const api = operations(app);
   let spec: ReturnType<typeof openApi> | undefined;
   app.get("/api/v1/openapi.json", c => c.json(spec ??= openApi(api, config.version)));
-  mountMcp(app, api, config);
+  mountMcp(app, api, config.version, () => aiConfig(ctx.db, config).ai.enabled);
   // Mounted last so it never shadows /api/v1/*.
   app.route("/", webRouter);
 

@@ -20,6 +20,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     parseModelId: "test-model",
     askModelId: "test-model",
     modelParserReasoningEffort: "none",
+    answerTokens: 8000,
     modelTimeoutMs: 1000,
     rateLimit: { aiPerMinute: 0, aiConcurrent: 0 },
     trustProxy: false,

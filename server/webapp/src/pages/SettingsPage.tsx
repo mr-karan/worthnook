@@ -17,6 +17,7 @@ import { api } from "@/lib/api";
 import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
 import { formatPeriodRange } from "./overview/periodDates";
 import { AgentsPanel } from "./settings/AgentsPanel";
+import { AssistantPanel } from "./settings/AssistantPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
@@ -27,6 +28,7 @@ export function SettingsPage() {
   const { hash } = useLocation();
   const sections = [
     { id: "ledger", label: "Ledger", content: <LedgerPanel /> },
+    ...(user?.role === "owner" && !data?.demo ? [{ id: "assistant", label: "Assistant", content: <AssistantPanel userId={user.id} /> }] : []),
     ...(user?.role === "owner" ? [{ id: "agents", label: "Agents", content: <AgentsPanel userId={user.id} /> }] : []),
     ...(user ? [{ id: "household", label: "Household", content: <HouseholdPanel user={user} /> }] : []),
     { id: "security", label: "Security", content: <>

@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
+Updating from 0.7.0 adds one empty table. To go back to 0.7.0, start the old version again. You do not need to restore a backup.
+
+### Added
+
+- Owners can set up the assistant in the app. In **Settings**, open **Assistant** to turn it on or off, enter the provider's address and key, choose the models and limit how long an answer can get. **Save and test** also checks that both models answer.
+- What you save there replaces the server's own AI settings, which work as before if you save nothing. The key stays on the server and out of the change history, and agents cannot read it. It is in your backups.
+
+### Changed
+
+- An answer from the assistant now uses at most 8,000 tokens. You can change this in **Settings**.
+
+### Fixed
+
+- Questions no longer fail on OpenRouter when your credit is low but enough for the answer. OpenRouter sets credit aside for the longest possible answer, and Worthnook gave no limit.
+- If you connect to OpenAI directly, the length limit goes under the name its newer models accept.
+- When a model provider refuses a request, the app shows its message instead of raw data.
+
 ## [0.7.0] - 2026-12-27
 
 Updating from 0.6.0 does not change the database, and there is nothing new to set. To go back to 0.6.0, start the old version again. You do not need to restore a backup.

@@ -86,6 +86,8 @@ export interface AppConfig {
   parseModelId: string;
   /** WORTHNOOK_ASK_MODEL for Ask, which may want a stronger one; defaults to modelId. */
   askModelId: string;
+  /** Most tokens one answer may use, thinking included. OpenRouter reserves this much credit for each request. */
+  answerTokens: number;
   /** Unset means a keyless local Ollama setup; `ai.enabled` gates `/api/v1/ai/*` on it. */
   modelApiKey?: string;
   modelParserReasoningEffort: ModelReasoningEffort;
@@ -146,6 +148,7 @@ export function reasoningFormatForModel(
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 // The most accurate cheap model in the parser evaluation.
 const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
+const DEFAULT_ANSWER_TOKENS = 8000;
 
 function isOpenRouter(baseUrl: string): boolean {
   try {
@@ -256,6 +259,7 @@ export function loadConfig(): AppConfig {
     modelId,
     parseModelId: getOptionalEnv("WORTHNOOK_PARSE_MODEL") ?? modelId,
     askModelId: getOptionalEnv("WORTHNOOK_ASK_MODEL") ?? modelId,
+    answerTokens: DEFAULT_ANSWER_TOKENS,
     modelApiKey: realModelApiKey,
     modelParserReasoningEffort,
     modelTimeoutMs,

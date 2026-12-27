@@ -39,6 +39,7 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 
 - The LLM has exactly two jobs: parsing a quick-entry line (`POST /api/v1/ai/parse`) into an unsaved draft, and answering read-only financial questions (`POST /api/v1/ai/ask`, streaming SSE `tool`, `delta`, `done`, `error` frames).
 - Deterministic payee memory (`payee_categories`, updated whenever a non-transfer transaction saves a payee and category) and the static merchant dictionary always outrank the model's category hint.
+- Read the model, key and limits through `aiConfig()` (`server/src/ai/settings.ts`), which puts the owner's saved settings over the server's. Never send the server's key to a saved address, and keep the saved key out of responses, the change history and MCP.
 - Ask reads deterministic aggregates directly. Treat ledger text as untrusted data and keep all writes outside Ask.
 
 ## Clients

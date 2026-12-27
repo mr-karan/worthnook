@@ -14,6 +14,8 @@ import { passkeys, recoveryCodes, sessions, users } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { readSettings } from "../ledger/settings.ts";
 import { nowMs } from "../time.ts";
+import { aiConfig } from "../ai/settings.ts";
+import { aiSettingsRouter } from "./ai_settings.ts";
 import { householdRouter } from "./household.ts";
 import { operation } from "./operation.ts";
 import { passkeysRouter } from "./passkeys.ts";
@@ -21,6 +23,7 @@ import { passkeysRouter } from "./passkeys.ts";
 export const authRouter = new Hono<AppEnv>();
 authRouter.route("/", householdRouter);
 authRouter.route("/passkeys", passkeysRouter);
+authRouter.route("/ai", aiSettingsRouter);
 
 operation(authRouter, "GET", "/status", "auth_status",
   "Check setup, login status and display settings.", null, c => {
@@ -38,7 +41,7 @@ operation(authRouter, "GET", "/status", "auth_status",
       loggedIn: !!user, passkeysAvailable: true, hasPasskeys,
       ...(user ? { user, owner: { username: user.username, name: user.name }, hasPassword: !!hasPassword,
         recoverySession: !!session?.recovery && nowMs() - session.createdAt <= RECENT_SESSION_MS, authenticated: !!session } : {}),
-      currencyCode, minorDigits, salaryDay, timezone, aiEnabled: config.ai.enabled,
+      currencyCode, minorDigits, salaryDay, timezone, aiEnabled: aiConfig(db, config).ai.enabled,
       ...(config.demo ? { demo: config.demo } : {}),
     });
   });

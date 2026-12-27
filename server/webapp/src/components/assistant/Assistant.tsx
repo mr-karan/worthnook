@@ -195,7 +195,7 @@ function AssistantBody({ onClose }: { onClose: () => void }) {
             <AlertTitle>The assistant is off</AlertTitle>
             <AlertDescription>
               This server has no AI model connected. Everything else in Worthnook works without it.
-              Set an AI provider key on the server to turn it on.
+              An owner can turn it on in Settings, under Assistant.
             </AlertDescription>
           </Alert>
         </div>

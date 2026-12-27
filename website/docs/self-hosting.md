@@ -88,7 +88,7 @@ Both replace the `X-Forwarded-*` headers a visitor sends. If your proxy doesn't,
 
 ## Back up
 
-The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted.
+The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted, and they include any AI key you saved in the app.
 
 ```sh
 docker compose exec worthnook bun run db:backup -- --output-dir /data/backups
@@ -180,6 +180,10 @@ Put these in `.env` beside `docker-compose.yml`, then run `docker compose up -d 
 | `WORTHNOOK_TELEGRAM_CHAT_ID` | none | Chat that receives them |
 
 Built-in AI sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions in **Assistant**.
+
+An owner can set all of this in the app instead. In **Settings**, open **Assistant** to turn it on or off, enter a key, pick the models and limit how long an answer can get. **Save and test** saves, then asks each model for a short reply.
+
+What you save there replaces the `WORTHNOOK_MODEL_*`, `WORTHNOOK_PARSE_MODEL` and `WORTHNOOK_ASK_MODEL` values. Clear a field to use the server's value again. A key saved in the app is stored in the ledger file, so it is in your backups too. The server's own key is never sent to an address entered in the app.
 
 The Compose file doesn't pass on the settings below. Put them in `docker-compose.override.yml`, which an update leaves alone.
 
