@@ -8,6 +8,7 @@ import "./index.css";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Toaster } from "@/components/ui/toast";
 import { queryClient } from "@/lib/query";
+import { followNewBuilds } from "@/lib/newBuild";
 import { recoverFromStaleBuild } from "@/lib/staleBuildRecovery";
 import { SessionSync } from "@/hooks/useSession";
 import { start } from "@/pages/pages";
@@ -21,6 +22,8 @@ window.addEventListener("vite:preloadError", (event) => {
   event.preventDefault();
   void recoverFromStaleBuild();
 });
+
+followNewBuilds({ router, isSaving: () => queryClient.isMutating() > 0 });
 
 // index.html says it is loading until then.
 void start(queryClient, window.location).then(() => createRoot(document.getElementById("root")!).render(
