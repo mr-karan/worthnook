@@ -8,6 +8,7 @@ import { TopBar } from "./TopBar";
 import { KeepNotified } from "./KeepNotified";
 import { KeepCopy, OfflineBar } from "./Offline";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
+import { PullToRefresh } from "./PullToRefresh";
 import { SideRail } from "./SideRail";
 import type { ShellActions } from "./shellActions";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -172,7 +173,7 @@ function SignedInShell() {
   }, [navigate, shellActions, singleKeys, aiEnabled]);
 
   const content = (
-    <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={canvasRef}
+    <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]" ref={canvasRef}
       onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
       <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-[clamp(0.875rem,0.65rem+0.75vw,1.25rem)] px-[clamp(0.875rem,0.25rem+2vw,2.25rem)] pbs-[clamp(1rem,0.5rem+1.5vw,2rem)] pbe-12">
         <Suspense fallback={<RouteFallback />}>
@@ -183,12 +184,12 @@ function SignedInShell() {
   );
 
   const actions = (
-    <TopBar onOpenQuickAdd={shellActions.openLogExpense} assistantOpen={assistantOpen}
+    <TopBar onOpenQuickAdd={isDesktop ? shellActions.openLogExpense : undefined} assistantOpen={assistantOpen}
       onToggleAssistant={aiEnabled ? () => setAssistantOpen((value) => !value) : undefined} />
   );
 
   return (
-    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background lg:flex-row"
+    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:flex-row"
       onPointerOver={warmLink} onPointerDown={warmLink} onFocus={warmLink}>
       <WarmPages />
       <KeepCopy />
@@ -199,9 +200,10 @@ function SignedInShell() {
         : <MobileTopBar onOpenAddAccount={shellActions.openAddAccount}>{actions}</MobileTopBar>}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <OfflineBar />
+        <PullToRefresh page={canvasRef} />
         {content}
       </div>
-      {!isDesktop && <MobileBottomBar />}
+      {!isDesktop && <MobileBottomBar onLogExpense={shellActions.openLogExpense} />}
       {assistantLoaded && aiEnabled && <Suspense fallback={null}>
         <Assistant open={assistantOpen} onOpenChange={setAssistantOpen} />
       </Suspense>}

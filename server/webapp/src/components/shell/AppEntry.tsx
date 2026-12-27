@@ -11,7 +11,7 @@ export function AppEntry() {
   if (status.isPending) return <SessionPending />;
   if (status.isError) return (
     <main id="main-content" className="m-auto flex w-full max-w-sm flex-col gap-4 p-4">
-      <ErrorState title="Could not reach Worthnook." message={status.error.message} onRetry={() => void status.refetch()} />
+      <ErrorState title="Could not load Worthnook." message={status.error.message} onRetry={() => void status.refetch()} />
       <SavedCopy />
     </main>
   );

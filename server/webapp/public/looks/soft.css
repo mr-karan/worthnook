@@ -199,7 +199,8 @@
         border-radius: var(--corner-pill);
         background: var(--card);
         box-shadow: var(--lift-float);
-        & a { border-radius: var(--corner-pill); }
+        & a { border-radius: 1.5rem; }
+        & button { border-radius: var(--corner-pill); }
         & a[aria-current="page"] {
             background: var(--primary);
             color: var(--primary-foreground);

@@ -111,7 +111,7 @@ export function LoginPage() {
           ) : status.isError ? (
             <div className="flex flex-col gap-4">
               <ErrorState
-                title="Could not reach the server."
+                title="Could not load Worthnook."
                 message={status.error.message}
                 onRetry={() => void status.refetch()}
               />
