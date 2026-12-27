@@ -853,7 +853,7 @@ test("a preview that answers late, for an account chosen before, leaves nothing 
     },
   });
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Payee,Amount\n2026-12-13,Cafe,-310\n", "Wallet.csv");
   await press("Continue to accounts");
   await screen.findByText("3. Decisions");
