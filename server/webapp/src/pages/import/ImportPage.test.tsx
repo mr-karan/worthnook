@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -833,4 +833,34 @@ test("a zip that is not from Actual says what to do", async () => {
   uploadFile("PK\u0003\u0004", "sheet.xlsx");
   expect(await screen.findByText("This is not an export from Actual.")).toBeTruthy();
   expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("a preview that answers late, for an account chosen before, leaves nothing behind", async () => {
+  const late = deferred<ImportPreviewReport>();
+  const duplicate = { id: "d", accountId: "x", matchId: "m", row: 2, account: "Wallet", date: "2026-12-13", amountCents: -310_00, cleared: true,
+    payeeName: "Cafe", notes: null, category: null, transferAccount: null };
+  const forNew = makeReport({ sourceAccounts: ["Wallet"], likelyDuplicates: { count: 1, totalCents: 310_00, rows: [duplicate] } });
+  let asked = 0;
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const [account] = parseSentChoices(init).accounts;
+      if (account?.action === "add") return makeReport({ sourceAccounts: ["Wallet"] });
+      if (account?.action === "new" && account.openingBalanceCents) { asked++; return late.promise; }
+      return forNew;
+    },
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Payee,Amount\n2026-12-13,Cafe,-310\n", "Wallet.csv");
+  await press("Continue to accounts");
+  await screen.findByText("3. Decisions");
+
+  fireEvent.change(screen.getByLabelText(/Balance before first entry/), { target: { value: "1" } });
+  await waitFor(() => expect(asked).toBe(1));
+  fireEvent.click(screen.getByLabelText("Add to existing"));
+  await act(async () => late.resolve(forNew));
+  await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull(), { timeout: 3000 });
 });
