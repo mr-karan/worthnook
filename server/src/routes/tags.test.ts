@@ -61,6 +61,49 @@ test("search matches any of its tags, leaves out excluded ones and totals what i
   expect((await call("GET", "transactions/search?tag=goa")).body.transactions).toHaveLength(2);
 });
 
+test("tagging everything a search matches covers every page, needs the right count and is one change to undo", async () => {
+  const { db, buy, call, tagsOf, tags } = ledger();
+  const food = await buy(5, ["Work"], { categoryId: "food" });
+  const at = { accountId: "bank", categoryId: "travel", amountCents: -100, date: "2026-12-11", createdAt: 1, updatedAt: 1 };
+  db.insert(schema.transactions).values(Array.from({ length: 450 }, (_, i) => ({ ...at, id: "t" + i, tags: i < 10 ? ["Goa"] : [] }))).run();
+  const search = "transactions/search?categoryId=travel&startDate=2026-12-01&endDate=2026-12-31";
+  const filters = { categoryId: ["travel"], startDate: "2026-12-01", endDate: "2026-12-31" };
+  const tagAll = (body: object) => call("POST", "transactions/tag-matching", { filters, count: 450, ...body });
+  expect((await call("GET", search + "&totals=register&limit=1")).body.totals.entryCount).toBe(450);
+
+  // One more transaction arrived after the person read the count.
+  expect(await tagAll({ count: 449, addTags: ["goa"] })).toMatchObject({ status: 409, body: { code: "count_changed", count: 450 } });
+  expect(await tags()).toEqual([{ name: "Goa", count: 10 }, { name: "Work", count: 1 }]);
+
+  const { body } = await tagAll({ addTags: ["goa", "Trip"] });
+  expect(body).toEqual({ count: 450, changedCount: 450, changeId: expect.any(Number) });
+  expect(await tags()).toEqual([{ name: "Goa", count: 450 }, { name: "Trip", count: 450 }, { name: "Work", count: 1 }]);
+  expect(await tagsOf(food)).toEqual(["Work"]);
+  expect((await tagAll({ addTags: ["trip"] })).body).toEqual({ count: 450, changedCount: 0, changeId: null });
+
+  expect((await call("POST", "changes/undo", { id: body.changeId })).status).toBe(200);
+  expect(await tags()).toEqual([{ name: "Goa", count: 10 }, { name: "Work", count: 1 }]);
+
+  // The filter may be the tag that goes.
+  expect((await call("POST", "transactions/tag-matching", { filters: { tag: "goa" }, count: 10, removeTags: ["GOA"] })).body.changedCount).toBe(10);
+  expect(await tags()).toEqual([{ name: "Work", count: 1 }]);
+});
+
+test("tagging everything saves nothing if one transaction cannot take the tag or the request is wrong", async () => {
+  const { buy, call, tags, tagsOf } = ledger();
+  const plain = await buy(100);
+  await buy(200, Array.from({ length: TAGS_MAX }, (_, i) => "t" + i));
+  const before = await tags();
+  const tagAll = (body: object) => call("POST", "transactions/tag-matching", { filters: {}, count: 2, addTags: ["more"], ...body });
+  expect(await tagAll({})).toMatchObject({ status: 400, body: { code: "too_many_tags" } });
+  for (const bad of [{ addTags: [] }, { addTags: undefined }, { filters: undefined }, { count: undefined }, { count: 0 }, { filters: { colour: "red" } }, { filters: { limit: "1" } },
+    { filters: { startDate: "2026-12-31", endDate: "2026-12-01" } }, { filters: { filterType: "nope" } }]) {
+    expect((await tagAll(bad)).status, JSON.stringify(bad)).toBe(400);
+  }
+  expect(await tagsOf(plain)).toEqual([]);
+  expect(await tags()).toEqual(before);
+});
+
 test("renaming a tag follows into transactions and reports, deleting it withholds a report's total, and undo takes back either", async () => {
   const { buy, call, tags, tagsOf, undoLast } = ledger();
   const flight = await buy(100, ["Goa"]);

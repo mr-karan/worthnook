@@ -56,15 +56,36 @@ export interface TransactionUpdate {
 }
 
 /** `filters` holds the server's own search keys (accountId, categoryId, filterFlow, …) as a query string. */
-export function transactionSearchPath(range: DateRange, filters: string, query?: string, metric?: string, cursor?: string | null): string {
-  const p = new URLSearchParams({ startDate: range.startDate, endDate: range.endDate, limit: String(SEARCH_PAGE_SIZE) });
+function searchParams(range: DateRange, filters: string, query?: string, metric?: string) {
+  const p = new URLSearchParams({ startDate: range.startDate, endDate: range.endDate });
   if (query?.trim()) p.set("query", query.trim());
   if (metric) p.set("metric", metric);
+  new URLSearchParams(filters).forEach((value, key) => p.append(key, value));
+  return p;
+}
+
+export function transactionSearchPath(range: DateRange, filters: string, query?: string, metric?: string, cursor?: string | null): string {
+  const p = searchParams(range, filters, query, metric);
+  p.set("limit", String(SEARCH_PAGE_SIZE));
   if (cursor) p.set("cursor", cursor);
   else p.set("totals", "register");
-  new URLSearchParams(filters).forEach((value, key) => p.append(key, value));
   return `/api/v1/transactions/search?${p}`;
 }
+
+/** The same search without transfers, which cannot be selected. */
+export function selectableSearch(range: DateRange, filters: string, query?: string, metric?: string): string {
+  const p = searchParams(range, filters, query, metric);
+  p.set("filterType", "standard");
+  return p.toString();
+}
+
+/** How many transactions a search lists on all its pages. */
+export const useSearchCount = (search: string, enabled: boolean) => useQuery({
+  queryKey: [LEDGER, "transaction-count", search],
+  enabled,
+  queryFn: ({ signal }) => api.get<TransactionSearchResponse>(`/api/v1/transactions/search?${search}&totals=register&limit=1`, signal),
+  select: (d) => d.totals?.entryCount,
+});
 
 export const transactionPagesQuery = (range: DateRange, filters: string, search?: string, metric?: string) =>
   infiniteQueryOptions({
@@ -141,6 +162,24 @@ export function useBulkTag() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ ids, ...patch }: { ids: string[]; addTags?: string[]; removeTags?: string[] }) => bulkUpdate(ids, patch),
+    onSettled: () => invalidateLedger(client),
+  });
+}
+
+interface TagMatching { search: string; count: number; addTags?: string[]; removeTags?: string[] }
+
+/** Tags every transaction a search lists, in one change. Nothing is saved if their number is no longer `count`. */
+export function useTagMatching() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ search, ...body }: TagMatching) => {
+      const params = new URLSearchParams(search);
+      const filters = Object.fromEntries([...new Set(params.keys())].map((key) => {
+        const values = params.getAll(key);
+        return [key, values.length > 1 ? values : values[0]];
+      }));
+      return api.post<{ changedCount: number; changeId: number | null }>("/api/v1/transactions/tag-matching", { filters, ...body });
+    },
     onSettled: () => invalidateLedger(client),
   });
 }

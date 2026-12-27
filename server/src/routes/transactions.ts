@@ -1,11 +1,11 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
 import { accounts, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { newId, recordCommand } from "../repos/command.ts";
+import { newId, recordChange, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { cardPaymentHint, convertToTransfer } from "../transactions/card_payments.ts";
 import {
@@ -15,7 +15,7 @@ import {
   tagTransactions,
   TransactionNotFoundError,
 } from "../transactions/mutations.ts";
-import { searchTransactions, type TransactionSearchParams } from "../transactions/search.ts";
+import { searchConditions, searchTransactions, type TransactionSearchParams } from "../transactions/search.ts";
 import { createTransferPair } from "../transactions/transfers.ts";
 import { createdJson, list, moneyField, nameField, tagsField, textField, transactionDateField } from "./_fields.ts";
 import { operation } from "./operation.ts";
@@ -159,10 +159,30 @@ operation(transactionsRouter, "POST", "/bulk-update", "bulk_update_transactions"
   "Update category, cleared status or payee, or add and remove tags, on up to 200 transactions together.", bulkUpdate, (c, { transactionIds, patch: { addTags: add, removeTags: remove, ...patch } }) => {
     const db = c.get("db");
     const rows = recordCommand(db, () => {
-      if (add || remove) tagTransactions(db, transactionIds, { add, remove });
+      if (add || remove) tagTransactions(db, inArray(transactions.id, transactionIds), { add, remove });
       return transactionIds.map(id => patchTransaction(db, id, patch));
     }, { transactionIds });
     return c.json({ transactions: rows, changedCount: rows.length });
+  });
+
+operation(transactionsRouter, "POST", "/tag-matching", "tag_matching_transactions",
+  "Add and remove tags on every transaction that matches a search, however many. filters are those of search_transactions. count is how many you expect: read totals.entryCount from a search with totals=register. If another number matches, nothing changes and the 409 says how many do.",
+  z.strictObject({
+    filters: searchQuerySchema.omit({ totals: true, cursor: true, limit: true }),
+    count: z.int().min(1),
+    addTags: tagsField.optional(),
+    removeTags: tagsField.optional(),
+  }).refine(({ addTags, removeTags }) => addTags?.length || removeTags?.length, "Choose at least one tag."), (c, { filters, count: expected, addTags: add, removeTags: remove }) => {
+    const db = c.get("db");
+    const { value: changedCount, changeId } = recordChange(db, (tx) => {
+      const where = and(...searchConditions(tx, searchParams(filters)));
+      const matching = tx.select({ count: count() }).from(transactions).where(where).get()!.count;
+      if (matching !== expected) {
+        throw new DomainError(`${matching} ${matching === 1 ? "transaction matches" : "transactions match"} now, not ${expected}. Nothing changed.`, 409, "count_changed", { count: matching });
+      }
+      return tagTransactions(tx, where, { add, remove });
+    });
+    return c.json({ count: expected, changedCount, changeId });
   });
 
 operation(transactionsRouter, "PATCH", "/:id", "update_transaction",

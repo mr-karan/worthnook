@@ -6,7 +6,7 @@ import { useAccounts } from "@/api/accounts";
 import { useBootstrap, useHouseholdMonth } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
 import { useTags } from "@/api/tags";
-import { type RegisterTotals, useBulkSetCategory, useRegisterBusy, useTransaction, useTransactionPages } from "@/api/transactions";
+import { type RegisterTotals, selectableSearch, useBulkSetCategory, useRegisterBusy, useSearchCount, useTransaction, useTransactionPages } from "@/api/transactions";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { PageHeader } from "@/components/PageHeader";
@@ -118,7 +118,9 @@ export function TransactionsPage() {
     return () => clearTimeout(timer);
   }, [searchInput, search, searchParams, setSearchParams]);
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // "all" is everything the filters match, loaded or not.
+  const [selectedIds, setSelectedIds] = useState<Set<string> | "all">(new Set());
+  const loadedIds = useRef<string[]>([]);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [detailEdits, setDetailEdits] = useState<UnsavedRowEdits | null>(null);
   // A dialog that unmounts on close never runs its own focus restore.
@@ -145,24 +147,19 @@ export function TransactionsPage() {
   }, [selectedTransaction]);
 
   const toggleSelected = useCallback((id: string) => setSelectedIds((prev) => {
-    const next = new Set(prev);
+    const next = new Set(prev === "all" ? loadedIds.current : prev);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     return next;
   }), []);
   const setManySelected = useCallback((ids: string[], selected: boolean) => setSelectedIds((prev) => {
-    const next = new Set(prev);
+    const next = new Set(prev === "all" ? loadedIds.current : prev);
     for (const id of ids) {
       if (selected) next.add(id);
       else next.delete(id);
     }
     return next;
   }), []);
-  const selection: SelectionApi = useMemo(() => ({
-    isSelected: (id) => selectedIds.has(id),
-    toggle: toggleSelected,
-    setMany: setManySelected,
-  }), [selectedIds, toggleSelected, setManySelected]);
   const clearSelection = () => setSelectedIds(new Set());
 
   const today = boot.data?.today;
@@ -229,7 +226,17 @@ export function TransactionsPage() {
   const chipCategory = (id: string) => !boot.data ? "…" : boot.data.categories.some((c) => c.id === id) ? categoryName(id) : "deleted";
 
   // A row deleted or turned into a transfer elsewhere leaves the selection, or the server would refuse its whole batch on every retry.
-  const selected = useMemo(() => rows.filter((row) => selectedIds.has(row.id) && !row.transferGroupId).map((row) => row.id), [rows, selectedIds]);
+  const selectable = useMemo(() => rows.filter((row) => !row.transferGroupId).map((row) => row.id), [rows]);
+  useEffect(() => { loadedIds.current = selectable; }, [selectable]);
+  const allSelected = selectedIds === "all";
+  const selected = useMemo(() => (allSelected ? selectable : selectable.filter((id) => selectedIds.has(id))), [selectable, allSelected, selectedIds]);
+  const selection: SelectionApi = useMemo(() => {
+    const ids = new Set(selected);
+    return { isSelected: (id) => ids.has(id), toggle: toggleSelected, setMany: setManySelected };
+  }, [selected, toggleSelected, setManySelected]);
+  const everyLoaded = selected.length > 0 && selected.length === selectable.length;
+  const matchingSearch = selectableSearch(range, filters, search, metric);
+  const matchingCount = useSearchCount(matchingSearch, rangeReady && (allSelected || (everyLoaded && txnQ.hasNextPage))).data;
   // A link from Overview or Bills can name one row to open.
   const requestedTransaction = searchParams.get("transaction");
   const detailQ = useTransaction(requestedTransaction);
@@ -279,7 +286,7 @@ export function TransactionsPage() {
     bulkCategorise.mutate({ ids, categoryId: nextCategoryId }, {
       onSuccess: (failed) => {
         if (failed.length) {
-          setSelectedIds(current => new Set(failed.filter(id => current.has(id))));
+          setSelectedIds(current => new Set(failed.filter(id => current === "all" || current.has(id))));
           toast.add({ title: `Categorised ${ids.length - failed.length} of ${ids.length} transactions. Retry the remaining selection.`, type: "error" });
           return;
         }
@@ -352,12 +359,17 @@ export function TransactionsPage() {
         {selected.length > 0 ? (
           <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-30 order-last flex justify-center px-2">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
-              <span className="text-sm font-medium tabular-nums">{selected.length} selected</span>
+              <span className="text-sm font-medium tabular-nums">{allSelected ? matchingCount ?? "…" : selected.length} selected</span>
+              {!allSelected && everyLoaded && txnQ.hasNextPage && matchingCount !== undefined && matchingCount > selected.length
+                ? <Button type="button" variant="link" size="sm" onClick={() => setSelectedIds("all")}>Select all {matchingCount} matching</Button> : null}
               <Button type="button" variant="ghost" size="sm" onClick={clearSelection}>Cancel</Button>
-              <CategoryPicker value={null} groups={categoryGroups} onChange={applyBulkCategory}
+              {allSelected ? null : <CategoryPicker value={null} groups={categoryGroups} onChange={applyBulkCategory}
                 label="Categorise" disabled={bulkCategorise.isPending}
-                trigger={<Button type="button" size="sm" variant="outline" />} />
-              <TagSelected ids={selected} onDone={(failed) => setSelectedIds((current) => new Set(failed.filter((id) => current.has(id))))} />
+                trigger={<Button type="button" size="sm" variant="outline" />} />}
+              {allSelected && matchingCount === undefined ? null : (
+                <TagSelected ids={selected} matching={allSelected ? { search: matchingSearch, count: matchingCount! } : null}
+                  onDone={(failed) => setSelectedIds((current) => new Set(failed.filter((id) => current === "all" || current.has(id))))} />
+              )}
             </div>
           </div>
         ) : null}

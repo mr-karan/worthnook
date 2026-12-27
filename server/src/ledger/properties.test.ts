@@ -58,7 +58,7 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     update_saved_report: () => ({ id: report(), body: r.maybe(0.5) ? { name: name() } : { filters: reportFilters() } }),
     delete_saved_report: () => ({ id: report() }),
     rename_tag: () => ({ body: { tag: tag(), name: tag() } }),
-    delete_tag: () => ({ tag: tag() }),
+    delete_tag: () => ({ tag: some(db.all<{ tag: string }>(sql`SELECT DISTINCT value AS tag FROM transactions, json_each(transactions.tags) ORDER BY 1`).map(row => row.tag)) }),
     update_settings: () => ({ body: { salaryDay: r.int(1, 28) } }),
     create_account: () => ({ body: { name: name(), kind: r.pick(["checking", "credit_card", "cash"]), openingBalanceCents: cents() } }),
     update_account: () => ({ id: account(), body: { name: name(), archived: r.maybe(0.3), ...(r.maybe(0.3) && { kind: r.pick(["checking", "credit_card"]) }) } }),
@@ -74,6 +74,7 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
       ...(r.maybe(0.3) ? { transferAccountId: account() } : { categoryId: r.maybe(0.15) ? null : category() }) } }),
     update_transaction: () => ({ id: transaction(), body: r.pick<object>([{ amountCents: -cents() }, { amountCents: cents() }, { categoryId: category() }, { date: day() }, { notes: name() }, { accountId: account() }, { tags: tags() }]) }),
     bulk_update_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction(), transaction()])], patch: r.pick<object>([{ categoryId: category() }, { addTags: [tag()], removeTags: [tag()] }]) } }),
+    tag_matching_transactions: () => ({ body: { filters: { startDate: "2026-01-01", endDate: "2027-12-31", ...reportFilters() }, count: 1, addTags: [tag()], ...(r.maybe(0.5) && { removeTags: [tag()] }) } }),
     delete_transaction: () => ({ id: transaction() }),
     convert_to_transfer: () => ({ id: transaction(), body: { counterpartAccountId: account() } }),
     assign_budget: () => ({ body: { month: month(), categoryId: category(), assignedCents: cents() } }),
@@ -92,11 +93,16 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   const tool = r.pick(tools);
   if (!make[tool]) throw new Error("No random arguments for " + tool);
   const args = make[tool]() as Step["args"];
-  // These two only save against the ledger the caller has just read.
+  // These only save against the ledger the caller has just read.
   if (tool === "reconcile_account") {
     const { body } = await send(app, "GET", `/api/v1/accounts/${args.id}/reconcile`);
     const row = body.entries?.[0];
     if (row) Object.assign(args.body, { revision: body.revision, transactionIds: [row.id], statementBalanceCents: body.clearedBalanceCents + (row.cleared ? -1 : 1) * row.amountCents });
+  }
+  if (tool === "tag_matching_transactions") {
+    const query = new URLSearchParams({ totals: "register", limit: "1" });
+    for (const [key, value] of Object.entries(args.body.filters)) for (const one of [value].flat()) query.append(key, String(one));
+    args.body.count = (await send(app, "GET", "/api/v1/transactions/search?" + query)).body.totals.entryCount;
   }
   if (tool === "apply_plan") args.body.revision = (await send(app, "POST", "/api/v1/budget/preview", { month: args.body.month, scenario: args.body.scenario })).body.revision;
   return { tool, args };
