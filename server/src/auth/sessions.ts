@@ -9,6 +9,7 @@ import type { DbOrTx } from "../repos/command.ts";
 import { apiTokens, sessions, users } from "../db/schema.ts";
 import { DomainError, jsonError } from "../errors.ts";
 import { newId } from "../repos/command.ts";
+import { lacks } from "./app_access.ts";
 import { isAppToken, resolveApp } from "./apps.ts";
 import { expenseTokenMay, isExpenseToken, resolveExpenseToken } from "./expense_tokens.ts";
 import { hashToken, resolveToken } from "./tokens.ts";
@@ -78,7 +79,7 @@ export function active(db: DbOrTx, id: string) {
 /** Who is writing, by the name shown in Settings. */
 export function actorName(c: Context<AppEnv>) {
   const id = c.get("sessionId");
-  return c.get("expenseToken")?.name ?? c.get("session")?.user.name ?? (id && c.get("db").select({ name: apiTokens.name }).from(apiTokens).where(eq(apiTokens.id, id)).get()?.name) ?? null;
+  return c.get("expenseToken")?.name ?? c.get("app")?.name ?? c.get("session")?.user.name ?? (id && c.get("db").select({ name: apiTokens.name }).from(apiTokens).where(eq(apiTokens.id, id)).get()?.name) ?? null;
 }
 
 export function assertLive(db: DbOrTx, session: LiveSession) {
@@ -191,7 +192,7 @@ function crossSiteWrite(c: Context<AppEnv>): boolean {
 }
 
 /** Resolves the session on every API request; `/api/v1/*` outside the public set needs one unless auth is off. */
-export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
+export function sessionAuth(requireAuth: boolean, operationNames: (c: Context<AppEnv>) => string[]): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const path = c.req.path;
     if (!path.startsWith("/api/")) return next();
@@ -217,8 +218,14 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
         const app = resolveApp(c.get("db"), credential.token);
         if (!app) return unauthorized();
         if (app.paused) return jsonError(c, 403, "token_paused", "This token is paused.");
-        // Nothing is open to apps yet.
-        return jsonError(c, 403, "app_access", "This app may not use this.");
+        const missing = lacks(app.access, operationNames(c), Object.keys(c.req.queries()));
+        if (!missing) return jsonError(c, 403, "app_access", "Apps can't use this.");
+        if (Object.keys(missing).length) {
+          return jsonError(c, 403, "app_access", "This app needs more access. The owner can change it in Worthnook.", { needs: missing });
+        }
+        c.set("app", app);
+        c.set("sessionId", app.id);
+        return next();
       }
       const token = resolveToken(c.get("db"), credential.token);
       if (!token) return unauthorized();

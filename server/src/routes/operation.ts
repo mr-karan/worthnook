@@ -1,4 +1,5 @@
 import type { Context, Handler, Hono } from "hono";
+import { matchedRoutes } from "hono/route";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
@@ -64,5 +65,9 @@ export function operations(app: Hono<AppEnv>) {
     return op ? [{ ...op, path, method, param: path.match(/:(\w+)/)?.[1] }] : [];
   });
 }
+
+/** The names of the operations the router found for this request, for middleware that runs before them. The first one answers. */
+export const matchedOperations = (c: Context<AppEnv>) =>
+  matchedRoutes(c).flatMap(({ handler }) => definitions.get(handler)?.name ?? []);
 
 export type Operation = ReturnType<typeof operations>[number];

@@ -1,10 +1,8 @@
-import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
 
 import { createSession, hashToken } from "../auth/sessions.ts";
 import { apps, users } from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
-import { operations } from "./operation.ts";
 
 const path = "/api/v1/tokens/apps";
 const bearer = (token: string) => ({ authorization: "Bearer " + token });
@@ -60,21 +58,3 @@ test("only an owner's own session manages apps, even on an open server", async (
   }
 });
 
-test("an app's token opens nothing yet, whatever its access, even on an open server", async () => {
-  for (const requireAuth of [true, false]) {
-    const { app, db, owner } = household(requireAuth);
-    const access = { transactions: "change", accounts: "change", plan: "change", bills: "change", payees: "read", reports: "read" };
-    const { token, app: { id } } = (await send(app, "POST", path, { name: "App", access }, owner)).body;
-    const routes = operations(app).map(op => [op.method, op.path.replace(/:\w+/, "x")] as const);
-    for (const [method, url] of [...routes, ["GET", "/api/v1/openapi.json"], ["POST", "/api/v1/mcp"], ["POST", "/api/v1/mcp/read-only"], ["POST", "/api/v1/mcp/add"]] as const) {
-      expect(await send(app, method, url, method === "GET" ? undefined : {}, bearer(token)), `${method} ${url}`).toMatchObject({ status: 403, body: { code: "app_access" } });
-    }
-    const status = async () => (await send(app, "GET", "/api/v1/bills", undefined, bearer(token)));
-    db.update(apps).set({ paused: true }).where(eq(apps.id, id)).run();
-    expect(await status()).toMatchObject({ status: 403, body: { code: "token_paused" } });
-    db.update(apps).set({ paused: false, expiresAt: Date.now() }).where(eq(apps.id, id)).run();
-    expect((await status()).status).toBe(401);
-    db.delete(apps).run();
-    expect((await status()).status).toBe(401);
-  }
-});

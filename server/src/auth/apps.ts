@@ -49,3 +49,10 @@ export function resolveApp(db: DbOrTx, token: string): App | null {
   }
   return app;
 }
+
+/** Whether a request that stays open may go on. It ends when the app is removed, paused, expired or given other access. */
+export function sameAccess(db: DbOrTx, { id, access }: App) {
+  const app = db.select(appFields).from(apps).where(eq(apps.id, id)).get();
+  return !!app && !app.paused && (app.expiresAt === null || app.expiresAt > nowMs()) &&
+    JSON.stringify(app.access) === JSON.stringify(access);
+}

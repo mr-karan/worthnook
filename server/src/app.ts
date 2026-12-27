@@ -8,6 +8,7 @@ import { ZodError } from "zod";
 
 import { ownerConfig } from "./server_settings.ts";
 import { currentAlerts } from "./alerts/alerts.ts";
+import type { App } from "./auth/apps.ts";
 import type { ExpenseToken } from "./auth/expense_tokens.ts";
 import { sessionAuth, type LiveSession } from "./auth/sessions.ts";
 import type { AppConfig } from "./config.ts";
@@ -16,7 +17,7 @@ import { DomainError, jsonError, normalizeErrorBody } from "./errors.ts";
 import { LlmHttpError } from "./llm/client.ts";
 import { mountMcp } from "./mcp.ts";
 import { openApi } from "./openapi.ts";
-import { operation, operations } from "./routes/operation.ts";
+import { matchedOperations, operation, operations } from "./routes/operation.ts";
 import { log } from "./log.ts";
 import { ledgerEtag } from "./middleware/ledger_etag.ts";
 import { rateLimit } from "./middleware/rate_limit.ts";
@@ -57,6 +58,8 @@ export type AppEnv = {
     session: LiveSession | null;
     /** Set when the request carries a token that can only add expenses. */
     expenseToken: ExpenseToken | null;
+    /** Set when the request carries an app's token. */
+    app: App | null;
     /** Set only by tests; Ask otherwise builds its model from config. */
     askModel: LanguageModel | undefined;
     onBackupsChanged: () => void;
@@ -109,12 +112,13 @@ export function createApp(ctx: AppContext) {
     c.set("sessionId", null);
     c.set("session", null);
     c.set("expenseToken", null);
+    c.set("app", null);
     c.set("askModel", ctx.askModel);
     c.set("onBackupsChanged", ctx.onBackupsChanged ?? (() => {}));
     await next();
   });
 
-  app.use("*", sessionAuth(config.requireAuth));
+  app.use("*", sessionAuth(config.requireAuth, matchedOperations));
 
   const trustProxy = config.trustProxy;
   app.use("/api/v1/auth/setup", rateLimit({ max: 10, windowMs: 60_000, bucket: "setup", trustProxy }));
