@@ -23,7 +23,7 @@ It checks every hour from 9am to 9pm and sends each alert once.
 1. Open Worthnook over HTTPS on the phone. On an iPhone or iPad, tap **Share**, choose **Add to Home Screen** and open Worthnook from there.
 2. In **Settings**, open **Alerts**. Under **Notifications on this device**, choose **Turn on** and allow notifications. A test arrives.
 
-Tap a notification to open the page that deals with it. The number on the app's icon shows how many alerts are open, on devices that support it. Each person turns notifications on for each of their own devices. Signing out stops them on that device, and so does not opening Worthnook there for 30 days.
+Tap a notification to open the page that deals with it. The number on the app's icon shows how many alerts are open, on devices that support it. Each person turns notifications on for each of their own devices. Signing out stops them on that device, and so does not opening Worthnook there for 30 days. After you restore a backup, open Worthnook once on each device to get them again.
 
 Your browser's maker delivers the notifications, so the server needs internet access. Each message is encrypted and only your device can read it. Names and amounts can show on the lock screen. To hide them, change the notification previews in the phone's settings.
 
