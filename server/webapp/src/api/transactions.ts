@@ -115,11 +115,16 @@ export function useTransactionPages(range: DateRange, filters: string, query?: s
 /** Whether the register on screen is loading or refreshing. */
 export const useRegisterBusy = () => useIsFetching({ queryKey: [LEDGER, "transaction-search"], type: "active" }) > 0;
 
-type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[] };
+export type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[] };
 
-async function createTransaction(body: NewTransaction) {
+// A phone with no way home gets no answer at all. Sending again is safe, because the ID stays the same.
+const CREATE_TIMEOUT_MS = 20_000;
+export const postTransaction = (body: NewTransaction, timeout = CREATE_TIMEOUT_MS) =>
+  api.post<{ transaction: Transaction }>("/api/v1/transactions", body, AbortSignal.timeout(timeout));
+
+async function createTransaction(body: NewTransaction, timeout?: number) {
   try {
-    return await api.post<{ transaction: Transaction }>("/api/v1/transactions", body);
+    return await postTransaction(body, timeout);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 409 && error.details?.code === "transaction_id_conflict")) throw error;
     // A lost response may hide a committed write. Only acknowledge the same draft.
@@ -132,10 +137,10 @@ async function createTransaction(body: NewTransaction) {
   }
 }
 
-export function useCreateTransaction() {
+export function useCreateTransaction(timeout?: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: createTransaction,
+    mutationFn: (body: NewTransaction) => createTransaction(body, timeout),
     onSuccess: () => { void invalidateLedger(client); },
   });
 }

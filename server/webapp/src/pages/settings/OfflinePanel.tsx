@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { momentText } from "@/lib/dates";
 import { canLock, copyDate, isOn, turnOff, turnOn } from "@/lib/offlineCopy";
+import { syncWaiting } from "@/lib/waiting";
 import { AccessPanel, useAccessPanel } from "./AccessPanel";
 
 export function OfflinePanel({ userId, username }: { userId: string; username: string }) {
@@ -21,6 +22,7 @@ export function OfflinePanel({ userId, username }: { userId: string; username: s
     setError("");
     try {
       await action();
+      await syncWaiting(username);
       await read();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not change this. Try again.");
@@ -32,7 +34,7 @@ export function OfflinePanel({ userId, username }: { userId: string; username: s
   const possible = canLock();
   const hasPasskey = !!data?.passkeys.length;
   return <AccessPanel title="Offline figures"
-    description="Keep an encrypted copy in this browser and look at it when the server can’t be reached. Only your passkey opens it.">
+    description="Keep an encrypted copy in this browser for when the server can’t be reached. You can look at your figures and log expenses, which are sent later. Only your passkey opens it.">
     {!possible ? <p>Open Worthnook over HTTPS in a browser that supports passkeys.</p>
       : state?.on ? <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1">{state.at ? `On. Last copied ${momentText(state.at)}.` : "On. The first copy is not ready yet."}</p>
