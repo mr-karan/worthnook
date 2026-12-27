@@ -40,7 +40,7 @@ const mostBytes = 24 * 1024 * 1024;
  * Opens the file in a process of its own, which gets the file and nothing else. It is stopped if it takes too long or says too much.
  * The shell sets the system's limits on processor time and memory first. They hold even if this server goes away in the meantime.
  */
-export async function readActual(file: Uint8Array, limit = seconds): Promise<ActualRows> {
+async function read(file: Uint8Array, limit: number): Promise<ActualRows> {
   const child = Bun.spawn(["/bin/sh", "-c", `ulimit -t ${limit + 1}; ulimit -d ${memoryKB}; exec "$0" "$@"`,
     process.execPath, join(import.meta.dirname, "actual_reader.ts")], {
     cwd: import.meta.dirname, env: {}, stdin: file, stdout: "pipe", stderr: "ignore",
@@ -58,6 +58,14 @@ export async function readActual(file: Uint8Array, limit = seconds): Promise<Act
   const parsed = rows.safeParse(value);
   if (error || !parsed.success) throw new DomainError(...problems[error ?? "damaged"]!);
   return parsed.data;
+}
+
+let last: Promise<unknown> = Promise.resolve();
+/** One reader at a time, since each may use a lot of memory and goes on when its request is given up. The time limit starts with the reader. */
+export function readActual(file: Uint8Array, limit = seconds) {
+  const turn = last.then(() => read(file, limit));
+  last = turn.catch(() => {});
+  return turn;
 }
 
 /** Actual keeps hundredths, except for the three currencies it knows to have none. */
