@@ -208,6 +208,12 @@ export function fmtCents(cents: number | null | undefined): string {
   return hasFraction(amount) ? fmtExact(amount) : active.wholeNf.format(amount / scale());
 }
 
+/** Whole units for a column with thousands in it, where the smaller ones are noise. The exact figures belong beside or behind it. */
+export function roundedColumn(values: readonly number[]) {
+  if (!values.some((cents) => Math.abs(cents) >= 1_000 * scale())) return moneyColumn(values);
+  return (cents: number) => Math.abs(cents) < scale() ? fmtCents(cents) : active.wholeNf.format(Math.round(cents / scale()));
+}
+
 export function fmtWholeUnitsDown(cents: number): string {
   return active.wholeNf.format(Math.floor(cents / scale()));
 }

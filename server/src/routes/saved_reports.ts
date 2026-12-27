@@ -16,12 +16,12 @@ const patchSchema = z.strictObject({ name: nameField.optional(), filters: report
 export const savedReportsRouter = new Hono<AppEnv>();
 
 operation(savedReportsRouter, "GET", "/", "list_saved_reports",
-  "List saved spending reports with the current total of each. The total is null when a filter in the report is gone.", null, (c) => {
+  "List saved spending reports with the current total of each and the first and last day it covers now. The total is null when a filter in the report is gone.", null, (c) => {
   const db = c.get("db");
   const reports = db.select().from(savedReports).all().sort((a, b) => a.name.localeCompare(b.name, "en"));
   return c.json({ reports: reports.map((row) => {
     const { report, gone, totals } = readReport(db, row);
-    return { ...report, gone, spendingCents: totals?.spendingCents ?? null, count: totals?.count ?? null };
+    return { ...report, gone, spendingCents: totals?.spendingCents ?? null, count: totals?.count ?? null, startDate: totals?.startDate ?? null, endDate: totals?.endDate ?? null };
   }) });
 });
 

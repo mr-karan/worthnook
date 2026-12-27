@@ -37,7 +37,7 @@ const PATH = "/api/v1/reports/saved";
 
 export const savedReportsQuery = queryOptions({
   queryKey: [LEDGER, "saved-reports"],
-  queryFn: ({ signal }) => api.get<{ reports: Array<SavedReport & { gone: GoneFilter[]; spendingCents: number | null; count: number | null }> }>(PATH, signal),
+  queryFn: ({ signal }) => api.get<{ reports: Array<SavedReport & { gone: GoneFilter[]; spendingCents: number | null; count: number | null; startDate: string | null; endDate: string | null }> }>(PATH, signal),
 });
 
 export const savedReportQuery = (id: string) => queryOptions({

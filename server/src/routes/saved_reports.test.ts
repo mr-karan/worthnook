@@ -36,7 +36,7 @@ test("a trip and a long project each total what they list, and follow the ledger
   expect((await read(house)).totals).toMatchObject({ spendingCents: 140_000_00, count: 3, startDate: "2025-03-04", endDate: "2026-12-01" });
   add("lamp", "2027-02-01", "interiors", -2_000_00, "Lamp shop");
   expect((await read(house)).totals).toMatchObject({ spendingCents: 142_000_00, endDate: "2027-02-01" });
-  expect((await call("GET", "reports/saved")).body.reports).toMatchObject([{ name: "Goa", spendingCents: 16_000_00, count: 3 }, { name: "House", spendingCents: 142_000_00, count: 4 }]);
+  expect((await call("GET", "reports/saved")).body.reports).toMatchObject([{ name: "Goa", spendingCents: 16_000_00, count: 3, startDate: expect.any(String), endDate: expect.any(String) }, { name: "House", spendingCents: 142_000_00, count: 4 }]);
 });
 
 test("renaming or archiving keeps a report whole, and deleting what it filters by withholds the total until undone", async () => {

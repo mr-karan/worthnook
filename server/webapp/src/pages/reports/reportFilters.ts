@@ -35,9 +35,13 @@ export function reportActivityUrl(filters: ReportFilters, { metric, report, tran
   return `/transactions?${params}`;
 }
 
-/** The filters in words, without the period. */
-export function describeFilters(filters: ReportFilters, accountName: (id: string) => string, categoryName: (id: string) => string): string[] {
-  const list = (label: string, values: string[] | undefined) => (values ? [`${label}: ${values.join(", ")}`] : []);
+/** The filters in words, without the period. `most` shortens a long list of names. */
+export function describeFilters(filters: ReportFilters, accountName: (id: string) => string, categoryName: (id: string) => string, most = Infinity): string[] {
+  const list = (label: string, values: string[] | undefined) => {
+    if (!values) return [];
+    const more = values.length - most;
+    return [`${label}: ${values.slice(0, most).join(", ")}${more > 0 ? ` and ${more} more` : ""}`];
+  };
   return [
     ...list("Account", filters.accountId?.map(accountName)),
     ...list("Category", filters.categoryId?.map(categoryName)),
