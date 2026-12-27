@@ -15,7 +15,7 @@ To install it and set up a person's first budget, follow install.md. It covers D
 - [Goals and reports](https://worthnook.app/docs/goals.md): Review a month, Total a trip or a project, Try a higher rent
 - [Household and phone](https://worthnook.app/docs/household.md): Sign in without a password, Install it on a phone, Look at your figures without the server, Change how it looks
 - [Connect an agent](https://worthnook.app/docs/agents.md): Let an agent only add expenses, Ask it something, Undo a change, Stop an agent
-- [Build an app](https://worthnook.app/docs/apps.md): Keep the token safe, What each area shows, Start from the example, Know the basics, See and undo what an app did
+- [Build an app](https://worthnook.app/docs/apps.md): Keep the token safe, What each area shows, Start from an example, Know the basics, See and undo what an app did
 - [Run your own server](https://worthnook.app/docs/self-hosting.md): Install with Compose, Install with docker run, Choose an image tag, Open it from other devices, Back up, Restore, Update, Go back to an older version, Uninstall, Reset a lost password, Settings
 
 ## Reference

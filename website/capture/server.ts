@@ -4,6 +4,7 @@ import { eq, sql } from "../../server/node_modules/drizzle-orm/index.js";
 import { logPurchase } from "./agent.ts";
 import { DEV_USERNAME, DEV_PASSWORD } from "../../server/scripts/dev-login.ts";
 import { createApp } from "../../server/src/app.ts";
+import { addApp } from "../../server/src/auth/apps.ts";
 import { loadConfig } from "../../server/src/config.ts";
 import { getDb } from "../../server/src/db/index.ts";
 import { users } from "../../server/src/db/schema.ts";
@@ -19,9 +20,12 @@ const db = getDb(config.dbPath);
 // The seed can add both people in the same millisecond. Keep the owner first in Settings.
 db.update(users).set({ createdAt: sql`${users.createdAt} + 1` }).where(eq(users.role, "member")).run();
 const app = createApp({ config, db });
+const path = name === "apps" ? "/" + route : "/app/" + route;
+const token = name === "apps" ? addApp(db, { name: "Left to spend", access: { plan: "read" } }).token : "";
 const server = Bun.serve({
   hostname: "127.0.0.1", port: 0, idleTimeout: 255,
-  fetch: (request, server) => app.fetch(request, { server }),
+  fetch: (request, server) => new URL(request.url).pathname === path && name === "apps"
+    ? new Response(Bun.file(`${import.meta.dir}/../../examples/${route}/index.html`)) : app.fetch(request, { server }),
 });
 
 // Cookies ignore ports. Use a different host from the developer's own ledger.
@@ -40,14 +44,14 @@ try {
       if (!r.ok) throw new Error('Demo login failed');
       localStorage.setItem('worthnook_theme', '${theme}');
     });
-    await page.goto('${origin}/app/${route}');
+    await page.goto('${origin}${path}');
     await page.waitForSelector('main h1');
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await page.waitForTimeout(500);
   `).catch(() => { throw new Error("Could not open the demo"); });
 
   const story = await Bun.file(import.meta.dir + "/stories.js").text();
-  const run = (step = part) => execute(`const name = "${name}", tmp = "${tmp}", part = "${step}", mobile = ${mobile};\n${story}`);
+  const run = (step = part) => execute(`const name = "${name}", tmp = "${tmp}", token = "${token}", part = "${step}", mobile = ${mobile};\n${story}`);
   await run("prepare");
   if (part === "still") {
     if (name === "agent") await logPurchase(db, new URL("/api/v1/mcp", server.url));

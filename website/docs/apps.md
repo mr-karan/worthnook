@@ -31,11 +31,20 @@ If a token may have leaked, choose **Pause** or **Remove** in **Settings**.
 
 Every app can read the currency, the timezone and the budget month, and can tell that something changed. No app can reach sign-in, people, tokens, backups, the assistant or the server's settings.
 
-## Start from the example
+## Start from an example
 
-[Bill calendar](https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md) puts your bills in a calendar file. It reads bills and nothing else. Copy its folder and change it.
+Each is a small folder. Copy one and change it.
 
-It makes its types from your server, so your editor knows every request:
+| Example | What it does | Access |
+| --- | --- | --- |
+| [Left to spend](https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md) | A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase | Plan: read |
+| [Round-up](https://github.com/mr-karan/worthnook/blob/main/examples/round-up/README.md) | Rounds up each new purchase and moves the difference to a savings category | Transactions: read. Plan: read and change |
+| [Weekly note](https://github.com/mr-karan/worthnook/blob/main/examples/weekly-note/README.md) | Sends what you spent in the last seven days to your phone | Reports: read |
+| [Bill calendar](https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md) | Puts your bills in a calendar file | Bills: read |
+
+[![Left to spend, with what is left for groceries, eating out, transport and fuel](https://worthnook.app/media/apps.webp)](https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md)
+
+The first three are one file each with nothing to install. Bill calendar uses TypeScript and makes its types from your server, so your editor knows every request:
 
 ```sh
 bunx openapi-typescript https://budget.example.com/api/v1/openapi.json -o worthnook.d.ts
