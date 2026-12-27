@@ -487,7 +487,7 @@ export function ImportPage() {
       setPreviewError(describeImportError(err, "preview", currencyCode));
       return null;
     } finally {
-      if (!controller.signal.aborted) setPreviewBusy(false);
+      if (previewAbort.current === controller) setPreviewBusy(false);
     }
   }, [currencyCode]);
 
@@ -496,7 +496,11 @@ export function ImportPage() {
     if (!file || fileError || !choicesKey || step === "done") return;
     // Each preview sends the whole file, so wait for a pause in typing.
     const timer = window.setTimeout(() => void runPreview(file, choicesKey), 300);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // An answer for the choices before would bring back rows that no longer apply.
+      previewAbort.current?.abort();
+    };
   }, [file, fileError, choicesKey, previewVersion, runPreview, step]);
 
   const resetRowDecisions = () => {
