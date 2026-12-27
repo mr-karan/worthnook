@@ -2,8 +2,12 @@
 
 ## [Unreleased]
 
+Updating from 0.9.0 adds one empty table, for access that only adds expenses, and one empty column in the change history. It changes no entries. To go back to 0.9.0, start the old version on the same database. It refuses these tokens, and keeps the expenses they added.
+
 ### Added
 
+- Give an agent access that only adds expenses. In **Settings**, open **Agents**, choose **Add agent** and set **Access** to **Add expenses**. You choose who it is for, the accounts it may use and the largest expense. It sees no balances and no other transactions, asks before it logs a likely duplicate, and can undo only what it added itself.
+- A purchase an agent added this way shows its name under **Details**. **Undo everything it added** in **Settings** takes all of them back at once, and keeps those somebody has changed since.
 - Tag everything that matches your filters at once, including what Activity has not loaded yet. Tick **Select all**, then choose **Select all … matching**. The buttons show how many transactions will change, and one **Undo** takes it all back.
 - Over HTTP and MCP, `POST /transactions/tag-matching` (`tag_matching_transactions`) does the same. It needs the number you expect, and saves nothing if another number matches.
 

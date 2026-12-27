@@ -312,7 +312,7 @@ test("after any ledger write the money adds up, a preview leaves no trace, a ref
     const { app, db } = testApp();
     const r = random(seed), history: string[] = [];
     try {
-      tools = operations(app).filter(op => op.method !== "GET" && !/\/(ai|auth|tokens|changes)\b|\/budget\/(preview|compare)$/.test(op.path)).map(op => op.name);
+      tools = operations(app).filter(op => op.method !== "GET" && !/\/(ai|auth|tokens|changes|expenses)\b|\/budget\/(preview|compare)$/.test(op.path)).map(op => op.name);
       for (const kind of ["checking", "credit_card", "savings", "credit_card"]) await send(app, "POST", "/api/v1/accounts", { name: kind, kind, openingBalanceCents: 5000_00 });
       for (const group of [{ name: "Needs" }, { name: "Wants" }, { name: "Pay", isIncome: true }, { name: "Funds", isInvesting: true }, { name: "Spare" }]) {
         const { body } = await send(app, "POST", "/api/v1/category-groups", group);
@@ -373,7 +373,7 @@ test("no ledger write leaves an old answer looking current", async () => {
     search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100",
   };
   const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", read_saved_report: "saved_reports" };
-  const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|health|events)\b/.test(op.path));
+  const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|health|events|expenses)\b/.test(op.path));
   const seen = new Map<string, { etag: string; body: unknown }>();
   /** Asks again with the last tag. A 304 is right only when a full answer still matches the last one. */
   const compare = async (after: string) => {
@@ -394,7 +394,7 @@ test("no ledger write leaves an old answer looking current", async () => {
   };
   await compare("setup");
   for (const { name: tool, method, path } of operations(app)) {
-    if (method === "GET" || /\/(ai|auth|tokens|changes)\b|\/budget\/(preview|compare)$/.test(path)) continue;
+    if (method === "GET" || /\/(ai|auth|tokens|changes|expenses)\b|\/budget\/(preview|compare)$/.test(path)) continue;
     // The generator also makes writes the server refuses.
     let made = { status: 0, body: {} as { id?: number | null } };
     for (let i = 0; i < 200 && !(made.status === 200 && made.body.id); i++) {

@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 /** A client-actionable failure throws a DomainError subclass; an invariant violation stays a plain Error and a generic 500, since its message is not safe to return. */
-export type DomainErrorStatus = 400 | 401 | 403 | 404 | 408 | 409 | 413 | 415 | 422 | 503;
+export type DomainErrorStatus = 400 | 401 | 403 | 404 | 408 | 409 | 413 | 415 | 422 | 503 | 429;
 
 export class DomainError<Code extends string = string> extends Error {
   constructor(

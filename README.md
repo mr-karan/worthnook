@@ -32,7 +32,7 @@ Open [localhost:8787](http://localhost:8787) and create your login. You choose y
 - **Bills** shows what is left to pay. **Cash flow** shows whether each account can cover it.
 - **Goals** shows when you reach a target. **Reports** compares each month with the last and totals a trip or a project, by category or by tag.
 - People in your household share one budget, on phones and computers.
-- [Agents](https://worthnook.app/docs/agents/) connect over MCP with read-only or full access. Scripts use the [HTTP API](server/README.md).
+- [Agents](https://worthnook.app/docs/agents/) connect over MCP with read-only access, access to add expenses only, or full access. Scripts use the [HTTP API](server/README.md).
 
 Everything is saved in one SQLite file on your server. There is no bank connection and no offline saving.
 

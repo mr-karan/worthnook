@@ -33,7 +33,7 @@
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
-<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
+<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#let-an-agent-only-add-expenses">Let an agent only add expenses</a></li><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
     </details>
     <div class="page">
@@ -43,7 +43,7 @@
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
-<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
+<li><a href="/docs/agents/" aria-current="page">Connect an agent</a><ul><li><a href="#let-an-agent-only-add-expenses">Let an agent only add expenses</a></li><li><a href="#ask-it-something">Ask it something</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#stop-an-agent">Stop an agent</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
@@ -57,16 +57,22 @@
 <figure data-clip="agent"><div class="shot agent"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/agent-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/agent-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/agent-dark.webp"><img src="/media/agent.webp" alt="" loading="lazy"></picture></div><figcaption>A purchase logged by an agent appears in Activity</figcaption></figure>
 <table>
 <thead>
-<tr><th>The agent can</th><th>Read-only</th><th>Full access</th></tr>
+<tr><th>The agent can</th><th>Read-only</th><th>Add expenses</th><th>Full access</th></tr>
 </thead>
 <tbody>
-<tr><td>Read balances, bills, goals and reports</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Compare plans and send you a link to review</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Log purchases, move money and edit accounts</td><td>No</td><td>Yes</td></tr>
-<tr><td>Change logins, invite people or make tokens</td><td>No</td><td>No</td></tr>
+<tr><td>Read balances, bills, goals and reports</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+<tr><td>Compare plans and send you a link to review</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+<tr><td>Log a purchase</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Move money and edit accounts</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Change logins, invite people or make tokens</td><td>No</td><td>No</td><td>No</td></tr>
 </tbody>
 </table>
 <p>Keep a review link private, because it contains the amounts. Nothing changes until you apply a plan.</p>
+<h2 id="let-an-agent-only-add-expenses">Let an agent only add expenses</h2>
+<p><strong>Add expenses</strong> suits an agent you talk to on your phone. Give each person's agent its own access. Choose who it is for, the accounts it may use and the largest single expense.</p>
+<p>It sees the names of those accounts, your spending categories and your tags. It cannot see balances or your other transactions. It can undo what it added in the last 7 days, and makes up to 30 tries a day.</p>
+<p>If an expense of the same amount is already there within a day, it has to ask you first. That also shows it that an amount was logged, and on which day.</p>
+<p>A purchase it added shows its name under <strong>Details</strong>. To take back all of them, choose <strong>Undo everything it added</strong> in <strong>Settings</strong>. Expenses somebody has changed since stay.</p>
 <h2 id="ask-it-something">Ask it something</h2>
 <ul>
 <li>&quot;What can I still spend on groceries?&quot;</li>

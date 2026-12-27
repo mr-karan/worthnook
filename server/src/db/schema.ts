@@ -113,6 +113,26 @@ export const apiTokens = sqliteTable("api_tokens", {
   createdAt: integer("created_at").notNull().default(now),
 }, t => [check("api_tokens_scope", sql`${t.scope} IN ('full', 'read-only')`)]);
 
+// Tokens that can only add expenses. They have their own table so that an older version, which gives an unknown scope full
+// access, finds no row for them and refuses.
+export const expenseTokens = sqliteTable("expense_tokens", {
+  id: text("id").primaryKey(),
+  userId: userId().notNull(),
+  name: text("name").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  prefix: text("prefix").notNull(),
+  // The first is used when the agent names no account.
+  accountIds: text("account_ids", { mode: "json" }).$type<string[]>().notNull(),
+  maxAmountCents: integer("max_amount_cents").notNull(),
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+  expiresAt: integer("expires_at"),
+  // How many expenses it tried to add on that day, refused ones included.
+  triesOn: text("tries_on"),
+  tries: integer("tries").notNull().default(0),
+  lastUsedAt: integer("last_used_at"),
+  createdAt: integer("created_at").notNull().default(now),
+});
+
 export const bootstrapReceipts = sqliteTable("bootstrap_receipts", {
   id: text("id").primaryKey(),
   requestHash: text("request_hash").notNull(),
@@ -254,11 +274,13 @@ export const changes = sqliteTable("changes", {
   actor: text("actor"),
   operation: text("operation"),
   undoes: integer("undoes"),
-  // Sent by make_changes, so a retry finds what it already saved.
+  // The expense token that made it. Names can be reused, so undo and limits go by this.
+  accessId: text("access_id"),
+  // Sent by make_changes, so a retry finds what it already saved. add_expense stores only the hash.
   requestId: text("request_id").unique(),
   requestHash: text("request_hash"),
   rows: text("rows", { mode: "json" }).$type<RowChange[]>().notNull(),
-});
+}, (t) => [index("idx_changes_access").on(t.accessId, t.at).where(sql`access_id IS NOT NULL`)]);
 
 // What an owner set in the app for the assistant, alerts and backups, over the server's own configuration.
 // Not a ledger table: it holds keys, which the change history must never record.

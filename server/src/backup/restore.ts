@@ -78,10 +78,10 @@ export async function restoreGeneration(
     checkIntegrity(tempPath);
     const staged = new Database(tempPath);
     try {
-      if (staged.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='api_tokens'").get()) {
-        staged.run("UPDATE api_tokens SET paused = 1 WHERE paused = 0");
-        staged.run("PRAGMA wal_checkpoint(TRUNCATE)");
+      for (const table of ["api_tokens", "expense_tokens"]) {
+        if (staged.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) staged.run(`UPDATE ${table} SET paused = 1 WHERE paused = 0`);
       }
+      staged.run("PRAGMA wal_checkpoint(TRUNCATE)");
     } finally {
       staged.close();
     }

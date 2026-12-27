@@ -21,6 +21,15 @@ export function useTransaction(id: string | null) {
   });
 }
 
+/** The name of the agent that added it with access to add expenses only, or null. */
+export const useAddedBy = (id: string, enabled: boolean) => useQuery({
+  queryKey: [LEDGER, "transaction", id],
+  enabled,
+  retry: false,
+  queryFn: ({ signal }) => api.get<{ transaction: Transaction; addedBy: string | null }>(`/api/v1/transactions/${encodeURIComponent(id)}`, signal),
+  select: (d) => d.addedBy,
+});
+
 /** The server's figures for the whole filtered window, never a sum of a loaded page. */
 export interface RegisterTotals {
   inflowCents: number;

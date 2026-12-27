@@ -8,6 +8,7 @@ import { ZodError } from "zod";
 
 import { ownerConfig } from "./server_settings.ts";
 import { currentAlerts } from "./alerts/alerts.ts";
+import type { ExpenseToken } from "./auth/expense_tokens.ts";
 import { sessionAuth, type LiveSession } from "./auth/sessions.ts";
 import type { AppConfig } from "./config.ts";
 import type { Db } from "./db/index.ts";
@@ -28,6 +29,8 @@ import { cashFlowRouter } from "./routes/cash_flow.ts";
 import { categoriesRouter } from "./routes/categories.ts";
 import { mountChanges } from "./routes/changes.ts";
 import { mountEvents } from "./routes/events.ts";
+import { expensesRouter } from "./routes/expenses.ts";
+import { expenseTokensRouter } from "./routes/expense_tokens.ts";
 import { healthRouter } from "./routes/health.ts";
 import { monthRouter } from "./routes/month.ts";
 import { overviewRouter } from "./routes/overview.ts";
@@ -51,6 +54,8 @@ export type AppEnv = {
     /** The request's live session, or null for none (an open server or a public path). */
     sessionId: string | null;
     session: LiveSession | null;
+    /** Set when the request carries a token that can only add expenses. */
+    expenseToken: ExpenseToken | null;
     /** Set only by tests; Ask otherwise builds its model from config. */
     askModel: LanguageModel | undefined;
     onBackupsChanged: () => void;
@@ -102,6 +107,7 @@ export function createApp(ctx: AppContext) {
     c.set("config", config);
     c.set("sessionId", null);
     c.set("session", null);
+    c.set("expenseToken", null);
     c.set("askModel", ctx.askModel);
     c.set("onBackupsChanged", ctx.onBackupsChanged ?? (() => {}));
     await next();
@@ -136,7 +142,9 @@ export function createApp(ctx: AppContext) {
 
   app.route("/api/v1/health", healthRouter);
   app.route("/api/v1/auth", authRouter);
+  app.route("/api/v1/tokens/expenses", expenseTokensRouter);
   app.route("/api/v1/tokens", tokensRouter);
+  app.route("/api/v1/expenses", expensesRouter);
   app.route("/api/v1/settings", settingsRouter);
   app.route("/api/v1/accounts", accountsRouter);
   app.route("/api/v1", cashFlowRouter);
