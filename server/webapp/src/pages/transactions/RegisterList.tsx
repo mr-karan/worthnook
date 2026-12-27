@@ -358,7 +358,6 @@ const Row = memo(function Row({
   if (categoryColumn && txn.occurredAt != null && timeZone) {
     details.push(<span className="tabular-nums">{formatTimeOfDay(txn.occurredAt, timeZone)}</span>);
   }
-  if (txn.tags.length) details.push(<RowTags tags={txn.tags} />);
   if (txn.notes) details.push(<TransactionNote notes={txn.notes} />);
 
   return (
@@ -398,6 +397,7 @@ const Row = memo(function Row({
         </ItemTitle>
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
           <DotList items={details} />
+          {txn.tags.length ? <RowTags tags={txn.tags} /> : null}
         </div>
       </ItemContent>
 

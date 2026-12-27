@@ -10,7 +10,8 @@ import { sameTag } from "@/lib/tags";
 // The server's limit (server/src/limits.ts).
 const TAG_MAX = 50;
 
-/** `value` holds the text still being typed as its last tag, so saving never drops one that was not confirmed with Enter. */
+/** `value` holds the text still being typed as its last tag, so saving never drops one that was not confirmed with Enter.
+ * Leaving the field changes nothing: a chip appearing then would move Save from under the pointer. */
 export function TagsInput({ id, value, onChange, disabled }: {
   id: string; value: string[]; onChange: (tags: string[]) => void; disabled?: boolean;
 }) {
@@ -28,8 +29,8 @@ export function TagsInput({ id, value, onChange, disabled }: {
 
   const needle = text.trim().toLocaleLowerCase("en-US");
   const suggestions = useMemo(() => [...(known.data ?? [])]
-    .filter(({ name }) => !chips.some((chip) => sameTag(chip, name)) && name.toLocaleLowerCase("en-US").includes(needle))
-    .sort((a, b) => b.count - a.count).slice(0, 8).map(({ name }) => name), [known.data, chips, needle]);
+    .filter(({ name }) => !value.some((tag) => sameTag(tag, name)) && name.toLocaleLowerCase("en-US").includes(needle))
+    .sort((a, b) => b.count - a.count).slice(0, 8).map(({ name }) => name), [known.data, value, needle]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -45,10 +46,11 @@ export function TagsInput({ id, value, onChange, disabled }: {
     <div className="flex flex-col gap-2">
       <Autocomplete.Root items={suggestions} filter={null} value={text} open={open && suggestions.length > 0} onOpenChange={setOpen}
         onValueChange={(next, { reason }) => (reason === "item-press" ? add(next) : type(next))}>
-        <Autocomplete.Input id={id} disabled={disabled} autoComplete="off" maxLength={TAG_MAX} onKeyDown={onKeyDown} onBlur={() => add(text)}
+        <Autocomplete.Input id={id} disabled={disabled} autoComplete="off" maxLength={TAG_MAX} onKeyDown={onKeyDown}
           placeholder="Goa trip" render={<Input />} />
         <Autocomplete.Portal>
-          <Autocomplete.Positioner sideOffset={4} className="isolate z-50 outline-none">
+          {/* Above the field, because the buttons that save are right below it. */}
+          <Autocomplete.Positioner side="top" sideOffset={4} className="isolate z-50 outline-none">
             <Autocomplete.Popup className="w-(--anchor-width) rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
               <Autocomplete.List aria-label="Tag suggestions" className="max-h-64 overflow-y-auto">
                 {(name: string) => <Autocomplete.Item key={name} value={name}

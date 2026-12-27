@@ -196,9 +196,9 @@ const TableRow = memo(function TableRow({
           </span>
         )}
       </span>
-      <span role="cell" data-col="notes" className={cn(CELL, "gap-1.5 overflow-hidden text-xs text-muted-foreground [&_[role=group]]:flex-nowrap")}>
+      <span role="cell" data-col="notes" className={cn(CELL, "flex-wrap gap-x-1.5 gap-y-0.5 overflow-hidden text-xs text-muted-foreground [&_[role=group]]:flex-nowrap")}>
         {txn.tags.length ? <RowTags tags={txn.tags} /> : null}
-        {txn.notes ? <span className="truncate text-sm" title={txn.notes}>{txn.notes}</span> : null}
+        {txn.notes ? <span className="min-w-16 flex-1 truncate text-sm" title={txn.notes}>{txn.notes}</span> : null}
       </span>
       {showAccount ? <span role="cell" data-col="account" className={cn(CELL, "text-muted-foreground")}>
         <span className="wrap-anywhere">{accountName(txn.accountId)}</span>
