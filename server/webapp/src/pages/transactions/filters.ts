@@ -1,17 +1,14 @@
 // Display and URL state only: the server selects rows and computes totals.
 
-import type { DateRange } from "@/lib/dates";
 import type { RegisterTotals } from "@/api/transactions";
-import { iso } from "@/lib/dates";
+import { iso, type DateRange } from "@/lib/dates";
 import type { Category, CategoryGroup, Transaction } from "@/lib/types";
-
 
 export type RangeKey = "month" | "last-month" | "3m" | "year" | "all" | "custom";
 export type MoneyFlow = "all" | "in" | "out" | "spend";
 export type TransactionStatus = "cleared" | "uncleared";
 export type TransactionType = "standard" | "transfer";
 
-const TRANSACTION_STATUSES: TransactionStatus[] = ["cleared", "uncleared"];
 export const TRANSACTION_TYPES: TransactionType[] = ["standard", "transfer"];
 
 export const STATUS_LABELS: Record<TransactionStatus, string> = {
@@ -102,12 +99,11 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
     accountIds,
     categoryIds: uniqueNonBlank(params.getAll("category")),
     payeeNames: uniqueNonBlank(params.getAll("payee")),
-    statuses: uniqueNonBlank(params.getAll("status")).filter((value): value is TransactionStatus => TRANSACTION_STATUSES.includes(value as TransactionStatus)),
+    statuses: uniqueNonBlank(params.getAll("status")).filter((value): value is TransactionStatus => STATUS_ORDER.includes(value as TransactionStatus)),
     types: uniqueNonBlank(params.getAll("type")).filter((value): value is TransactionType => TRANSACTION_TYPES.includes(value as TransactionType)),
     searchInput: params.get("q") ?? "",
   };
 }
-
 
 /** The server's per-card payment envelopes live in this group; they are not spending categories. */
 const CARD_PAYMENT_GROUP_NAME = "Credit card payments";
@@ -116,11 +112,7 @@ export function isCardPaymentGroup(groupName: string | null | undefined): boolea
   return groupName === CARD_PAYMENT_GROUP_NAME;
 }
 
-export function buildCategoryGroups(
-  categories: Category[],
-  groups: CategoryGroup[],
-  options: { includeCardPaymentEnvelopes?: boolean } = {},
-): CatGroup[] {
+export function buildCategoryGroups(categories: Category[], groups: CategoryGroup[]): CatGroup[] {
   const byId = new Map<string, CatGroup>();
   for (const g of groups) byId.set(g.id, { group: g.name, categories: [] });
   const other: CatGroup = { group: "Other", categories: [] };
@@ -128,11 +120,8 @@ export function buildCategoryGroups(
     const bucket = (c.groupId && byId.get(c.groupId)) || other;
     bucket.categories.push({ id: c.id, name: c.name });
   }
-  return [...byId.values(), other].filter(
-    (b) => b.categories.length > 0 && (options.includeCardPaymentEnvelopes || !isCardPaymentGroup(b.group)),
-  );
+  return [...byId.values(), other].filter((b) => b.categories.length > 0 && !isCardPaymentGroup(b.group));
 }
-
 
 /** The server's net for one day of the filtered window. */
 export interface DayNet {

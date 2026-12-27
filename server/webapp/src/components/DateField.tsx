@@ -19,16 +19,10 @@ function monthStart(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-function allowed(value: string, min?: string, max?: string): boolean {
-  return isIsoDate(value) && (!min || value >= min) && (!max || value <= max);
-}
-
-export interface DateFieldProps {
+interface DateFieldProps {
   id?: string;
   value: string;
   onValueChange: (value: string) => void;
-  min?: string;
-  max?: string;
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -40,8 +34,6 @@ export function DateField({
   id,
   value,
   onValueChange,
-  min,
-  max,
   required,
   disabled,
   className,
@@ -55,13 +47,9 @@ export function DateField({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const parsed = parseIsoDate(value);
-  const invalid = draft !== "" && !allowed(draft, min, max);
+  const invalid = draft !== "" && !isIsoDate(draft);
   const error = invalid
-    ? !isIsoDate(draft)
-      ? /^\d{4}-\d{2}-\d{2}$/.test(draft) ? "This date does not exist." : "Use YYYY-MM-DD."
-      : min && draft < min
-        ? `Date must be on or after ${min}.`
-        : `Date must be on or before ${max}.`
+    ? /^\d{4}-\d{2}-\d{2}$/.test(draft) ? "This date does not exist." : "Use YYYY-MM-DD."
     : "";
 
   useEffect(() => {
@@ -74,22 +62,14 @@ export function DateField({
     inputRef.current?.setCustomValidity(error);
   }, [error]);
 
-  const commit = (next: string) => {
+  const selectDate = (date: Date) => {
+    const next = iso(date);
     setDraft(next);
     setTouched(false);
     onValueChange(next);
-  };
-
-  const selectDate = (date: Date) => {
-    const next = iso(date);
-    if (!allowed(next, min, max)) return;
-    commit(next);
     setOpen(false);
     inputRef.current?.focus();
   };
-
-  const minDate = min ? parseIsoDate(min) : null;
-  const maxDate = max ? parseIsoDate(max) : null;
 
   return (
     <div className={cn("flex w-full flex-col gap-1", className)}>
@@ -115,7 +95,7 @@ export function DateField({
                   year + "-" + month + (day ? "-" + day : ""))
                 : raw;
               setDraft(next);
-              if (next === "" || allowed(next, min, max)) onValueChange(next);
+              if (next === "" || isIsoDate(next)) onValueChange(next);
             }}
             onBlur={() => setTouched(true)}
           />
@@ -138,7 +118,6 @@ export function DateField({
               onMonthChange={setView}
               selected={parsed ?? undefined}
               onSelect={(date) => { if (date) selectDate(date); }}
-              disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
               className="p-0"
             />
           </Suspense>
@@ -148,20 +127,9 @@ export function DateField({
               variant="ghost"
               size="sm"
               onClick={() => selectDate(today)}
-              disabled={!allowed(iso(today), min, max)}
             >
               Today · <span className="tabular-nums">{formatShortDate(today)}</span>
             </Button>
-            {!required && value ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => { commit(""); setOpen(false); }}
-              >
-                Clear
-              </Button>
-            ) : null}
           </div>
         </PopoverContent>
       </Popover>

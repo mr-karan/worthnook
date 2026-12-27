@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/types";
 import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { SessionSync } from "@/hooks/useSession";
 import { BULK_UPDATE_MAX } from "@/api/transactions";
 import { TransactionsPage } from "./TransactionsPage";
 
@@ -66,6 +67,25 @@ test("picking a category from the row saves it on the transaction", async () => 
     method: "PATCH", path: "/api/v1/transactions/t-1", body: { categoryId: "c-food" },
   }));
   expect(calls.some((call) => call.path.includes("/budget/plan"))).toBe(false);
+});
+
+test("saving notes keeps an amount another device changed while the editor was open", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  let stream!: EventTarget;
+  vi.stubGlobal("EventSource", class extends EventTarget { constructor() { super(); stream = this; } close() {} });
+  let amountCents = -340_00;
+  const calls = serve({
+    "GET /api/v1/transactions/search": () => ({ transactions: [row({ amountCents })], nextCursor: null, totals: { ...totals, spendingCents: -amountCents } }),
+    "PATCH /api/v1/transactions/t-1": { transaction: row({ amountCents: -500_00, notes: "Lunch" }) },
+  });
+  renderPage("/transactions", <><SessionSync /><TransactionsPage /></>);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  amountCents = -500_00;
+  stream.dispatchEvent(new Event("ledger"));
+  await within(screen.getByRole("region", { name: "Register totals" })).findByText("₹500");
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Lunch" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ notes: "Lunch" }));
 });
 
 test("an account link scopes the register and shows its working balance", async () => {
@@ -242,6 +262,27 @@ test("typing debounces Activity search and cancels the superseded GET", async ()
   expect(first?.aborted).toBe(true);
   expect(calls.filter(c => c.path.includes("transactions/search"))).toHaveLength(2);
   pending.resolve({ transactions: [], nextCursor: null });
+});
+
+test("a save closes the editor on the confirmed row and the totals follow when the refresh lands", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  const refresh = deferred<unknown>();
+  let saved = false;
+  serve({
+    "GET /api/v1/transactions/search": () => (saved ? refresh.promise : { transactions: rows, nextCursor: "next", totals }),
+    "PATCH /api/v1/transactions/t-1": () => { saved = true; return { transaction: row({ amountCents: -500_00 }) }; },
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  const shown = await screen.findByRole("button", { name: "Edit Swiggy" });
+  expect(shown.closest("[data-row-id]")?.textContent).toContain("500");
+  const strip = within(screen.getByRole("region", { name: "Register totals" }));
+  expect(strip.getByText("₹340")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Load more" }).disabled).toBe(true);
+  refresh.resolve({ transactions: [row({ amountCents: -500_00 }), rows[1]], nextCursor: null, totals: { ...totals, spendingCents: 500_00 } });
+  expect(await strip.findByText("₹500")).toBeTruthy();
 });
 
 test.each([
