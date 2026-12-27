@@ -3,14 +3,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useBootstrap } from "@/api/ledger";
 import { buildCategoryGroups } from "@/pages/transactions/filters";
-import { isIsoDate } from "@/lib/dates";
+import { dateIn, isIsoDate } from "@/lib/dates";
 import { usePayeeSuggestions, usePayees } from "@/api/payees";
-import { useCreateTransaction } from "@/api/transactions";
+import { type NewTransaction, useCreateTransaction } from "@/api/transactions";
 import { type CategorySource, useParseQuickEntry, type QuickEntryDraft } from "@/api/ai";
 import { useAiEnabled } from "@/hooks/useSession";
 import { currencyMinorDigits, currencySymbol, fmtCents, fmtExact, formatMajorUnits, majorUnitErrorText, readMajorUnits, type MajorUnitReading } from "@/lib/money";
 import { draftTags, tagDraft } from "@/lib/tags";
 import { ApiError, formErrors } from "@/lib/api";
+import { isReachable, useReachable } from "@/lib/reach";
+import { keepExpense, useWaiting } from "@/lib/waiting";
 import { cn } from "cn";
 import { AccountSelect, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
 import { CategoryPicker } from "@/components/CategoryPicker";
@@ -137,14 +139,19 @@ export function QuickAddDialog({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const launch = useBootstrap();
-  const today = launch.data?.today;
+  // Without the server a new expense can wait on this device, if its person allowed that.
+  const reachable = useReachable();
+  const mayWait = useWaiting().username !== undefined;
+  // Nobody should stand at a counter for an answer that is not coming.
+  const create = useCreateTransaction(mayWait ? 6_000 : undefined);
+  // Kept figures may be from an earlier day.
+  const today = launch.data && mayWait && !reachable ? dateIn(launch.data.settings.timezone) : launch.data?.today;
   const payees = usePayees(open);
-  const create = useCreateTransaction();
   const parse = useParseQuickEntry();
   const aiEnabled = useAiEnabled();
   const suggestions = usePayeeSuggestions(open && aiEnabled);
   const [stage, setStage] = useState<Stage>("form");
-  const autoStage: Stage = aiEnabled ? "line" : "form";
+  const autoStage: Stage = aiEnabled && reachable ? "line" : "form";
   const [openSeen, setOpenSeen] = useState(false);
   const [stageChosen, setStageChosen] = useState(false);
   // Set before the request, so an Enter and a click in the same close animation book one row.
@@ -289,7 +296,8 @@ export function QuickAddDialog({
   }, [open, stageChosen, stage, autoStage, amount, payee, notes]);
 
   const lineTooLong = line.trim().length > LINE_MAX;
-  const notReady = !today || launch.isError || activeAccounts.length === 0;
+  const cannotLoad = launch.isError && !(launch.data && mayWait && !reachable);
+  const notReady = !today || cannotLoad || activeAccounts.length === 0;
   const lineReady = Boolean(line.trim()) && !lineTooLong && !notReady;
 
   function parseLine() {
@@ -324,6 +332,17 @@ export function QuickAddDialog({
     });
   }
 
+  function keep(expense: NewTransaction) {
+    keepExpense(expense).then(() => {
+      rememberAccount(expense.accountId);
+      onOpenChange(false);
+      toast.add({ title: "Kept on this device. It is sent when the server can be reached.", type: "success" });
+    }, (reason: unknown) => {
+      logged.current = false;
+      setSaveError(reason instanceof Error ? reason.message : "Could not keep this expense. Try again.");
+    });
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (notReady || create.isPending || logged.current) return;
@@ -343,19 +362,22 @@ export function QuickAddDialog({
     setServerDateError(null);
     attempt.current ??= { id: crypto.randomUUID(), occurredAt: Date.now() };
     logged.current = true;
+    const entry: NewTransaction = {
+      id: attempt.current.id,
+      accountId,
+      amountCents,
+      date,
+      occurredAt: date === today ? attempt.current.occurredAt : null,
+      categoryId: isTransfer ? null : categoryId,
+      payeeName: isTransfer ? null : rememberPayee || null,
+      notes: notes.trim() || null,
+      transferAccountId: isTransfer ? transferAccountId : null,
+      ...(draftTags(tags).length > 0 && { tags: draftTags(tags) }),
+    };
+    const canWait = mayWait && direction === "out";
+    if (canWait && !reachable) return keep(entry);
     create.mutate(
-      {
-        id: attempt.current.id,
-        accountId,
-        amountCents,
-        date,
-        occurredAt: date === today ? attempt.current.occurredAt : null,
-        categoryId: isTransfer ? null : categoryId,
-        payeeName: isTransfer ? null : rememberPayee || null,
-        notes: notes.trim() || null,
-        transferAccountId: isTransfer ? transferAccountId : null,
-        ...(draftTags(tags).length > 0 && { tags: draftTags(tags) }),
-      },
+      entry,
       {
         onSuccess: ({ transaction }) => {
           rememberAccount(accountId);
@@ -378,6 +400,7 @@ export function QuickAddDialog({
           } });
         },
         onError: (err) => {
+          if (canWait && err instanceof ApiError && (err.status === 0 || !isReachable())) return keep(entry);
           logged.current = false;
           const placed = formErrors(err, Object.fromEntries(Object.keys(SERVER_FIELD_LABEL).map((key) => [key, key])),
             "Could not log the transaction. Try again.");
@@ -444,7 +467,7 @@ export function QuickAddDialog({
             <DialogDescription className={stage === "form" ? "max-sm:sr-only" : undefined}>{description}</DialogDescription>
           </DialogHeader>
 
-          {launch.isError ? <p role="alert" className="text-sm text-destructive">
+          {cannotLoad ? <p role="alert" className="text-sm text-destructive">
             Could not load your ledger.{" "}
             <Button type="button" variant="link" size="sm" disabled={launch.isFetching} onClick={() => void launch.refetch()}>Retry</Button>
           </p> : !today ? <p role="status">Loading ledger…</p> : null}

@@ -5,6 +5,7 @@ import { AUTH_STATUS_KEY, authApi, authStatusQuery, useAuthStatus } from "@/api/
 import { invalidateLedger, ledgerRefreshes } from "@/api/ledger";
 import { passkeyLogin } from "@/api/passkeys";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { syncWaiting } from "@/lib/waiting";
 import type { Owner } from "@/lib/types";
 
 export type SessionState =
@@ -64,8 +65,8 @@ export function SessionSync() {
   // A copy of the figures outlives the page, so it goes when the person does. An unreachable server says nothing about that.
   const username = data?.loggedIn ? data.user?.username ?? data.owner?.username : undefined;
   useEffect(() => {
-    if (!data || typeof caches === "undefined") return;
-    void caches.has("worthnook-offline").then(async (on) => { if (on) await (await import("@/lib/offlineCopy")).forgetUnless(username); }).catch(() => undefined);
+    if (!data) return;
+    void syncWaiting(username).catch(() => undefined);
   }, [data, username]);
   useEffect(() => {
     if (!data?.loggedIn || typeof EventSource === "undefined") return;

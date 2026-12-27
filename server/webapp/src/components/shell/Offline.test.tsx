@@ -50,7 +50,7 @@ test("without the server, the passkey opens the kept figures, and they are repla
   await open();
   fireEvent.click(await screen.findByRole("button", { name: /^Open figures from/ }));
   expect(await screen.findByText("HDFC Savings")).toBeTruthy();
-  expect(screen.getByText("Can’t reach the server.").parentElement!.textContent).toMatch(/Figures from .*2026.* You can’t make changes\./);
+  expect(screen.getByText("Can’t reach the server.").parentElement!.textContent).toMatch(/Figures from .*2026.* You can only log expenses\./);
 
   const calls = answering();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -80,4 +80,31 @@ test("an unreachable server does not delete the figures", async () => {
   await open();
   await screen.findByRole("button", { name: /^Open figures from/ });
   expect(await copyDate()).toBeTruthy();
+});
+
+test("an expense logged without the server is sent when it answers, and income is not kept", async () => {
+  await keepFigures();
+  unreachable();
+  await open();
+  fireEvent.click(await screen.findByRole("button", { name: /^Open figures from/ }));
+  await screen.findByText(/You can only log expenses\./);
+  fireEvent.click(screen.getByRole("button", { name: "Log expense" }));
+  fireEvent.change(await screen.findByRole("textbox", { name: "Amount" }), { target: { value: "340" } });
+  const form = () => screen.getByRole("dialog").querySelector("form")!;
+  fireEvent.click(screen.getByRole("button", { name: "In" }));
+  fireEvent.submit(form());
+  expect((await screen.findByRole("alert")).textContent).toContain("Could not confirm the change");
+  fireEvent.click(screen.getByRole("button", { name: "Out" }));
+  fireEvent.submit(form());
+  await screen.findByText("Kept on this device. It is sent when the server can be reached.");
+  fireEvent.click(await screen.findByRole("button", { name: "1 expense waiting" }));
+  await screen.findByRole("heading", { name: "Waiting to be sent" });
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+  const calls = mockServer({ "GET /api/v1/auth/status": authStatus, "GET /api/v1/bootstrap": bootstrap, "POST /api/v1/transactions": { transaction: {} } });
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("1 expense sent.");
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", dateStyle: "short" }).format();
+  expect(calls.filter(({ method }) => method === "POST").map(({ body }) => body)).toEqual([expect.objectContaining({ amountCents: -340_00, date: today, accountId: "a-hdfc" })]);
+  expect(screen.queryByText(/not sent yet|waiting/)).toBeNull();
 });
