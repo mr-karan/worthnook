@@ -78,7 +78,7 @@ function layout(page: Page, pages: Page[], assets: Record<"css" | "js" | "app" |
     return `<li><a href="${page.url}" aria-current="page">${page.title}</a>${sections && `<ul>${sections}</ul>`}</li>`;
   }).join("\n")}</ul>`;
   const next = pages[pages.indexOf(page) + 1];
-  const markdownUrl = page.slug === "index" ? "/docs/index.md" : `/docs/${page.slug}.md`;
+  const markdownUrl = `/docs/${page.slug}.md`;
   return `<!doctype html>
 <html lang="en">
   <head>

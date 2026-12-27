@@ -89,8 +89,6 @@ export interface AuthStatus extends LedgerSettings {
   authenticated?: boolean;
   recoverySession?: boolean;
   hasPassword?: boolean;
-  hasPasskeys?: boolean;
-  passkeysAvailable?: boolean;
   aiEnabled: boolean;
   demo?: { username: string; password: string };
 }
