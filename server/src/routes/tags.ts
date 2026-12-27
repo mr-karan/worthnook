@@ -18,8 +18,11 @@ operation(tagsRouter, "GET", "/", "list_tags",
   "List every tag and how many transactions have it. Tag a transaction with create_transaction, update_transaction or bulk_update_transactions.", null,
   (c) => c.json({ tags: listTags(c.get("db")) }));
 
-/** The change just saved, so that a client can offer to undo it. Null inside make_changes, which returns its own. */
-const saved = (db: Db) => ({ changeId: insideCommand() ? null : db.select({ id: max(changes.id) }).from(changes).get()?.id ?? null });
+/** The result with the change just saved, so that a client can offer to undo it. Null if nothing changed, or inside make_changes, which returns its own. */
+const saved = <T extends { changedCount: number }>(db: Db, result: T) => ({
+  ...result,
+  changeId: insideCommand() || !result.changedCount ? null : db.select({ id: max(changes.id) }).from(changes).get()?.id ?? null,
+});
 
 function requireTag(tx: DbOrTx, tag: string): string {
   const { has, spell } = tagSpelling(tx);
@@ -37,7 +40,7 @@ operation(tagsRouter, "PATCH", "/", "rename_tag",
     if (from !== to) renameTagInReports(tx, from, to);
     return { tag: to, changedCount };
   });
-  return c.json({ ...result, ...saved(db) });
+  return c.json(saved(db, result));
 });
 
 operation(tagsRouter, "DELETE", "/", "delete_tag",
@@ -47,5 +50,5 @@ operation(tagsRouter, "DELETE", "/", "delete_tag",
     const name = requireTag(tx, input.tag);
     return { deleted: true, tag: name, changedCount: retag(tx, hasTag([name]), (tags) => tags.filter((tag) => tag !== name)) };
   });
-  return c.json({ ...result, ...saved(db) });
+  return c.json(saved(db, result));
 });

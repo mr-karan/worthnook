@@ -70,6 +70,8 @@ test("renaming a tag follows into transactions and reports, deleting it withhold
   expect(await read()).toMatchObject({ gone: [], totals: { spendingCents: 100_00 } });
 
   expect((await call("PATCH", "tags", { tag: "goa", name: "GOA 2026" })).body).toEqual({ tag: "GOA 2026", changedCount: 2, changeId: expect.any(Number) });
+  // Nothing changed, so there is no change to undo.
+  expect((await call("PATCH", "tags", { tag: "goa 2026", name: "GOA 2026" })).body).toEqual({ tag: "GOA 2026", changedCount: 0, changeId: null });
   expect(await read()).toMatchObject({ report: { filters: { tag: ["GOA 2026"] } }, totals: { spendingCents: 100_00 } });
   await undoLast();
   expect(await tagsOf(flight)).toEqual(["Goa"]);
