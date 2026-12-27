@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import type { Db } from "../db/index.ts";
 import { send, testApp } from "../test_support.ts";
 
-const TABLES = ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions", "recurrences", "payee_categories", "bootstrap_receipts"];
+const TABLES = ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions", "recurrences", "payee_categories", "bootstrap_receipts", "saved_reports"];
 const dump = (db: Db) => JSON.stringify(TABLES.map(table => db.all<object>(sql.raw(`SELECT * FROM ${table}`)).map(row => JSON.stringify(row)).sort()));
 
 test("undo restores a row saved before a column existed, and refuses once the row has moved on", async () => {
@@ -47,6 +47,16 @@ test("saving the same values again records no change", async () => {
   expect(await recorded()).toBe(1);
   expect((await send(app, "PATCH", "/api/v1/accounts/" + account.id, { name: "Bank" })).status).toBe(200);
   expect(await recorded()).toBe(1);
+});
+
+test("history from a newer version still lists, and undoing it is refused", async () => {
+  const { app, db } = testApp();
+  await send(app, "POST", "/api/v1/accounts", { name: "Bank" });
+  const start = dump(db);
+  db.run(sql`INSERT INTO changes (operation, rows) VALUES ('newer', '[{"table":"not_here_yet","before":null,"after":{"id":"x"}}]')`);
+  expect((await send(app, "GET", "/api/v1/changes")).body.changes).toMatchObject([{ operation: "newer", rowCounts: { not_here_yet: 1 } }, { operation: "create_account" }]);
+  expect(await send(app, "POST", "/api/v1/changes/undo", { id: 2 })).toMatchObject({ status: 409, body: { code: "change_from_newer_version" } });
+  expect(dump(db)).toBe(start);
 });
 
 test("a change list cannot reach sign-in or token administration", async () => {

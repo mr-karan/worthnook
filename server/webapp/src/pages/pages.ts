@@ -8,6 +8,7 @@ import { bootstrapQuery } from "@/api/ledger";
 import { overviewQuery } from "@/api/overview";
 import { payeesQuery } from "@/api/payees";
 import { reportQuery } from "@/api/reports";
+import { savedReportQuery, savedReportsQuery } from "@/api/savedReports";
 import { accountActivityQuery, transactionPagesQuery } from "@/api/transactions";
 import { isMonthKey, shiftMonth } from "@/lib/dates";
 import type { Bootstrap } from "@/lib/types";
@@ -59,7 +60,8 @@ export const PAGES = {
   ]),
   "/goals": page(() => import("./GoalsPage"), "GoalsPage", (client) => [client.query({ ...reportQuery("goals"), ...KEEP })]),
   "/reports": page(() => import("./ReportsPage"), "ReportsPage", (client, params) => {
-    const month = params.get("month");
+    const month = params.get("month"), id = params.get("id");
+    if (params.get("view") === "saved") return [id ? client.query({ ...savedReportQuery(id), ...KEEP }) : client.query({ ...savedReportsQuery, ...KEEP })];
     return [client.query({ ...reportQuery("review", isMonthKey(month) ? { month } : {}), ...KEEP })];
   }),
   "/settings": page(() => import("./SettingsPage"), "SettingsPage"),

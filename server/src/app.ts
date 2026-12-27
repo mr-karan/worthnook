@@ -35,6 +35,7 @@ import { payeesRouter } from "./routes/payees.ts";
 import { billsRouter } from "./routes/bills.ts";
 import { bootstrapRouter } from "./routes/bootstrap.ts";
 import { reportsRouter } from "./routes/reports.ts";
+import { savedReportsRouter } from "./routes/saved_reports.ts";
 import { settingsRouter } from "./routes/settings.ts";
 import { tokensRouter } from "./routes/tokens.ts";
 import { transactionsRouter } from "./routes/transactions.ts";
@@ -146,6 +147,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/bills", billsRouter);
   app.route("/api/v1/bootstrap", bootstrapRouter);
   app.route("/api/v1/reports", reportsRouter);
+  app.route("/api/v1/reports/saved", savedReportsRouter);
   app.route("/api/v1/overview", overviewRouter);
   app.route("/api/v1/month", monthRouter);
   app.route("/api/v1/ai", aiRouter);

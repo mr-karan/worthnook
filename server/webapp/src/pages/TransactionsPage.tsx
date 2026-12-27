@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Receipt, SearchX } from "lucide-react";
 
@@ -21,9 +21,10 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isIsoDate, parseIsoDate, shiftMonth } from "@/lib/dates";
 import { fmtCents } from "@/lib/money";
 import type { Account, Transaction } from "@/lib/types";
+import type { ReportFilters } from "@/api/savedReports";
 import { cn } from "cn";
 import { METRIC_LABELS, parseActivityMetric } from "./overview/evidence";
-import { formatPeriodRange } from "./overview/periodDates";
+import { formatOpenRange, formatPeriodRange } from "./overview/periodDates";
 import { FilterControls } from "./transactions/FilterControls";
 import {
   activeRangeScope,
@@ -33,6 +34,7 @@ import {
   isRangeKey,
   MONEY_FLOW_LABELS,
   parseRegisterUrlFilters,
+  rangeEnds,
   rangeToDates,
   registerBlocks,
   STATUS_LABELS,
@@ -43,6 +45,7 @@ import {
   type TransactionType,
 } from "./transactions/filters";
 import { RegisterList, type SelectionApi } from "./transactions/RegisterList";
+import { EditReport, SaveReport } from "./transactions/SaveReport";
 import { RegisterTable } from "./transactions/RegisterTable";
 import { uncategorizedNote } from "./transactions/registerFormat";
 import { TransactionDetailDialog, type UnsavedRowEdits } from "./transactions/TransactionDetailDialog";
@@ -60,8 +63,9 @@ export function TransactionsPage() {
   const earlierMonth = currentMonth && (rangeKey === "last-month" || rangeKey === "3m")
     ? shiftMonth(currentMonth, rangeKey === "last-month" ? -1 : -2) : undefined;
   const previousMonthQ = useHouseholdMonth(earlierMonth);
-  const customStart = searchParams.get("start") ?? "";
-  const customEnd = searchParams.get("end") ?? "";
+  const customDate = (key: string) => { const date = searchParams.get(key) ?? ""; return isIsoDate(date) ? date : ""; };
+  const customStart = customDate("start");
+  const customEnd = customDate("end");
   const { accountIds, categoryIds, exceptCategoryIds, payeeNames, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
   const accountId = accountIds.length === 1 ? accountIds[0] : null;
   const rawMoneyFlow = searchParams.get("flow");
@@ -164,7 +168,7 @@ export function TransactionsPage() {
       rangeKey === "3m" ? previousMonthQ.data?.startDate : undefined),
     [rangeKey, customStart, customEnd, today, currentPeriod, previousMonthQ.data],
   );
-  const completeCustom = rangeKey === "custom" && isIsoDate(customStart) && isIsoDate(customEnd);
+  const completeCustom = rangeKey === "custom" && Boolean(customStart || customEnd);
   const needsPrevious = rangeKey === "last-month" || rangeKey === "3m";
   const rangeReady = completeCustom || rangeKey === "all" || (Boolean(today) && (!needsPrevious || Boolean(previousMonthQ.data)));
   const filters = useMemo(() => {
@@ -210,6 +214,8 @@ export function TransactionsPage() {
     return (id: string | null) => (id ? (map.get(id) ?? "Uncategorised") : null);
   }, [boot.data?.categories, boot.data?.categoryGroups]);
 
+  const chipCategory = (id: string) => !boot.data ? "…" : boot.data.categories.some((c) => c.id === id) ? categoryName(id) : "deleted";
+
   // A row deleted or turned into a transfer elsewhere leaves the selection, or the server would refuse its whole batch on every retry.
   const selected = useMemo(() => rows.filter((row) => selectedIds.has(row.id) && !row.transferGroupId).map((row) => row.id), [rows, selectedIds]);
   // A link from Overview or Bills can name one row to open.
@@ -235,6 +241,20 @@ export function TransactionsPage() {
   const dayNets = totals?.groupNets;
   const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), totals?.monthNets, dayNets), [rows, dayNets, totals?.monthNets]);
   const scopedAccount = scoped ? accounts.find((a) => a.id === accountId) : undefined;
+  const editedReport = searchParams.get("report");
+  const reportFilters: ReportFilters = {
+    ...(search.trim() && { query: search.trim() }),
+    ...(accountIds.length > 0 && { accountId: accountIds }),
+    ...(categoryIds.length > 0 && { categoryId: categoryIds }),
+    ...(exceptCategoryIds.length > 0 && { excludeCategoryId: exceptCategoryIds }),
+    ...(payeeNames.length > 0 && { filterPayee: payeeNames }),
+    ...(uncategorizedOnly && { uncategorised: true as const }),
+  };
+  const unsaved = [
+    ...statuses.map((status) => STATUS_LABELS[status]), ...types.map((type) => TYPE_LABELS[type]),
+    ...(moneyFlow === "in" || moneyFlow === "out" ? [MONEY_FLOW_LABELS[moneyFlow]] : []),
+    ...(metric && metric !== "spending" ? [METRIC_LABELS[metric]] : []),
+  ];
   const rangeScope = useMemo(() => activeRangeScope(rangeKey, range), [rangeKey, range]);
   const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || exceptCategoryIds.length > 0 || payeeNames.length > 0 ||
     statuses.length > 0 || types.length > 0 || moneyFlow !== "all" || uncategorizedOnly || metric !== undefined;
@@ -280,11 +300,14 @@ export function TransactionsPage() {
           onAccounts={setAccounts} onCategories={setCategoryIds} onExceptCategories={setExceptCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch}
           onStatuses={setStatuses} onTypes={setTypes} onMoneyFlow={setMoneyFlow} onToggleUncategorized={toggleUncategorized}
           onSearch={setSearchInput} onClearCriteria={clearCriteria} />
+        {editedReport ? <EditReport id={editedReport} filters={{ ...reportFilters, ...rangeEnds(range) }} unsaved={unsaved} ready={rangeReady} /> : null}
         <ActiveFilters
+          action={!editedReport && rangeReady && (hasActiveFilters || search.trim() || rangeKey !== "month")
+            ? <SaveReport filters={reportFilters} period={rangeEnds(range)} unsaved={unsaved} /> : null}
           chips={[
-            ...accountIds.map((id) => ({ key: `account-${id}`, label: `Account: ${accountName(id) || id}`, remove: () => setAccounts(accountIds.filter((value) => value !== id)) })),
-            ...categoryIds.map((id) => ({ key: `category-${id}`, label: `Category: ${categoryName(id) ?? id}`, remove: () => setCategoryIds(categoryIds.filter((value) => value !== id)) })),
-            ...exceptCategoryIds.map((id) => ({ key: `except-${id}`, label: `Except: ${categoryName(id) ?? id}`, remove: () => setExceptCategoryIds(exceptCategoryIds.filter((value) => value !== id)) })),
+            ...accountIds.map((id) => ({ key: `account-${id}`, label: `Account: ${accountName(id) || (boot.data ? "deleted" : "…")}`, remove: () => setAccounts(accountIds.filter((value) => value !== id)) })),
+            ...categoryIds.map((id) => ({ key: `category-${id}`, label: `Category: ${chipCategory(id)}`, remove: () => setCategoryIds(categoryIds.filter((value) => value !== id)) })),
+            ...exceptCategoryIds.map((id) => ({ key: `except-${id}`, label: `Except: ${chipCategory(id)}`, remove: () => setExceptCategoryIds(exceptCategoryIds.filter((value) => value !== id)) })),
             ...payeeNames.map((name) => ({ key: `payee-${name}`, label: `Payee: ${name}`, remove: () => setPayeeNames(payeeNames.filter((value) => value !== name)) })),
             ...statuses.map((status) => ({ key: `status-${status}`, label: `Status: ${STATUS_LABELS[status]}`, remove: () => setStatuses(statuses.filter((value) => value !== status)) })),
             ...types.map((type) => ({ key: `type-${type}`, label: `Type: ${TYPE_LABELS[type]}`, remove: () => setTypes(types.filter((value) => value !== type)) })),
@@ -301,7 +324,7 @@ export function TransactionsPage() {
               )}
             </AlertTitle>
             <AlertDescription>
-              <p>Transactions from {formatPeriodRange(range.startDate, range.endDate)}.</p>
+              <p>{formatOpenRange(rangeEnds(range).startDate, rangeEnds(range).endDate)}</p>
               <Button variant="link" size="sm" className="h-auto p-0" onClick={() => patchParams((p) => p.delete("metric"))}>
                 Show all transactions
               </Button>
@@ -456,11 +479,11 @@ function RegisterStats({ showEconomic, showMovement, totals }: {
   );
 }
 
-function ActiveFilters({ chips }: { chips: Array<{ key: string; label: string; remove: () => void }> }) {
-  if (chips.length === 0) return null;
+function ActiveFilters({ chips, action }: { chips: Array<{ key: string; label: string; remove: () => void }>; action: ReactNode }) {
+  if (chips.length === 0 && !action) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" aria-label="Active filters">
-      <span className="text-muted-foreground">Showing</span>
+      {chips.length > 0 ? <span className="text-muted-foreground">Showing</span> : null}
       {chips.map((chip) => (
         <Button key={chip.key} variant="secondary" size="xs" onClick={chip.remove}>
           {chip.label}
@@ -468,6 +491,7 @@ function ActiveFilters({ chips }: { chips: Array<{ key: string; label: string; r
           <span className="sr-only">Remove {chip.label} filter</span>
         </Button>
       ))}
+      {action}
     </div>
   );
 }

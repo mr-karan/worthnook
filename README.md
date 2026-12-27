@@ -30,7 +30,7 @@ Open [localhost:8787](http://localhost:8787) and create your login. You choose y
 
 - **Plan** divides your money between categories. **What if?** shows what a purchase does to them before you buy.
 - **Bills** shows what is left to pay. **Cash flow** shows whether each account can cover it.
-- **Goals** shows when you reach a target. **Reports** compares each month with the last.
+- **Goals** shows when you reach a target. **Reports** compares each month with the last and totals a trip or a project.
 - People in your household share one budget, on phones and computers.
 - [Agents](https://worthnook.app/docs/agents/) connect over MCP with read-only or full access. Scripts use the [HTTP API](server/README.md).
 

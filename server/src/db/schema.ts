@@ -12,6 +12,7 @@ import {
 // References are checked by validateProjectedState (db/integrity.ts), which answers 422 instead of a constraint error.
 
 import type { RowChange } from "../ledger/journal.ts";
+import type { ReportFilters } from "../reports/saved.ts";
 
 const now = sql`(unixepoch() * 1000)`;
 
@@ -261,6 +262,15 @@ export const changes = sqliteTable("changes", {
 export const serverSettings = sqliteTable("server_settings", {
   name: text("name").primaryKey(),
   value: text("value", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+});
+
+// A name for a set of transaction search filters. Figures are never stored: a report reads the ledger each time.
+export const savedReports = sqliteTable("saved_reports", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  filters: text("filters", { mode: "json" }).$type<ReportFilters>().notNull(),
+  createdAt: integer("created_at").notNull().default(now),
+  updatedAt: integer("updated_at").notNull().default(now),
 });
 
 // Alerts already sent and still true.

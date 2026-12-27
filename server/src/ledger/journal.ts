@@ -11,7 +11,7 @@ export interface RowChange { table: string; before: Values | null; after: Values
 
 const TABLES = new Map([
   schema.settings, schema.accounts, schema.categoryGroups, schema.categories, schema.categoryTargets, schema.budgets,
-  schema.transactions, schema.recurrences, schema.payeeCategories, schema.bootstrapReceipts,
+  schema.transactions, schema.recurrences, schema.payeeCategories, schema.bootstrapReceipts, schema.savedReports,
 ].map((table: SQLiteTable) => {
   const columns = Object.entries(getTableColumns(table)).map(([field, column]) => ({
     field, name: column.name, primary: column.primary, fallback: column.notNull && typeof column.default !== "object" ? column.default as string | number | undefined : undefined,
@@ -62,7 +62,8 @@ const changedFields = ({ before, after }: RowChange) =>
 export function describeRow(row: RowChange) {
   const { table, before, after } = row;
   const full = (after ?? before)!;
-  const key = Object.fromEntries(TABLES.get(table)!.key.map(c => [c.field, full[c.field]]));
+  // A newer version may have saved rows in a table this one does not have.
+  const key = Object.fromEntries((TABLES.get(table)?.key ?? []).map(c => [c.field, full[c.field]]));
   const pick = (values: Values | null) => values && Object.fromEntries(changedFields(row)
     .filter(field => !(field in key) && (before && after || values[field] !== null)).map(field => [field, values[field]]));
   return {
@@ -79,6 +80,8 @@ function upgrade(table: string, values: Values | null) {
 
 /** Put rows back, refusing if a field this change set has moved on since. */
 export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
+  const unknown = rows.find(row => !TABLES.has(row.table));
+  if (unknown) throw new DomainError("A newer version of Worthnook made this change. Update Worthnook to undo it.", 409, "change_from_newer_version", { table: unknown.table });
   for (const saved of rows) {
     const row = { table: saved.table, before: upgrade(saved.table, saved.before), after: upgrade(saved.table, saved.after) };
     const { columns, key } = TABLES.get(row.table)!;

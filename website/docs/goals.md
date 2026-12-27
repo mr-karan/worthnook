@@ -17,6 +17,15 @@ In **Reports**, **Monthly review** compares this month with the same days last m
 
 To keep SIPs out of your spending, edit their group in **Plan** and set **Group type** to **Investing**. They then show as **Invested**. Your plan and cash flow still count them.
 
+## Total a trip or a project
+
+1. In **Activity**, choose the period and the categories, accounts or payees.
+2. Choose **Save as report**, enter a name and choose **Save**.
+
+The report stays in **Reports**, under **Saved**. It counts purchases less refunds, and picks up new ones that match. Choose a figure to see its transactions. For a project that is still going, choose a period without an end.
+
+If you delete a category or account that the report uses, it shows no total until you choose **Edit filters** and remove or replace it.
+
 ## Try a higher rent
 
 In **Reports**, open **Forecast**. Enter your everyday spending and the extra rent, then choose **Compare**. Check the lowest balance as well as the last one.

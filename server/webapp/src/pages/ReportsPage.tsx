@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -14,25 +13,28 @@ import { fmtCents, fmtCompact, moneyColumn } from "@/lib/money";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { formatPeriodRange } from "./overview/periodDates";
 import { ForecastPanel } from "./reports/ForecastPanel";
+import { link, panel, Ranking } from "./reports/parts";
+import { SavedReports } from "./reports/SavedReports";
+
+const VIEWS = [["review", "Monthly review", "/reports"], ["forecast", "Forecast", "/reports?view=forecast"], ["saved", "Saved", "/reports?view=saved"]] as const;
 
 export function ReportsPage() {
   const [params] = useSearchParams();
-  const forecast = params.get("view") === "forecast";
+  const view = VIEWS.find(([key]) => key === params.get("view"))?.[0] ?? "review";
   const month = params.get("month");
   return <>
     <PageHeader title="Reports" actions={<nav className="flex rounded-xl bg-muted p-1" aria-label="Report">
-      {[false, true].map(view => <Link key={String(view)} to={view ? "/reports?view=forecast" : "/reports"}
-        aria-current={forecast === view ? "page" : undefined}
-        className={buttonVariants({ size: "sm", variant: forecast === view ? "outline" : "ghost" })}>
-        {view ? "Forecast" : "Monthly review"}
+      {VIEWS.map(([key, label, to]) => <Link key={key} to={to}
+        aria-current={view === key ? "page" : undefined}
+        className={buttonVariants({ size: "sm", variant: view === key ? "outline" : "ghost" })}>
+        {label}
       </Link>)}
     </nav>} />
-    {forecast ? <ForecastPanel /> : <Review month={isMonthKey(month) ? month : undefined} />}
+    {view === "forecast" ? <ForecastPanel />
+      : view === "saved" ? <SavedReports id={params.get("id")} />
+      : <Review month={isMonthKey(month) ? month : undefined} />}
   </>;
 }
-
-const panel = "grid min-w-0 content-start gap-3 rounded-2xl border bg-card p-[clamp(1rem,2cqi,1.5rem)]";
-const link = "focus-ring inline-flex items-center rounded-sm font-semibold text-primary hover:underline active:opacity-75";
 
 function Review({ month }: { month?: string }) {
   const boot = useBootstrap();
@@ -125,30 +127,5 @@ function Trends({ review }: { review: MonthReview }) {
         </div>
       </div>)}
     </div>
-  </section>;
-}
-
-function Ranking({ title, rows }: { title: string; rows: { name: string; cents: number; to: string | null }[] }) {
-  const max = Math.max(1, ...rows.map(row => Math.abs(row.cents)));
-  const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? rows : rows.slice(0, 5);
-  const amount = moneyColumn(visible.map(row => row.cents));
-  const items = visible.map((row, i) => {
-    const content = <>
-      <span className="flex flex-wrap justify-between gap-x-2"><span className="wrap-anywhere">{row.name}</span><strong className="wrap-anywhere tabular-nums">{amount(row.cents)}</strong></span>
-      <span className="h-1.5 rounded-full bg-muted"><span className={row.cents < 0 ? "block h-full rounded-full bg-money-in" : "block h-full rounded-full bg-primary"}
-        style={{ inlineSize: Math.abs(row.cents) / max * 100 + "%" }} /></span>
-    </>;
-    return row.to ? <Link key={i} className="focus-ring grid gap-2 rounded py-2 hover:underline active:opacity-75" to={row.to}>{content}</Link>
-      : <div key={i} className="grid gap-2 py-2">{content}</div>;
-  });
-  return <section className={panel}>
-    <h2 className="sheet-title">{title}</h2>
-    <div className="grid gap-1 text-sm">{items.slice(0, 5)}</div>
-    {!items.length && <p className="text-sm text-muted-foreground">No net spending recorded.</p>}
-    {rows.length > 5 && <details className="text-sm" onToggle={event => setExpanded(event.currentTarget.open)}>
-      <summary className={link + " cursor-pointer"}>{expanded ? "Show fewer" : `Show ${rows.length - 5} more`}</summary>
-      {items.slice(5)}
-    </details>}
   </section>;
 }
