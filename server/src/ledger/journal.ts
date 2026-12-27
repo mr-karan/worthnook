@@ -1,6 +1,7 @@
 import { getTableColumns, getTableName, type SQL, sql } from "drizzle-orm";
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
 
+import { superseded } from "./undo_reasons.ts";
 import * as schema from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import type { DbOrTx } from "../repos/command.ts";
@@ -82,6 +83,7 @@ function upgrade(table: string, values: Values | null) {
 export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
   const unknown = rows.find(row => !TABLES.has(row.table));
   if (unknown) throw new DomainError("A newer version of Worthnook made this change. Update Worthnook to undo it.", 409, "change_from_newer_version", { table: unknown.table });
+  const conflicts: RowChange[] = [];
   for (const saved of rows) {
     const row = { table: saved.table, before: upgrade(saved.table, saved.before), after: upgrade(saved.table, saved.after) };
     const { columns, key } = TABLES.get(row.table)!;
@@ -90,9 +92,13 @@ export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
     const and = (parts: SQL[]) => sql.join(parts, sql` AND `);
     const set = (fields: typeof columns, values: Values) => fields.map(c => sql`${sql.identifier(c.name)} IS ${values[c.field]}`);
     const where = and(set(key, full));
-    const fields = columns.filter(c => changedFields(row).includes(c.field));
+    const changed = changedFields(row);
+    const fields = columns.filter(c => changed.includes(c.field) || (row.table === "payee_categories" && c.field === "categoryId"));
     const same = row.after ? tx.all(sql`SELECT 1 FROM ${table} WHERE ${and(set([...key, ...fields], row.after))}`).length > 0 : !tx.all(sql`SELECT 1 FROM ${table} WHERE ${where}`).length;
-    if (!same) throw new DomainError("A later change touched the same data. Undo that one first.", 409, "change_superseded", { row: describeRow(row) });
+    if (!same) {
+      if (row.table !== "payee_categories") conflicts.push(row);
+      continue;
+    }
     const { before } = row;
     if (!before) tx.run(sql`DELETE FROM ${table} WHERE ${where}`);
     else if (!row.after) {
@@ -105,4 +111,7 @@ export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
       tx.run(sql`UPDATE ${table} SET ${sql.join(restored.map(c => sql`${sql.identifier(c.name)} = ${before[c.field]}`), sql`, `)} WHERE ${where}`);
     }
   }
+  if (conflicts.length) throw superseded(conflicts, describeRow(conflicts[0]!));
+  const removed = rows.flatMap(r => r.table === "categories" && !r.before ? [r.after!.id] : []);
+  if (removed.length) tx.run(sql`DELETE FROM payee_categories WHERE category_id IN (SELECT value FROM json_each(${JSON.stringify(removed)}))`);
 }

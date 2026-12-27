@@ -1,0 +1,47 @@
+import { expect, test } from "vitest";
+import { csvOptions, readCsv } from "./csv.ts";
+
+const columns = { date: 0, amount: 1, fixedAccount: "Bank" };
+function read(value: string | Uint8Array, choices = {}, digits = 2) {
+  return readCsv(typeof value === "string" ? Buffer.from(value) : value,
+    csvOptions.parse({ currency: "INR", columns, delimiter: ";", ...choices }), digits, "2026-12-31");
+}
+test("BOM, preamble, quoted delimiters, escaped quotes, embedded newlines and physical row numbers", () => {
+  const data = '\ufeffStatement\r\nDate;Out;In;Notes;Payee;Cleared\r\n31/01/2026;1.234,50;;"a;""b""\r\nc";Shop;N\r\n31/02/2026;;1;;;Y';
+  const result = read(data, { headerRow: 2, dateOrder: "DMY", grouping: ".", decimal: ",", flipSign: true,
+    columns: { date: 0, out: 1, in: 2, note: 3, payee: 4, cleared: 5, fixedAccount: "Bank" } });
+  expect(result.columns[3]).toEqual({ name: "Notes", samples: ['a;"b"\r\nc', ""] });
+  expect(result.entries).toMatchObject([{ row: 3, date: "2026-01-31", amountCents: 123450, cleared: false, payeeName: "Shop" }]);
+  expect(result.refused).toMatchObject([{ row: 5, reason: expect.stringContaining("real date") }]);
+  expect(read("\ufeffDate;Amount\n2026-01-01;1").columns[0]!.name).toBe("Date");
+});
+
+test("Windows-1252 must be chosen and a file without a header keeps the first entry", () => {
+  const bytes = Buffer.from("12.31.2025\t-12\tCaf\xe9 \x80", "latin1");
+  expect(() => read(bytes)).toThrow(/encoding/);
+  const { entries } = read(bytes, { encoding: "windows-1252", delimiter: "\t", headerRow: 0, columns: { ...columns, payee: 2 }, dateOrder: "MDY" });
+  expect(entries).toMatchObject([{ row: 1, payeeName: "Café €", date: "2025-12-31", amountCents: -1200 }]);
+});
+
+test.each([
+  [0, "1,23,456", 123456], [2, "12,345,678.90", 1234567890], [2, "1,23,45,678.9", 1234567890],
+  [3, "-0.019", -19], [2, "90,071,992,547,409.91", Number.MAX_SAFE_INTEGER], [0, "+15", 15],
+])("%i digits, %s is exact", (digits, value, expected) => {
+  expect(read("d;a\n2025-01-31;" + value, { grouping: "," }, digits).entries[0]?.amountCents).toBe(expected);
+});
+test.each([[0, "0.1"], [2, "0.001"], [2, "90071992547409.92"], [3, "1,23,4.555"], [2, "1e9"], [2, "1."], [2, "1,2,000"], [2, ""]])(
+  "%i digits, %s cannot be read", (digits, value) => {
+    expect(read("d;a\n2025-01-31;" + value, { grouping: "," }, digits).refused).toMatchObject([{ row: 2 }]);
+  });
+test("bad rows are named without shortening data or guessing a column", () => {
+  const data = ["d;a;p;n;c", "2025-01-31;1;;;maybe", "2025-01-31;1;" + "x".repeat(201) + ";;",
+    "2025-01-31;1;;" + "x".repeat(2001) + ";", "2025-01-31;1;short", '2025-01-31;1;"x"y;;', '2025-01-31;1;"open;;'];
+  const { refused, entries } = read(data.join("\n"), { columns: { ...columns, payee: 2, note: 3, cleared: 4 } });
+  expect(entries).toEqual([]);
+  expect(refused.map(r => r.row)).toEqual([2, 3, 4, 5, 6, 7]);
+  expect(refused.every(r => r.reason)).toBe(true);
+  expect(read("d;o;i\n2025-01-31;1;2\n2025-01-31;;-2", { columns: { date: 0, out: 1, in: 2, fixedAccount: "Cash" } }).refused).toHaveLength(2);
+});
+test("stop at 25,001 instead of importing a prefix", () => {
+  expect(() => read("d;a\n" + "2025-01-01;1\n".repeat(25_001))).toThrow("25000");
+});
