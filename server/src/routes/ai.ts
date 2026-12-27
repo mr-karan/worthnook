@@ -7,7 +7,7 @@ import { parseQuickEntry, type QuickEntryContext, quickEntryRequest } from "../a
 import type { AppEnv } from "../app.ts";
 import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import type { Db } from "../db/index.ts";
-import { accounts, categories, payeeCategories, transactions } from "../db/schema.ts";
+import { accounts, categories, categoryGroups, payeeCategories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings } from "../ledger/settings.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
@@ -15,10 +15,10 @@ import { operation } from "./operation.ts";
 
 const PAYEE_CONTEXT_LIMIT = 300;
 
-/** Payee memory with each payee's latest spelling from the ledger, so a draft names it as the person writes it. */
-function payeeMemory(db: Db): QuickEntryContext["payees"] {
+/** Payee memory with each payee's latest spelling from the ledger, so a draft names it as the person writes it. Also every payee's key. */
+function payeeMemory(db: Db): Pick<QuickEntryContext, "payees" | "payeeKeys"> {
   const memory = db.select().from(payeeCategories).orderBy(desc(payeeCategories.updatedAt)).limit(PAYEE_CONTEXT_LIMIT).all();
-  if (memory.length === 0) return [];
+  if (memory.length === 0) return { payees: [], payeeKeys: new Set() };
   const spelling = new Map<string, string>();
   // max() in the select makes SQLite take the bare name from the newest row of each group.
   const named = db.select({ name: transactions.payeeName, last: sql<string>`max(${transactions.date})` }).from(transactions)
@@ -29,7 +29,8 @@ function payeeMemory(db: Db): QuickEntryContext["payees"] {
     const key = normalizePayeeKey(name);
     if (key !== null && name !== null) spelling.set(key, name.trim());
   }
-  return memory.map((row) => ({ name: spelling.get(row.normalizedPayee) ?? row.normalizedPayee, categoryId: row.categoryId }));
+  const payees = memory.map((row) => ({ name: spelling.get(row.normalizedPayee) ?? row.normalizedPayee, categoryId: row.categoryId }));
+  return { payees, payeeKeys: new Set(spelling.keys()) };
 }
 
 export const aiRouter = new Hono<AppEnv>();
@@ -46,9 +47,10 @@ operation(aiRouter, "POST", "/parse", "parse_expense",
     currencyCode,
     accounts: db.select({ id: accounts.id, name: accounts.name, last4: accounts.last4 }).from(accounts)
       .where(eq(accounts.archived, false)).all(),
-    categories: db.select({ id: categories.id, name: categories.name }).from(categories)
+    categories: db.select({ id: categories.id, name: categories.name, isIncome: categoryGroups.isIncome }).from(categories)
+      .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
       .where(and(eq(categories.hidden, false), ne(categories.groupId, canonicalCreditCardPaymentsGroupId()))).all(),
-    payees: payeeMemory(db),
+    ...payeeMemory(db),
   };
   try {
     const config = c.get("config");
