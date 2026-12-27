@@ -42,7 +42,18 @@ async function click(target, duration = 620, option) {
 }
 
 if (part === "prepare") {
-  if (name === "bills") {
+  if (name === "apps") {
+    // Typing in the token field would open the browser's password manager over the page.
+    await page.evaluate(token => {
+      document.querySelector("#server").value = location.origin;
+      document.querySelector("#token").value = token;
+      document.querySelector("#connect").requestSubmit();
+    }, token);
+    await expectText("Groceries");
+    await input("#group").selectOption({ label: "Everyday" });
+    await page.evaluate(() => document.activeElement.blur());
+    await wait(300);
+  } else if (name === "bills") {
     // One bill due soon and one later. Paying the first moves each card up by one place, so one crop suits both states.
     await input('[aria-label="Mark Bescom paid"]').click();
     await expectText("₹1,828");
@@ -62,13 +73,13 @@ if (part === "prepare") {
   }
   // A phone shows its scrollbar for a moment after the page loads.
   if (mobile) await wait(1500);
-} else if (["plan", "cash-flow", "reports", "household"].includes(name)) {
+} else if (["plan", "cash-flow", "reports", "household", "apps"].includes(name)) {
   if (name === "cash-flow") {
     await page.selectOption('[aria-label="Account"]', { label: "HDFC Savings" });
     await page.click("main h1");
     await wait(450);
   }
-  await expectText({ plan: "₹12,500", reports: "₹25,000", household: "Mira Rao", "cash-flow": "Index fund SIP" }[name]);
+  await expectText({ plan: "₹12,500", reports: "₹25,000", household: "Mira Rao", apps: "Eating out", "cash-flow": "Index fund SIP" }[name]);
   await poster();
 } else if (name === "hero" && part === "still") {
   await expectText("₹17,071");

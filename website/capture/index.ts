@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
 
-const stories: Record<string, { route: string; seconds?: number }> = {
+const stories: Record<string, { route: string; seconds?: number; width?: number; height?: number }> = {
   hero: { route: "overview", seconds: 12.8 },
   payday: { route: "budget", seconds: 6.5 },
   "what-if": { route: "budget", seconds: 6.5 },
@@ -13,11 +13,13 @@ const stories: Record<string, { route: string; seconds?: number }> = {
   "phone-log": { route: "overview", seconds: 12 },
   agent: { route: "transactions", seconds: 3.6 },
   household: { route: "settings#household" },
+  // An example app, drawn as wide as the page shows it.
+  apps: { route: "left-to-spend", width: 966, height: 432 },
 };
 const phone = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
-const shots = Object.entries(stories).flatMap(([story, { route, seconds }]) => {
-  const desktop = { file: story, story, route, seconds, crop: story !== "hero",
-    viewport: { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false } };
+const shots = Object.entries(stories).flatMap(([story, { route, seconds, width = 1280, height = 800 }]) => {
+  const desktop = { file: story, story, route, seconds, crop: story !== "hero" && story !== "apps",
+    viewport: { width, height, deviceScaleFactor: 2, mobile: false } };
   return story === "phone-log" ? [{ ...desktop, viewport: phone, crop: false }]
     : [desktop, { file: story + "-sm", story, route, seconds: undefined, crop: false, viewport: phone }];
 });
@@ -40,7 +42,7 @@ const media = resolve(import.meta.dir, "../site/media");
 const dev = resolve("../data/dev");
 mkdirSync(dev, { recursive: true });
 mkdirSync(media, { recursive: true });
-const tmp = mkdtempSync("/private/tmp/worthnook-");
+const tmp = mkdtempSync((existsSync("/private/tmp") ? "/private/tmp" : "/tmp") + "/worthnook-");
 const encode = [ffmpeg, "-loglevel", "error", "-y", "-i"];
 
 async function capture(story: string, route: string, theme: string, part: "clip" | "still", viewport: typeof phone) {

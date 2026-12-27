@@ -1,8 +1,8 @@
 # Record the site
 
-Run `just setup` once. Use Chrome with OpenCode Browse connected and a Nix installation that can build `nixpkgs#ffmpeg-headless`. Browse needs a private working directory under `/private/tmp`.
+Run `just setup` once. Use Chrome with OpenCode Browse connected and a Nix installation that can build `nixpkgs#ffmpeg-headless`. Browse needs a private working directory under `/private/tmp` on macOS, or `/tmp` on Linux.
 
-Run `just capture-site` for every image and video, or `just capture-site what-if` for one story in both themes. The other stories are `hero`, `payday`, `bills`, `cash-flow`, `goals`, `reports`, `phone-log`, `agent` and `household`.
+Run `just capture-site` for every image and video, or `just capture-site what-if` for one story in both themes. The other stories are `hero`, `payday`, `bills`, `cash-flow`, `goals`, `reports`, `phone-log`, `agent`, `household` and `apps`.
 
 Each desktop story also makes a still in a 390 by 844 phone window. Its name ends in `-sm`, and `just capture-site what-if-sm` takes only that one. `just capture-site plan` replaces the Plan pictures used by the README and the web app manifest.
 
