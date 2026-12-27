@@ -9,7 +9,9 @@ const labels: Record<string, [string, string]> = {
   category_targets: ["target", "targets"], saved_reports: ["report", "reports"], payee_categories: ["remembered payee", "remembered payees"],
 };
 
-type Blocker = { table: string; id: string; month?: string | null };
+/** `deleted` when the row is gone, so there is nothing to open. An entry has its date, payee and amount, to tell it from others. */
+type Blocker = { table: string; id: string; month?: string | null; deleted?: true;
+  date?: string | null; payeeName?: string | null; amountCents?: number | null };
 
 function reasons(blockers: Blocker[]) {
   const counts: Record<string, number> = {};
@@ -21,11 +23,12 @@ function reasons(blockers: Blocker[]) {
   return { what: new Intl.ListFormat("en").format(list), details: { counts, blockers } };
 }
 
-export function superseded(rows: RowChange[], first: ReturnType<typeof describeRow>) {
-  const { what, details } = reasons(rows.map(({ table, after, before }) => {
+export function superseded(rows: (RowChange & { deleted: boolean })[], first: ReturnType<typeof describeRow>) {
+  const { what, details } = reasons(rows.map(({ table, after, before, deleted }): Blocker => {
     const row = (after ?? before)!;
     const month = row.month ?? row.startMonth;
-    return { table, id: String(row.id ?? row.categoryId ?? row.normalizedPayee), ...(month && { month: String(month) }) };
+    return { table, id: String(row.id ?? row.categoryId ?? row.normalizedPayee), ...(month && { month: String(month) }), ...(deleted && { deleted }),
+      ...(table === "transactions" && { date: row.date as string, payeeName: row.payeeName as string | null, amountCents: row.amountCents as number }) };
   }));
   return new DomainError(`Someone changed or deleted ${what} since then. Undo those changes first.`,
     409, "change_superseded", { ...details, row: first });
@@ -33,16 +36,17 @@ export function superseded(rows: RowChange[], first: ReturnType<typeof describeR
 
 /** Only run after a failed undo, while its proposed rows are still visible. */
 export function dependencies(tx: DbOrTx) {
-  const blockers = tx.all<Blocker>(sql`
-    SELECT 'transactions' AS "table", id, NULL AS month FROM transactions
+  const entries = tx.all<Blocker>(sql`
+    SELECT 'transactions' AS "table", id, date, payee_name AS payeeName, amount_cents AS amountCents FROM transactions
       WHERE account_id NOT IN (SELECT id FROM accounts) OR transfer_account_id IS NOT NULL AND transfer_account_id NOT IN (SELECT id FROM accounts)
-        OR category_id IS NOT NULL AND category_id NOT IN (SELECT id FROM categories) OR recurrence_id IS NOT NULL AND recurrence_id NOT IN (SELECT id FROM recurrences)
-    UNION ALL SELECT 'recurrences', id, NULL FROM recurrences
+        OR category_id IS NOT NULL AND category_id NOT IN (SELECT id FROM categories) OR recurrence_id IS NOT NULL AND recurrence_id NOT IN (SELECT id FROM recurrences)`);
+  const blockers = entries.concat(tx.all<Blocker>(sql`
+    SELECT 'recurrences' AS "table", id, NULL AS month FROM recurrences
       WHERE account_id NOT IN (SELECT id FROM accounts) OR category_id IS NOT NULL AND category_id NOT IN (SELECT id FROM categories)
     UNION ALL SELECT 'categories', id, NULL FROM categories WHERE group_id NOT IN (SELECT id FROM category_groups)
     UNION ALL SELECT 'budgets', category_id, month FROM budgets WHERE category_id NOT IN (SELECT id FROM categories)
     UNION ALL SELECT 'category_targets', category_id, start_month FROM category_targets WHERE category_id NOT IN (SELECT id FROM categories)
-    UNION ALL SELECT 'payee_categories', normalized_payee, NULL FROM payee_categories WHERE category_id NOT IN (SELECT id FROM categories)`);
+    UNION ALL SELECT 'payee_categories', normalized_payee, NULL FROM payee_categories WHERE category_id NOT IN (SELECT id FROM categories)`));
   const { what, details } = reasons(blockers);
   const message = what ? `Undo would leave ${what} with missing data. Undo the later changes first.`
     : "Later changes conflict with this one. Undo them first.";

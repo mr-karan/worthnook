@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { useAccounts } from "@/api/accounts";
+import { useAccounts, useUpdateAccount } from "@/api/accounts";
 import { useAuthStatus } from "@/api/auth";
 import { invalidateLedger, useBootstrap } from "@/api/ledger";
 import { useUpdateSettings } from "@/api/settings";
@@ -136,6 +136,7 @@ export function ImportPage() {
   const auth = useAuthStatus();
   const boot = useBootstrap();
   const accountsQ = useAccounts(auth.data?.user?.role === "owner" && auth.data.authenticated !== false && !auth.data.demo);
+  const updateAccount = useUpdateAccount();
   const updateSettings = useUpdateSettings();
   const client = useQueryClient();
 
@@ -194,10 +195,9 @@ export function ImportPage() {
   const minorDigits = auth.data?.minorDigits ?? 2;
   const currencyLocked = auth.data?.currencyLocked ?? true;
 
-  const openAccounts = useMemo(
-    () => (accountsQ.data ?? boot.data?.accounts ?? []).filter(a => !a.archived),
-    [accountsQ.data, boot.data?.accounts],
-  );
+  const allAccounts = accountsQ.data ?? boot.data?.accounts;
+  const openAccounts = useMemo(() => (allAccounts ?? []).filter(a => !a.archived), [allAccounts]);
+  const archivedAccounts = useMemo(() => (allAccounts ?? []).filter(a => a.archived), [allAccounts]);
   const accountNames = useMemo(() => new Map(openAccounts.map(a => [a.id, a.name])), [openAccounts]);
 
   const existingCategories = useMemo<ExistingCategoryOption[]>(() => {
@@ -605,6 +605,15 @@ export function ImportPage() {
     setAccountDrafts(prev => ({ ...prev, [name]: next }));
   };
 
+  const handleBringBack = async (name: string, accountId: string) => {
+    try {
+      await updateAccount.mutateAsync({ id: accountId, archived: false });
+      handleAccountChange(name, { ...accountDrafts[name]!, action: "add", accountId, balance: undefined });
+    } catch (err) {
+      toast.add({ title: err instanceof Error ? err.message : "Could not bring the account back. Try again.", type: "error" });
+    }
+  };
+
   const handleCurrencyChange = (nextCurrency: string) => {
     if (!auth.data) return;
     updateSettings.mutate(
@@ -683,6 +692,7 @@ export function ImportPage() {
       setSavedAccounts(preview.accounts.map(a => ({ ...a, name: accountNames.get(a.id) ?? a.name })));
       setStep("done");
       void invalidateLedger(client);
+      void client.invalidateQueries({ queryKey: ["access"] });
     } catch (err) {
       const described = describeImportError(err, "import", currencyCode);
       if (described.kind === "stale") {
@@ -721,6 +731,7 @@ export function ImportPage() {
       await api.post("/api/v1/changes/undo", { id: savedResult.changeId });
       setUndone(true);
       void invalidateLedger(client);
+      void client.invalidateQueries({ queryKey: ["access"] });
     } catch (err) {
       setUndoError(err);
     } finally {
@@ -881,6 +892,8 @@ export function ImportPage() {
             headingRef={headingRef}
             sourceAccounts={sourceAccounts}
             existingAccounts={openAccounts}
+            archivedAccounts={archivedAccounts}
+            onBringBack={(name, id) => void handleBringBack(name, id)}
             drafts={accountDrafts}
             onChange={handleAccountChange}
             preview={preview}

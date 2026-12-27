@@ -199,7 +199,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
         refused.push({ row: grouped.get(choice.name)![0]!.row,
           code: choice.action === "new" ? "account_exists" : "balance_mode_needed",
           reason: choice.action === "new"
-            ? `${old.name} was imported before. Add to it instead of making a new account.`
+            ? `${old.name} was imported before${old.archived ? " and is archived. Bring it back, then add to it" : ". Add to it"} instead of making a new account.`
             : "Choose whether to keep today's balance or add on top." });
       }
       const openingBalanceCents = safe(old.openingBalanceCents - (balance === "keep" ? totals.get(id) ?? 0 : 0));

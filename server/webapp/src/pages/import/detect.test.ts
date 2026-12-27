@@ -145,3 +145,14 @@ test("unfamiliar column names are found above the first date, and a file without
   expect(read("Dag,Wat,Hoeveel\n2026-12-01,Shop,5\n")).toBe(1);
   expect(read("2026-12-01,Shop,5\n2026-12-02,Shop,6\n")).toBe(0);
 });
+
+test("cells padded with thousands of characters are read at once", () => {
+  const pad = " ".repeat(80_000);
+  for (const cell of ["1" + pad + "x", "1" + pad + "10:0", "(".repeat(80_000), pad + "5" + pad]) {
+    for (const lines of [["Date,Payee,Amount", `${cell},${cell},${cell}`, "2026-12-13,Cafe,-3.10"], [`${cell},${cell}`, "13/12/2026,-3.10"]]) {
+      const started = performance.now();
+      detectCsv(utf8(lines.join("\n")), "a.csv", 2);
+      expect(performance.now() - started).toBeLessThan(500);
+    }
+  }
+});

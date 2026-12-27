@@ -4,12 +4,12 @@
 
 ### Added
 
-- Import entries from a CSV file in **Settings → Ledger → Import** (or from an empty ledger). Worthnook detects the file format, asks when dates or accounts need a choice, previews every balance before saving, backs up first, and saves the whole import as one undoable change. See the [import guide](https://worthnook.app/docs/import/).
+- Import entries from a CSV file in **Settings → Ledger → Import** (or from an empty ledger). Worthnook detects the file format, asks when dates or accounts need a choice, previews every balance before saving, backs up first, and saves the whole import as one change. **Settings** lists past imports, so you can undo one later. See the [import guide](https://worthnook.app/docs/import/).
 - Three more example apps: a page for a screen at home that shows what each category has left, a script that rounds up each purchase into savings, and a weekly note of what you spent. The [apps guide](https://worthnook.app/docs/apps/) lists them with the access each one needs.
 
 ### Changed
 
-- Undo tells you which entries, bills or other changes are in the way. It keeps a payee's newer category when it can.
+- Undo tells you which entries, bills or other changes are in the way, with the date, payee and amount of each entry. It keeps a payee's newer category when it can.
 
 ### Fixed
 

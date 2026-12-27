@@ -270,6 +270,7 @@ export function ImportDoneCard({
             <AlertDescription className="flex flex-col gap-2">
               <p>{refusal.summary}</p>
               <UndoRefusalLinks refusal={refusal} />
+              <p>You can undo this import later in <Link to="/settings#ledger" className="focus-ring rounded-sm underline underline-offset-3">Settings</Link>.</p>
             </AlertDescription>
           </Alert>
         ) : fallbackError ? (

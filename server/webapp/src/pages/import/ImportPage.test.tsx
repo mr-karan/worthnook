@@ -636,7 +636,7 @@ test("AppsPanel single-change undo refusal also shows counts and links", async (
       error: "Someone changed or deleted 1 entry since then.",
       code: "change_superseded",
       counts: { transactions: 1 },
-      blockers: [{ table: "transactions", id: "txn-9" }],
+      blockers: [{ table: "transactions", id: "txn-9", date: "2026-12-05", payeeName: "Cafe", amountCents: -500 }],
     }, { status: 409 }),
   });
 
@@ -644,7 +644,76 @@ test("AppsPanel single-change undo refusal also shows counts and links", async (
   fireEvent.click(await screen.findByRole("button", { name: "What it changed" }));
   fireEvent.click(await screen.findByRole("button", { name: /Undo Create transaction/ }));
   expect(await screen.findByText(/Someone changed or deleted 1 entry since then/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Entry" }).getAttribute("href")).toBe("/transactions?transaction=txn-9&range=all");
+  expect(screen.getByRole("link", { name: /2026 · Cafe · -₹5\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=txn-9&range=all");
+});
+
+test("Settings lists past imports, shows what is in the way of undoing one, and drops it once undone", async () => {
+  let blocked = true, undone = false;
+  const sent: unknown[] = [];
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/auth/import": () => ({ imports: [
+      ...(undone ? [] : [{ id: 42, at: Date.UTC(2026, 11, 27, 10), count: 7 }]), { id: 40, at: Date.UTC(2026, 10, 2, 10), count: 1 },
+    ] }),
+    "POST /api/v1/changes/undo": (_call: Call, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      if (blocked) return Response.json({ error: "x", code: "change_superseded", counts: { transactions: 2 }, blockers: [
+        { table: "transactions", id: "t-1", date: "2026-12-05", payeeName: "Rent", amountCents: -28_000_00 },
+        { table: "transactions", id: "t-2", date: "2026-12-06", payeeName: null, amountCents: -60_00, deleted: true },
+      ] }, { status: 409 });
+      undone = true;
+      return { id: 43 };
+    },
+  });
+  renderPage("/settings", <SettingsPage />);
+  const list = within(await screen.findByRole("region", { name: "Past imports" }));
+  expect(list.getByText("7 entries")).toBeTruthy();
+  expect(list.getByText("1 entry")).toBeTruthy();
+  const buttons = () => list.getAllByRole("button", { name: /^Undo the import of/ });
+
+  fireEvent.click(buttons()[0]!);
+  expect(await list.findByText("Someone changed or deleted 2 entries since then. Undo those changes first.")).toBeTruthy();
+  expect(list.getByRole("link", { name: /2026 · Rent · -₹28,000\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=t-1&range=all");
+  expect(list.getByText(/2026 · No payee · -₹60\.00 \(deleted\)$/).closest("a")).toBeNull();
+
+  blocked = false;
+  fireEvent.click(buttons()[0]!);
+  await waitFor(() => expect(buttons()).toHaveLength(1));
+  expect(list.queryByText(/Someone changed/)).toBeNull();
+  expect(sent).toEqual([{ id: 42 }, { id: 42 }]);
+});
+
+test("an account imported before and archived since can be brought back in place", async () => {
+  let archived = true;
+  const sent: ImportChoicesPayload[] = [];
+  const old = () => ({ ...bootstrap.accounts[0]!, id: "a-old", name: "Old bank", archived });
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": () => ({ accounts: [...bootstrap.accounts, old()] }),
+    "PATCH /api/v1/accounts/a-old": (_call: Call, init: RequestInit) => {
+      archived = (JSON.parse(String(init.body)) as { archived: boolean }).archived;
+      return { account: old() };
+    },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const choices = parseSentChoices(init);
+      sent.push(choices);
+      const isNew = choices.accounts[0]?.action === "new";
+      return makeReport({ sourceAccounts: ["Joint"],
+        accounts: isNew ? [{ ...makeReport().accounts[0]!, id: "a-old", name: "Joint" }] : [],
+        refused: isNew ? [{ row: 2, code: "account_exists", reason: "x" }] : [] });
+    },
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-13,Joint,Cafe,-310\n");
+  await press("Continue to accounts");
+  expect(await screen.findByText("Old bank was made by an earlier import of this account, and is archived now.")).toBeTruthy();
+  await press("Bring back and add to Old bank");
+  await waitFor(() => expect((screen.getByLabelText("Existing account") as HTMLSelectElement).value).toBe("a-old"));
+  expect(archived).toBe(false);
+  await waitFor(() => expect(sent.at(-1)?.accounts).toMatchObject([{ action: "add", accountId: "a-old" }]));
 });
 
 test("typing sends the file once, another column is read afresh, and another account asks about its rows again", async () => {

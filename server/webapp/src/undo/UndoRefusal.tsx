@@ -3,18 +3,24 @@ import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
+import { fmtExact } from "@/lib/money";
 import type { Bootstrap } from "@/lib/types";
+import { formatPeriodDate } from "@/pages/overview/periodDates";
 
 export interface UndoBlocker {
   table: string;
   id: string;
   month?: string | null;
+  /** Gone since, so there is nothing to open. */
+  deleted?: boolean;
+  /** An entry's date, payee and amount. */
+  about?: string;
 }
 
 export interface UndoBlockerLink {
   key: string;
   label: string;
-  to: string;
+  to: string | null;
 }
 
 export interface ParsedUndoRefusal {
@@ -49,9 +55,11 @@ function parseBlockers(raw: unknown): UndoBlocker[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((item): UndoBlocker[] => {
     if (!item || typeof item !== "object") return [];
-    const { table, id, month } = item as Record<string, unknown>;
+    const { table, id, month, deleted, date, payeeName, amountCents } = item as Record<string, unknown>;
     if (typeof table !== "string" || typeof id !== "string") return [];
-    return [{ table, id, month: typeof month === "string" ? month : null }];
+    return [{ table, id, month: typeof month === "string" ? month : null, deleted: deleted === true,
+      about: typeof date === "string" && typeof amountCents === "number"
+        ? `${formatPeriodDate(date)} · ${typeof payeeName === "string" && payeeName ? payeeName : "No payee"} · ${fmtExact(amountCents)}` : undefined }];
   });
 }
 
@@ -74,7 +82,7 @@ function blockerLink(blocker: UndoBlocker, indexInTable: number, countInTable: n
       const txn = bootstrap?.recentTransactions.find(t => t.id === blocker.id);
       return {
         key: `transactions:${blocker.id}`,
-        label: txn?.payeeName || `Entry${suffix}`,
+        label: blocker.about ?? (txn?.payeeName || `Entry${suffix}`),
         to: `/transactions?transaction=${encodeURIComponent(blocker.id)}&range=all`,
       };
     }
@@ -171,7 +179,8 @@ export function parseUndoRefusal(error: unknown, bootstrap?: Bootstrap): ParsedU
   for (const b of blockers) {
     const idx = seenInTable.get(b.table) ?? 0;
     seenInTable.set(b.table, idx + 1);
-    const link = blockerLink(b, idx, totals.get(b.table) ?? 1, bootstrap);
+    let link = blockerLink(b, idx, totals.get(b.table) ?? 1, bootstrap);
+    if (b.deleted) link = { key: `${b.table}:${b.id}`, label: `${link.label} (deleted)`, to: null };
     if (!deduped.has(link.key)) deduped.set(link.key, link);
   }
   return { summary, links: [...deduped.values()] };
@@ -195,12 +204,12 @@ export function UndoRefusalLinks({ refusal, inRouter = true, max = PREVIEW_LIMIT
   if (refusal.links.length === 0) return null;
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      {visible.map(link => inRouter ? (
-        <Link key={link.key} to={link.to} className="focus-ring rounded-sm font-medium underline underline-offset-3 hover:text-foreground">
+      {visible.map(link => link.to === null ? <span key={link.key} className="wrap-anywhere">{link.label}</span> : inRouter ? (
+        <Link key={link.key} to={link.to} className="focus-ring rounded-sm font-medium wrap-anywhere tabular-nums underline underline-offset-3 hover:text-foreground">
           {link.label}
         </Link>
       ) : (
-        <a key={link.key} href={appHref(link.to)} className="focus-ring rounded-sm font-medium underline underline-offset-3 hover:text-foreground">
+        <a key={link.key} href={appHref(link.to)} className="focus-ring rounded-sm font-medium wrap-anywhere tabular-nums underline underline-offset-3 hover:text-foreground">
           {link.label}
         </a>
       ))}

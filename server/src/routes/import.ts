@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { max } from "drizzle-orm";
+import { max, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -14,6 +14,7 @@ import { DomainError, jsonError } from "../errors.ts";
 import { csvOptions, readCsv } from "../imports/csv.ts";
 import { decisions, writeImport } from "../imports/write.ts";
 import { readSettings } from "../ledger/settings.ts";
+import { undoneChanges } from "../ledger/undo.ts";
 import { checkCommand, type DbOrTx, recordChange } from "../repos/command.ts";
 import { ownerConfig } from "../server_settings.ts";
 import { latestTransactionDate } from "../time.ts";
@@ -66,6 +67,16 @@ function run(tx: DbOrTx, { bytes, choices, input }: Awaited<ReturnType<typeof pr
 }
 
 class Preview { constructor(readonly report: ReturnType<typeof run>) {} }
+
+operation(importRouter, "GET", "/", "list_imports",
+  "List the imports that are not undone, newest first, with how many entries each one added.", null, c => {
+    const db = c.get("db");
+    return c.json({ imports: db.all<{ id: number; at: number; count: number }>(sql`
+      SELECT id, at, (SELECT count(*) FROM json_each(${changes.rows}) WHERE value ->> '$.table' = 'transactions') AS count
+      FROM ${changes} WHERE ${changes.operation} = 'import_csv'
+        AND ${changes.id} NOT IN (SELECT value FROM json_each(${JSON.stringify([...undoneChanges(db)])}))
+      ORDER BY id DESC`) });
+  });
 
 operation(importRouter, "POST", "/preview", "preview_import",
   "Check a CSV and show what would be saved. Only an owner signed in on the web can import.", upload, async (c, body) => {

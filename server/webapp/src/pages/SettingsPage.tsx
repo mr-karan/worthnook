@@ -7,7 +7,7 @@ import { SALARY_DAY_MAX, SALARY_DAY_MIN, useUpdateSettings } from "@/api/setting
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/states";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ import { AppsPanel } from "./settings/AppsPanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
+import { ImportPanel } from "./settings/ImportPanel";
 import { NotificationsPanel } from "./settings/NotificationsPanel";
 import { OfflinePanel } from "./settings/OfflinePanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
@@ -39,7 +40,7 @@ export function SettingsPage() {
   const ownerId = user?.role === "owner" && !data?.demo ? user.id : undefined;
   const showImport = data?.user?.role === "owner" && !data?.demo;
   const sections = [
-    { id: "ledger", label: "Ledger", content: <><LedgerPanel />{showImport && <ImportPanel signedIn={data?.authenticated !== false} />}<TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
+    { id: "ledger", label: "Ledger", content: <><LedgerPanel />{showImport && <ImportPanel userId={ownerId} />}<TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
     { id: "appearance", label: "Appearance", content: <AppearancePanel /> },
     ...(ownerId ? [
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
@@ -186,33 +187,6 @@ function LedgerPanel() {
           </CardFooter>
         </form>
       )}
-    </Card>
-  );
-}
-
-function ImportPanel({ signedIn }: { signedIn: boolean }) {
-  return (
-    <Card aria-labelledby="import-heading">
-      <CardHeader>
-        <CardTitle><h2 id="import-heading">Import</h2></CardTitle>
-        <CardDescription>Bring entries in from a CSV file.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-3">
-        {signedIn ? (
-          <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Import CSV
-          </Link>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Sign in as the owner to import a CSV.
-            </p>
-            <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Sign in
-            </Link>
-          </>
-        )}
-      </CardContent>
     </Card>
   );
 }

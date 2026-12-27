@@ -36,6 +36,8 @@ export function StepAccounts({
   headingRef,
   sourceAccounts,
   existingAccounts,
+  archivedAccounts,
+  onBringBack,
   drafts,
   onChange,
   preview,
@@ -48,6 +50,9 @@ export function StepAccounts({
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   sourceAccounts: string[];
   existingAccounts: Account[];
+  archivedAccounts: Account[];
+  /** Takes an account out of the archive and adds this one's entries to it. */
+  onBringBack: (name: string, accountId: string) => void;
   drafts: Record<string, AccountDraft>;
   onChange: (name: string, next: AccountDraft) => void;
   preview: ImportPreviewReport | null;
@@ -82,7 +87,7 @@ export function StepAccounts({
           const target = draft.action === "add" ? existingById.get(draft.accountId) : undefined;
           const isDuplicateTarget = draft.action === "add" && duplicateTargetIds.has(draft.accountId);
           // A new account keeps the ID of the one an earlier import made from this name.
-          const earlier = importedBefore && draft.action === "new" && previewAcc ? existingById.get(previewAcc.id) : undefined;
+          const earlier = importedBefore && draft.action === "new" && previewAcc ? existingById.get(previewAcc.id) ?? archivedAccounts.find(a => a.id === previewAcc.id) : undefined;
           const suggested = target?.name.trim().toLowerCase() === name.trim().toLowerCase();
 
           const added = previewAcc?.addedCents ?? 0;
@@ -146,15 +151,15 @@ export function StepAccounts({
                 <div className="flex flex-col gap-4">
                   {earlier && (
                     <Alert variant="warning">
-                      <AlertTitle>{earlier.name} was made by an earlier import of this account.</AlertTitle>
+                      <AlertTitle>{earlier.name} was made by an earlier import of this account{earlier.archived ? ", and is archived now" : ""}.</AlertTitle>
                       <div className="pt-2">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => onChange(name, { ...draft, action: "add", accountId: earlier.id, balance: undefined })}
+                          onClick={() => earlier.archived ? onBringBack(name, earlier.id) : onChange(name, { ...draft, action: "add", accountId: earlier.id, balance: undefined })}
                         >
-                          Add to {earlier.name}
+                          {earlier.archived ? `Bring back and add to ${earlier.name}` : `Add to ${earlier.name}`}
                         </Button>
                       </div>
                     </Alert>

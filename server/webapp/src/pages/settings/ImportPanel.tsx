@@ -1,0 +1,55 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
+
+import { invalidateLedger } from "@/api/ledger";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
+import { momentText } from "@/lib/dates";
+import { ExpandableList } from "../import/ExpandableList";
+import { AccessPanel, AccessRow, useAccessPanel } from "./AccessPanel";
+
+type PastImport = { id: number; at: number; count: number };
+
+/** Without `userId`, login is off and nobody has signed in. */
+export function ImportPanel({ userId }: { userId?: string }) {
+  return <AccessPanel title="Import" description="Bring entries in from a CSV file.">
+    {!userId && <p className="text-sm text-muted-foreground">Sign in as the owner to import a CSV.</p>}
+    {userId
+      ? <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Import CSV</Link>
+      : <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Sign in</Link>}
+    {userId && <PastImports userId={userId} />}
+  </AccessPanel>;
+}
+
+function PastImports({ userId }: { userId: string }) {
+  const client = useQueryClient();
+  const { data, busy, run, feedback } = useAccessPanel<{ imports: PastImport[] }>(userId, "/api/v1/auth/import");
+  const [chosen, setChosen] = useState<number>();
+  if (!data) return feedback;
+  if (!data.imports.length) return null;
+
+  const undo = (id: number) => {
+    setChosen(id);
+    void run(async () => {
+      await api.post("/api/v1/changes/undo", { id });
+      void invalidateLedger(client);
+      toast.add({ title: "Import undone.", type: "success" });
+    });
+  };
+  return <section aria-labelledby="past-imports" className="flex flex-col gap-3">
+    <h3 id="past-imports" className="font-semibold">Past imports</h3>
+    <ExpandableList items={data.imports} keyOf={item => item.id} className="flex flex-col gap-3" renderItem={({ id, at, count }) => {
+      const when = momentText(at);
+      return <div className="flex flex-col gap-2">
+        <AccessRow title={when} detail={`${count.toLocaleString()} ${count === 1 ? "entry" : "entries"}`}>
+          <Button variant="outline" size="sm" disabled={busy} aria-label={`Undo the import of ${when}`} onClick={() => undo(id)}>
+            {busy && chosen === id ? "Undoing…" : "Undo"}
+          </Button>
+        </AccessRow>
+        {chosen === id && feedback}
+      </div>;
+    }} />
+  </section>;
+}

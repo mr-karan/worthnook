@@ -320,6 +320,54 @@ test.each(["edit", "unclear", "delete", "rename"])("later %s blocks undo and cha
   expect(dump()).toEqual(before);
 });
 
+test("the list has only imports that are not undone, and undo works after the entry in its way is put back", async () => {
+  const { app, owner, save, call, entries, undo, dump } = setup();
+  const list = async () => (await send(app, "GET", base, undefined, owner)).body.imports as { id: number }[];
+  const empty = dump();
+  expect(await list()).toEqual([]);
+  const first = await save();
+  await call("transactions", { accountId: entries()[0]!.accountId, date: "2025-02-03", amountCents: -100 });
+  const later = entries().at(-1)!.id;
+  const second = await save(file + "2025-02-04,-2,Bank,Store,Food,\n",
+    { csv, accounts: [{ name: "Bank", action: "add", accountId: entries()[0]!.accountId, balance: "add" }] });
+  expect(await list()).toEqual([{ id: second.changeId, at: expect.any(Number), count: 1 }, { id: first.changeId, at: expect.any(Number), count: 1 }]);
+
+  const { body: { id: undoId } } = await undo(second.changeId);
+  expect(await list()).toMatchObject([{ id: first.changeId }]);
+  await undo(undoId);
+  expect(await list()).toHaveLength(2);
+  await undo(second.changeId);
+
+  expect((await undo(first.changeId)).body.blockers).toEqual([{ table: "transactions", id: later, date: "2025-02-03", payeeName: null, amountCents: -100 }]);
+  await call("transactions/" + later, undefined, "DELETE");
+  const { id, notes } = entries()[0]!;
+  await call("transactions/" + id, { notes: "later" }, "PATCH");
+  expect((await undo(first.changeId)).body.blockers).toEqual([{ table: "transactions", id, date: "2025-02-01", payeeName: "Cafe", amountCents: -310 }]);
+  await call("transactions/" + id, { notes }, "PATCH");
+  expect((await undo(first.changeId)).status).toBe(200);
+  expect(await list()).toEqual([]);
+  expect(dump()).toEqual(empty);
+});
+
+test("a deleted entry in the way is marked, and importing it again clears the way", async () => {
+  const { save, call, entries, undo } = setup();
+  const { changeId } = await save();
+  const { id, accountId } = entries()[0]!;
+  await call("transactions/" + id, undefined, "DELETE");
+  expect((await undo(changeId)).body.blockers).toMatchObject([{ id, deleted: true, payeeName: "Cafe" }]);
+  await save(file, { csv, accounts: [{ name: "Bank", action: "add", accountId, balance: "add" }], restoreDeleted: [2] });
+  expect((await undo(changeId)).status).toBe(200);
+  expect(entries()).toEqual([]);
+});
+
+test("an account imported before and then archived says to bring it back", async () => {
+  const { save, call, entries, upload } = setup();
+  await save();
+  await call("accounts/" + entries()[0]!.accountId, { archived: true }, "PATCH");
+  const { body } = await upload(file + "2025-02-04,-2,Bank,Store,Food,\n", choices);
+  expect(body.refused).toMatchObject([{ code: "account_exists", reason: "Bank was imported before and is archived. Bring it back, then add to it instead of making a new account." }]);
+});
+
 test("only a same-origin owner cookie can send either upload, before reading any of the body", async () => {
   const { app, db, session, owner, call } = setup();
   const tokens = [session, createSession(db, "owner", undefined, "read-only").token,
@@ -340,7 +388,13 @@ test("only a same-origin owner cookie can send either upload, before reading any
     expect((await app.request(path, { method: "POST", headers: owner, body })).status).toBe(400);
     expect((await app.request(path, { method: "POST", headers: owner, body: body.repeat(8) + "x" })).status).toBe(413);
   }
-  for (const tool of ["preview_import", "import_csv"]) {
+  expect((await send(app, "GET", base, undefined, owner)).status).toBe(200);
+  for (const headers of [member, ...tokens.map(token => ({ authorization: "Bearer " + token }))]) {
+    expect((await send(app, "GET", base, undefined, headers)).status).toBe(403);
+  }
+  expect((await send(app, "GET", base)).status).toBe(401);
+  expect((await send(demo.app, "GET", base, undefined, demo.owner)).status).toBe(403);
+  for (const tool of ["preview_import", "import_csv", "list_imports"]) {
     expect((await call("changes/preview", { steps: [{ tool }] })).body.code).toBe("unknown_step");
   }
 });

@@ -66,7 +66,7 @@
 <h2 id="check-the-file-and-choices">Check the file and choices</h2>
 <ol>
 <li><strong>File.</strong> Drop or choose your CSV. Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open <strong>How the file is written</strong> for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.</li>
-<li><strong>Accounts.</strong> For each account in the file, choose <strong>New account</strong> (with its type and the balance before the first entry), <strong>Add to existing</strong>, or <strong>Skip</strong>. An existing account with the same name is suggested automatically. When adding to an existing account, choose <strong>Keep today’s balance</strong> (for older history, adjusting the starting balance) or <strong>Add on top</strong> (for missing entries).</li>
+<li><strong>Accounts.</strong> For each account in the file, choose <strong>New account</strong> (with its type and the balance before the first entry), <strong>Add to existing</strong>, or <strong>Skip</strong>. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose <strong>Keep today’s balance</strong> (for older history, adjusting the starting balance) or <strong>Add on top</strong> (for missing entries).</li>
 <li><strong>Decisions.</strong> Shown only when something needs a choice, with matching rows grouped together:
 <ul>
 <li><strong>Categories.</strong> An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A category with only money in asks whether it is income or refunds.</li>
@@ -86,8 +86,8 @@
 <li>An entry you deleted by hand after an earlier import is listed as <strong>Deleted since the last import</strong> and left out unless you bring it back.</li>
 </ul>
 <h2 id="undo-and-backups">Undo and backups</h2>
-<p>One import is saved as one change. Choose <strong>Undo import</strong> right after saving to put accounts, categories and balances back as they were.</p>
-<p>If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way.</p>
+<p>One import is saved as one change. Choose <strong>Undo import</strong> right after saving, or later in <strong>Settings → Ledger → Import</strong>, to put accounts, categories and balances back as they were. That list shows every import that is not undone, with its date and number of entries.</p>
+<p>If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way. Put it back as it was, then undo the import from the list. If you deleted an imported entry, import the same file again and bring that entry back first.</p>
 <p>Before every import, Worthnook saves a backup in <code>backups/imports</code> on the server, even when scheduled backups are off. It keeps the newest three import backups apart from your scheduled backups.</p>
 <h2 id="what-doesnt-come-over">What doesn’t come over</h2>
 <p>Only entries, accounts, categories and payee category memories come over from a CSV. Plan amounts, targets, bills, schedules, tags, attachments, closed accounts and hidden categories are not imported.</p>

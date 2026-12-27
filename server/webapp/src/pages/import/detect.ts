@@ -28,6 +28,7 @@ export interface ParsedRecord {
 const MAX_COLUMNS = 200;
 const MAX_SCAN_RECORDS = 50_000;
 const MAX_VALUE_CHARS = 64;
+const MAX_NAME_CHARS = 200;
 
 /** Quote-aware CSV record scanner matching the server's physical line numbering. */
 export function scanRecords(text: string, delimiter: CsvDelimiter, maxRecords = MAX_SCAN_RECORDS): ParsedRecord[] {
@@ -132,6 +133,7 @@ function normalizeHeader(raw: string): string {
   return raw
     .replace(/^\ufeff/, "")
     .trim()
+    .slice(0, MAX_NAME_CHARS)
     .toLowerCase()
     .replace(/\([^)]*\)/g, " ")
     .replace(/[._-]+/g, " ")
@@ -153,8 +155,14 @@ const KNOWN_HEADERS = new Set([
   "currency", "ccy", "curr", "currency code",
 ]);
 
+/** Nothing for a cell longer than any date or amount, because the patterns below are slow on one padded with thousands of spaces. */
+function shortValue(raw: string): string {
+  const text = raw.trim();
+  return text.length > MAX_VALUE_CHARS ? "" : text;
+}
+
 function looksLikeDate(raw: string): boolean {
-  const text = raw.trim().replace(/[T ,]+\d{1,2}:\d{2}.*$/, "");
+  const text = shortValue(raw).replace(/[T ,]+\d{1,2}:\d{2}.*$/, "");
   if (!text) return false;
   if (/^\d{1,4}([-./])\d{1,2}\1\d{1,4}$/.test(text)) return true;
   if (/^\d{1,2}[-/. ][a-z]{3,9}[-/., ]+(?:\d{4}|\d{2})$/i.test(text)) return true;
@@ -163,7 +171,7 @@ function looksLikeDate(raw: string): boolean {
 }
 
 function looksLikeAmount(raw: string): boolean {
-  const trimmed = raw.trim();
+  const trimmed = shortValue(raw);
   if (!trimmed) return false;
   return /^[+-]?\s*\(?[^\d]*\d[\d,.\s'\u00a0\u202f]*\)?(?:\s*(?:dr|cr))?$/i.test(trimmed) && /\d/.test(trimmed);
 }
@@ -368,8 +376,8 @@ function isValidYmd(ymd: string): boolean {
 }
 
 export function parseDateInOrder(value: string, order: CsvDateOrder): string | null {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > MAX_VALUE_CHARS) return null;
+  const trimmed = shortValue(value);
+  if (!trimmed) return null;
   let text = trimmed.replace(/[T ,]+\d{1,2}:\d{2}.*$/, "");
   if (!text) return null;
   const named = /^(?<day>\d{1,2})[-/. ](?<month>[a-z]{3,9})[-/., ]+(?<year>\d{4}|\d{2})$/i.exec(text)
@@ -392,7 +400,7 @@ export function parseDateInOrder(value: string, order: CsvDateOrder): string | n
 }
 
 function isNamedMonthDate(value: string): boolean {
-  const text = value.trim().replace(/[T ,]+\d{1,2}:\d{2}.*$/, "");
+  const text = shortValue(value).replace(/[T ,]+\d{1,2}:\d{2}.*$/, "");
   return /^(?:\d{1,2}[-/. ][a-z]{3,9}[-/., ]+(?:\d{4}|\d{2})|[a-z]{3,9}\.? \d{1,2},? \d{4})$/i.test(text);
 }
 
@@ -447,8 +455,8 @@ export function detectDateOrder(values: string[]): DateOrderDetection {
 }
 
 function stripAmountDecorations(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > MAX_VALUE_CHARS) return null;
+  const trimmed = shortValue(raw);
+  if (!trimmed) return null;
   // Strip outer parens, signs, currency codes/symbols and Dr/Cr markers, matching server's amountPattern.
   const match = /^\(?[+-]?\s*(?:[^\d\s+-]{1,4}|[A-Z]{3})?\s*[+-]?(\d[\d.,'\s\u00a0\u202f]*)(?:[^\d\s+-]{1,4}|[A-Z]{3})?\)?\s*(?:dr|cr)?$/i.exec(trimmed);
   return match?.[1]?.trim() ?? null;
