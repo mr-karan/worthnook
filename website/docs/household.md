@@ -22,4 +22,8 @@ In **Settings**, open **Security** and choose **Add passkey**. Passkeys need HTT
 - **Android.** In Chrome, open the menu and tap **Install app** or **Add to Home screen**.
 - **Computer.** In Chrome or Edge, choose the install icon in the address bar.
 
+## Change how it looks
+
+In **Settings**, open **Appearance**. Choose light, dark or the same as your device, then one of four themes. The change is immediate and applies only to the browser you make it in.
+
 [![A purchase logged on a phone](https://worthnook.app/media/phone-log.webp)](https://worthnook.app/media/phone-log.mp4)

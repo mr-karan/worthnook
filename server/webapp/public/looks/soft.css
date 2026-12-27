@@ -1,0 +1,266 @@
+/* Soft: large round type and big targets, on filled shapes with no lines. Made for a phone in one hand. */
+
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 1000;
+    src: url("fonts/nunito-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 1000;
+    src: url("fonts/nunito-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+[data-look="soft"] {
+    color-scheme: light;
+    --background: oklch(94.5% 0.014 330);
+    --browser-bar: #f3eaf1;
+    --foreground: oklch(28% 0.045 335);
+    --card: oklch(100% 0 0);
+    --card-foreground: oklch(28% 0.045 335);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: oklch(28% 0.045 335);
+    --primary: oklch(43% 0.14 345);
+    --primary-foreground: oklch(100% 0 0);
+    --secondary: oklch(94.8% 0.014 335);
+    --secondary-foreground: oklch(28% 0.045 335);
+    --muted: oklch(94.8% 0.014 335);
+    --muted-foreground: oklch(46% 0.035 335);
+    --accent: oklch(92.5% 0.03 340);
+    --accent-foreground: oklch(28% 0.045 335);
+    --destructive: oklch(49% 0.18 27);
+    --positive: oklch(44% 0.12 155);
+    --transfer: oklch(48% 0.11 245);
+    --met: oklch(50% 0.15 270);
+    --warning: oklch(53% 0.12 82);
+    --border: oklch(91% 0.018 335);
+    --input: oklch(90% 0.02 335);
+    --control-border: oklch(60% 0.03 335);
+    --ring: oklch(50% 0.17 345);
+    --money-in: oklch(43% 0.1 162);
+    --money-out: oklch(49% 0.15 33);
+    --money-in-soft: oklch(92% 0.06 162);
+    --warning-soft: oklch(91.5% 0.09 88);
+    --money-out-soft: oklch(90% 0.055 32);
+    --funded: var(--money-in);
+    --control-edge: transparent;
+    --control-fill: var(--card);
+    --panel: oklch(87.5% 0.045 348);
+    --panel-foreground: oklch(28% 0.07 340);
+    --panel-muted: oklch(40% 0.075 340);
+    --sidebar: oklch(100% 0 0);
+    --sidebar-foreground: oklch(28% 0.045 335);
+    --sidebar-primary: oklch(43% 0.14 345);
+    --sidebar-primary-foreground: oklch(100% 0 0);
+    --sidebar-accent: oklch(93% 0.025 340);
+    --sidebar-border: oklch(92% 0.016 335);
+    --sidebar-negative: oklch(49% 0.18 27);
+    --sidebar-ring: oklch(50% 0.17 345);
+
+    --face-text: "Nunito", "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+    --face-title: var(--face-text);
+    --face-figure: var(--face-text);
+    --face-number: initial;
+    --size-xs: 0.875rem;
+    --size-sm: 1rem;
+    --size-base: 1.0625rem;
+    --size-lg: 1.25rem;
+    --size-xl: 1.375rem;
+    --size-2xl: 1.75rem;
+    --weight-medium: 600;
+    --weight-semibold: 700;
+    --weight-bold: 800;
+    --title-size: clamp(2rem, 1.6rem + 1.4cqi, 2.625rem);
+    --title-weight: 900;
+    --title-tracking: -0.025em;
+    --sheet-title-size: 1.375rem;
+    --sheet-title-weight: 800;
+    --sheet-title-tracking: -0.01em;
+    --figure-scale: 1.25;
+    --figure-weight: 900;
+    --figure-tracking: -0.03em;
+    --eyebrow-case: none;
+    --eyebrow-tracking: 0;
+    --eyebrow-weight: 700;
+
+    --corner-mark: 0.625rem;
+    --corner-text: 0.75rem;
+    --corner-check: 0.4375rem;
+    --corner-control: 1.5rem;
+    --corner-item: 1rem;
+    --corner-sheet: 1.75rem;
+    --corner-dialog: 2rem;
+    --corner-pill: calc(infinity * 1px);
+
+    --edge: 0px;
+    --lift-low: 0 0 #0000;
+    --lift-card: 0 0 #0000;
+    --lift-menu: 0 12px 32px -8px oklch(28% 0.07 340 / 0.22);
+    --lift-float: 0 12px 32px -8px oklch(28% 0.07 340 / 0.22);
+    --lift-dialog: 0 24px 60px -12px oklch(28% 0.07 340 / 0.3);
+    --scrim: oklch(28% 0.07 340 / 0.35);
+    --scrim-blur: 0px;
+
+    --spacing: 0.28125rem;
+    --touch: 3rem;
+    --rail-width: 17.5rem;
+    --bottom-bar-height: 5rem;
+
+    --bar: 0.75rem;
+    --bar-thin: 0.375rem;
+    --bar-thick: 0.875rem;
+    --column-width: 64%;
+    --column-most: 2.25rem;
+    --column-corner: 0.75rem;
+    --grid-line: none;
+    --grid-ink: transparent;
+
+    --motion-quick: 160ms;
+    --motion: 180ms;
+    --motion-slow: 260ms;
+    --landscape: none;
+}
+
+[data-look="soft"][data-theme="dark"] {
+    color-scheme: dark;
+    --background: oklch(18% 0.02 335);
+    --browser-bar: #170e15;
+    --foreground: oklch(94% 0.012 335);
+    --card: oklch(24% 0.026 335);
+    --card-foreground: oklch(94% 0.012 335);
+    --popover: oklch(27% 0.028 335);
+    --popover-foreground: oklch(94% 0.012 335);
+    --primary: oklch(81% 0.1 345);
+    --primary-foreground: oklch(22% 0.05 340);
+    --secondary: oklch(28% 0.028 335);
+    --secondary-foreground: oklch(94% 0.012 335);
+    --muted: oklch(28% 0.028 335);
+    --muted-foreground: oklch(77% 0.025 335);
+    --accent: oklch(32% 0.04 338);
+    --accent-foreground: oklch(94% 0.012 335);
+    --destructive: oklch(79% 0.13 25);
+    --positive: oklch(86% 0.12 155);
+    --transfer: oklch(82% 0.09 245);
+    --met: oklch(78% 0.11 275);
+    --warning: oklch(85% 0.12 78);
+    --border: oklch(31% 0.028 335);
+    --input: oklch(36% 0.03 335);
+    --control-border: oklch(62% 0.03 335);
+    --ring: oklch(80% 0.12 345);
+    --money-in: oklch(81% 0.1 162);
+    --money-out: oklch(78% 0.11 42);
+    --money-in-soft: oklch(35% 0.055 165);
+    --warning-soft: oklch(38% 0.06 85);
+    --money-out-soft: oklch(36% 0.075 32);
+    --funded: var(--money-in);
+    --control-edge: transparent;
+    --control-fill: var(--card);
+    --panel: oklch(36% 0.075 342);
+    --panel-foreground: oklch(95% 0.02 340);
+    --panel-muted: oklch(86% 0.045 342);
+    --sidebar: oklch(24% 0.026 335);
+    --sidebar-foreground: oklch(94% 0.012 335);
+    --sidebar-primary: oklch(81% 0.1 345);
+    --sidebar-primary-foreground: oklch(22% 0.05 340);
+    --sidebar-accent: oklch(32% 0.04 338);
+    --sidebar-border: oklch(31% 0.028 335);
+    --sidebar-negative: oklch(79% 0.13 25);
+    --sidebar-ring: oklch(80% 0.12 345);
+    --lift-menu: 0 12px 32px -8px rgb(0 0 0 / 0.5);
+    --lift-float: 0 12px 32px -8px rgb(0 0 0 / 0.5);
+    --lift-dialog: 0 24px 60px -12px rgb(0 0 0 / 0.6);
+    --scrim: rgb(0 0 0 / 0.55);
+}
+
+[data-look="soft"] {
+    /* The rail is a card of its own, and the page you are on is a filled pill. */
+    & .workspace-rail {
+        margin: 0.875rem 0 0.875rem 0.875rem;
+        border-radius: var(--corner-dialog);
+        & a { border-radius: var(--corner-pill); }
+        & a[aria-current="page"] { background: var(--primary); color: var(--primary-foreground); }
+        & nav { scrollbar-width: none; }
+    }
+
+    /* On a phone the bar floats, with one filled shape under the page you are on. */
+    & nav[aria-label="Primary"] {
+        position: absolute;
+        z-index: 10;
+        inset: auto 0.625rem calc(0.625rem + env(safe-area-inset-bottom));
+        padding: 0.3125rem;
+        height: calc(var(--bottom-bar-height) - 0.625rem);
+        border: 0;
+        border-radius: var(--corner-pill);
+        background: var(--card);
+        box-shadow: var(--lift-float);
+        & a { border-radius: var(--corner-pill); }
+        & a[aria-current="page"] {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            & > span { background: transparent; }
+        }
+    }
+
+    &[data-bottom-bar] main > div { padding-block-end: calc(var(--bottom-inset) + 1.5rem); }
+
+    /* Rows are separate shapes on the ground, with space between them. */
+    & .surface:has(.plan-table) { background: transparent; overflow: visible; }
+    & .plan-table {
+        border-collapse: separate;
+        border-spacing: 0 0.375rem;
+        & [data-slot="plan-category"] { background: var(--card); &:is(:hover, [data-selected]) { background: var(--accent); } }
+        & tr { border: 0; }
+        & td:first-child { border-start-start-radius: 1.25rem; border-end-start-radius: 1.25rem; }
+        & td:last-child { border-start-end-radius: 1.25rem; border-end-end-radius: 1.25rem; }
+        & [data-slot="plan-group"] { background: transparent; font-size: var(--size-base); }
+        & [data-slot="category-mark"] { border-radius: var(--corner-pill); }
+        & [data-slot="badge"] { border-radius: var(--corner-pill); padding-inline: 0.875rem; }
+    }
+
+    /* A chart column stands in a pale column of its own. */
+    & [data-slot="column"] { border-radius: var(--column-corner); }
+    & li:has([data-slot="column"])::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        margin-inline: auto;
+        inline-size: var(--column-width);
+        max-inline-size: var(--column-most);
+        border-radius: var(--column-corner);
+        background: var(--muted);
+    }
+
+    /* A white button on a white sheet needs a fill to be seen. */
+    & :is(.surface, [data-slot="card"], [role="dialog"], [role="alertdialog"]) { --control-fill: var(--accent); }
+
+    & .plan-filters > [aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+    & .view-strip {
+        background: var(--accent);
+        border-radius: calc(var(--corner-control) + var(--spacing));
+        & > :is([aria-current="page"], [aria-pressed="true"], [data-active]) {
+            border-color: transparent;
+            background: var(--primary);
+            color: var(--primary-foreground);
+        }
+    }
+}
+
+/* Large type needs the room its icons take on a phone. */
+@container page (width < 30rem) {
+    [data-look="soft"] main header button:not([aria-label]) > svg:first-child { display: none; }
+}
+
+@container plan (width < 34rem) {
+    [data-look="soft"] .plan-table tr { grid-template-columns: minmax(0, 1fr) 10rem; & > * { width: auto; } }
+    [data-look="soft"] .plan-table [data-slot="plan-category"] { border-radius: 1.25rem; margin-block-end: 0.375rem; }
+}
+
+@container plan (width >= 34rem) {
+    [data-look="soft"] .plan-table thead th:last-child { width: 10rem; }
+}

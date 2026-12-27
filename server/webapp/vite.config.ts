@@ -44,6 +44,9 @@ export default defineConfig({
         navigateFallback: "/app/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/docs(?:\/|$)/],
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        // A look's fonts are kept from the first time it is used, not fetched for people who never choose it.
+        globIgnores: ["looks/fonts/**"],
+        runtimeCaching: [{ urlPattern: /\/app\/looks\/fonts\//, handler: "CacheFirst", options: { cacheName: "look-fonts" } }],
       },
       devOptions: { enabled: false },
     }),

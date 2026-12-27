@@ -33,8 +33,7 @@ last column. The category sheet shows the full activity and carryover.
 Select a category to open a side panel on wide screens or a sheet on narrow
 ones. Long names can wrap. Keep amounts aligned and tabular.
 
-Check the smallest phone width, a tablet, and a desktop in light and dark
-themes. Try long account names, card debt, zero available, refunds, incomplete
+Check the smallest phone width, a tablet, and a desktop in light and dark. Try long account names, card debt, zero available, refunds, incomplete
 setup, and an unreachable server. Use seeded data for screenshots.
 
 ## Visual language
@@ -43,11 +42,21 @@ Colours, type, corners, depth, spacing and motion are tokens in
 [original.css](src/original.css). [index.css](src/index.css) maps them to
 utilities. Use `surface` for a sheet on the page, `lead` for the one panel with
 the page's main figure, `meter` for a bar and `view-strip` for a row of views.
-The locally hosted fonts are Figtree for controls and rows, and Bricolage
+A theme changes all of these. Original is the default. The others are one file
+each in [public/looks](public/looks), fetched when somebody looks at one:
+its tokens for light and dark, and a few rules for what tokens cannot say. The
+root's `data-look` names the theme, called a look in code, and `data-theme` is
+light or dark. Components never ask which theme is on. Take corners, edges,
+shadows and sizes from the tokens, and check a new screen in every theme.
+To add a theme, write its file, then name it in `src/lib/look.ts`, `index.html`
+and `AppearancePanel.tsx`. The tests check its contrast and that no token is
+missing.
+
+Original's locally hosted fonts are Figtree for controls and rows, and Bricolage
 Grotesque for titles and lead figures. Both need the Latin Extended subset
 for the rupee sign.
 
-Keep the navigation rail dark in both themes. Use its own high-contrast
+Keep Original's navigation rail dark in light and in dark. Use its own high-contrast
 colours for actions, focus and shortfalls. Reserve the valley illustration
 for the welcome screen and the main planning decision. Pair each status colour
 with text. Red signals a cash shortfall or overdue bill. Amber signals a

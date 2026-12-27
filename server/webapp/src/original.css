@@ -1,4 +1,5 @@
-/* The look: every colour, size, corner, shadow and duration the app uses. index.css maps them to utilities. */
+/* Original, the default look: every colour, size, corner, shadow and duration the app uses. index.css maps them
+ * to utilities. The other looks set the same names in public/looks/, and lib/look.ts switches between them. */
 
 /* Figtree for interface text, Bricolage Grotesque for titles and lead figures (OFL, texts beside the files).
  * Each family loads two subsets: ₹ (U+20B9) lives only in latin-ext. */
@@ -37,10 +38,13 @@
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* In a layer, so another look wins whichever file loads first. */
 @layer theme {
 /* Light: white sheets on a cool neutral ground; one teal panel carries each page's lead figure. */
-:root {
+:root,
+[data-look="original"] {
     --background: oklch(97.8% 0.005 172);
+    --browser-bar: #f7fbf7;
     --foreground: oklch(25% 0.026 190);
     --card: oklch(100% 0 0);
     --card-foreground: oklch(25% 0.026 190);
@@ -90,8 +94,8 @@
     --face-text: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;
     --face-title: "Bricolage Grotesque", var(--face-text);
     --face-figure: var(--face-title);
-    /* Amounts in rows. */
-    --face-number: inherit;
+    /* Amounts in rows. `initial` leaves them in the font around them. */
+    --face-number: initial;
     --size-xs: 0.75rem;
     --size-sm: 0.875rem;
     --size-base: 1rem;
@@ -128,8 +132,7 @@
     --edge: 1px;
     --lift-low: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     --lift-menu: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --lift-card: 0 10px 15px -3px var(--card-shade), 0 4px 6px -4px var(--card-shade);
-    --card-shade: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --lift-card: 0 10px 15px -3px color-mix(in oklab, var(--foreground) 5%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--foreground) 5%, transparent);
     --lift-float: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --lift-dialog: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
     --scrim: color-mix(in oklab, #000 30%, transparent);
@@ -157,8 +160,10 @@
 }
 
 /* Dark: the rail sits a step below the ground; sheets and the teal panel sit a step above it. */
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-look="original"][data-theme="dark"] {
     --background: oklch(17% 0.013 198);
+    --browser-bar: #0b1111;
     --foreground: oklch(94% 0.006 240);
     --card: oklch(21.5% 0.016 198);
     --card-foreground: oklch(94% 0.006 240);

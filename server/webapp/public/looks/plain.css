@@ -1,0 +1,249 @@
+/* Plain: black on white with solid frames. For bright sun, tired eyes and anyone who wants no decoration. */
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url("fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+[data-look="plain"] {
+    color-scheme: light;
+    --background: oklch(100% 0 0);
+    --browser-bar: #ffffff;
+    --foreground: oklch(12% 0 0);
+    --card: oklch(100% 0 0);
+    --card-foreground: oklch(12% 0 0);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: oklch(12% 0 0);
+    --primary: oklch(12% 0 0);
+    --primary-foreground: oklch(100% 0 0);
+    --secondary: oklch(94% 0 0);
+    --secondary-foreground: oklch(12% 0 0);
+    --muted: oklch(94% 0 0);
+    --muted-foreground: oklch(36% 0 0);
+    --accent: oklch(91% 0.13 100);
+    --accent-foreground: oklch(12% 0 0);
+    --destructive: oklch(42% 0.17 28);
+    --positive: oklch(38% 0.11 150);
+    --transfer: oklch(40% 0.13 255);
+    --met: oklch(42% 0.18 270);
+    --warning: oklch(43% 0.095 70);
+    --border: oklch(12% 0 0);
+    --input: oklch(12% 0 0);
+    --control-border: oklch(12% 0 0);
+    --ring: oklch(45% 0.2 262);
+    --money-in: oklch(38% 0.1 152);
+    --money-out: oklch(43% 0.16 32);
+    --money-in-soft: oklch(92.5% 0.07 152);
+    --warning-soft: oklch(91% 0.13 100);
+    --money-out-soft: oklch(89% 0.06 25);
+    --funded: var(--money-in);
+    --control-edge: var(--control-border);
+    --control-fill: var(--card);
+    --panel: oklch(88% 0.17 98);
+    --panel-foreground: oklch(12% 0 0);
+    --panel-muted: oklch(25% 0 0);
+    --sidebar: oklch(100% 0 0);
+    --sidebar-foreground: oklch(12% 0 0);
+    --sidebar-primary: oklch(12% 0 0);
+    --sidebar-primary-foreground: oklch(100% 0 0);
+    --sidebar-accent: oklch(91% 0.13 100);
+    --sidebar-border: oklch(12% 0 0);
+    --sidebar-negative: oklch(42% 0.17 28);
+    --sidebar-ring: oklch(45% 0.2 262);
+
+    --face-text: "Atkinson Hyperlegible Next", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --face-title: var(--face-text);
+    --face-figure: var(--face-text);
+    --face-number: initial;
+    --size-xs: 0.875rem;
+    --size-sm: 1rem;
+    --size-base: 1.0625rem;
+    --size-lg: 1.1875rem;
+    --size-xl: 1.375rem;
+    --size-2xl: 1.625rem;
+    --weight-medium: 500;
+    --weight-semibold: 700;
+    --weight-bold: 800;
+    --title-size: clamp(2rem, 1.5rem + 1.8cqi, 2.75rem);
+    --title-weight: 800;
+    --title-tracking: -0.03em;
+    --sheet-title-size: 1.375rem;
+    --sheet-title-weight: 800;
+    --sheet-title-tracking: -0.015em;
+    --figure-scale: 1.1;
+    --figure-weight: 800;
+    --figure-tracking: -0.03em;
+    --eyebrow-case: none;
+    --eyebrow-tracking: 0;
+    --eyebrow-weight: 700;
+
+    --corner-mark: 0px;
+    --corner-text: 0px;
+    --corner-check: 0px;
+    --corner-control: 0px;
+    --corner-item: 0px;
+    --corner-sheet: 0px;
+    --corner-dialog: 0px;
+    --corner-pill: 0px;
+
+    --edge: 2px;
+    --lift-low: 0 0 #0000;
+    --lift-card: 0 0 #0000;
+    --lift-menu: 0 0 0 2px var(--border);
+    --lift-float: 0 0 0 2px var(--border);
+    --lift-dialog: 0 0 0 3px var(--border);
+    --scrim: rgb(0 0 0 / 0.6);
+    --scrim-blur: 0px;
+
+    --spacing: 0.25rem;
+    --touch: 3rem;
+    --rail-width: 16rem;
+    --bottom-bar-height: 4rem;
+
+    --bar: 0.875rem;
+    --bar-thin: 0.5rem;
+    --bar-thick: 1rem;
+    --column-width: 80%;
+    --column-most: 2.5rem;
+    --column-corner: 0px;
+    --grid-line: solid;
+    --grid-ink: oklch(75% 0 0);
+
+    --motion-quick: 1ms;
+    --motion: 1ms;
+    --motion-slow: 1ms;
+    --landscape: none;
+}
+
+[data-look="plain"][data-theme="dark"] {
+    color-scheme: dark;
+    --background: oklch(0% 0 0);
+    --browser-bar: #000000;
+    --foreground: oklch(100% 0 0);
+    --card: oklch(0% 0 0);
+    --card-foreground: oklch(100% 0 0);
+    --popover: oklch(14% 0 0);
+    --popover-foreground: oklch(100% 0 0);
+    --primary: oklch(90% 0.17 98);
+    --primary-foreground: oklch(0% 0 0);
+    --secondary: oklch(22% 0 0);
+    --secondary-foreground: oklch(100% 0 0);
+    --muted: oklch(22% 0 0);
+    --muted-foreground: oklch(84% 0 0);
+    --accent: oklch(33% 0.05 98);
+    --accent-foreground: oklch(100% 0 0);
+    --destructive: oklch(80% 0.13 25);
+    --positive: oklch(87% 0.15 150);
+    --transfer: oklch(84% 0.09 245);
+    --met: oklch(80% 0.11 275);
+    --warning: oklch(88% 0.13 80);
+    --border: oklch(80% 0 0);
+    --input: oklch(80% 0 0);
+    --control-border: oklch(88% 0 0);
+    --ring: oklch(85% 0.12 235);
+    --money-in: oklch(86% 0.14 152);
+    --money-out: oklch(80% 0.12 35);
+    --money-in-soft: oklch(34% 0.07 152);
+    --warning-soft: oklch(38% 0.07 90);
+    --money-out-soft: oklch(35% 0.09 28);
+    --funded: var(--money-in);
+    --control-edge: var(--control-border);
+    --control-fill: var(--card);
+    --panel: oklch(0% 0 0);
+    --panel-foreground: oklch(90% 0.17 98);
+    --panel-muted: oklch(100% 0 0);
+    --sidebar: oklch(0% 0 0);
+    --sidebar-foreground: oklch(100% 0 0);
+    --sidebar-primary: oklch(90% 0.17 98);
+    --sidebar-primary-foreground: oklch(0% 0 0);
+    --sidebar-accent: oklch(33% 0.05 98);
+    --sidebar-border: oklch(80% 0 0);
+    --sidebar-negative: oklch(80% 0.13 25);
+    --sidebar-ring: oklch(85% 0.12 235);
+    --grid-ink: oklch(45% 0 0);
+    --scrim: rgb(60 60 60 / 0.7);
+}
+
+[data-look="plain"] {
+    & :is(.lead, main div.bg-money-out-soft) { border: 2px solid var(--border); }
+
+    & .workspace-rail {
+        border-inline-end: 2px solid var(--border);
+        & a[aria-current="page"] { background: var(--primary); color: var(--primary-foreground); }
+    }
+    & nav[aria-label="Primary"] {
+        border-block-start: 2px solid var(--border);
+        & a { color: var(--foreground); }
+        & a[aria-current="page"] {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            & > span { background: transparent; }
+        }
+    }
+
+    & :is([data-slot="button"], .border-control-edge) { border-width: 2px; }
+    & :is([data-variant="surface"], .auth-landscape) { border: 2px solid var(--border); box-shadow: none; }
+    & a.border-control-edge { border-color: var(--control-edge); }
+    & [data-slot="table-header"] tr { border-block-end: 2px solid var(--border); }
+    & [data-slot="plan-group"] {
+        /* This band is the other way round, so its inks are the other shade's. */
+        --money-in: oklch(86% 0.14 152);
+        --money-out: oklch(80% 0.12 35);
+        --muted-foreground: oklch(84% 0 0);
+        --ring: oklch(85% 0.12 235);
+        background: var(--foreground);
+        color: var(--background);
+    }
+    &[data-theme="dark"] [data-slot="plan-group"] {
+        --money-in: oklch(38% 0.1 152);
+        --money-out: oklch(43% 0.16 32);
+        --muted-foreground: oklch(36% 0 0);
+        --ring: oklch(45% 0.2 262);
+    }
+    & [data-slot="plan-group"] :is(button, small) { color: inherit; }
+    & [data-slot="category-mark"] { background: transparent; color: var(--foreground); }
+    & [data-slot="badge"] { border: 2px solid var(--foreground); }
+
+    /* A bar is an outlined box that fills up. */
+    & :is(.meter, .funding-progress, [data-slot="progress-track"]) { background: var(--card); outline: 1.5px solid var(--foreground); }
+
+    /* A link is underlined before anyone points at it. */
+    & main :is(a, summary).text-primary { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+    & [data-slot="toggle-group-item"][aria-pressed="true"],
+    & .plan-filters > [aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+    & .view-strip {
+        background: transparent;
+        padding: 0;
+        border: 2px solid var(--border);
+        & > :is([aria-current="page"], [aria-pressed="true"], [data-active]) {
+            background: var(--primary);
+            color: var(--primary-foreground);
+        }
+    }
+}
+
+/* Large type needs the room its icons take on a phone. */
+@container page (width < 30rem) {
+    [data-look="plain"] main header button:not([aria-label]) > svg:first-child { display: none; }
+}
+
+/* Bold amounts in framed marks are wide. */
+@container plan (width >= 34rem) {
+    [data-look="plain"] .plan-table thead th:last-child { width: 10rem; }
+}
+@container plan (width < 34rem) {
+    [data-look="plain"] .plan-table tr { grid-template-columns: minmax(0, 1fr) 9.75rem; & > * { width: auto; } }
+}

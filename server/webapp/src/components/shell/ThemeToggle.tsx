@@ -12,7 +12,7 @@ export function ThemeToggle({
 }) {
   const { theme, toggle } = useTheme();
   const Icon = theme === "dark" ? Sun : Moon;
-  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   if (iconOnly) {
     return (
@@ -25,7 +25,7 @@ export function ThemeToggle({
   return (
     <Button variant="ghost" className={className} onClick={toggle} aria-label={label}>
       <Icon data-icon="inline-start" />
-      {theme === "dark" ? "Light theme" : "Dark theme"}
+      {theme === "dark" ? "Light mode" : "Dark mode"}
     </Button>
   );
 }

@@ -63,7 +63,7 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
     <section className="flex flex-col gap-3 rounded-lg border bg-card p-4" aria-label="Target">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Target</h3>
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground caps">Target</h3>
           <p className="text-sm font-medium" data-slot="target-sentence">{targetSentence(target)}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
@@ -174,7 +174,7 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border bg-card p-4" aria-label="Edit target">
-      {!goal && <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{initial ? "Edit target" : "New target"}</h3>}
+      {!goal && <h3 className="text-xs font-medium tracking-wide text-muted-foreground caps">{initial ? "Edit target" : "New target"}</h3>}
       {!goal && <Tabs value={kind} onValueChange={(value: TargetKind) => setKind(value)}>
         <TabsList className="w-full">
           <TabsTrigger value="monthly">Monthly</TabsTrigger>

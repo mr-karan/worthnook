@@ -36,7 +36,7 @@ import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 type Column = "date" | "payee" | "category" | "notes" | "account" | "amount";
 const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "account", "amount"];
 
-const HEAD = "text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground";
+const HEAD = "text-xs font-semibold caps tracking-[0.06em] text-muted-foreground";
 const CELL = "flex min-w-0 items-center px-2";
 const MONEY_CELL = "justify-end gap-1.5 text-right tabular-nums";
 const ROW = "col-span-full grid grid-cols-subgrid";

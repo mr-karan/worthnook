@@ -20,6 +20,7 @@ import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
 import { formatPeriodRange } from "./overview/periodDates";
 import { AgentsPanel } from "./settings/AgentsPanel";
 import { AlertsPanel } from "./settings/AlertsPanel";
+import { AppearancePanel } from "./settings/AppearancePanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
@@ -35,6 +36,7 @@ export function SettingsPage() {
   const ownerId = user?.role === "owner" && !data?.demo ? user.id : undefined;
   const sections = [
     { id: "ledger", label: "Ledger", content: <><LedgerPanel /><TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
+    { id: "appearance", label: "Appearance", content: <AppearancePanel /> },
     ...(ownerId ? [
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
       { id: "alerts", label: "Alerts", content: <AlertsPanel userId={ownerId} /> },
@@ -54,7 +56,7 @@ export function SettingsPage() {
       <nav aria-label="Settings" className={cn("view-strip flex flex-wrap gap-1 @3xl/page:flex-col", sections.length > 5 && "max-sm:grid max-sm:grid-cols-3")}>
         {sections.map(section => <Link key={section.id} to={"#" + section.id}
           aria-current={section === current ? "page" : undefined}
-          className="focus-ring flex min-h-11 grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
+          className="focus-ring flex min-h-(--touch) grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
           {section.label}
         </Link>)}
       </nav>

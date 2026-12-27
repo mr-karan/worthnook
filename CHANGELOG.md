@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+This version does not change the database.
+
+### Added
+
+- **Themes** change the type, shapes, spacing and colours of the whole app. In **Settings**, open **Appearance** and choose one from its preview. **Ledger** has ruled lines, small rows and typewriter amounts. **Soft** has large round type and shapes, with no lines. **Plain** is black, white and yellow with thick frames, and is the easiest to read. **Original** is the look you have now, and stays until you choose another.
+- Every theme has light and dark. **Appearance** can also set the app back to the same as your device. Your choice is saved in the browser you make it in.
+
+### Changed
+
+- The browser bar and the installed app's title bar take the colour of the page.
+
 ## [0.10.0] - 2026-12-27
 
 Updating from 0.9.0 adds one empty table, for access that only adds expenses, and one empty column in the change history. It changes no entries. To go back to 0.9.0, start the old version on the same database. It refuses these tokens, and keeps the expenses they added. If you restore a backup there, it does not pause these tokens, so pause or revoke them after you update again.
