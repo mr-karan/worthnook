@@ -26,12 +26,12 @@ function Client() {
   return null;
 }
 const refresh = () => void invalidateLedger(client);
-/** Waits until nothing loads and the register has stopped drawing. */
+/** Waits until nothing loads and the register has stopped drawing, past the 250 ms payee search timer that can draw it once more. */
 async function settled() {
   for (let last = -1; last !== draws;) {
     last = draws;
     await waitFor(() => expect(client.isFetching()).toBe(0));
-    await act(() => new Promise((done) => setTimeout(done, 50)));
+    await act(() => new Promise((done) => setTimeout(done, 300)));
   }
 }
 

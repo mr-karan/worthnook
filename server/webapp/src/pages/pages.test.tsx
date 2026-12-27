@@ -1,10 +1,11 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "@/App";
 import type { OverviewResponse } from "@/api/overview";
 import { authStatus, bootstrap, mockServer, plan, renderPage, stubMatchMedia } from "@/test/harness";
+import { PAGES } from "./pages";
 
 const month = (asOf: string, spendingCents: number): OverviewResponse => ({
   currencyCode: "INR", otherCategoryCents: 0, categories: [], recentActivity: [],
@@ -37,6 +38,8 @@ function serve(asked: Record<string, unknown> = {}) {
   });
 }
 
+// The server here answers at once, so the preload would finish before a slow page import and never look beside the month on screen.
+beforeAll(async () => { await Promise.all(Object.values(PAGES).map((page) => page.load())); });
 beforeEach(() => { offline = false; stubMatchMedia((query) => query.includes("1024px")); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
