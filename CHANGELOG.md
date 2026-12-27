@@ -13,6 +13,7 @@ Updating from 0.9.0 adds one empty table, for access that only adds expenses, an
 
 ### Fixed
 
+- After an update, an open page moves to the new version by itself. If you have clicked or typed something, it waits until you open another page, so nothing you typed is lost. The page you have open during the update to this version still needs one reload.
 - If you go back a version, a token whose access level the older version does not know is refused. Before, it got full access. This protects going back to this version and later ones.
 - A list of changes with a wrong value in one step (`make_changes`, `preview_changes`) now says which step and field is wrong. Before, it answered "Internal server error".
 

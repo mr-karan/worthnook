@@ -16,30 +16,24 @@ type RecoveryOptions = {
   };
 };
 
+/** At most one automatic reload in 30 seconds, so none can repeat forever. Hardened browser modes deny storage, and then there is none. */
+export function claimReload({ now = Date.now, storage }: Pick<RecoveryOptions, "now" | "storage"> = {}): boolean {
+  try {
+    const store = storage ?? window.sessionStorage;
+    const last = store.getItem(RECOVERY_KEY);
+    if (last !== null && now() - Number(last) < RECOVERY_COOLDOWN_MS) return false;
+    store.setItem(RECOVERY_KEY, String(now()));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A deploy removed this tab's hashed lazy-route asset; reload once, and the session guard stops a reload loop. */
 export async function recoverFromStaleBuild(options: RecoveryOptions = {}): Promise<boolean> {
-  const now = options.now ?? Date.now;
   const reload = options.reload ?? (() => window.location.reload());
-  const storage = options.storage ?? window.sessionStorage;
   const serviceWorker = options.serviceWorker ?? navigator.serviceWorker;
-  let recoveredValue: string | null = null;
-  try {
-    recoveredValue = storage.getItem(RECOVERY_KEY);
-  } catch {
-    // Hardened browser modes deny storage, and without a loop guard a reload could repeat forever.
-    return false;
-  }
-  const recoveredAt = recoveredValue === null ? Number.NaN : Number(recoveredValue);
-
-  if (Number.isFinite(recoveredAt) && now() - recoveredAt < RECOVERY_COOLDOWN_MS) {
-    return false;
-  }
-
-  try {
-    storage.setItem(RECOVERY_KEY, String(now()));
-  } catch {
-    return false;
-  }
+  if (!claimReload(options)) return false;
 
   try {
     const registration = await serviceWorker.getRegistration("/app/");
