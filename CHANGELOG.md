@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.0] - 2026-12-27
 
 Updating from 0.8.0 adds one empty table, for saved reports, and one column, for tags. To go back to 0.8.0 or 0.7.0, start the old version again. You do not need to restore a backup. The old version ignores saved reports and tags, and keeps them, with these limits:
 
