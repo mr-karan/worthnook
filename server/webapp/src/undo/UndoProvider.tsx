@@ -15,6 +15,7 @@ import { useUpdateTransaction, type TransactionUpdate } from "@/api/transactions
 import { useSession } from "@/hooks/useSession";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateLedger } from "@/api/ledger";
+import { api, ApiError } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
 
 const MAX_ENTRIES = 25;
@@ -38,17 +39,25 @@ export interface TrackTxnEdit {
   label: string;
 }
 
+/** One saved change the server can take back by its ID. */
+export interface TrackChange {
+  changeId: number;
+  label: string;
+}
+
 type UndoEntry =
   | ({ kind: "assign" } & TrackAssign)
   | { kind: "plan"; undo: ApplyInput; label: string }
   | ({ kind: "txnCategory" } & TrackTxnCategory)
-  | ({ kind: "txnEdit" } & TrackTxnEdit);
+  | ({ kind: "txnEdit" } & TrackTxnEdit)
+  | ({ kind: "change" } & TrackChange);
 
 interface UndoState {
   trackAssign: (info: TrackAssign) => void;
   trackPlan: (info: { undo: ApplyInput; label: string }) => void;
   trackTxnCategory: (info: TrackTxnCategory) => void;
   trackTxnEdit: (info: TrackTxnEdit) => void;
+  trackChange: (info: TrackChange) => void;
 }
 
 const UndoContext = createContext<UndoState | null>(null);
@@ -91,8 +100,12 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       case "txnEdit":
         await update({ id: entry.transactionId, patch: entry.previousPatch });
         return;
+      case "change":
+        await api.post("/api/v1/changes/undo", { id: entry.changeId });
+        void invalidateLedger(client);
+        return;
     }
-  }, [assign, plan, update]);
+  }, [assign, client, plan, update]);
 
   const undo = useCallback(async () => {
     const stack = entriesRef.current;
@@ -106,9 +119,9 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       if (inFlightRef.current !== request) return;
       entriesRef.current = entriesRef.current.filter(entry => entry !== top);
       toast.add({ title: `Undid: ${top.label}`, type: "success" });
-    } catch {
+    } catch (error) {
       if (inFlightRef.current !== request) return;
-      toast.add({ title: top.kind === "txnEdit" || top.kind === "txnCategory" ? "Undo failed. Check the transaction before retrying." : "Could not undo. Check your current plan before retrying.", type: "error" });
+      toast.add({ title: top.kind === "change" && error instanceof ApiError ? error.message : top.kind === "txnEdit" || top.kind === "txnCategory" ? "Undo failed. Check the transaction before retrying." : "Could not undo. Check your current plan before retrying.", type: "error" });
       void invalidateLedger(client);
     } finally {
       if (inFlightRef.current === request) {
@@ -177,6 +190,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       trackPlan: (info) => push({ kind: "plan", ...info }),
       trackTxnCategory: (info) => push({ kind: "txnCategory", ...info }),
       trackTxnEdit: (info) => push({ kind: "txnEdit", ...info }),
+      trackChange: (info) => push({ kind: "change", ...info }),
     }),
     [push],
   );

@@ -178,6 +178,7 @@ export function QuickAddDialog({
   const [date, setDate] = useState("");
   const [dateTouched, setDateTouched] = useState(false);
   const [notes, setNotes] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [serverAmountError, setServerAmountError] = useState(false);
   const [serverDateError, setServerDateError] = useState<string | null>(null);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
@@ -206,6 +207,7 @@ export function QuickAddDialog({
     setDate(today ?? "");
     setDateTouched(false);
     setNotes("");
+    setTags([]);
     setAccountId(lastAccountId(activeAccounts.map((a) => a.id)) ?? activeAccounts[0]?.id ?? "");
     setTransferAccountId("");
   }, [open]);
@@ -351,6 +353,7 @@ export function QuickAddDialog({
         payeeName: isTransfer ? null : rememberPayee || null,
         notes: notes.trim() || null,
         transferAccountId: isTransfer ? transferAccountId : null,
+        ...(tags.length > 0 && { tags }),
       },
       {
         onSuccess: ({ transaction }) => {
@@ -625,6 +628,8 @@ export function QuickAddDialog({
                   }}
                   notes={notes}
                   onNotesChange={(value) => { invalidateParse(); setNotes(value); }}
+                  tags={tags}
+                  onTagsChange={(value) => { invalidateParse(); setTags(value); }}
                 />
 
                 {guidanceLine}

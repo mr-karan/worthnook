@@ -26,6 +26,8 @@ export function reportActivityUrl(filters: ReportFilters, { metric, report, tran
   if (filters.uncategorised || categoryId === null) params.set("uncat", "1");
   for (const id of filters.excludeCategoryId ?? []) params.append("except", id);
   for (const name of payeeName ? [payeeName] : filters.filterPayee ?? []) params.append("payee", name);
+  for (const name of filters.tag ?? []) params.append("tag", name);
+  for (const name of filters.excludeTag ?? []) params.append("exceptTag", name);
   if (filters.query) params.set("q", filters.query);
   if (metric) params.set("metric", metric);
   if (transaction) params.set("transaction", transaction);
@@ -41,6 +43,8 @@ export function describeFilters(filters: ReportFilters, accountName: (id: string
     ...list("Category", filters.categoryId?.map(categoryName)),
     ...list("Except", filters.excludeCategoryId?.map(categoryName)),
     ...list("Payee", filters.filterPayee),
+    ...list("Tag", filters.tag),
+    ...list("Except tag", filters.excludeTag),
     ...(filters.uncategorised ? ["Uncategorised"] : []),
     ...(filters.query ? [`Text: ${filters.query}`] : []),
   ];

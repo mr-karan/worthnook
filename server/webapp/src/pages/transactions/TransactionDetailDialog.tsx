@@ -132,6 +132,7 @@ export function TransactionDetailDialog({
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
   const [direction, setDirection] = useState<Direction>("out");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -149,6 +150,7 @@ export function TransactionDetailDialog({
     setAccountId(transaction.accountId);
     setCategoryId(unsaved?.categoryId !== undefined ? unsaved.categoryId : transaction.categoryId);
     setNotes(unsaved?.notes ?? transaction.notes ?? "");
+    setTags(transaction.tags);
     setAmount(unsaved?.amount ?? amountDraft(transaction.amountCents));
     setDirection(unsaved?.direction ?? directionOf(transaction.amountCents));
     setBaseline(transaction);
@@ -193,7 +195,7 @@ export function TransactionDetailDialog({
   const draftPatch = (): TransactionUpdate | null => {
     const unsignedCents = parseMajorUnits(amount);
     return rowPatch(committed, {
-      date, payeeName, accountId, categoryId, notes,
+      date, payeeName, accountId, categoryId, notes, tags,
       amountCents: unsignedCents === null ? null : direction === "out" ? -unsignedCents : unsignedCents,
     });
   };
@@ -356,6 +358,8 @@ export function TransactionDetailDialog({
                 }}
                 notes={notes}
                 onNotesChange={(value) => { changed(); setNotes(value); }}
+                tags={tags}
+                onTagsChange={(value) => { changed(); setTags(value); }}
               />
 
               {saveError ? (

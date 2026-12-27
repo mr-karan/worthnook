@@ -4,6 +4,7 @@ import { CategoryPicker, type CategoryPickerGroup } from "@/components/CategoryP
 
 import { currencySymbol } from "@/lib/money";
 import { DateField } from "@/components/DateField";
+import { TagsInput } from "@/components/TagsInput";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
@@ -70,6 +71,8 @@ export interface TransactionFieldsProps {
   shape: TransactionFieldsShape;
   notes: string;
   onNotesChange: (value: string) => void;
+  tags: string[];
+  onTagsChange: (value: string[]) => void;
 }
 
 export function ReadOnlyFact({ label, children }: { label: string; children: ReactNode }) {
@@ -126,6 +129,10 @@ export function TransactionFields(props: TransactionFieldsProps) {
           placeholder="Add a note"
           className="min-h-14"
         />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${idPrefix}-tags`}>Tags</FieldLabel>
+        <TagsInput id={`${idPrefix}-tags`} value={props.tags} onChange={props.onTagsChange} disabled={disabled} />
       </Field>
     </FieldGroup>
   );

@@ -159,7 +159,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     expect(await call("read_saved_report", { id: report.id })).toMatchObject({ gone: [], totals: { spendingCents: 69900, largest: [{ id: payment.id }] } });
     await call("delete_saved_report", { id: report.id });
     await call("bulk_update_transactions", { body: { transactionIds: [payment.id], patch: { addTags: ["phone"] } } });
-    expect(await call("rename_tag", { body: { tag: "PHONE", name: "Phone 2026" } })).toEqual({ tag: "Phone 2026", changedCount: 1 });
+    expect(await call("rename_tag", { body: { tag: "PHONE", name: "Phone 2026" } })).toMatchObject({ tag: "Phone 2026", changedCount: 1 });
     expect(await call("list_tags")).toEqual({ tags: [{ name: "Phone 2026", count: 1 }] });
     expect(await call("search_transactions", { tag: "phone 2026" })).toMatchObject({ transactions: [{ id: payment.id, tags: ["Phone 2026"] }] });
     expect(await call("delete_tag", { tag: "Phone 2026" })).toMatchObject({ deleted: true, changedCount: 1 });

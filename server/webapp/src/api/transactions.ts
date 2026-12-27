@@ -3,6 +3,7 @@ import { useMemo } from "react";
 
 import { api, ApiError } from "@/lib/api";
 import type { DateRange } from "@/lib/dates";
+import { sameTags } from "@/lib/tags";
 import type { Transaction } from "@/lib/types";
 
 import { invalidateLedger, LEDGER } from "./ledger";
@@ -51,6 +52,7 @@ export interface TransactionUpdate {
   date?: string;
   notes?: string | null;
   cleared?: boolean;
+  tags?: string[];
 }
 
 /** `filters` holds the server's own search keys (accountId, categoryId, filterFlow, …) as a query string. */
@@ -83,7 +85,7 @@ export function useTransactionPages(range: DateRange, filters: string, query?: s
 /** Whether the register on screen is loading or refreshing. */
 export const useRegisterBusy = () => useIsFetching({ queryKey: [LEDGER, "transaction-search"], type: "active" }) > 0;
 
-type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId">;
+type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[] };
 
 async function createTransaction(body: NewTransaction) {
   try {
@@ -92,7 +94,8 @@ async function createTransaction(body: NewTransaction) {
     if (!(error instanceof ApiError && error.status === 409 && error.details?.code === "transaction_id_conflict")) throw error;
     // A lost response may hide a committed write. Only acknowledge the same draft.
     const { transaction } = await api.get<{ transaction: Transaction }>(`/api/v1/transactions/${body.id}`);
-    if (Object.entries(body).some(([key, value]) => transaction[key as keyof NewTransaction] !== value)) {
+    const { tags = [], ...fields } = body;
+    if (Object.entries(fields).some(([key, value]) => transaction[key as keyof typeof fields] !== value) || !sameTags(tags, transaction.tags)) {
       throw new Error("An earlier version was already saved. Check Activity before editing it.");
     }
     return { transaction };
@@ -111,12 +114,14 @@ export function useCreateTransaction() {
 export const BULK_UPDATE_MAX = 200;
 
 /** Each batch saves whole or not at all. Returns the ids the server did not confirm. */
-export async function setCategory({ ids, categoryId }: { ids: string[]; categoryId: string | null }) {
+export const setCategory = ({ ids, categoryId }: { ids: string[]; categoryId: string | null }) => bulkUpdate(ids, { categoryId });
+
+async function bulkUpdate(ids: string[], patch: { categoryId: string | null } | { addTags?: string[]; removeTags?: string[] }) {
   const failed: string[] = [];
   for (let at = 0; at < ids.length; at += BULK_UPDATE_MAX) {
     const transactionIds = ids.slice(at, at + BULK_UPDATE_MAX);
     try {
-      await api.post("/api/v1/transactions/bulk-update", { transactionIds, patch: { categoryId } });
+      await api.post("/api/v1/transactions/bulk-update", { transactionIds, patch });
     } catch {
       failed.push(...transactionIds);
     }
@@ -127,6 +132,14 @@ export async function setCategory({ ids, categoryId }: { ids: string[]; category
 export function useBulkSetCategory() {
   const client = useQueryClient();
   return useMutation({ mutationFn: setCategory, onSettled: () => invalidateLedger(client) });
+}
+
+export function useBulkTag() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, ...patch }: { ids: string[]; addTags?: string[]; removeTags?: string[] }) => bulkUpdate(ids, patch),
+    onSettled: () => invalidateLedger(client),
+  });
 }
 
 export function useUpdateTransaction() {

@@ -5,7 +5,7 @@ import { inversePatch, rowPatch } from "./rowPatch";
 
 const row: Transaction = {
   id: "t", accountId: "bank", categoryId: "food", payeeName: "Swiggy", amountCents: -340_00, date: "2026-12-05", occurredAt: null,
-  notes: null, cleared: true, origin: "manual", transferAccountId: null, transferGroupId: null, recurrenceId: null, createdAt: 1, updatedAt: 1,
+  notes: null, cleared: true, origin: "manual", transferAccountId: null, transferGroupId: null, recurrenceId: null, tags: [], createdAt: 1, updatedAt: 1,
 };
 const same = { date: row.date, payeeName: "Swiggy", accountId: "bank", categoryId: "food", notes: "", amountCents: -340_00 };
 

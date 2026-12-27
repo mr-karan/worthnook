@@ -1,4 +1,5 @@
 import type { TransactionUpdate } from "@/api/transactions";
+import { sameTags } from "@/lib/tags";
 import type { Transaction } from "@/lib/types";
 
 /** `amountCents` is null when the amount does not parse or is zero. */
@@ -9,6 +10,8 @@ export interface RowDraft {
   categoryId: string | null;
   notes: string;
   amountCents: number | null;
+  /** Left out by an editor that does not show them. */
+  tags?: string[];
 }
 
 type EditableField = "payeeName" | "amountCents" | "date" | "notes" | "accountId" | "categoryId";
@@ -31,6 +34,7 @@ export function rowPatch(committed: Transaction, draft: RowDraft): TransactionUp
   if (editable.has("payeeName") && nextPayeeName !== committed.payeeName) patch.payeeName = nextPayeeName;
   if (editable.has("accountId") && draft.accountId !== committed.accountId) patch.accountId = draft.accountId;
   if (editable.has("categoryId") && draft.categoryId !== committed.categoryId) patch.categoryId = draft.categoryId;
+  if (draft.tags && !sameTags(draft.tags, committed.tags)) patch.tags = draft.tags;
   if (!editable.has("amountCents")) return patch;
   if (draft.amountCents === null) return null;
   if (draft.amountCents !== committed.amountCents) patch.amountCents = draft.amountCents;
@@ -45,5 +49,6 @@ export function inversePatch(committed: Transaction, patch: TransactionUpdate): 
   if (patch.accountId !== undefined) previous.accountId = committed.accountId;
   if (patch.categoryId !== undefined) previous.categoryId = committed.categoryId;
   if (patch.amountCents !== undefined) previous.amountCents = committed.amountCents;
+  if (patch.tags !== undefined) previous.tags = committed.tags;
   return previous;
 }

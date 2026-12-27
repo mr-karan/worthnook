@@ -98,6 +98,8 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
   categoryIds: string[];
   exceptCategoryIds: string[];
   payeeNames: string[];
+  tags: string[];
+  exceptTags: string[];
   statuses: TransactionStatus[];
   types: TransactionType[];
   searchInput: string;
@@ -108,6 +110,8 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
     categoryIds: uniqueNonBlank(params.getAll("category")),
     exceptCategoryIds: uniqueNonBlank(params.getAll("except")),
     payeeNames: uniqueNonBlank(params.getAll("payee")),
+    tags: uniqueNonBlank(params.getAll("tag")),
+    exceptTags: uniqueNonBlank(params.getAll("exceptTag")),
     statuses: uniqueNonBlank(params.getAll("status")).filter((value): value is TransactionStatus => STATUS_ORDER.includes(value as TransactionStatus)),
     types: uniqueNonBlank(params.getAll("type")).filter((value): value is TransactionType => TRANSACTION_TYPES.includes(value as TransactionType)),
     searchInput: params.get("q") ?? "",

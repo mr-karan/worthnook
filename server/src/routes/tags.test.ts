@@ -69,19 +69,20 @@ test("renaming a tag follows into transactions and reports, deleting it withhold
   const read = async () => (await call("GET", "reports/saved/" + id)).body;
   expect(await read()).toMatchObject({ gone: [], totals: { spendingCents: 100_00 } });
 
-  expect((await call("PATCH", "tags", { tag: "goa", name: "GOA 2026" })).body).toEqual({ tag: "GOA 2026", changedCount: 2 });
+  expect((await call("PATCH", "tags", { tag: "goa", name: "GOA 2026" })).body).toEqual({ tag: "GOA 2026", changedCount: 2, changeId: expect.any(Number) });
   expect(await read()).toMatchObject({ report: { filters: { tag: ["GOA 2026"] } }, totals: { spendingCents: 100_00 } });
   await undoLast();
   expect(await tagsOf(flight)).toEqual(["Goa"]);
   expect((await read()).totals.spendingCents).toBe(100_00);
 
   // Another tag's name merges the two, in the spelling already there.
-  expect((await call("PATCH", "tags", { tag: "Work", name: "goa" })).body).toEqual({ tag: "Goa", changedCount: 1 });
+  const { body: merged } = await call("PATCH", "tags", { tag: "Work", name: "goa" });
+  expect(merged).toMatchObject({ tag: "Goa", changedCount: 1 });
   expect(await tags()).toEqual([{ name: "Goa", count: 2 }]);
-  await undoLast();
+  expect((await call("POST", "changes/undo", { id: merged.changeId })).body.undoes).toBe(merged.changeId);
   expect(await tags()).toEqual([{ name: "Goa", count: 2 }, { name: "Work", count: 1 }]);
 
-  expect((await call("DELETE", "tags?tag=goa")).body).toEqual({ deleted: true, tag: "Goa", changedCount: 2 });
+  expect((await call("DELETE", "tags?tag=goa")).body).toEqual({ deleted: true, tag: "Goa", changedCount: 2, changeId: expect.any(Number) });
   expect(await read()).toMatchObject({ totals: null, gone: [{ filter: "tag", name: "GOA" }] });
   expect((await call("GET", "transactions/" + flight)).status).toBe(200);
   await undoLast();

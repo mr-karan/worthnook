@@ -25,6 +25,7 @@ import {
   PeriodHeading,
   RowAmount,
   RowState,
+  RowTags,
   rowFlow,
   rowTitle,
   type SelectionApi,
@@ -196,6 +197,7 @@ const TableRow = memo(function TableRow({
         )}
       </span>
       <span role="cell" data-col="notes" className={cn(CELL, "gap-1.5 overflow-hidden text-xs text-muted-foreground [&_[role=group]]:flex-nowrap")}>
+        {txn.tags.length ? <RowTags tags={txn.tags} /> : null}
         {txn.notes ? <span className="truncate text-sm" title={txn.notes}>{txn.notes}</span> : null}
       </span>
       {showAccount ? <span role="cell" data-col="account" className={cn(CELL, "text-muted-foreground")}>

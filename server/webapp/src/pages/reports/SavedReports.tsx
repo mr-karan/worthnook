@@ -35,7 +35,7 @@ function List() {
   if (!query.data) return <Skeleton className="h-64" />;
   const { reports } = query.data;
   if (!reports.length) return <EmptyState icon={FileChartColumn} title="No saved reports yet."
-    hint="Filter Activity to a trip or a project, then choose Save as report." action={{ label: "Open Activity", onClick: () => void navigate(NEW) }} />;
+    hint="Filter Activity to a trip or a project, for example by tag, then choose Save as report." action={{ label: "Open Activity", onClick: () => void navigate(NEW) }} />;
   return <section className={panel}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="sheet-title">Saved reports</h2>
@@ -56,6 +56,7 @@ function List() {
 }
 
 function goneSentence({ filter, name }: GoneFilter): string {
+  if (filter === "tag" || filter === "excludeTag") return `No transaction has the tag ${name} any more.`;
   if (filter === "filterPayee") return `No transaction has the payee ${name} any more.`;
   const kind = filter === "accountId" ? "account" : "category";
   return name ? `The ${kind} ${name} was deleted.` : `One ${kind} was deleted.`;

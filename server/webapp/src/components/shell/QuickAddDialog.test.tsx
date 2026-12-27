@@ -101,7 +101,7 @@ test.each([false, true])("a retry only acknowledges a matching saved row (amount
   const calls = serve({ ...authStatus, aiEnabled: false }, {
     "POST /api/v1/transactions": ({ body }: { body: object }) => {
       if (saved) return new Response(JSON.stringify({ code: "transaction_id_conflict" }), { status: 409 });
-      saved = body;
+      saved = { tags: [], ...body };
       throw new TypeError("reply lost");
     },
   });

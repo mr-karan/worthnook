@@ -22,7 +22,7 @@ test("a past period gets categories, remainder and activity from the same respon
       flows: { spendingCents: 500_00, incomeCents: 0 },
       categories: [{ categoryId: "c-food", name: "Dining out", cents: 550_00 }],
       otherCategoryCents: -50_00,
-      recentActivity: [{ id: "nov", accountId: "a-hdfc", payeeName: "November cafe", date: "2026-11-10", amountCents: -550_00, cleared: true, categoryId: "c-food" }],
+      recentActivity: [{ id: "nov", accountId: "a-hdfc", payeeName: "November cafe", date: "2026-11-10", amountCents: -550_00, cleared: true, categoryId: "c-food", tags: [] }],
     },
   });
   renderPage("/overview", <OverviewPage />, "/overview?asOf=2026-11-30");
@@ -134,7 +134,7 @@ test.each(["owner", "member"])("first account options for a %s", async role => {
 test("an edit from recent activity shows the confirmed row before the figures refresh", async () => {
   stubMatchMedia();
   const range = { startDate: "2026-12-01", endDate: "2026-12-31" };
-  const cafe = { id: "cafe", accountId: "a-hdfc", payeeName: "Cafe", date: "2026-12-05", amountCents: -550_00, notes: null, cleared: true, categoryId: "c-food", transferGroupId: null };
+  const cafe = { id: "cafe", accountId: "a-hdfc", payeeName: "Cafe", date: "2026-12-05", amountCents: -550_00, notes: null, cleared: true, categoryId: "c-food", transferGroupId: null, tags: [] };
   const overview = {
     currencyCode: "INR",
     period: { ...range, month: "2026-12", cycleEnd: range.endDate, isCurrent: true, previousAsOf: "2026-11-30", nextAsOf: null,

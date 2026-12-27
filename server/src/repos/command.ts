@@ -48,6 +48,9 @@ function includeScope(context: CommandContext, scope?: TransactionScope) {
 
 const commandContext = new AsyncLocalStorage<CommandContext>();
 
+/** Whether an outer command is open, so what is written now is not saved yet. */
+export const insideCommand = () => commandContext.getStore() !== undefined;
+
 const ASYNC_CALLBACK =
   "a recordCommand callback must be synchronous and cannot return a Promise";
 
