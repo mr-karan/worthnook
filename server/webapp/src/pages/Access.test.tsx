@@ -309,8 +309,9 @@ test("an app gets a token once and only the access chosen, with what each area s
   fill("App name", "Bill calendar");
   const shows = (label: string) => document.getElementById(screen.getByLabelText(label).getAttribute("aria-describedby")!)!.textContent;
   expect(shows("Reports")).toMatch(/payee, with their names. A total can be a single purchase/);
-  expect(shows("Plan")).toMatch(/what you spend in each category, the names of your cards and what bills still need/);
-  expect(shows("Accounts")).toMatch(/balances/);
+  expect(shows("Plan")).toMatch(/all your bank and cash money added up, what you spend in each category, the names of your cards and what bills still need/);
+  expect(shows("Accounts")).toMatch(/balances, last four digits/);
+  expect(shows("Bills")).toMatch(/payee, amount, dates, notes/);
   for (const label of ["Payees", "Reports"]) expect([...(screen.getByLabelText(label) as HTMLSelectElement).options].map(option => option.value)).toEqual(["", "read"]);
   fill("Reports", "read");
   expect(screen.queryByText(/moves figures in others/)).toBeNull();
