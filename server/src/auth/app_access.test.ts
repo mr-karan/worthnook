@@ -154,7 +154,9 @@ async function amounts({ app, db }: ReturnType<typeof ledger>) {
 /** Every kind of mark in a reply, amounts written in a sentence included. */
 function marksIn(reply: unknown, money: Record<string, Set<number>>) {
   const found = new Set<string>();
-  const text = (value: string) => {
+  const text = (raw: string) => {
+    // A random ID or a hash can hold any four digits.
+    const value = raw.replace(/\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[0-9a-f]{64}\b/g, "");
     for (const [kind, { text = [] }] of Object.entries(MARKS)) if (text.some(mark => value.includes(mark))) found.add(kind);
     const plain = value.replaceAll(",", "");
     for (const [kind, set] of Object.entries(money)) for (const amount of set) if (plain.includes((amount / 100).toFixed(2))) found.add(kind);
