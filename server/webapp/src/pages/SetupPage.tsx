@@ -231,7 +231,7 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
       </div>
     );
   } else if (!sending && status.isError) {
-    body = <ErrorState title="Could not reach the server." message={status.error.message} onRetry={() => void status.refetch()} />;
+    body = <ErrorState title="Could not load Worthnook." message={status.error.message} onRetry={() => void status.refetch()} />;
   } else {
     body = (
       <form onSubmit={(event) => void submit(event)} noValidate>

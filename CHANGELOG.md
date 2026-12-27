@@ -10,10 +10,14 @@ This version does not change the database.
 - Every theme has light and dark. **Appearance** can also set the app back to the same as your device. Your choice is saved in the browser you make it in.
 - Look at your figures when the server can't be reached. In **Settings**, open **Security** and turn on **Offline figures**. The browser then keeps an encrypted copy that only your passkey opens. You can read every page the app had loaded, but not make changes. Signing out deletes the figures. It is off until you turn it on.
 - Get notifications on your phone or computer without Telegram. In **Settings**, open **Alerts** and choose **Turn on** under **Notifications on this device**. You get the same alerts, a tap opens the page that deals with them, and the app's icon shows how many are open. Every household member can turn them on. On an iPhone or iPad, add Worthnook to the Home Screen first.
+- Pull the top of a page down on a phone to refresh it.
+- Browsers that can install the app offer it in the phone's menu. On an iPhone or iPad the menu says how.
 - A bar says when the server can't be reached and how old the figures are. The app keeps trying, and the bar goes when the server answers.
 
 ### Changed
 
+- On a phone, **Log expense** is now in the bottom bar, where a thumb reaches it. Dialogs are sheets at the bottom of the screen. They stay above the keyboard, and close when you pull their top down.
+- Fields on an iPad and other tablets no longer make the page zoom in.
 - A read that gets no answer in 20 seconds now fails with a message. Before, it could load for minutes on a phone that had lost its connection.
 - The browser bar and the installed app's title bar take the colour of the page.
 

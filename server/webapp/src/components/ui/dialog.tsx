@@ -3,6 +3,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { pullToClose } from "@/lib/touch"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -36,8 +37,10 @@ function DialogOverlay({
 function DialogPopup(props: DialogPrimitive.Popup.Props) {
   // The portal mounts on each open, before React autoFocus moves focus away from the opener.
   const [opener] = React.useState(() => document.activeElement)
+  const [pull] = React.useState(pullToClose)
   return (
     <DialogPrimitive.Popup
+      {...pull}
       finalFocus={() => opener instanceof HTMLElement && opener.isConnected && opener !== document.body ? opener : true}
       {...props}
     />
