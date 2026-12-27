@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.12.0] - 2026-12-27
 
 Updating from 0.11.0 adds one empty table, for apps. It changes no entries. To go back to 0.11.0, start the old version on the same database. It refuses the apps' tokens and leaves the table alone. If you restore a backup there, it does not pause apps, so pause or remove them after you update again.
 
@@ -12,7 +12,7 @@ Updating from 0.11.0 adds one empty table, for apps. It changes no entries. To g
 
 ### Changed
 
-- A new version reaches your phone much sooner. Before, it could stay on the old one for many visits if you only opened the app for a few seconds on a slow connection.
+- A new version reaches your phone much sooner. Before, it could stay on the old one for many visits if you only opened the app for a few seconds on a slow connection. This was measured in Chrome and not tested on an iPhone.
 - The app opens faster the first time you use it in a browser.
 
 ## [0.11.0] - 2026-12-27
