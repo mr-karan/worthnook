@@ -79,11 +79,11 @@ function upgrade(table: string, values: Values | null) {
     [field, value ?? TABLES.get(table)!.columns.find(c => c.field === field)?.fallback ?? null]));
 }
 
-/** Put rows back, refusing if a field this change set has moved on since. */
-export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
+/** Put rows back, refusing if a field this change set has moved on since. With `skipGone`, a row that is gone by now stays gone. */
+export function restoreRows(tx: DbOrTx, rows: RowChange[], skipGone = false) {
   const unknown = rows.find(row => !TABLES.has(row.table));
   if (unknown) throw new DomainError("A newer version of Worthnook made this change. Update Worthnook to undo it.", 409, "change_from_newer_version", { table: unknown.table });
-  const conflicts: RowChange[] = [];
+  const conflicts: (RowChange & { deleted: boolean })[] = [];
   for (const saved of rows) {
     const row = { table: saved.table, before: upgrade(saved.table, saved.before), after: upgrade(saved.table, saved.after) };
     const { columns, key } = TABLES.get(row.table)!;
@@ -94,9 +94,11 @@ export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
     const where = and(set(key, full));
     const changed = changedFields(row);
     const fields = columns.filter(c => changed.includes(c.field) || (row.table === "payee_categories" && c.field === "categoryId"));
-    const same = row.after ? tx.all(sql`SELECT 1 FROM ${table} WHERE ${and(set([...key, ...fields], row.after))}`).length > 0 : !tx.all(sql`SELECT 1 FROM ${table} WHERE ${where}`).length;
+    const exists = () => tx.all(sql`SELECT 1 FROM ${table} WHERE ${where}`).length > 0;
+    const same = row.after ? tx.all(sql`SELECT 1 FROM ${table} WHERE ${and(set([...key, ...fields], row.after))}`).length > 0 : !exists();
     if (!same) {
-      if (row.table !== "payee_categories") conflicts.push(row);
+      const deleted = !exists();
+      if (row.table !== "payee_categories" && !(skipGone && deleted)) conflicts.push({ ...row, deleted });
       continue;
     }
     const { before } = row;

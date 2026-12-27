@@ -25,6 +25,7 @@ import { AppsPanel } from "./settings/AppsPanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
+import { ImportPanel } from "./settings/ImportPanel";
 import { NotificationsPanel } from "./settings/NotificationsPanel";
 import { OfflinePanel } from "./settings/OfflinePanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
@@ -37,8 +38,9 @@ export function SettingsPage() {
   const { hash } = useLocation();
   // Everyone is an owner on the demo, so it keeps the server's settings.
   const ownerId = user?.role === "owner" && !data?.demo ? user.id : undefined;
+  const showImport = data?.user?.role === "owner" && !data?.demo;
   const sections = [
-    { id: "ledger", label: "Ledger", content: <><LedgerPanel /><TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
+    { id: "ledger", label: "Ledger", content: <><LedgerPanel />{showImport && <ImportPanel userId={ownerId} />}<TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
     { id: "appearance", label: "Appearance", content: <AppearancePanel /> },
     ...(ownerId ? [
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },

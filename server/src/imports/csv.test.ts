@@ -85,3 +85,11 @@ test("padded cells, endless columns and empty lines are refused quickly", () => 
   expect(read(`d;${"x".repeat(100_000)}\n2025-01-31;${"1".repeat(100_000)}`).columns[1]).toEqual({ name: "x".repeat(200), samples: ["1".repeat(200)] });
   expect(performance.now() - start).toBeLessThan(1000);
 });
+
+test("every refused CSV issue carries a stable code", () => {
+  expect(read("d;a\n").refused).toMatchObject([{ row: 1, code: "no_rows" }]);
+  expect(read('d;"a"x\n2025-01-31;1').refused).toMatchObject([{ row: 1, code: "bad_header" }]);
+  expect(read('d;"open\n2025-01-31;1').refused).toContainEqual(expect.objectContaining({ row: 1, code: "unclosed_quote" }));
+  expect(read('d;a\n"2025-01-31;1\n2025-01-31;2').refused).toMatchObject([{ row: 2, code: "unclosed_quote" }]);
+  expect(read("d;a\n Total ;1").refused).toMatchObject([{ row: 2, code: "bad_row", text: "Total, 1" }]);
+});

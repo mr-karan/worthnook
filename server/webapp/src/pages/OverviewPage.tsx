@@ -64,6 +64,7 @@ function FirstAccount() {
   const { openAddAccount } = useShellActions();
   const { data } = useAuthStatus();
   const owner = data?.user?.role === "owner" && data.authenticated !== false;
+  const canImport = owner && !data?.demo;
   const prompt = `Set up my budget with me on ${window.location.origin}/api/v1/mcp. Read the bootstrap_household skill and follow it.`;
   return <>
     <PageHeader title="Set up your budget" />
@@ -74,8 +75,21 @@ function FirstAccount() {
         <blockquote className="rounded-xl bg-card p-4 text-foreground wrap-anywhere">{prompt}</blockquote>
         <div className="text-foreground"><CopyButton value={prompt} label="Copy prompt" /></div>
       </div>}
-      <EmptyState title="Add your first account" hint="Start with the balance in your bank account or the cash you have on hand."
-        action={{ label: "Add account", onClick: openAddAccount }} />
+      <div className="flex flex-col gap-4">
+        <EmptyState title="Add your first account" hint="Start with the balance in your bank account or the cash you have on hand."
+          action={{ label: "Add account", onClick: openAddAccount }} />
+        {canImport && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+            <div className="min-w-0">
+              <p className="font-medium">Already have a CSV file?</p>
+              <p className="text-sm text-muted-foreground">Import accounts and past entries from your bank or another budget app.</p>
+            </div>
+            <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Import CSV
+            </Link>
+          </div>
+        )}
+      </div>
     </section>
   </>;
 }

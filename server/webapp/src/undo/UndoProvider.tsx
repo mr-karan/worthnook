@@ -14,9 +14,10 @@ import { type ApplyInput, useApplyPlan } from "@/api/planning";
 import { useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
 import { useSession } from "@/hooks/useSession";
 import { useQueryClient } from "@tanstack/react-query";
-import { invalidateLedger } from "@/api/ledger";
+import { bootstrapQuery, invalidateLedger } from "@/api/ledger";
 import { api, ApiError } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
+import { parseUndoRefusal, UndoRefusalLinks } from "./UndoRefusal";
 
 const MAX_ENTRIES = 25;
 
@@ -121,7 +122,17 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       toast.add({ title: `Undid: ${top.label}`, type: "success" });
     } catch (error) {
       if (inFlightRef.current !== request) return;
-      toast.add({ title: top.kind === "change" && error instanceof ApiError ? error.message : top.kind === "txnEdit" || top.kind === "txnCategory" ? "Undo failed. Check the transaction before retrying." : "Could not undo. Check your current plan before retrying.", type: "error" });
+      const refusal = top.kind === "change" ? parseUndoRefusal(error, client.getQueryData(bootstrapQuery.queryKey)) : null;
+      if (refusal) {
+        toast.add({
+          title: refusal.summary,
+          description: <UndoRefusalLinks refusal={refusal} inRouter={false} max={4} />,
+          type: "error",
+          timeout: 10_000,
+        });
+      } else {
+        toast.add({ title: top.kind === "change" && error instanceof ApiError ? error.message : top.kind === "txnEdit" || top.kind === "txnCategory" ? "Undo failed. Check the transaction before retrying." : "Could not undo. Check your current plan before retrying.", type: "error" });
+      }
       void invalidateLedger(client);
     } finally {
       if (inFlightRef.current === request) {

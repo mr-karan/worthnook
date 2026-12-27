@@ -65,6 +65,9 @@ export const PAGES = {
     return [client.query({ ...reportQuery("review", isMonthKey(month) ? { month } : {}), ...KEEP })];
   }),
   "/settings": page(() => import("./SettingsPage"), "SettingsPage"),
+  "/import": page(() => import("./import/ImportPage"), "ImportPage", (client) => [
+    client.query({ ...accountsQuery, ...KEEP }),
+  ]),
 };
 
 type Address = { pathname: string; search: string };
