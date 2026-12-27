@@ -28,6 +28,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 
 Register each ledger operation once with its strict validator. HTTP, OpenAPI and MCP share the implementation. Keep owner administration out of MCP. The read-only endpoint exposes local reads only. Exercise the official client in `server/src/api.test.ts`.
 
+- Give each new operation an entry in `server/src/auth/app_access.ts`: the areas an app needs for it, or closed. If an area shows something new, say so in `server/webapp/src/pages/settings/AppsPanel.tsx`.
 - For installation, follow [MCP setup](server/MCP.md). Let the owner create their login in the browser. Never request their password. Keep `token:create` stdout limited to the token and a newline.
 - An expense token (`server/src/auth/expense_tokens.ts`) reaches only the routes in its `ALLOWED` list, over HTTP and MCP. Add nothing there without the owner's decision. `server/src/routes/expenses.test.ts` walks every route.
 - Keep `read_skill`, prompts and skill resources identical for the read-only and full scopes. Edit [the skill registry](server/src/mcp_skills.ts) once.

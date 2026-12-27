@@ -45,6 +45,15 @@ operation(appsRouter, "DELETE", "/:id", "remove_app", "Remove an app and its tok
   return c.json({ ...app, deleted: true });
 });
 
+/** What an app may do, for the app itself. */
+export const ownAppRouter = new Hono<AppEnv>();
+operation(ownAppRouter, "GET", "/", "get_app", "For an app's own token: read its name, what it may read and change, and when it expires.", null, c => {
+  const app = c.get("app");
+  if (!app) throw new DomainError("This is for an app's token.", 404, "app_not_found");
+  c.header("Cache-Control", "no-store");
+  return c.json({ app: { name: app.name, access: app.access, expiresAt: app.expiresAt } });
+}, { reply: z.object({ app: z.object({ name: z.string(), access: appAccess, expiresAt: z.int().nullable() }) }) });
+
 /** Refuses an app that is gone, and an ID that belongs to something else. */
 function existing(db: AppEnv["Variables"]["db"], id: string) {
   if (!db.select({ id: apps.id }).from(apps).where(eq(apps.id, id)).get()) throw missing();

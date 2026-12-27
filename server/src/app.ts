@@ -31,7 +31,7 @@ import { categoriesRouter } from "./routes/categories.ts";
 import { mountChanges } from "./routes/changes.ts";
 import { mountEvents } from "./routes/events.ts";
 import { expensesRouter } from "./routes/expenses.ts";
-import { appsRouter } from "./routes/apps.ts";
+import { appsRouter, ownAppRouter } from "./routes/apps.ts";
 import { expenseTokensRouter } from "./routes/expense_tokens.ts";
 import { healthRouter } from "./routes/health.ts";
 import { monthRouter } from "./routes/month.ts";
@@ -149,6 +149,7 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/auth", authRouter);
   app.route("/api/v1/tokens/expenses", expenseTokensRouter);
   app.route("/api/v1/tokens/apps", appsRouter);
+  app.route("/api/v1/app", ownAppRouter);
   app.route("/api/v1/tokens", tokensRouter);
   app.route("/api/v1/expenses", expensesRouter);
   app.route("/api/v1/settings", settingsRouter);

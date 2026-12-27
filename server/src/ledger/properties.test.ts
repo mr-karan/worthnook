@@ -373,7 +373,7 @@ test("no ledger write leaves an old answer looking current", async () => {
     search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100",
   };
   const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", read_saved_report: "saved_reports" };
-  const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|health|events|expenses)\b/.test(op.path));
+  const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|app|health|events|expenses)\b/.test(op.path));
   const seen = new Map<string, { etag: string; body: unknown }>();
   /** Asks again with the last tag. A 304 is right only when a full answer still matches the last one. */
   const compare = async (after: string) => {

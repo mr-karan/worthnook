@@ -7,6 +7,7 @@ server/webapp/src/test
 server/src/test_support.ts
 server/src/reports/fixtures
 server/scripts/check-version.ts
+server/scripts/openapi.ts
 server/drizzle/meta/*_snapshot.json
 **/*.test.ts
 **/*.test.tsx

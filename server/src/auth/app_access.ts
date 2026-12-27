@@ -9,8 +9,8 @@ export type Needs = { readonly [A in Area]?: "read" | "change" } | null;
  * shows or changes. A new operation needs an entry here: without one, apps cannot use it and a test fails.
  */
 export const NEEDS: readonly (readonly [needs: Needs, operations: readonly string[]])[] = [
-  // They hold no amounts. events only says that something changed.
-  [{}, ["get_settings", "get_month", "events"]],
+  // They hold no amounts. events only says that something changed, and get_app shows the app itself.
+  [{}, ["get_app", "get_settings", "get_month", "events"]],
 
   [{ transactions: "read" }, ["search_transactions", "get_transaction", "list_tags"]],
   [{ transactions: "change" }, ["create_transaction", "update_transaction", "bulk_update_transactions",
@@ -75,12 +75,13 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
 ];
 
 /** What a filter needs besides, because the totals it gives say more than the reply without it. */
-const FILTER_NEEDS: Record<string, Record<string, Needs>> = {
+export const FILTER_NEEDS: Record<string, Record<string, Needs>> = {
   spending_trends: { accountId: { accounts: "read" } },
   income_expense: { accountId: { accounts: "read" } },
 };
 
 const needs = new Map(NEEDS.flatMap(([areas, names]) => names.map(name => [name, areas] as const)));
+export const needsOf = (operation: string) => needs.get(operation) ?? null;
 
 /** Whether the saved access allows this. An area or level this version does not know allows nothing. */
 function allows(access: unknown, area: Area, level: "read" | "change") {
@@ -94,7 +95,7 @@ export function lacks(access: unknown, operations: readonly string[], filters: r
   const missing: { [A in Area]?: "read" | "change" } = {};
   if (!operations.length) return null;
   for (const name of operations) {
-    const areas = needs.get(name);
+    const areas = needsOf(name);
     if (!areas) return null;
     const wanted = [areas, ...filters.map(filter => FILTER_NEEDS[name]?.[filter] ?? {})].flatMap(Object.entries);
     for (const [area, level] of wanted as [Area, "read" | "change"][]) {

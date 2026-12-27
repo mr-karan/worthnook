@@ -20,6 +20,7 @@ default:
 setup:
     cd server && bun install --frozen-lockfile
     cd server/webapp && bun install --frozen-lockfile
+    cd examples/bill-calendar && bun install --frozen-lockfile
 
 # ── Dev environment ──────────────────────────────────────────────────────────
 
@@ -61,6 +62,12 @@ check:
     bun website/check.ts
     cd server && bun run typecheck && bun run test
     cd server/webapp && bun run typecheck && bun run test
+    just check-example
+
+# Make the example app's types from this checkout and typecheck it. The server's tests run it.
+check-example:
+    cd server && bun scripts/openapi.ts > ../examples/bill-calendar/openapi.json
+    cd examples/bill-calendar && bunx openapi-typescript openapi.json -o worthnook.d.ts && bunx tsc
 
 # Typecheck every package without running tests.
 typecheck:

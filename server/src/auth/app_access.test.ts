@@ -240,6 +240,7 @@ const reconcile = (more: object) => async (owner: Owner) => {
 const range = "startDate=2026-07-01&endDate=2026-07-31";
 
 const CALLS: Record<string, Call[]> = {
+  get_app: [{}],
   get_settings: [{}],
   get_month: [{}, { query: "month=nope", status: 400 }],
   search_transactions: [{}, { query: "totals=register&" + range }, { query: "totals=spending&" + range }, { query: "query=Grocer" }, { query: "startDate=nope", status: 400 }],
@@ -359,6 +360,39 @@ test("every operation has one entry, and every entry is an operation", () => {
   expect([...entries].sort()).toEqual(all.map(op => op.name).sort());
   expect(open.map(([name]) => name).filter(name => name !== "events").sort()).toEqual(Object.keys(CALLS).sort());
   for (const name of Object.keys({ ...SHOWS, ...ALSO_CHANGES, ...ONLY_TOTALS })) expect(CALLS).toHaveProperty(name);
+});
+
+test("OpenAPI says what an app needs for each operation and filter, and describes the replies as they are", async () => {
+  const { app, db } = ledger();
+  const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
+  for (const { name, method, path } of all) {
+    const described = spec.paths[path.replace(/:(\w+)/g, "{$1}")][method.toLowerCase()];
+    expect(described["x-app-access"], name).toEqual(needsOf.get(name) ?? undefined);
+    for (const parameter of described.parameters) {
+      const filtered = lacks({}, [name], [parameter.name]);
+      if (parameter["x-app-access"]) expect(filtered, name).toEqual({ ...needsOf.get(name), ...parameter["x-app-access"] });
+      else if (filtered) expect(filtered, name).toEqual(needsOf.get(name));
+    }
+  }
+  const token = appWith(db, { bills: "read" });
+  for (const name of ["get_app", "get_settings", "list_bills"]) {
+    const { schema } = spec.paths[route(name).path].get.responses["200"].content["application/json"];
+    const reply = await call(app, name, {}, token);
+    expect(z.fromJSONSchema(schema).safeParse(reply.body).error, name).toBeUndefined();
+  }
+});
+
+test("an app reads its own name, access and expiry, and nobody else can", async () => {
+  const { app, db } = ledger(true);
+  const expiresAt = Date.now() + 60_000;
+  const { token } = addApp(db, { name: "Calendar", access: { bills: "read" }, expiresAt });
+  const read = (headers: Record<string, string>) => send(app, "GET", "/api/v1/app", undefined, headers);
+  const { body, headers } = await read({ authorization: "Bearer " + token });
+  expect(body).toEqual({ app: { name: "Calendar", access: { bills: "read" }, expiresAt } });
+  // It depends on who asks, so no cache may keep it.
+  expect([headers.get("cache-control"), headers.get("etag")]).toEqual(["no-store", null]);
+  expect((await read(ownerOf(db))).status).toBe(404);
+  expect((await read({})).status).toBe(401);
 });
 
 test("API routes that are not operations are a fixed list, closed to an app with every area", async () => {

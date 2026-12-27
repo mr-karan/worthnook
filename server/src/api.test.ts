@@ -67,7 +67,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const { tools } = await client.listTools();
     const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
     const expected = Object.entries<Record<string, { operationId: string }>>(spec.paths)
-      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.startsWith("/api/v1/expenses") && !path.includes("/ai/") && !path.endsWith("/health") && !path.endsWith("/events"))
+      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.startsWith("/api/v1/expenses") && !path.includes("/ai/") && !path.endsWith("/health") && !path.endsWith("/events") && path !== "/api/v1/app")
       .flatMap(([, methods]) => Object.values(methods).map(op => op.operationId));
     expect(tools.map(tool => tool.name).sort()).toEqual([...expected, "read_skill"].sort());
     const resultSchema = spec.paths["/api/v1/budget/snapshot"].get.responses["200"].content["application/json"].schema;

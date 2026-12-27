@@ -9,7 +9,7 @@ const site = join(root, "website/site");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 /** Reading order. index.md is /docs/ and plan.md is /docs/plan/. */
-const slugs = ["index", "plan", "log", "bills", "goals", "household", "agents", "self-hosting"];
+const slugs = ["index", "plan", "log", "bills", "goals", "household", "agents", "apps", "self-hosting"];
 
 /** Anchors of the old one-page guide. The matching link on the start page carries the id, and docs.js follows it. */
 const moved: Record<string, string> = {

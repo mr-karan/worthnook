@@ -13,6 +13,8 @@ interface Options {
   /** Shortens a successful reply for MCP. HTTP keeps the full one, which the web app draws from. */
   agentReply?: (data: unknown, args: Record<string, unknown>) => unknown;
   output?: z.ZodObject;
+  /** The reply for OpenAPI only, so clients made from it are typed. `output` goes to MCP too. */
+  reply?: z.ZodObject;
 }
 
 interface Definition extends Options {
