@@ -96,7 +96,7 @@ For a SIP, include `{"key":"funds","name":"Investments","isInvesting":true}` in 
 
 Use `monthly_review.investingCents` for net contributions. Money coming back reduces that total. Use `search_transactions` with `metric: "investing"` to check the entries. The budget still counts the payments.
 
-A target applies to every month. Add `"startMonth": "2027-01"` to it and earlier months ignore it. To change several targets later, send them together with `set_targets`.
+A target applies to every month. Add `startMonth`, `endMonth` or both to limit it, as `YYYY-MM`. Other months keep the target they had. For ₹48,000 from January to April and the usual amount again from May, set one target with `"startMonth": "2027-01"` and `"endMonth": "2027-04"`. `laterTargets` in the reply lists what follows. To remove a target from some months only, pass the same two fields to `clear_target`. To change several targets later, send them together with `set_targets`.
 
 Keys must be unique within each list. For existing rows, substitute `groupId`, `accountId` or `categoryId` for the corresponding key reference. Omit `month` for the current household month. The response includes created ID maps under `ids` and a fresh `bootstrap` snapshot. A failed write rolls back the batch. After a lost reply, repeat the same body and UUID. Changing the body under that UUID returns 409.
 

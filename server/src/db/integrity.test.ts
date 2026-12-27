@@ -281,6 +281,8 @@ const invalidEdits = [
   "INSERT INTO payee_categories(normalized_payee,category_id) VALUES('shop','gone')",
   "INSERT INTO category_targets(category_id,kind,amount_cents) VALUES('cat','monthly',-1)",
   "INSERT INTO category_targets(category_id,kind,behavior,amount_cents,start_month) VALUES('cat','monthly','refill',1,'2026-13')",
+  "INSERT INTO category_targets(category_id,kind,behavior,amount_cents,start_month,end_month) VALUES('cat','monthly','refill',1,'2026-05','2026-04')",
+  "INSERT INTO category_targets(category_id,kind,behavior,amount_cents,start_month,end_month) VALUES('cat','monthly','refill',1,'','2026-04'),('cat','monthly','refill',1,'2026-04',NULL)",
   "INSERT INTO recurrences(id,name,account_id,amount_cents,cadence,next_due_date) VALUES('r','Test','gone',-1,'monthly','2026-07-22')",
 ];
 

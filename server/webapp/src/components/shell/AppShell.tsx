@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
 
 import { useIsDesktop } from "@/hooks/useMediaQuery";
@@ -58,7 +58,8 @@ function SignedInShell() {
   const addAccountLoaded = useOnceTrue(addAccountOpen);
   const shellActions = useMemo<ShellActions>(() => ({
     openAddAccount: () => setAddAccountOpen(true),
-    openLogExpense: () => setQuickAddOpen(true),
+    // Without a transition React commits the empty fallback, then holds the loaded dialog back for 300 ms.
+    openLogExpense: () => startTransition(() => setQuickAddOpen(true)),
   }), []);
   const navigate = useNavigate();
   const location = useLocation();
@@ -77,11 +78,11 @@ function SignedInShell() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get("log") !== "1") return;
-    setQuickAddOpen(true);
+    shellActions.openLogExpense();
     params.delete("log");
     const search = params.toString();
     navigate({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
-  }, [location.pathname, location.search, navigate]);
+  }, [location.pathname, location.search, navigate, shellActions]);
 
   useEffect(() => {
     let pendingG = 0;
@@ -124,7 +125,7 @@ function SignedInShell() {
       }
       if (e.key === "n") {
         e.preventDefault();
-        setQuickAddOpen(true);
+        shellActions.openLogExpense();
       } else if (e.key === "?") {
         e.preventDefault();
         setShortcutsOpen(true);
@@ -132,7 +133,7 @@ function SignedInShell() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate, singleKeys, aiEnabled]);
+  }, [navigate, shellActions, singleKeys, aiEnabled]);
 
   const content = (
     <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" ref={canvasRef}

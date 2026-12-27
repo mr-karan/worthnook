@@ -13,7 +13,9 @@ const TABLES = new Map([
   schema.settings, schema.accounts, schema.categoryGroups, schema.categories, schema.categoryTargets, schema.budgets,
   schema.transactions, schema.recurrences, schema.payeeCategories, schema.bootstrapReceipts,
 ].map((table: SQLiteTable) => {
-  const columns = Object.entries(getTableColumns(table)).map(([field, column]) => ({ field, name: column.name, primary: column.primary }));
+  const columns = Object.entries(getTableColumns(table)).map(([field, column]) => ({
+    field, name: column.name, primary: column.primary, fallback: column.notNull && typeof column.default !== "object" ? column.default as string | number | undefined : undefined,
+  }));
   const composite = getTableConfig(table).primaryKeys[0]?.columns.map(column => column.name);
   return [getTableName(table), { columns, key: columns.filter(c => composite ? composite.includes(c.name) : c.primary) }] as const;
 }));
@@ -69,9 +71,16 @@ export function describeRow(row: RowChange) {
   };
 }
 
+/** A row saved while a column still allowed null takes that column's default. */
+function upgrade(table: string, values: Values | null) {
+  return values && Object.fromEntries(Object.entries(values).map(([field, value]) =>
+    [field, value ?? TABLES.get(table)!.columns.find(c => c.field === field)?.fallback ?? null]));
+}
+
 /** Put rows back, refusing if a field this change set has moved on since. */
 export function restoreRows(tx: DbOrTx, rows: RowChange[]) {
-  for (const row of rows) {
+  for (const saved of rows) {
+    const row = { table: saved.table, before: upgrade(saved.table, saved.before), after: upgrade(saved.table, saved.after) };
     const { columns, key } = TABLES.get(row.table)!;
     const table = sql.identifier(row.table);
     const full = (row.after ?? row.before)!;

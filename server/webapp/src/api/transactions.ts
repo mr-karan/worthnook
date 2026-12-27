@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api, ApiError } from "@/lib/api";
@@ -6,6 +6,7 @@ import type { DateRange } from "@/lib/dates";
 import type { Transaction } from "@/lib/types";
 
 import { invalidateLedger, LEDGER } from "./ledger";
+import type { OverviewResponse } from "./overview";
 
 const SEARCH_PAGE_SIZE = 200;
 
@@ -128,7 +129,15 @@ export function useUpdateTransaction() {
   return useMutation({
     mutationFn: (vars: { id: string; patch: TransactionUpdate }) =>
       api.patch<{ transaction: Transaction }>(`/api/v1/transactions/${vars.id}`, vars.patch),
-    onSuccess: () => invalidateLedger(client),
+    // Show the row the server confirmed now. Totals keep the server's last figures until the refresh, which reads every loaded page.
+    onSuccess: ({ transaction: saved }) => {
+      const confirm = (rows: Transaction[]) => rows.map((row) => (row.id === saved.id ? saved : row));
+      client.setQueriesData<InfiniteData<TransactionSearchResponse>>({ queryKey: [LEDGER, "transaction-search"] }, (data) => data && {
+        ...data, pages: data.pages.map((page) => ({ ...page, transactions: confirm(page.transactions) })),
+      });
+      client.setQueriesData<OverviewResponse>({ queryKey: [LEDGER, "overview"] }, (data) => data && { ...data, recentActivity: confirm(data.recentActivity) });
+      void invalidateLedger(client);
+    },
   });
 }
 
