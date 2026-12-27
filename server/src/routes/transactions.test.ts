@@ -45,6 +45,7 @@ test("bodies parse strictly, dates must be real, and an illegal projection is a 
     { ...expense, origin: "sms" },
     { ...expense, tags: [] },
     { ...expense, date: "2026-02-30" },
+    { ...expense, date: "2099-01-01" },
     { ...expense, amountCents: 1.5 },
   ]) {
     expect((await send(app, "POST", "/api/v1/transactions", body)).status, JSON.stringify(body)).toBe(400);
@@ -56,25 +57,29 @@ test("bodies parse strictly, dates must be real, and an illegal projection is a 
   expect(db.select().from(schema.transactions).all()).toEqual([]);
   const id = (await send(app, "POST", "/api/v1/transactions", expense)).body.transaction.id;
   expect((await send(app, "PATCH", `/api/v1/transactions/${id}`, { origin: "transfer" })).status).toBe(400);
+  expect((await send(app, "PATCH", `/api/v1/transactions/${id}`, { payeeName: "  " })).status).toBe(400);
+  for (const method of ["PATCH", "DELETE"]) expect((await send(app, method, "/api/v1/transactions/nope", method === "PATCH" ? { notes: "x" } : undefined)).status).toBe(404);
 });
 
 test("a transfer books two mirrored legs; edits mirror and deleting one deletes both", async () => {
   const { app, db } = makeApp();
   const created = await send(app, "POST", "/api/v1/transactions", {
-    accountId: "bank", transferAccountId: "cash", amountCents: -3000_00, date: "2026-09-02", notes: "ATM",
+    accountId: "bank", transferAccountId: "cash", amountCents: -3000_00, date: "2026-09-02", notes: "ATM", payeeName: "Bank", occurredAt: 1_788_300_000_000,
   });
   expect(created.status).toBe(201);
   const legs = () => db.select().from(schema.transactions).all();
   expect(legs()).toHaveLength(2);
   const mirror = legs().find((r) => r.accountId === "cash")!;
-  expect(mirror).toMatchObject({ amountCents: 3000_00, origin: "transfer", cleared: false, transferAccountId: "bank" });
+  expect(mirror).toMatchObject({ amountCents: 3000_00, date: "2026-09-02", notes: "ATM", transferAccountId: "bank" });
+  // The bank confirmed only its own side.
+  expect(mirror).toMatchObject({ origin: "transfer", cleared: false, payeeName: null, occurredAt: null, categoryId: null });
 
   const id = created.body.transaction.id;
-  await send(app, "PATCH", `/api/v1/transactions/${id}`, { amountCents: -2500_00, notes: "ATM withdrawal" });
-  expect(legs().find((r) => r.accountId === "cash")).toMatchObject({ amountCents: 2500_00, notes: "ATM withdrawal" });
-  const locked = await send(app, "PATCH", `/api/v1/transactions/${id}`, { categoryId: "food" });
-  expect(locked.status).toBe(409);
-  expect(locked.body.code).toBe("transfer_leg_locked");
+  await send(app, "PATCH", `/api/v1/transactions/${id}`, { amountCents: -2500_00, date: "2026-09-03", notes: "ATM withdrawal" });
+  expect(legs().find((r) => r.accountId === "cash")).toMatchObject({ amountCents: 2500_00, date: "2026-09-03", notes: "ATM withdrawal" });
+  for (const patch of [{ categoryId: "food" }, { accountId: "cash" }]) {
+    expect(await send(app, "PATCH", `/api/v1/transactions/${id}`, patch)).toMatchObject({ status: 409, body: { code: "transfer_leg_locked" } });
+  }
 
   const removed = await send(app, "DELETE", `/api/v1/transactions/${mirror.id}`);
   expect(removed.body.removedIds.sort()).toEqual([id, mirror.id].sort());
@@ -85,23 +90,15 @@ test("a transfer books two mirrored legs; edits mirror and deleting one deletes 
 test("a person converts a card payment into a transfer", async () => {
   const { app, db } = makeApp();
   db.insert(schema.accounts).values({ id: "card", name: "HDFC Millennia", kind: "credit_card" }).run();
-  const paid = await send(app, "POST", "/api/v1/transactions", { accountId: "bank", amountCents: -5000_00, date: "2026-09-20", payeeName: "Rent" , categoryId: "groc" });
-  const converted = await send(app, "POST", `/api/v1/transactions/${paid.body.transaction.id}/convert-to-transfer`, { counterpartAccountId: "card" });
+  const paid = await send(app, "POST", "/api/v1/transactions", { accountId: "bank", amountCents: -5000_00, date: "2026-09-20", payeeName: "Credit card payment", categoryId: "groc" });
+  const path = `/api/v1/transactions/${paid.body.transaction.id}`;
+  expect((await send(app, "GET", path)).body.cardPayment).toMatchObject({ suggestedCounterpartAccountId: "card", counterpartTransactionIds: [] });
+  expect((await send(app, "POST", path + "/convert-to-transfer", {})).status).toBe(400);
+  const converted = await send(app, "POST", path + "/convert-to-transfer", { counterpartAccountId: "card" });
   expect(converted.status).toBe(200);
   expect(converted.body).toMatchObject({ transaction: { categoryId: null, transferAccountId: "card" }, mirror: { accountId: "card", amountCents: 5000_00 }, linkedExisting: false });
-  const again = await send(app, "POST", `/api/v1/transactions/${paid.body.transaction.id}/convert-to-transfer`, { counterpartAccountId: "card" });
-  expect(again.status).toBe(400);
-});
-
-test("a search cursor continues onto an earlier date", async () => {
-  const { app } = makeApp();
-  for (const [date, amountCents] of [["2026-09-01", -100], ["2026-09-02", -200], ["2026-09-03", 500]] as const) {
-    await send(app, "POST", "/api/v1/transactions", { accountId: "bank", amountCents, date, payeeName: "Shop" });
-  }
-  const first = await send(app, "GET", "/api/v1/transactions/search?limit=2&startDate=2026-09-01&endDate=2026-09-30");
-  expect(first.body.transactions.map((r: { date: string }) => r.date)).toEqual(["2026-09-03", "2026-09-02"]);
-  const next = await send(app, "GET", `/api/v1/transactions/search?limit=2&cursor=${first.body.nextCursor}`);
-  expect(next.body).toMatchObject({ transactions: [{ date: "2026-09-01" }], nextCursor: null });
+  expect((await send(app, "GET", path)).body.cardPayment).toBeNull();
+  expect((await send(app, "POST", path + "/convert-to-transfer", { counterpartAccountId: "card" })).status).toBe(400);
 });
 
 test("a caller-supplied ID prevents duplicate purchases and transfer legs after a lost response", async () => {

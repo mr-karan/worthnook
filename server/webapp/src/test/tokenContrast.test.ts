@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 const tokens = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 
@@ -14,35 +14,6 @@ function themeBlock(selector: string): string {
   return match[1]!;
 }
 
-function oklch(block: string, name: string): Rgb {
-  const alias = block.match(new RegExp(`--${name}:\\s*var\\(--([\\w-]+)\\)`));
-  const aliasedToken = alias?.[1];
-  if (aliasedToken) return oklch(block, aliasedToken);
-  const match = block.match(
-    new RegExp(`--${name}:\\s*oklch\\(([-.\\d]+)%?\\s+([-.\\d]+)\\s+([-.\\d]+)\\)`),
-  );
-  if (!match) throw new Error(`Missing OKLCH token --${name}`);
-
-  const lightness = Number(match[1]) / (match[0].includes(`${match[1]}%`) ? 100 : 1);
-  const chroma = Number(match[2]);
-  const hue = (Number(match[3]) * Math.PI) / 180;
-  const a = chroma * Math.cos(hue);
-  const b = chroma * Math.sin(hue);
-
-  const lRoot = lightness + 0.3963377774 * a + 0.2158037573 * b;
-  const mRoot = lightness - 0.1055613458 * a - 0.0638541728 * b;
-  const sRoot = lightness - 0.0894841775 * a - 1.291485548 * b;
-  const l = lRoot ** 3;
-  const m = mRoot ** 3;
-  const s = sRoot ** 3;
-
-  return [
-    clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
-  ];
-}
-
 type Lab = readonly [number, number, number];
 
 function oklabOf(block: string, name: string): Lab {
@@ -52,6 +23,18 @@ function oklabOf(block: string, name: string): Lab {
   if (!match) throw new Error(`Missing OKLCH token --${name}`);
   const hue = (Number(match[3]) * Math.PI) / 180;
   return [Number(match[1]) / 100, Number(match[2]) * Math.cos(hue), Number(match[2]) * Math.sin(hue)];
+}
+
+function oklch(block: string, name: string): Rgb {
+  const [lightness, a, b] = oklabOf(block, name);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
 }
 
 function oklabDistance(first: Lab, second: Lab): number {
@@ -76,170 +59,69 @@ function mix(first: Rgb, second: Rgb, weight: number): Rgb {
   return [0, 1, 2].map((i) => clamp(first[i]! * weight + second[i]! * (1 - weight))) as unknown as Rgb;
 }
 
-function expectContrast(block: string, foreground: string, background: string, minimum = 4.5) {
-  expect(
-    contrast(oklch(block, foreground), oklch(block, background)),
-    `${foreground} on ${background}`,
-  ).toBeGreaterThanOrEqual(minimum);
-}
+type Pair = readonly [ink: string, surface: string, minimum: number];
+const on = (surfaces: string[], minimum: number, inks: string[]): Pair[] =>
+  inks.flatMap((ink) => surfaces.map((surface) => [ink, surface, minimum] as const));
 
-describe("principal UI token contrast", () => {
-  const light = themeBlock(":root");
-  const dark = themeBlock('[data-theme="dark"]');
+// WCAG: 4.5 for text, 7 for body text, 3 for bars, control edges and focus rings.
+const PAIRS: Pair[] = [
+  ...on(["card", "background"], 7, ["foreground"]),
+  ...on(["card", "background"], 4.5, ["muted-foreground", "primary", "positive", "destructive"]),
+  ...on(["card", "background", "popover"], 4.5, ["money-in", "money-out"]),
+  ...on(["card"], 4.5, ["warning"]),
+  ...on(["primary"], 4.5, ["primary-foreground"]),
+  ...on(["positive"], 4.5, ["positive-foreground"]),
+  ...on(["warning"], 4.5, ["warning-foreground"]),
+  ...on(["muted"], 4.5, ["muted-foreground", "money-in", "money-out"]),
+  ...on(["accent"], 7, ["accent-foreground"]),
+  ...on(["secondary"], 7, ["secondary-foreground"]),
+  ...on(["popover"], 7, ["popover-foreground"]),
+  ...on(["sidebar"], 7, ["sidebar-foreground"]),
+  ...on(["sidebar-accent"], 7, ["sidebar-accent-foreground"]),
+  ...on(["sidebar", "sidebar-accent"], 4.5, ["sidebar-primary", "sidebar-negative"]),
+  ...on(["sidebar-primary"], 4.5, ["sidebar-primary-foreground"]),
+  ...on(["money-in-soft", "warning-soft", "money-out-soft"], 7, ["foreground"]),
+  ...on(["money-in-soft", "warning-soft", "money-out-soft"], 4.5, ["muted-foreground"]),
+  ...on(["card", "muted"], 3, ["positive", "met", "destructive"]),
+  ...on(["card"], 3, ["transfer"]),
+  ...on(["card", "background", "popover"], 3, ["control-border", "ring"]),
+  ...on(["sidebar", "sidebar-accent"], 3, ["sidebar-ring"]),
+  // Surfaces only have to be told apart.
+  ...on(["card"], 1.12, ["money-in-soft", "warning-soft", "money-out-soft"]),
+  ["sidebar", "background", 1.02],
+  ["sidebar-accent", "sidebar", 1.05],
+];
 
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme meets WCAG AA for text and semantic states", (_theme, block) => {
-    expectContrast(block, "foreground", "card", 7);
-    expectContrast(block, "muted-foreground", "card");
-    expectContrast(block, "primary-foreground", "primary");
-    expectContrast(block, "positive", "card");
-    expectContrast(block, "destructive", "card");
-    // --warning is a label colour and a bar/tint; --warning-foreground sits on a solid fill.
-    expectContrast(block, "warning", "card");
-    expectContrast(block, "warning-foreground", "warning");
-    expectContrast(block, "positive-foreground", "positive");
-  });
+/** Colours shown side by side, with the least OKLab distance that keeps them from reading as one. */
+const APART: Pair[] = [
+  ["met", "transfer", 0.04],
+  ["met", "positive", 0.1],
+  ["met", "destructive", 0.1],
+  ["money-in", "money-out", 0.15],
+  ["warning", "money-out", 0.1],
+  ["money-in-soft", "warning-soft", 0.06],
+  ["warning-soft", "money-out-soft", 0.06],
+  ["money-in-soft", "money-out-soft", 0.06],
+];
 
-  // The page ground is a distinct surface, so card pairings are asserted on it too.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme holds the same bar on the page ground", (_theme, block) => {
-    expectContrast(block, "foreground", "background", 7);
-    expectContrast(block, "muted-foreground", "background");
-    expectContrast(block, "primary", "background");
-    expectContrast(block, "positive", "background");
-    expectContrast(block, "destructive", "background");
-  });
+// The weight badgeVariants tints a chip with its own ink.
+const CHIP_TINT = 0.1;
 
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme keeps accent text readable where it is used", (_theme, block) => {
-    expectContrast(block, "primary", "card");
-    expectContrast(block, "sidebar-accent-foreground", "sidebar-accent", 7);
-    expectContrast(block, "sidebar-foreground", "sidebar", 7);
-    expectContrast(block, "sidebar-primary", "sidebar-accent");
-    expectContrast(block, "sidebar-primary-foreground", "sidebar-primary");
-    expectContrast(block, "sidebar-primary", "sidebar");
-  });
-
-  // Small muted text sits on raised surfaces too (hover rows, group bands, chips).
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme keeps muted text readable on raised surfaces", (_theme, block) => {
-    expectContrast(block, "muted-foreground", "muted");
-    expectContrast(block, "accent-foreground", "accent", 7);
-    expectContrast(block, "secondary-foreground", "secondary", 7);
-    expectContrast(block, "popover-foreground", "popover", 7);
-  });
-
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme negative amounts clear AA on both rail surfaces", (_theme, block) => {
-    expectContrast(block, "sidebar-negative", "sidebar");
-    expectContrast(block, "sidebar-negative", "sidebar-accent");
-  });
-
-  // Spending bars: under, met and over are 5px marks on the muted track and the card, and must not read as each other.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme keeps the three spending bar states visible and apart", (_theme, block) => {
-    for (const state of ["positive", "met", "destructive"]) {
-      expectContrast(block, state, "card", 3);
-      expectContrast(block, state, "muted", 3);
-    }
-    expect(oklabDistance(oklabOf(block, "met"), oklabOf(block, "transfer")), "met vs transfer").toBeGreaterThanOrEqual(0.04);
-    expect(oklabDistance(oklabOf(block, "met"), oklabOf(block, "positive")), "met vs positive").toBeGreaterThanOrEqual(0.1);
-    expect(oklabDistance(oklabOf(block, "met"), oklabOf(block, "destructive")), "met vs destructive").toBeGreaterThanOrEqual(0.1);
-  });
-
-  // The rail must be separable from the ground or the spine disappears.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme keeps the rail distinguishable from the page ground", (_theme, block) => {
-    const rail = contrast(oklch(block, "sidebar"), oklch(block, "background"));
-    expect(rail, "rail against the page ground").toBeGreaterThan(1.02);
-    const active = contrast(oklch(block, "sidebar-accent"), oklch(block, "sidebar"));
-    expect(active, "active wash against the rail").toBeGreaterThan(1.05);
-  });
-
-  // WCAG 1.4.11: control boundaries and the focus ring need 3:1 on every surface; decorative --border is exempt.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme control boundaries and focus rings clear 3:1 on every surface", (_theme, block) => {
-    for (const surface of ["card", "background", "popover"]) {
-      expectContrast(block, "control-border", surface, 3);
-      expectContrast(block, "ring", surface, 3);
-    }
-    expect(themeBlock("@utility focus-ring")).toContain("outline-color: var(--ring)");
-    expectContrast(themeBlock(".bg-panel") + block, "ring", "panel", 3);
-    expectContrast(block, "sidebar-ring", "sidebar", 3);
-    expectContrast(block, "sidebar-ring", "sidebar-accent", 3);
-  });
-
-  // The flow ribbon is a 4px bar held to 3:1 non-text contrast; green and red are asserted as ink above.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme keeps the transfer ribbon visible on a register row", (_theme, block) => {
-    expectContrast(block, "transfer", "card", 3);
-  });
-
-  // Money tokens also colour key figures, so 4.5:1 as text and apart by hue for colour-blind readers.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme chart colours stay visible and the money pair stays apart", (_theme, block) => {
-    for (const token of ["money-in", "money-out"]) {
-      expectContrast(block, token, "card");
-      expectContrast(block, token, "background");
-      expectContrast(block, token, "popover");
-    }
-    // 0.15 is the dataviz normal-vision floor (OKLab Delta E 15).
-    expect(oklabDistance(oklabOf(block, "money-in"), oklabOf(block, "money-out")), "money-in vs money-out").toBeGreaterThanOrEqual(0.15);
-    // Plan bars and the burn-down put "behind" next to "overspent", so they must not read as one colour.
-    expect(oklabDistance(oklabOf(block, "warning"), oklabOf(block, "money-out")), "warning vs money-out").toBeGreaterThanOrEqual(0.1);
-  });
-
-  // badgeVariants' exact weights, so a token or tint change fails here where a string match on Badge would not.
-  const CHIP_TINT = 0.1;
-
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme money chips clear AA for their own foreground", (_theme, block) => {
-    for (const token of ["positive", "destructive", "warning"] as const) {
-      const ink = oklch(block, token);
-      const background = mix(ink, oklch(block, "card"), CHIP_TINT);
-      expect(contrast(ink, background), `${token} chip`).toBeGreaterThanOrEqual(4.5);
-    }
-    // The money-in and money-out chips sit on the neutral wash, not their own hue.
-    expectContrast(block, "money-in", "muted");
-    expectContrast(block, "money-out", "muted");
-  });
-
-  // A status pill fill must read as a shape on a card, and the three states must not look alike.
-  test.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("%s theme status fills carry AA ink and stay apart", (_theme, block) => {
-    const fills = ["money-in-soft", "warning-soft", "money-out-soft"] as const;
-    for (const fill of fills) {
-      expectContrast(block, "foreground", fill, 7);
-      expectContrast(block, "muted-foreground", fill);
-      expect(contrast(oklch(block, fill), oklch(block, "card")), `${fill} against a card`).toBeGreaterThan(1.12);
-    }
-    for (const [first, second] of [[fills[0], fills[1]], [fills[1], fills[2]], [fills[0], fills[2]]] as const) {
-      expect(oklabDistance(oklabOf(block, first), oklabOf(block, second)), `${first} vs ${second}`).toBeGreaterThanOrEqual(0.06);
-    }
-  });
-
+test.each([
+  ["light", ":root"],
+  ["dark", '[data-theme="dark"]'],
+])("%s theme keeps text, marks and surfaces readable and apart", (_theme, selector) => {
+  const block = themeBlock(selector);
+  for (const [ink, surface, minimum] of PAIRS) {
+    expect.soft(contrast(oklch(block, ink), oklch(block, surface)), `${ink} on ${surface}`).toBeGreaterThanOrEqual(minimum);
+  }
+  for (const [first, second, minimum] of APART) {
+    expect.soft(oklabDistance(oklabOf(block, first), oklabOf(block, second)), `${first} vs ${second}`).toBeGreaterThanOrEqual(minimum);
+  }
+  for (const token of ["positive", "destructive", "warning"]) {
+    const ink = oklch(block, token);
+    expect.soft(contrast(ink, mix(ink, oklch(block, "card"), CHIP_TINT)), `${token} chip`).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(themeBlock("@utility focus-ring")).toContain("outline-color: var(--ring)");
+  expect.soft(contrast(oklch(themeBlock(".bg-panel") + block, "ring"), oklch(themeBlock(".bg-panel") + block, "panel")), "ring on panel").toBeGreaterThanOrEqual(3);
 });
