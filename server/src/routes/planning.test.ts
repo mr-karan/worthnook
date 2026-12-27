@@ -162,3 +162,13 @@ test("a repeated purchase reserves its full cost up front, with no credit for fu
   expect(fit).toMatchObject({ canApply: true, shortCents: 0, purchaseTotalCents: 1_000_00 });
   expect((await apply(fit)).status).toBe(200);
 });
+
+test("payday and a purchase use only money that is here and not held for a bill", async () => {
+  const { db, preview } = ledger(26_000_00);
+  expect((await preview({ kind: "purchase", categoryId: "Rent", amountCents: 700_00 })).body)
+    .toMatchObject({ canApply: true, shortCents: 0, changes: [{ categoryId: "Rent", assignedCents: 25_700_00 }] });
+  db.insert(categoryTargets).values({ categoryId: "Trip", kind: "monthly", behavior: "set_aside", amountCents: 5_000_00 }).run();
+  db.insert(transactions).values({ id: "future", accountId: "bank", amountCents: 90_000_00, date: "2026-12-25" }).run();
+  expect((await preview({ kind: "payday" })).body)
+    .toMatchObject({ canApply: true, changes: [{ categoryId: "Trip", assignedCents: 1_000_00 }] });
+});

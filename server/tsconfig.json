@@ -19,5 +19,5 @@
     "resolveJsonModule": true,
     "types": ["bun"]
   },
-  "include": ["src/**/*", "scripts/**/*", "tests/**/*", "eval/**/*", "drizzle.config.ts"]
+  "include": ["src/**/*", "scripts/**/*", "drizzle.config.ts"]
 }

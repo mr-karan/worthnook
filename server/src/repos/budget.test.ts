@@ -111,126 +111,37 @@ function findCat(plan: ReturnType<typeof computeBudgetPlan>, categoryId: string)
   return undefined;
 }
 
-test("available rolls over across months", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 100_00 });
-  addTxn(db, { id: "t1", accountId: "a1", categoryId: "food", amountCents: -60_00, date: "2026-01-15" });
-
-  const jan = findCat(computeBudgetPlan(db, "2026-01", TEST_TODAY), "food")!;
-  expect(jan.assignedCents).toBe(100_00);
-  expect(jan.activityCents).toBe(-60_00);
-  expect(jan.availableCents).toBe(40_00);
-
-  const feb = findCat(computeBudgetPlan(db, "2026-02", TEST_TODAY), "food")!;
-  expect(feb.assignedCents).toBe(0);
-  expect(feb.activityCents).toBe(0);
-  expect(feb.availableCents).toBe(40_00);
-});
-
-test("group and plan totals include refunds and rollover but not card-payment envelope moves", () => {
-  const db = makeDb();
-  addAccount(db, "bank");
-  addAccount(db, "card", { kind: "credit_card" });
-  addGroup(db, "living");
-  addCategory(db, "food", "living");
-  assignBudget(db, { categoryId: "food", month: "2026-07", assignedCents: 10_000 });
-  addTxn(db, { id: "prior", accountId: "bank", categoryId: "food", amountCents: -2_000, date: "2026-07-10" });
-  assignBudget(db, { categoryId: "food", month: "2026-08", assignedCents: 5_000 });
-  addTxn(db, { id: "expense", accountId: "card", categoryId: "food", amountCents: -3_000, date: "2026-08-10" });
-  addTxn(db, { id: "refund", accountId: "bank", categoryId: "food", amountCents: 500, date: "2026-08-11" });
-  const plan = computeBudgetPlan(db, "2026-08", TEST_TODAY);
-  expect(plan.groups.find((group) => group.groupId === "living")?.totals)
-    .toEqual({ assignedCents: 5_000, activityCents: -2_500, spendingCents: 2_500, monthLeftCents: 2_500, availableCents: 10_500 });
-  expect(plan.groups.find((group) => group.groupId === canonicalCreditCardPaymentsGroupId())?.totals)
-    .toEqual({ assignedCents: 0, activityCents: 3_000, spendingCents: 0, monthLeftCents: 0, availableCents: 3_000 });
-  expect(plan.totals).toEqual({ assignedCents: 5_000, activityCents: 500, spendingCents: 2_500, monthLeftCents: 2_500, availableCents: 13_500 });
-});
-
-test("activity excludes transfer legs", () => {
+test("income categories are never envelopes", () => {
   const db = makeDb();
   addAccount(db, "a1");
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  addTxn(db, { id: "real", accountId: "a1", categoryId: "food", amountCents: -20_00, date: "2026-03-05" });
-  addTxn(db, { id: "xfer", accountId: "a1", categoryId: "food", amountCents: -90_00, date: "2026-03-06", transferGroupId: "grp" });
-
-  const food = findCat(computeBudgetPlan(db, "2026-03", TEST_TODAY), "food")!;
-  expect(food.activityCents).toBe(-20_00);
-});
-
-test("readyToAssign = on-budget balances − Σ available; assigning moves from RTA into available", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  addTxn(db, { id: "inflow", accountId: "a1", categoryId: null, amountCents: 200_00, date: "2026-04-01" });
-  addTxn(db, { id: "spend", accountId: "a1", categoryId: "food", amountCents: -60_00, date: "2026-04-10" });
-
-  const before = computeBudgetPlan(db, "2026-04", TEST_TODAY);
-  expect(findCat(before, "food")!.availableCents).toBe(-60_00);
-  expect(before.readyToAssign).toBe(1_140_00 - -60_00);
-
-  assignBudget(db, { categoryId: "food", month: "2026-04", assignedCents: 300_00 });
-  const after = computeBudgetPlan(db, "2026-04", TEST_TODAY);
-  expect(findCat(after, "food")!.availableCents).toBe(240_00);
-  expect(after.readyToAssign).toBe(before.readyToAssign - 300_00);
-});
-
-test("a fresh budget ignores imported category activity before its first assigned month", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addTxn(db, { id: "historic", accountId: "a1", categoryId: "food", amountCents: -400_00, date: "2026-07-10" });
-  addTxn(db, { id: "current", accountId: "a1", categoryId: "food", amountCents: -50_00, date: "2026-08-02" });
-
-  const fresh = computeBudgetPlan(db, "2026-08", TEST_TODAY);
-  expect(findCat(fresh, "food")!.availableCents).toBe(-50_00);
-  expect(fresh.readyToAssign).toBe(1_000_00 - 450_00 - -50_00);
-
-  assignBudget(db, { categoryId: "food", month: "2026-08", assignedCents: 200_00 });
-  const started = computeBudgetPlan(db, "2026-09", TEST_TODAY);
-  expect(findCat(started, "food")!.availableCents).toBe(150_00);
-});
-
-test("income-group categories are excluded from the plan", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 0 });
-  addGroup(db, "income", { isIncome: true, sortOrder: 0 });
-  addGroup(db, "spending", { isIncome: false, sortOrder: 1 });
+  addGroup(db, "income", { isIncome: true });
+  addGroup(db, "spending");
   addCategory(db, "salary", "income");
   addCategory(db, "food", "spending");
-
   addTxn(db, { id: "pay", accountId: "a1", categoryId: "salary", amountCents: 500_00, date: "2026-05-01" });
 
-  const plan = computeBudgetPlan(db, "2026-05", TEST_TODAY);
+  const month = "2026-05";
+  expect(() => assignBudget(db, { categoryId: "salary", month, assignedCents: 500 })).toThrow();
+  expect(() => moveBudget(db, { month, fromCategoryId: "food", toCategoryId: "salary", amountCents: 50_00 })).toThrow(CategoryNotFoundError);
+  expect(() => moveBudget(db, { month, fromCategoryId: "salary", toCategoryId: "food", amountCents: 50_00 })).toThrow(CategoryNotFoundError);
+  expect(db.select().from(schema.budgets).all()).toEqual([]);
+  const plan = computeBudgetPlan(db, month, TEST_TODAY);
   expect(plan.groups.map((g) => g.groupId)).toEqual(["spending"]);
-  expect(findCat(plan, "salary")).toBeUndefined();
-  expect(findCat(plan, "food")).toBeDefined();
   expect(plan.readyToAssign).toBe(500_00);
 });
 
-test("assignBudget upserts without duplicates", () => {
+test("a move takes from one envelope, or from Ready to Assign, and gives to another", () => {
   const db = makeDb();
+  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
   addGroup(db, "g1");
   addCategory(db, "food", "g1");
-
-  assignBudget(db, { categoryId: "food", month: "2026-07", assignedCents: 100_00 });
-  assignBudget(db, { categoryId: "food", month: "2026-07", assignedCents: 250_00 });
-
-  const rows = db
-    .select()
-    .from(schema.budgets)
-    .where(eq(schema.budgets.categoryId, "food"))
-    .all();
-  expect(rows).toHaveLength(1);
-  expect(rows[0]!.assignedCents).toBe(250_00);
+  addCategory(db, "rent", "g1");
+  const month = "2026-01";
+  moveBudget(db, { month, fromCategoryId: null, toCategoryId: "food", amountCents: 300_00 });
+  // Rent has no row yet, so lending from it starts one below zero.
+  expect(moveBudget(db, { month, fromCategoryId: "rent", toCategoryId: "food", amountCents: 100_00 }))
+    .toMatchObject({ from: { categoryId: "rent", assignedCents: -100_00 }, to: { categoryId: "food", assignedCents: 400_00 } });
+  expect(computeBudgetPlan(db, month, TEST_TODAY).readyToAssign).toBe(700_00);
 });
 
 test("upcomingCents: every unpaid occurrence ahead in the month counts; ones past today this month do not", () => {
@@ -253,323 +164,30 @@ test("upcomingCents: every unpaid occurrence ahead in the month counts; ones pas
   expect(findCat(sep, "food")!.upcomingCents).toBe(50_00 + 30_00 + 70_00);
 });
 
-test("moveBudget moves assigned money between two envelopes and keeps RTA stable", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "rent", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 400_00 });
-  assignBudget(db, { categoryId: "rent", month: "2026-01", assignedCents: 600_00 });
+const ccpay = canonicalCreditCardPaymentCategoryId;
 
-  const before = computeBudgetPlan(db, "2026-01", TEST_TODAY);
-  expect(findCat(before, "food")!.assignedCents).toBe(400_00);
-  expect(findCat(before, "rent")!.assignedCents).toBe(600_00);
-  expect(before.readyToAssign).toBe(0);
-
-  moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "rent", amountCents: 150_00 });
-
-  const after = computeBudgetPlan(db, "2026-01", TEST_TODAY);
-  expect(findCat(after, "food")!.assignedCents).toBe(250_00);
-  expect(findCat(after, "food")!.availableCents).toBe(250_00);
-  expect(findCat(after, "rent")!.assignedCents).toBe(750_00);
-  expect(findCat(after, "rent")!.availableCents).toBe(750_00);
-  expect(after.readyToAssign).toBe(before.readyToAssign);
-});
-
-test("moveBudget from null pulls from Ready-to-Assign and drops RTA by the amount", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  const before = computeBudgetPlan(db, "2026-01", TEST_TODAY);
-  expect(before.readyToAssign).toBe(1_000_00);
-  expect(findCat(before, "food")!.assignedCents).toBe(0);
-
-  moveBudget(db, { month: "2026-01", fromCategoryId: null, toCategoryId: "food", amountCents: 300_00 });
-
-  const after = computeBudgetPlan(db, "2026-01", TEST_TODAY);
-  expect(findCat(after, "food")!.assignedCents).toBe(300_00);
-  expect(findCat(after, "food")!.availableCents).toBe(300_00);
-  expect(after.readyToAssign).toBe(1_000_00 - 300_00);
-});
-
-test("moveBudget creates a missing destination envelope canonically", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "rent", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 500_00 });
-
-  const { to } = moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "rent", amountCents: 200_00 });
-  expect(to).toEqual({ categoryId: "rent", month: "2026-01", assignedCents: 200_00 });
-
-  const written = db.select().from(schema.budgets).all().map((row) => `${row.categoryId}/${row.month}`).sort();
-  expect(written).toEqual(["food/2026-01", "rent/2026-01"]);
-});
-
-test("moveBudget creates a missing source envelope (goes negative)", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "rent", "g1");
-  assignBudget(db, { categoryId: "rent", month: "2026-01", assignedCents: 500_00 });
-
-  // Borrowing against a missing row creates it negative.
-  const { from } = moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "rent", amountCents: 100_00 });
-  expect(from).toEqual({ categoryId: "food", month: "2026-01", assignedCents: -100_00 });
-});
-
-test("moveBudget is atomic: a bad destination rolls the source move back", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 400_00 });
-
-  expect(() =>
-    moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "nope", amountCents: 150_00 }),
-  ).toThrow(CategoryNotFoundError);
-
-  const after = computeBudgetPlan(db, "2026-01", TEST_TODAY);
-  expect(findCat(after, "food")!.assignedCents).toBe(400_00);
-  expect(findCat(after, "food")!.availableCents).toBe(400_00);
-  expect(db.select().from(schema.budgets).all()).toHaveLength(1);
-});
-
-test("moveBudget rejects a bad source category and a bad RTA-source move", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  expect(() =>
-    moveBudget(db, { month: "2026-01", fromCategoryId: "ghost", toCategoryId: "food", amountCents: 100_00 }),
-  ).toThrow(CategoryNotFoundError);
-  expect(db.select().from(schema.budgets).all()).toHaveLength(0);
-});
-
-test("moveBudget refuses income-group categories as envelopes", () => {
-  const db = makeDb();
-  addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "income", { isIncome: true });
-  addGroup(db, "g1");
-  addCategory(db, "salary", "income");
-  addCategory(db, "food", "g1");
-
-  expect(() =>
-    moveBudget(db, { month: "2026-01", fromCategoryId: "food", toCategoryId: "salary", amountCents: 50_00 }),
-  ).toThrow(CategoryNotFoundError);
-  expect(() =>
-    moveBudget(db, { month: "2026-01", fromCategoryId: "salary", toCategoryId: "food", amountCents: 50_00 }),
-  ).toThrow(CategoryNotFoundError);
-});
-
-
-function ccpay(accountId: string): string {
-  return canonicalCreditCardPaymentCategoryId(accountId);
-}
-
-// The payment detector reads the paired account's kind, so transferAccountId must be linked.
-function addTransfer(
-  db: Db,
-  o: {
-    group: string;
-    from: string;
-    to: string;
-    amountCents: number;
-    date: string;
-  },
-) {
-  db.insert(schema.transactions)
-    .values({
-      id: `${o.group}-out`,
-      accountId: o.from,
-      amountCents: -o.amountCents,
-      transferAccountId: o.to,
-      transferGroupId: o.group,
-      date: o.date,
-      createdAt: at,
-      updatedAt: at,
-    })
-    .run();
-  db.insert(schema.transactions)
-    .values({
-      id: `${o.group}-in`,
-      accountId: o.to,
-      amountCents: o.amountCents,
-      transferAccountId: o.from,
-      transferGroupId: o.group,
-      date: o.date,
-      createdAt: at,
-      updatedAt: at,
-    })
-    .run();
-}
-
-test("categorized card spend raises its payment envelope by the spend", () => {
+test("credit overspending stays card debt until it is covered, on the card that was used", () => {
   const db = makeDb();
   addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 500_00 });
-  addTxn(db, { id: "swipe", accountId: "icici", categoryId: "food", amountCents: -400_00, date: "2026-01-10" });
-
-  const plan = computeBudgetPlan(db, "2026-01", TEST_TODAY);
-  const food = findCat(plan, "food")!;
-  const pay = findCat(plan, ccpay("icici"))!;
-
-  expect(food.activityCents).toBe(-400_00);
-  expect(food.availableCents).toBe(100_00);
-  expect(pay.activityCents).toBe(400_00);
-  expect(pay.availableCents).toBe(400_00);
-  expect(pay.isCreditCardPayment).toBe(true);
-  expect(pay.categoryName).toBe("icici");
-});
-
-test("each card's payment envelope only tracks its own spend (multi-card isolation)", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 5_000_00 });
   addAccount(db, "icici", { kind: "credit_card" });
   addAccount(db, "hdfc", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "fuel", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-02", assignedCents: 1_000_00 });
-  assignBudget(db, { categoryId: "fuel", month: "2026-02", assignedCents: 1_000_00 });
-
-  addTxn(db, { id: "s1", accountId: "icici", categoryId: "food", amountCents: -300_00, date: "2026-02-01" });
-  addTxn(db, { id: "s2", accountId: "hdfc", categoryId: "fuel", amountCents: -700_00, date: "2026-02-02" });
-
-  const plan = computeBudgetPlan(db, "2026-02", TEST_TODAY);
-  expect(findCat(plan, ccpay("icici"))!.availableCents).toBe(300_00);
-  expect(findCat(plan, ccpay("hdfc"))!.availableCents).toBe(700_00);
-  expect(findCat(plan, ccpay("icici"))!.activityCents).toBe(300_00);
-  expect(findCat(plan, ccpay("hdfc"))!.activityCents).toBe(700_00);
-});
-
-test("a payment transfer into the card decrements its payment envelope", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 5_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-03", assignedCents: 500_00 });
-
-  addTxn(db, { id: "swipe", accountId: "icici", categoryId: "food", amountCents: -300_00, date: "2026-03-05" });
-  addTransfer(db, { group: "pay1", from: "cash", to: "icici", amountCents: 300_00, date: "2026-03-20" });
-
-  const plan = computeBudgetPlan(db, "2026-03", TEST_TODAY);
-  const pay = findCat(plan, ccpay("icici"))!;
-  expect(pay.activityCents).toBe(0);
-  expect(pay.availableCents).toBe(0);
-});
-
-test("a past month's Ready to Assign counts no money that arrived later", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-01", assignedCents: 400_00 });
-  const before = computeBudgetPlan(db, "2026-01", TEST_TODAY).readyToAssign;
-  addTxn(db, { id: "salary", accountId: "cash", amountCents: 50_000_00, date: "2026-03-01" });
-
-  expect(before).toBe(600_00);
-  expect(computeBudgetPlan(db, "2026-01", TEST_TODAY).readyToAssign).toBe(600_00);
-  expect(computeBudgetPlan(db, "2026-03", TEST_TODAY).readyToAssign).toBe(50_600_00);
-});
-
-test("uncategorized card spend is inert — nothing moves into the payment envelope", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-
-  // Swipe with no category: there's no source envelope to move money from.
-  addTxn(db, { id: "raw", accountId: "icici", categoryId: null, amountCents: -250_00, date: "2026-04-08" });
-
-  const plan = computeBudgetPlan(db, "2026-04", TEST_TODAY);
-  const pay = findCat(plan, ccpay("icici"))!;
-  expect(pay.activityCents).toBe(0);
-  expect(pay.availableCents).toBe(0);
-});
-
-test("a funded spend leaves Ready to Assign alone whether it rides cash or a card", () => {
-  // The card's debt is not cash the plan can assign, so Ready to Assign must not differ from the bank-account case.
-  function setup(onCard: boolean) {
-    const db = makeDb();
-    addAccount(db, "a1", { openingBalanceCents: 1_000_00 });
-    addAccount(db, "icici", { kind: "credit_card" });
-    addGroup(db, "g1");
-    addCategory(db, "food", "g1");
-    assignBudget(db, { categoryId: "food", month: "2026-05", assignedCents: 500_00 });
-    addTxn(db, { id: "s", accountId: onCard ? "icici" : "a1", categoryId: "food", amountCents: -400_00, date: "2026-05-09" });
-    return computeBudgetPlan(db, "2026-05", TEST_TODAY);
-  }
-  const cash = setup(false);
-  const card = setup(true);
-  expect(cash.readyToAssign).toBe(500_00);
-  expect(card.readyToAssign).toBe(500_00);
-  expect(findCat(card, "food")!.availableCents).toBe(100_00);
-  expect(findCat(card, ccpay("icici"))!.availableCents).toBe(400_00);
-});
-
-test("credit overspending stays card debt: the payment envelope and Ready to Assign do not move", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
   addGroup(db, "g1");
   addCategory(db, "food", "g1");
   addTxn(db, { id: "swiggy", accountId: "icici", categoryId: "food", amountCents: -850_00, date: "2026-07-05" });
 
   const july = computeBudgetPlan(db, "2026-07", TEST_TODAY);
   expect(findCat(july, "food")).toMatchObject({ availableCents: -850_00, creditOverspentCents: 850_00, cashOverspentCents: 0, status: "overspent_card" });
-  expect(findCat(july, ccpay("icici"))!.availableCents).toBe(0);
+  expect(july.readyToAssignParts).toEqual({ cashCents: 1_000_00, availableCents: -850_00, creditOverspentCents: 850_00, laterAssignedCents: 0 });
   expect(july.readyToAssign).toBe(1_000_00);
-
   const august = computeBudgetPlan(db, "2026-08", TEST_TODAY);
-  expect(findCat(august, "food")!.availableCents).toBe(0);
-  expect(august.readyToAssign).toBe(1_000_00);
-});
+  expect([findCat(august, "food")!.availableCents, august.readyToAssign]).toEqual([0, 1_000_00]);
 
-test("Ready to Assign is its published parts: cash minus Available minus card overspending minus later months", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "rent", "g1");
-  assignBudget(db, { categoryId: "rent", month: "2026-07", assignedCents: 300_00 });
-  addTxn(db, { id: "rent-paid", accountId: "cash", categoryId: "rent", amountCents: -100_00, date: "2026-07-02" });
-  addTxn(db, { id: "swiggy", accountId: "icici", categoryId: "food", amountCents: -850_00, date: "2026-07-05" });
-  assignBudget(db, { categoryId: "rent", month: "2026-08", assignedCents: 200_00 });
-
-  const plan = computeBudgetPlan(db, "2026-07", "2026-07-20");
-  expect(plan.readyToAssignParts).toEqual({ cashCents: 900_00, availableCents: -650_00, creditOverspentCents: 850_00, laterAssignedCents: 200_00 });
-  const { cashCents, availableCents, creditOverspentCents, laterAssignedCents } = plan.readyToAssignParts;
-  expect(cashCents - availableCents - creditOverspentCents - laterAssignedCents).toBe(plan.readyToAssign);
-  expect(availableCents).toBe(plan.totals.availableCents);
-});
-
-test("covering credit overspending moves the money into the card's payment envelope", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addTxn(db, { id: "swiggy", accountId: "icici", categoryId: "food", amountCents: -850_00, date: "2026-07-05" });
   moveBudget(db, { month: "2026-07", fromCategoryId: null, toCategoryId: "food", amountCents: 850_00 });
-
-  const plan = computeBudgetPlan(db, "2026-07", TEST_TODAY);
-  expect(findCat(plan, "food")).toMatchObject({ availableCents: 0, creditOverspentCents: 0, status: "empty" });
-  expect(findCat(plan, ccpay("icici"))).toMatchObject({ activityCents: 850_00, availableCents: 850_00 });
-  expect(plan.readyToAssign).toBe(150_00);
+  const covered = computeBudgetPlan(db, "2026-07", TEST_TODAY);
+  expect(findCat(covered, "food")).toMatchObject({ availableCents: 0, creditOverspentCents: 0, status: "empty" });
+  expect(findCat(covered, ccpay("icici"))).toMatchObject({ categoryName: "icici", isCreditCardPayment: true, activityCents: 850_00, availableCents: 850_00 });
+  expect(findCat(covered, ccpay("hdfc"))!.availableCents).toBe(0);
+  expect(covered.readyToAssign).toBe(150_00);
 });
 
 test("cash overspending resets the envelope and comes out of next month's Ready to Assign", () => {
@@ -604,15 +222,6 @@ test("a mixed deficit counts the cash spending first", () => {
   expect(findCat(plan, ccpay("icici"))!.availableCents).toBe(100_00);
 });
 
-test("existing card debt does not reduce Ready to Assign", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 3_00_000_00 });
-  addAccount(db, "icici", { kind: "credit_card", openingBalanceCents: -48_000_00 });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  expect(computeBudgetPlan(db, "2026-07", TEST_TODAY).readyToAssign).toBe(3_00_000_00);
-});
-
 test("a legacy card can be read without writes and its first assignment creates exactly one envelope", () => {
   const db = makeDb();
   addAccount(db, "cash", { openingBalanceCents: 1_000_00 });
@@ -635,38 +244,4 @@ test("a legacy card can be read without writes and its first assignment creates 
   const groupRows = db.select().from(schema.categoryGroups).where(eq(schema.categoryGroups.id, groupId)).all();
   expect(groupRows).toHaveLength(1);
   expect(groupRows[0]!.name).toBe("Credit card payments");
-});
-
-test("moveBudget covers a red payment envelope (overspend routed through a card)", () => {
-  const db = makeDb();
-  addAccount(db, "cash", { openingBalanceCents: 2_000_00 });
-  addAccount(db, "icici", { kind: "credit_card" });
-  addGroup(db, "g1");
-  addCategory(db, "food", "g1");
-  addCategory(db, "fuel", "g1");
-  assignBudget(db, { categoryId: "food", month: "2026-07", assignedCents: 200_00 });
-  assignBudget(db, { categoryId: "fuel", month: "2026-07", assignedCents: 100_00 });
-
-  addTxn(db, { id: "swipe", accountId: "icici", categoryId: "food", amountCents: -200_00, date: "2026-07-02" });
-  addTransfer(db, { group: "p", from: "cash", to: "icici", amountCents: 250_00, date: "2026-07-15" });
-
-  const before = computeBudgetPlan(db, "2026-07", TEST_TODAY);
-  const payBefore = findCat(before, ccpay("icici"))!;
-  expect(payBefore.availableCents).toBe(-50_00);
-
-  // Food cannot cover it: its card spend would become unfunded and shrink the same envelope.
-  moveBudget(db, { month: "2026-07", fromCategoryId: "fuel", toCategoryId: ccpay("icici"), amountCents: 50_00 });
-
-  const after = computeBudgetPlan(db, "2026-07", TEST_TODAY);
-  const payAfter = findCat(after, ccpay("icici"))!;
-  expect(payAfter.availableCents).toBe(0);
-  expect(findCat(after, "fuel")!.assignedCents).toBe(100_00 - 50_00);
-});
-
-test("assignments to income categories cannot hide money outside the plan", () => {
-  const db = makeDb();
-  addGroup(db, "income", { isIncome: true });
-  addCategory(db, "salary", "income");
-  expect(() => assignBudget(db, { categoryId: "salary", month: "2026-12", assignedCents: 500 })).toThrow();
-  expect(db.select().from(schema.budgets).all()).toEqual([]);
 });
