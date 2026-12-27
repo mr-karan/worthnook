@@ -69,12 +69,14 @@ function run(tx: DbOrTx, { bytes, choices, input }: Awaited<ReturnType<typeof pr
 class Preview { constructor(readonly report: ReturnType<typeof run>) {} }
 
 operation(importRouter, "GET", "/", "list_imports",
-  "List the imports that are not undone, newest first, with how many entries each one added.", null, c => {
+  "List the imports that still have something to undo, newest first, with how many entries each one added.", null, c => {
     const db = c.get("db");
     return c.json({ imports: db.all<{ id: number; at: number; count: number }>(sql`
       SELECT id, at, (SELECT count(*) FROM json_each(${changes.rows}) WHERE value ->> '$.table' = 'transactions') AS count
       FROM ${changes} WHERE ${changes.operation} = 'import_csv'
         AND ${changes.id} NOT IN (SELECT value FROM json_each(${JSON.stringify([...undoneChanges(db)])}))
+        AND EXISTS (SELECT 1 FROM json_each(${changes.rows}) WHERE value ->> '$.after.id' IN (
+          SELECT id FROM transactions UNION ALL SELECT id FROM accounts UNION ALL SELECT id FROM categories UNION ALL SELECT id FROM category_groups))
       ORDER BY id DESC`) });
   });
 

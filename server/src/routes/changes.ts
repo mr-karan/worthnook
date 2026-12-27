@@ -12,7 +12,7 @@ import { householdToday, salaryDay } from "../ledger/settings.ts";
 import { undoChange } from "../ledger/undo.ts";
 import { monthContaining } from "../month.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
-import { checkCommand, ledgerOperation, recordCommand } from "../repos/command.ts";
+import { checkCommand, ledgerOperation, recordChange, recordCommand } from "../repos/command.ts";
 import { monthField } from "./_fields.ts";
 import { isQuery, type Operation, operation, operations, toolInput } from "./operation.ts";
 
@@ -120,10 +120,11 @@ export function mountChanges(app: Hono<AppEnv>) {
       const db = c.get("db");
       const change = db.select().from(changes).where(eq(changes.id, id)).get();
       if (!change) throw new DomainError("Change not found", 404, "change_not_found");
-      ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { undoes: change.id } }, () => recordCommand(db, tx => {
+      const { changeId } = ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { undoes: change.id } }, () => recordChange(db, tx => {
         undoChange(tx, change);
       }));
-      const undo = db.select().from(changes).orderBy(desc(changes.id)).limit(1).get()!;
+      if (changeId === null) throw new DomainError("Nothing from this change is left to undo.", 409, "nothing_to_undo");
+      const undo = db.select().from(changes).where(eq(changes.id, changeId)).get()!;
       return c.json({ id: undo.id, undoes: change.id, ...summary(undo.rows) });
     });
 }

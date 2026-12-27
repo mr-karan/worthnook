@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { afterEach, expect, test, vi } from "vitest";
@@ -67,10 +67,23 @@ function setup(demo = false, currency = "INR") {
   }
   const dump = () => ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions",
     "recurrences", "payee_categories", "bootstrap_receipts", "saved_reports"].map(name => db.all(sql.raw("SELECT * FROM " + name)));
+  const list = async () => (await send(app, "GET", base, undefined, owner)).body.imports as { id: number; count: number }[];
+  const hour = 3_600_000;
+  /** Moves the ledger and its history an hour back, so the next step comes later. Returns `rows` moved the same way. */
+  const later = (rows: unknown[][]) => {
+    const back = (row: any) => row && Object.fromEntries(Object.entries(row).map(([field, value]) =>
+      [field, /^(created|updated)(_a|A)t$/.test(field) ? Number(value) - hour : value]));
+    for (const { name, field } of db.all<{ name: string; field: string }>(sql`SELECT m.name, c.name AS field FROM sqlite_master m, pragma_table_info(m.name) c
+      WHERE m.type = 'table' AND c.name IN ('created_at', 'updated_at')`)) db.run(sql.raw(`UPDATE "${name}" SET ${field} = ${field} - ${hour}`));
+    for (const { id, rows } of db.select().from(schema.changes).all()) {
+      db.update(schema.changes).set({ rows: rows.map(r => ({ ...r, before: back(r.before), after: back(r.after) })) }).where(eq(schema.changes.id, id)).run();
+    }
+    return rows.map(table => table.map(back));
+  };
   const entries = () => db.select().from(schema.transactions).all();
   const history = () => db.select().from(schema.changes).all();
   const undo = (id: number) => call("changes/undo", { id });
-  return { app, db, dir, dbPath, scheduled, session, owner, call, upload, save, dump, entries, history, undo };
+  return { app, db, dir, dbPath, scheduled, session, owner, call, upload, save, dump, entries, history, undo, list, later };
 }
 
 test("preview has no persistent effects, import sends one event, text stays text and undo restores every table", async () => {
@@ -307,12 +320,11 @@ test("later entries, bills, plans, targets and categories block undo with counts
   expect(dump()).toEqual(before);
 });
 
-test.each(["edit", "unclear", "delete", "rename"])("later %s blocks undo and changes nothing", async action => {
+test.each(["edit", "unclear", "rename"])("later %s blocks undo and changes nothing", async action => {
   const { save, call, entries, dump, undo } = setup();
   const { changeId } = await save();
   const { id, accountId } = entries()[0]!;
   if (action === "rename") await call("accounts/" + accountId, { name: "Renamed" }, "PATCH");
-  else if (action === "delete") await call("transactions/" + id, undefined, "DELETE");
   else await call("transactions/" + id, action === "edit" ? { notes: "later" } : { cleared: false }, "PATCH");
   const before = dump();
   expect(await undo(changeId)).toMatchObject({ status: 409, body: { code: "change_superseded",
@@ -321,8 +333,7 @@ test.each(["edit", "unclear", "delete", "rename"])("later %s blocks undo and cha
 });
 
 test("the list has only imports that are not undone, and undo works after the entry in its way is put back", async () => {
-  const { app, owner, save, call, entries, undo, dump } = setup();
-  const list = async () => (await send(app, "GET", base, undefined, owner)).body.imports as { id: number }[];
+  const { save, call, entries, undo, dump, list } = setup();
   const empty = dump();
   expect(await list()).toEqual([]);
   const first = await save();
@@ -349,17 +360,60 @@ test("the list has only imports that are not undone, and undo works after the en
   expect(dump()).toEqual(empty);
 });
 
-test("a deleted entry in the way is marked, and importing it again clears the way", async () => {
-  const { save, call, entries, undo } = setup();
-  const { changeId } = await save();
-  const { id, accountId } = entries()[0]!;
+test.each(["add", "keep", "new"] as const)("an entry deleted since, or brought back by a later import, never blocks undo for good (%s)", async mode => {
+  const { save, call, entries, undo, dump, later, list } = setup();
+  if (mode !== "new") await call("accounts", { name: "Bank", openingBalanceCents: 10000 });
+  const empty = dump();
+  const into = (balance: string) => ({ name: "Bank", action: "add", accountId: accountId(), balance });
+  const accountId = () => (dump()[1] as { id: string }[])[0]!.id;
+  const two = file + "2025-02-02,-2,Bank,Store,Food,\n";
+
+  const first = await save(two, { csv, accounts: [mode === "new" ? bank : into(mode)] });
+  const { id } = entries().find(e => e.payeeName === "Cafe")!;
   await call("transactions/" + id, undefined, "DELETE");
-  expect((await undo(changeId)).body.blockers).toMatchObject([{ id, deleted: true, payeeName: "Cafe" }]);
-  // Later, as a person would, so the entry gets another creation time.
-  await Bun.sleep(1100);
-  await save(file, { csv, accounts: [{ name: "Bank", action: "add", accountId, balance: "add" }], restoreDeleted: [2] });
-  expect((await undo(changeId)).status).toBe(200);
-  expect(entries()).toEqual([]);
+  const shifted = later(empty);
+  const second = await save(two, { csv, accounts: [into(mode === "new" ? "add" : mode)], restoreDeleted: [2] });
+  expect(entries()).toHaveLength(2);
+
+  // The later import is in the way until it is undone. Then nothing is, though the entry is gone again.
+  expect((await undo(first.changeId)).status).toBe(409);
+  expect(await list()).toMatchObject([{ id: second.changeId, count: 1 }, { id: first.changeId, count: 2 }]);
+  expect((await undo(second.changeId)).status).toBe(200);
+  expect((await undo(first.changeId)).status).toBe(200);
+  expect(dump()).toEqual(shifted);
+  expect(await list()).toEqual([]);
+});
+
+test("an import with nothing left is not listed, and one whose account was deleted can still be undone", async () => {
+  const { save, call, entries, undo, dump, list } = setup();
+  const { body: { account } } = await call("accounts", { name: "Bank", openingBalanceCents: 10000 });
+  const { body: { group } } = await call("category-groups", { name: "Own" });
+  const { body: { category } } = await call("categories", { name: "Food", groupId: group.id });
+  const into = { name: "Bank", action: "add", accountId: account.id, balance: "add" };
+  const { changeId } = await save(file, { csv, accounts: [into], categories: [{ name: "Food", categoryId: category.id }] });
+  const { id } = entries()[0]!;
+  await call("transactions/" + id, undefined, "DELETE");
+  expect(await list()).toEqual([]);
+
+  const kept = await save(file.replace("Food", "Travel"), { csv, accounts: [{ ...into, balance: "keep" }] });
+  await call("accounts/" + account.id, undefined, "DELETE");
+  expect(await list()).toMatchObject([{ id: kept.changeId }]);
+  expect((await undo(kept.changeId)).status).toBe(200);
+  expect(dump()[3]).toHaveLength(1);
+  expect(await list()).toEqual([]);
+
+  await undo(changeId);
+  expect((await undo(changeId)).body).toMatchObject({ code: "nothing_to_undo" });
+});
+
+test("deleting what any other change added still blocks its undo", async () => {
+  const { call, history, undo, entries } = setup();
+  const { body: { account } } = await call("accounts", { name: "Bank" });
+  await call("transactions", { accountId: account.id, date: "2025-01-01", amountCents: -25 });
+  const added = history().at(-1)!.id, { id } = entries()[0]!;
+  await call("transactions/" + id, undefined, "DELETE");
+  expect(await undo(added)).toMatchObject({ status: 409, body: { code: "change_superseded",
+    blockers: [{ table: "transactions", id, deleted: true, date: "2025-01-01", payeeName: null, amountCents: -25 }] } });
 });
 
 test("an account imported before and then archived says to bring it back", async () => {

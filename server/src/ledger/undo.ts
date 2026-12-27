@@ -17,9 +17,10 @@ export function undoneChanges(db: DbOrTx) {
 }
 
 /** Puts back everything one change did, inside the caller's command. Refuses if later changes touched the same data. Pass `moves` to undo many. */
-export function undoChange(tx: DbOrTx, change: Pick<typeof changes.$inferSelect, "id" | "rows">, moves?: Parameters<typeof refuseOldCurrency>[2]) {
+export function undoChange(tx: DbOrTx, change: Pick<typeof changes.$inferSelect, "id" | "operation" | "rows">, moves?: Parameters<typeof refuseOldCurrency>[2]) {
   refuseOldCurrency(tx, change, moves);
-  restoreRows(tx, change.rows);
+  // Undoing an import removes what it added, so what was deleted by hand since is no obstacle.
+  restoreRows(tx, change.rows, change.operation === "import_csv");
   const tagged = change.rows.flatMap(({ table, before }) => table === "transactions" && before?.tags && before.tags !== "[]" ? [String(before.id)] : []);
   if (tagged.length) respell(tx, tagged);
 }

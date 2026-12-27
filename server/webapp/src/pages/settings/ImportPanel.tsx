@@ -25,7 +25,7 @@ export function ImportPanel({ userId }: { userId?: string }) {
 
 function PastImports({ userId }: { userId: string }) {
   const client = useQueryClient();
-  const { data, busy, run, feedback } = useAccessPanel<{ imports: PastImport[] }>(userId, "/api/v1/auth/import");
+  const { data, busy, run, refused, feedback } = useAccessPanel<{ imports: PastImport[] }>(userId, "/api/v1/auth/import");
   const [chosen, setChosen] = useState<number>();
   if (!data) return feedback;
   if (!data.imports.length) return null;
@@ -49,6 +49,7 @@ function PastImports({ userId }: { userId: string }) {
           </Button>
         </AccessRow>
         {chosen === id && feedback}
+        {chosen === id && refused && id !== data.imports[0]!.id && <p className="text-sm">If a newer import added to the same account, undo that one first.</p>}
       </div>;
     }} />
   </section>;

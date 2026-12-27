@@ -45,7 +45,7 @@ export function useAccessPanel<T>(userId: string, path: string) {
       </FieldError>
     ) : errorMessage ? <FieldError role="alert">{errorMessage}</FieldError> : null}
   </>;
-  return { data: query.data, busy, run, feedback };
+  return { data: query.data, busy, run, refused: refusal !== null, feedback };
 }
 
 export function AccessPanel({ title, description, children }: { title: string; description: string; children: ReactNode }) {

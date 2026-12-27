@@ -36,9 +36,9 @@ The same file imported into a different account is not recognised as already imp
 
 ## Undo and backups
 
-One import is saved as one change. Choose **Undo import** right after saving, or later in **Settings → Ledger → Import**, to put accounts, categories and balances back as they were. That list shows every import that is not undone, with its date and number of entries.
+One import is saved as one change. Choose **Undo import** right after saving, or later in **Settings → Ledger → Import**, to put accounts, categories and balances back as they were. That list shows every import you can still undo something from, with its date and number of entries.
 
-If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way. Put it back as it was, then undo the import from the list. If you deleted an imported entry, import the same file again and bring that entry back first.
+If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way. Put it back as it was, then undo the import from the list. If a newer import added to the same account, undo that one first. Entries you deleted since don’t get in the way.
 
 Before every import, Worthnook saves a backup in `backups/imports` on the server, even when scheduled backups are off. It keeps the newest three import backups apart from your scheduled backups.
 

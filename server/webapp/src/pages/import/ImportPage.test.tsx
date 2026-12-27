@@ -636,7 +636,8 @@ test("AppsPanel single-change undo refusal also shows counts and links", async (
       error: "Someone changed or deleted 1 entry since then.",
       code: "change_superseded",
       counts: { transactions: 1 },
-      blockers: [{ table: "transactions", id: "txn-9", date: "2026-12-05", payeeName: "Cafe", amountCents: -500 }],
+      blockers: [{ table: "transactions", id: "txn-9", date: "2026-12-05", payeeName: "Cafe", amountCents: -500 },
+        { table: "transactions", id: "txn-8", date: "2026-12-04", payeeName: "Bakery", amountCents: -300, deleted: true }],
     }, { status: 409 }),
   });
 
@@ -645,6 +646,7 @@ test("AppsPanel single-change undo refusal also shows counts and links", async (
   fireEvent.click(await screen.findByRole("button", { name: /Undo Create transaction/ }));
   expect(await screen.findByText(/Someone changed or deleted 1 entry since then/)).toBeTruthy();
   expect(screen.getByRole("link", { name: /2026 · Cafe · -₹5\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=txn-9&range=all");
+  expect(screen.getByText(/2026 · Bakery · -₹3\.00 \(deleted\)$/).closest("a")).toBeNull();
 });
 
 test("Settings lists past imports, shows what is in the way of undoing one, and drops it once undone", async () => {
@@ -660,7 +662,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
       sent.push(JSON.parse(String(init.body)));
       if (blocked) return Response.json({ error: "x", code: "change_superseded", counts: { transactions: 2 }, blockers: [
         { table: "transactions", id: "t-1", date: "2026-12-05", payeeName: "Rent", amountCents: -28_000_00 },
-        { table: "transactions", id: "t-2", date: "2026-12-06", payeeName: null, amountCents: -60_00, deleted: true },
+        { table: "transactions", id: "t-2", date: "2026-12-06", payeeName: null, amountCents: -60_00 },
       ] }, { status: 409 });
       undone = true;
       return { id: 43 };
@@ -675,13 +677,16 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
   fireEvent.click(buttons()[0]!);
   expect(await list.findByText("Someone changed or deleted 2 entries since then. Undo those changes first.")).toBeTruthy();
   expect(list.getByRole("link", { name: /2026 · Rent · -₹28,000\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=t-1&range=all");
-  expect(list.getByText(/2026 · No payee · -₹60\.00 \(deleted\)$/).closest("a")).toBeNull();
+  expect(list.getByRole("link", { name: /2026 · No payee · -₹60\.00$/ })).toBeTruthy();
+  expect(list.queryByText(/newer import/)).toBeNull();
+  fireEvent.click(buttons()[1]!);
+  expect(await list.findByText("If a newer import added to the same account, undo that one first.")).toBeTruthy();
 
   blocked = false;
   fireEvent.click(buttons()[0]!);
   await waitFor(() => expect(buttons()).toHaveLength(1));
   expect(list.queryByText(/Someone changed/)).toBeNull();
-  expect(sent).toEqual([{ id: 42 }, { id: 42 }]);
+  expect(sent).toEqual([{ id: 42 }, { id: 40 }, { id: 42 }]);
 });
 
 test("an account imported before and archived since can be brought back in place", async () => {
