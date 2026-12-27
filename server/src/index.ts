@@ -1,4 +1,4 @@
-import { startAlerts } from "./alerts/telegram.ts";
+import { startAlerts } from "./alerts/send.ts";
 import { createApp } from "./app.ts";
 import { readOwner } from "./auth/owner.ts";
 import { startBackupScheduler } from "./backup/scheduler.ts";

@@ -24,6 +24,7 @@ import { AppearancePanel } from "./settings/AppearancePanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
+import { NotificationsPanel } from "./settings/NotificationsPanel";
 import { OfflinePanel } from "./settings/OfflinePanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
@@ -40,8 +41,8 @@ export function SettingsPage() {
     { id: "appearance", label: "Appearance", content: <AppearancePanel /> },
     ...(ownerId ? [
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
-      { id: "alerts", label: "Alerts", content: <AlertsPanel userId={ownerId} /> },
     ] : []),
+    ...(user && !data?.demo ? [{ id: "alerts", label: "Alerts", content: <><NotificationsPanel />{ownerId && <AlertsPanel userId={ownerId} />}</> }] : []),
     ...(user?.role === "owner" ? [{ id: "agents", label: "Agents", content: <AgentsPanel userId={user.id} /> }] : []),
     ...(user ? [{ id: "household", label: "Household", content: <HouseholdPanel user={user} /> }] : []),
     { id: "security", label: "Security", content: <>

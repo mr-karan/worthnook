@@ -141,7 +141,7 @@ async function backUp(root: string, source: string): Promise<string> {
 
 // Whole-ledger copies and checksums can pass the 5 s default under a busy full-suite run.
 describe("restore", { timeout: 20_000 }, () => {
-  test("pauses every restored token without changing the source", async () => {
+  test("pauses every restored token and forgets notification devices, without changing the source", async () => {
     const root = await workspace();
     const source = join(root, "live.db");
     const live = seedLedger(source);
@@ -149,6 +149,8 @@ describe("restore", { timeout: 20_000 }, () => {
       live.run("INSERT INTO api_tokens(id,name,token_hash,prefix,scope) VALUES ('1','test','dummy','wnk_','full')");
       live.run("INSERT INTO users(id,name,username,role) VALUES ('u','Asha','asha','owner')");
       live.run("INSERT INTO expense_tokens(id,user_id,name,token_hash,prefix,account_ids,max_amount_cents,created_at) VALUES ('1','u','test','dummy','wnk_add_','[]',1,0)");
+      const push = { keys: { x: "x", y: "y", d: "d" }, devices: [{ endpoint: "https://web.push.apple.com/1" }] };
+      live.run("INSERT INTO server_settings(name,value) VALUES ('push',?)", [JSON.stringify(push)]);
       const to = join(root, "copy.db");
       await restoreGeneration({ from: await backUp(root, source), to, force: false });
       const copy = new Database(to, { readonly: true });
@@ -157,6 +159,9 @@ describe("restore", { timeout: 20_000 }, () => {
           expect(copy.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 1 });
           expect(live.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 0 });
         }
+        const saved = (database: Database) => JSON.parse(database.query<{ value: string }, []>("SELECT value FROM server_settings WHERE name='push'").get()!.value);
+        expect(saved(copy)).toEqual({ ...push, devices: [] });
+        expect(saved(live)).toEqual(push);
       } finally { copy.close(); }
     } finally { live.close(); }
   });

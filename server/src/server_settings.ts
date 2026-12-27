@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import type { PushSettings } from "./alerts/push.ts";
 import type { AppConfig, ModelReasoningEffort } from "./config.ts";
 import { serverSettings } from "./db/schema.ts";
 import { redactFromLogs } from "./log.ts";
@@ -21,12 +22,15 @@ export interface OwnerSettings {
   };
   alerts: { enabled: boolean; botToken: string | null; chatId: string | null };
   backups: { intervalHours: number | null; keep: number | null };
+  /** The devices that get notifications, and the key that signs them. */
+  push: PushSettings;
 }
 
 export function readOwnerSettings(db: DbOrTx): Partial<OwnerSettings> {
   const saved = Object.fromEntries(db.select().from(serverSettings).all().map(row => [row.name, row.value])) as Partial<OwnerSettings>;
   redactFromLogs(saved.assistant?.apiKey);
   redactFromLogs(saved.alerts?.botToken);
+  redactFromLogs(saved.push?.keys.d);
   return saved;
 }
 

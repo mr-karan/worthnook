@@ -6,8 +6,8 @@ import { plainInput, SecretField, ServerCard, ServerForm, type ServerSettings, u
 import { SettingsField } from "./SettingsField";
 
 export function AlertsPanel({ userId }: { userId: string }) {
-  return <ServerCard userId={userId} id="alerts" title="Alerts"
-    description="A Telegram message when a bill is due, an account will run short or a category is overspent.">
+  return <ServerCard userId={userId} id="alerts" title="Telegram"
+    description="Send the same alerts to a Telegram chat.">
     {data => <AlertsForm userId={userId} saved={data.alerts} />}
   </ServerCard>;
 }
