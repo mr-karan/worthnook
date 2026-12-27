@@ -64,7 +64,8 @@ const searchQuerySchema = z.strictObject({
   minAmountCents: z.string().optional(),
   maxAmountCents: z.string().optional(),
   uncategorised: z.enum(["true", "false"]).optional(),
-  totals: z.enum(["register", "accounts"]).optional(),
+  totals: z.enum(["register", "accounts", "spending"]).optional()
+    .describe("register and accounts need both dates. spending returns only purchases and refunds, with totals by category, payee and month."),
   cursor: z.string().optional(),
   limit: z.string().optional(),
 });

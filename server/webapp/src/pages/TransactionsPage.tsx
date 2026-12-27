@@ -62,7 +62,7 @@ export function TransactionsPage() {
   const previousMonthQ = useHouseholdMonth(earlierMonth);
   const customStart = searchParams.get("start") ?? "";
   const customEnd = searchParams.get("end") ?? "";
-  const { accountIds, categoryIds, payeeNames, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
+  const { accountIds, categoryIds, exceptCategoryIds, payeeNames, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
   const accountId = accountIds.length === 1 ? accountIds[0] : null;
   const rawMoneyFlow = searchParams.get("flow");
   const moneyFlow: MoneyFlow = rawMoneyFlow === "in" || rawMoneyFlow === "out" || rawMoneyFlow === "spend" ? rawMoneyFlow : "all";
@@ -90,11 +90,12 @@ export function TransactionsPage() {
   const setMoneyFlow = (flow: MoneyFlow) => patchParams((p) => (flow === "all" ? p.delete("flow") : p.set("flow", flow)));
   const toggleUncategorized = () => patchParams((p) => (uncategorizedOnly ? p.delete("uncat") : p.set("uncat", "1")));
   const setCategoryIds = (ids: string[]) => setRepeatedParam("category", ids);
+  const setExceptCategoryIds = (ids: string[]) => setRepeatedParam("except", ids);
   const setPayeeNames = (names: string[]) => setRepeatedParam("payee", names);
   const setStatuses = (next: TransactionStatus[]) => setRepeatedParam("status", next);
   const setTypes = (next: TransactionType[]) => setRepeatedParam("type", next);
-  const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "payee", "status", "type", "flow"]) p.delete(k); });
-  const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "payee", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
+  const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "status", "type", "flow"]) p.delete(k); });
+  const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
 
   const [searchInput, setSearchInput] = useState(search);
   useEffect(() => setSearchInput(search), [search]);
@@ -170,13 +171,14 @@ export function TransactionsPage() {
     const params = new URLSearchParams();
     for (const id of accountIds) params.append("accountId", id);
     for (const id of categoryIds) params.append("categoryId", id);
+    for (const id of exceptCategoryIds) params.append("excludeCategoryId", id);
     for (const name of payeeNames) params.append("filterPayee", name);
     for (const status of statuses) params.append("filterStatus", status);
     for (const type of types) params.append("filterType", type);
     if (moneyFlow !== "all") params.set("filterFlow", moneyFlow);
     if (uncategorizedOnly) params.set("uncategorised", "true");
     return params.toString();
-  }, [accountIds, categoryIds, payeeNames, statuses, types, moneyFlow, uncategorizedOnly]);
+  }, [accountIds, categoryIds, exceptCategoryIds, payeeNames, statuses, types, moneyFlow, uncategorizedOnly]);
 
   const accountsQ = useAccounts();
   const { txnQ, transactions: rows, totals } = useTransactionPages(range, filters, search, metric, rangeReady);
@@ -190,7 +192,10 @@ export function TransactionsPage() {
   const bulkCategorise = useBulkSetCategory();
 
   const accounts = useMemo(() => accountsQ.data ?? boot.data?.accounts ?? [], [accountsQ.data, boot.data?.accounts]);
-  const activeAccounts = useMemo(() => accounts.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder), [accounts]);
+  // An archived account still holds its history, so it stays in the list, after the others.
+  const accountChoices = useMemo(() => [...accounts]
+    .sort((a, b) => Number(a.archived) - Number(b.archived) || a.sortOrder - b.sortOrder)
+    .map((a) => ({ id: a.id, label: a.name, detail: a.archived ? "Archived" : undefined })), [accounts]);
   const categoryGroups = useMemo(() => buildCategoryGroups(boot.data?.categories ?? [], boot.data?.categoryGroups ?? []), [boot.data?.categories, boot.data?.categoryGroups]);
   // Every save changes a balance, and a new accountName draws every row again, so it depends on the names alone.
   const accountNames = JSON.stringify(accounts.map((a) => [a.id, a.name]));
@@ -231,7 +236,7 @@ export function TransactionsPage() {
   const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), totals?.monthNets, dayNets), [rows, dayNets, totals?.monthNets]);
   const scopedAccount = scoped ? accounts.find((a) => a.id === accountId) : undefined;
   const rangeScope = useMemo(() => activeRangeScope(rangeKey, range), [rangeKey, range]);
-  const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || payeeNames.length > 0 ||
+  const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || exceptCategoryIds.length > 0 || payeeNames.length > 0 ||
     statuses.length > 0 || types.length > 0 || moneyFlow !== "all" || uncategorizedOnly || metric !== undefined;
 
   const applyBulkCategory = (nextCategoryId: string | null) => {
@@ -267,18 +272,19 @@ export function TransactionsPage() {
       <div className="grid min-w-0 gap-4">
         <FilterControls layout={isMobile ? "mobile" : "bar"}
           rangeKey={rangeKey} customStart={customStart} customEnd={customEnd}
-          accountIds={accountIds} categoryIds={categoryIds} payeeNames={payeeNames} statuses={statuses} types={types}
+          accountIds={accountIds} categoryIds={categoryIds} exceptCategoryIds={exceptCategoryIds} payeeNames={payeeNames} statuses={statuses} types={types}
           moneyFlow={moneyFlow} uncategorizedOnly={uncategorizedOnly} search={searchInput}
-          accounts={activeAccounts.map((account) => ({ id: account.id, label: account.name }))}
+          accounts={accountChoices}
           categoryGroups={categoryGroups} payees={payees} uncategorizedCount={totals?.uncategorizedCount ?? 0}
           onRange={setRange} onCustom={(which, value) => patchParams((p) => (value ? p.set(which, value) : p.delete(which)))}
-          onAccounts={setAccounts} onCategories={setCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch}
+          onAccounts={setAccounts} onCategories={setCategoryIds} onExceptCategories={setExceptCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch}
           onStatuses={setStatuses} onTypes={setTypes} onMoneyFlow={setMoneyFlow} onToggleUncategorized={toggleUncategorized}
           onSearch={setSearchInput} onClearCriteria={clearCriteria} />
         <ActiveFilters
           chips={[
             ...accountIds.map((id) => ({ key: `account-${id}`, label: `Account: ${accountName(id) || id}`, remove: () => setAccounts(accountIds.filter((value) => value !== id)) })),
             ...categoryIds.map((id) => ({ key: `category-${id}`, label: `Category: ${categoryName(id) ?? id}`, remove: () => setCategoryIds(categoryIds.filter((value) => value !== id)) })),
+            ...exceptCategoryIds.map((id) => ({ key: `except-${id}`, label: `Except: ${categoryName(id) ?? id}`, remove: () => setExceptCategoryIds(exceptCategoryIds.filter((value) => value !== id)) })),
             ...payeeNames.map((name) => ({ key: `payee-${name}`, label: `Payee: ${name}`, remove: () => setPayeeNames(payeeNames.filter((value) => value !== name)) })),
             ...statuses.map((status) => ({ key: `status-${status}`, label: `Status: ${STATUS_LABELS[status]}`, remove: () => setStatuses(statuses.filter((value) => value !== status)) })),
             ...types.map((type) => ({ key: `type-${type}`, label: `Type: ${TYPE_LABELS[type]}`, remove: () => setTypes(types.filter((value) => value !== type)) })),

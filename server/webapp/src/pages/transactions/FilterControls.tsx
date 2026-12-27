@@ -17,7 +17,7 @@ import { FilterPicker, isDimensionSet, type Choice, type FilterDimension } from 
 
 export interface FilterState {
   rangeKey: RangeKey; customStart: string; customEnd: string;
-  accountIds: string[]; categoryIds: string[]; payeeNames: string[];
+  accountIds: string[]; categoryIds: string[]; exceptCategoryIds: string[]; payeeNames: string[];
   statuses: TransactionStatus[]; types: TransactionType[];
   moneyFlow: MoneyFlow; uncategorizedOnly: boolean; search: string;
 }
@@ -26,7 +26,7 @@ export interface FilterControlsProps extends FilterState {
   accounts: Choice[]; categoryGroups: CatGroup[]; payees: Choice[];
   uncategorizedCount: number; layout: "bar" | "mobile";
   onRange: (key: RangeKey) => void; onCustom: (which: "start" | "end", value: string) => void;
-  onAccounts: (ids: string[]) => void; onCategories: (ids: string[]) => void;
+  onAccounts: (ids: string[]) => void; onCategories: (ids: string[]) => void; onExceptCategories: (ids: string[]) => void;
   onPayees: (names: string[]) => void; onPayeeSearch?: (query: string) => void; onStatuses: (statuses: TransactionStatus[]) => void;
   onTypes: (types: TransactionType[]) => void;
   onMoneyFlow: (flow: MoneyFlow) => void; onToggleUncategorized: () => void; onSearch: (value: string) => void;
@@ -38,11 +38,12 @@ const TYPE_CHOICES: Choice[] = TRANSACTION_TYPES.map((id) => ({ id, label: TYPE_
 const MONEY_FLOW_CHOICES: Choice[] = MONEY_FLOW_ORDER.map((id) => ({ id, label: MONEY_FLOW_LABELS[id] }));
 
 function pickerDimensions(props: FilterControlsProps): FilterDimension[] {
-  const { accountIds, categoryIds, payeeNames, statuses, types, moneyFlow, accounts, categoryGroups, payees, onAccounts, onCategories, onPayees, onPayeeSearch, onStatuses, onTypes, onMoneyFlow } = props;
+  const { accountIds, categoryIds, exceptCategoryIds, payeeNames, statuses, types, moneyFlow, accounts, categoryGroups, payees, onAccounts, onCategories, onExceptCategories, onPayees, onPayeeSearch, onStatuses, onTypes, onMoneyFlow } = props;
   const categories = categoryGroups.flatMap((group) => group.categories.map((category) => ({ id: category.id, label: category.name, detail: group.group })));
   return [
     { key: "account", label: "Account", choices: accounts, selected: accountIds, onChange: onAccounts, mode: "multi" },
     { key: "category", label: "Category", choices: categories, selected: categoryIds, onChange: onCategories, mode: "multi" },
+    { key: "except", label: "Except category", choices: categories, selected: exceptCategoryIds, onChange: onExceptCategories, mode: "multi" },
     { key: "payee", label: "Payee", choices: payees, selected: payeeNames, onChange: onPayees, mode: "multi", onSearch: onPayeeSearch },
     { key: "status", label: "Status", choices: STATUS_CHOICES, selected: statuses, onChange: (next) => onStatuses(next as TransactionStatus[]), mode: "multi" },
     { key: "type", label: "Type", choices: TYPE_CHOICES, selected: types, onChange: (next) => onTypes(next as TransactionType[]), mode: "multi" },

@@ -314,3 +314,21 @@ test("when only one batch of a bulk edit saves, the rest stay selected", async (
   await screen.findByText(`Categorised ${BULK_UPDATE_MAX} of ${BULK_UPDATE_MAX + 1} transactions. Retry the remaining selection.`);
   expect(screen.getByText("1 selected")).toBeTruthy();
 }, 20_000);
+
+test("the filters leave a category out and offer archived accounts last", async () => {
+  const calls = serve({ "GET /api/v1/accounts": { accounts: [{ ...bootstrap.accounts[0]!, id: "a-old", name: "Old bank", archived: true, sortOrder: -1 }, ...bootstrap.accounts] } });
+  renderPage("/transactions", <TransactionsPage />, "/transactions?range=all");
+  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Except category: Any" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /Dining out/ }));
+  await waitFor(() => expect(calls.at(-1)?.path).toContain("excludeCategoryId=c-food"));
+  fireEvent.click(screen.getByRole("button", { name: "Back to all filters" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Account: Any" }));
+  const old = await screen.findByRole("checkbox", { name: /Old bank.*Archived/ });
+  expect(within(screen.getByRole("group", { name: "Account choices" })).getAllByRole("checkbox").at(-1)).toBe(old);
+  fireEvent.click(old);
+  await waitFor(() => expect(calls.at(-1)?.path).toMatch(/accountId=a-old.*excludeCategoryId=c-food/));
+  fireEvent.click(screen.getByRole("button", { name: /Remove Except: Dining out filter/ }));
+  await waitFor(() => expect(calls.at(-1)?.path).not.toContain("excludeCategoryId"));
+});

@@ -245,3 +245,46 @@ test("register figures match metric searches over the whole filtered result, eve
     }
   }
 });
+
+test("spending totals split the listed purchases and refunds by category, payee and time", async () => {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values([{ id: "bank", name: "Bank" }, { id: "card", name: "Card", kind: "credit_card" }]).run();
+  db.insert(schema.categoryGroups).values([{ id: "g", name: "Costs" }, { id: "i", name: "Income", isIncome: true }, { id: "v", name: "Investing", isInvesting: true }]).run();
+  db.insert(schema.categories).values([{ id: "travel", name: "Travel", groupId: "g" }, { id: "food", name: "Food", groupId: "g" },
+    { id: "salary", name: "Salary", groupId: "i" }, { id: "fund", name: "Fund", groupId: "v" }]).run();
+  const trip = { accountId: "bank", notes: "goa" };
+  db.insert(schema.transactions).values([
+    { ...trip, id: "flight", date: "2026-11-02", categoryId: "travel", payeeName: "Airline", amountCents: -24000 },
+    { ...trip, id: "refund", date: "2026-11-05", categoryId: "travel", payeeName: "Airline", amountCents: 4000 },
+    { ...trip, id: "cafe", date: "2027-01-14", categoryId: "food", payeeName: "Cafe", amountCents: -3000 },
+    { ...trip, id: "loose", date: "2027-01-15", payeeName: null, amountCents: -500 },
+    { ...trip, id: "salary", date: "2027-01-15", categoryId: "salary", amountCents: 9000 },
+    { ...trip, id: "fund", date: "2027-01-15", categoryId: "fund", amountCents: -7000 },
+    { ...trip, id: "pay-out", date: "2027-01-15", amountCents: -600, transferAccountId: "card", transferGroupId: "pair" },
+    { ...trip, id: "pay-in", date: "2027-01-15", accountId: "card", amountCents: 600, transferAccountId: "bank", transferGroupId: "pair" },
+    { id: "home", accountId: "bank", date: "2027-01-14", categoryId: "food", payeeName: "Cafe", amountCents: -100 },
+  ]).run();
+  const read = async (params: Record<string, string>) => {
+    const response = await search(app, { totals: "spending", ...params });
+    expect(response.status).toBe(200);
+    return await response.json() as { transactions: Array<{ id: string }>; totals: any };
+  };
+  // No dates needed, and only the rows that count are listed.
+  const { transactions, totals } = await read({ query: "goa" });
+  expect(transactions.map(row => row.id)).toEqual(["loose", "cafe", "refund", "flight"]);
+  expect(totals).toMatchObject({
+    spendingCents: 23500, refundsCents: 4000, count: 4, startDate: "2026-11-02", endDate: "2027-01-15",
+    categories: [{ categoryId: "travel", name: "Travel", spendingCents: 20000, count: 2 }, { categoryId: "food", name: "Food", spendingCents: 3000, count: 1 },
+      { categoryId: null, name: "Uncategorised", spendingCents: 500, count: 1 }],
+    payees: [{ payeeName: "Airline", spendingCents: 20000, count: 2 }, { payeeName: "Cafe", spendingCents: 3000, count: 1 }, { payeeName: null, spendingCents: 500, count: 1 }],
+    periods: [{ startDate: "2026-11-01", endDate: "2026-11-30", spendingCents: 20000, count: 2 }, { startDate: "2026-12-01", endDate: "2026-12-31", spendingCents: 0, count: 0 },
+      { startDate: "2027-01-01", endDate: "2027-01-31", spendingCents: 3500, count: 2 }],
+  });
+  expect(totals.largest.map((row: { id: string }) => row.id)).toEqual(["flight", "cafe", "loose"]);
+  // A page of one row does not change the totals.
+  expect((await read({ query: "goa", limit: "1" })).totals).toEqual(totals);
+  const days = (await read({ query: "goa", startDate: "2027-01-01" })).totals.periods;
+  expect(days).toEqual([{ startDate: "2027-01-14", endDate: "2027-01-14", spendingCents: 3000, count: 1 }, { startDate: "2027-01-15", endDate: "2027-01-15", spendingCents: 500, count: 1 }]);
+  expect((await read({ query: "nothing" })).totals).toEqual({ spendingCents: 0, count: 0, refundsCents: 0, startDate: null, endDate: null, categories: [], payees: [], periods: [], largest: [] });
+  expect((await search(app, { totals: "spending", metric: "income" })).status).toBe(400);
+});

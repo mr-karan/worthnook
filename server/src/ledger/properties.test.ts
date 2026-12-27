@@ -239,6 +239,15 @@ async function checkReports(app: App, rows: Row[], startDay: number, metric: "gr
   expect([totals.netCents, totals.entryCount, sum(totals.monthNets, (row: any) => row.netCents)], "register").toEqual([moneyIn(inRange), inRange.length, moneyIn(inRange)]);
   expect((await get(`transactions/search?totals=register&metric=${metric.slice(0, -5)}&${window}`)).totals.metricCents, metric).toBe(all[metric]);
 
+  const { totals: spending } = await get("transactions/search?totals=spending"), spent = flows(rows);
+  expect([spending.spendingCents, spending.refundsCents], "spending totals").toEqual([spent.spendingCents, spent.refundsCents]);
+  for (const name of ["categories", "payees", "periods"]) {
+    expect([sum(spending[name], (part: any) => part.spendingCents), sum(spending[name], (part: any) => part.count)], "spending " + name).toEqual([spending.spendingCents, spending.count]);
+  }
+  for (const { startDate: from, endDate: to, spendingCents } of spending.periods) {
+    expect(spendingCents, "spending from " + from).toBe(flows(rows.filter(row => row.date >= from && row.date <= to)).spendingCents);
+  }
+
   const seen: string[] = [];
   for (let cursor: string | null = ""; cursor !== null;) {
     const page = await get(`transactions/search?limit=9${cursor && "&cursor=" + cursor}`) as { transactions: Array<{ id: string }>; nextCursor: string | null };

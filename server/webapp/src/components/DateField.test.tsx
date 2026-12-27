@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { stubMatchMedia } from "@/test/harness";
+// The field loads the calendar on demand. On a busy machine that took longer than findByRole waits, so load it first.
+import "@/components/ui/calendar";
 import { DateField } from "./DateField";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

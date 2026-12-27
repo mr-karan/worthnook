@@ -84,6 +84,7 @@ Import [the OpenAPI 3.1 document](http://127.0.0.1:8787/api/v1/openapi.json) fro
 | --- | --- |
 | Find accounts, category balances and unpaid bills | `GET /budget/snapshot`. Match each bill’s `categoryId` to the category’s `id`. The amount due is positive. |
 | Search a register | `GET /transactions/search?query=Swiggy&limit=20`. Repeat `accountId` for multiple accounts and pass `nextCursor` as `cursor` for the next page. |
+| Total the spending in a search | Add `totals=spending` to a search, with or without dates. It returns only purchases and refunds. `totals` splits them by category, payee and day or budget month, and lists the largest purchases. Send `metric=spending` with each later `cursor` to stay on the same rows. |
 | Transfer money | `POST /transactions` with a negative amount on the source account and a destination `transferAccountId`. Both legs save together. |
 | Set an assignment | `POST /budget/assign` with `month`, `categoryId` and the **total** `assignedCents` |
 | Set targets | `PUT /budget/targets` with `month` and up to 200 `targets`, each a `categoryId` and `target`. All are saved or none are. `target.startMonth` makes earlier months ignore it. `month` only picks which month’s figures come back. |
