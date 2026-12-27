@@ -9,6 +9,7 @@
 
 ### Fixed
 
+- If you go back a version, a token whose access level the older version does not know is refused. Before, it got full access. This protects going back to this version and later ones.
 - A list of changes with a wrong value in one step (`make_changes`, `preview_changes`) now says which step and field is wrong. Before, it answered "Internal server error".
 
 ## [0.9.0] - 2026-12-27

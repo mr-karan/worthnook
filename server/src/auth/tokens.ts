@@ -24,7 +24,8 @@ export function issueToken(db: DbOrTx, input: { name: string; scope: "full" | "r
 export function resolveToken(db: DbOrTx, token: string) {
   const row = db.select(tokenFields).from(apiTokens).where(eq(apiTokens.tokenHash, hashToken(token))).get();
   const now = nowMs();
-  if (!row || (row.expiresAt !== null && row.expiresAt <= now)) return null;
+  // After going back a version, the table can hold an access level this one does not know.
+  if (!row || !apiTokens.scope.enumValues.includes(row.scope) || (row.expiresAt !== null && row.expiresAt <= now)) return null;
   if (!row.paused && (!row.lastUsedAt || now - row.lastUsedAt >= 60_000)) {
     db.update(apiTokens).set({ lastUsedAt: now }).where(eq(apiTokens.id, row.id)).run();
   }
