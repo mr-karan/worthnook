@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+Updating from 0.6.0 does not change the database, and there is nothing new to set. To go back to 0.6.0, start the old version again. You do not need to restore a backup.
+
+This release makes the app faster. On a slow connection with 20,000 transactions, the first figures show in 0.4 seconds instead of 1.0, another page opens in 0.03 instead of 0.2, and a logged expense is in every total after 0.5 instead of 0.8.
+
+### Changed
+
+- The app asks for your figures while it checks that you are signed in, so they show sooner.
+- Other pages, and the months beside the one you are looking at, load before you open them. If your browser is set to save data, only the link you point at does.
+- When you edit a transaction, the editor closes as soon as the server has saved the change. Totals follow a moment later.
+- **Log expense** opens without a delay the first time, and Activity searches sooner after you stop typing.
+- In **Log expense**, a payee Worthnook remembers followed by an amount, such as `Swiggy 340`, no longer goes to the AI model. You can add the account's full name. Anything else on the line goes to the model as before, and nothing is saved until you press **Log**.
+- Questions about spending over time send the AI model 5 to 17 times less data.
+- Over HTTP, replies to ledger reads carry an `ETag`. Send it back in `If-None-Match` to get `304` when nothing has changed.
+
+### Fixed
+
+- Saving a transaction you had open no longer undoes a change made to it on another device in the meantime. If both changed the same field, the last save wins.
+- A save no longer fails with "database is locked" when another program writes to the database for a moment.
+
 ## [0.6.0] - 2026-12-26
 
 Updating from 0.5.0 rebuilds the table of targets and keeps every target as it was. To go back to an older version afterwards, restore the backup you took before updating.
