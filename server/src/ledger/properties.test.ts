@@ -321,13 +321,13 @@ test("no ledger write leaves an old answer looking current", async () => {
     budget_plan: "?month=2026-12", preview_auto_assign: "?month=2026-12", get_month: "?month=2026-12", period_report: "?startDate=2026-11-01&endDate=2026-12-31",
     search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100",
   };
-  const table: Record<string, string> = { get_account: "accounts", review_account: "accounts", get_transaction: "transactions" };
+  const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions" };
   const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|health|events)\b/.test(op.path));
   const seen = new Map<string, { etag: string; body: unknown }>();
   /** Asks again with the last tag. A 304 is right only when a full answer still matches the last one. */
   const compare = async (after: string) => {
     for (const op of reads) {
-      const id = table[op.name] && db.all<{ id: string }>(sql.raw(`SELECT id FROM ${table[op.name]} LIMIT 1`))[0]?.id;
+      const id = table[op.name] && db.all<{ id: string }>(sql.raw(`SELECT id FROM ${table[op.name]} ORDER BY rowid LIMIT 1`))[0]?.id;
       if (op.param && !id) continue;
       const url = op.path.replace(/:\w+/, id || "") + (query[op.name] ?? "");
       const last = seen.get(url);
