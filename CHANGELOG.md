@@ -21,7 +21,7 @@ Updating from 0.8.0 adds one empty table, for saved reports, and one column, for
 
 ### Added
 
-- **Saved reports** total a trip or a project. Filter Activity, choose **Save as report** and give it a name. In **Reports**, **Saved** shows what you spent, less refunds, by category, day or month, and merchant. Choose a figure to see its transactions. Without an end date, the report keeps growing.
+- **Saved reports** total a trip or a project. Filter Activity, choose **Save as report** and give it a name. In **Reports**, **Saved** shows what you spent, less refunds, by category, day or month, and merchant. Choose a figure to see its transactions. Without an end date, the report keeps growing. A payee filter matches the exact name, so a transaction whose payee you rename leaves the report without a warning.
 - **Tags** group transactions across categories, such as a trip or a new kitchen. Add them to a transaction, or select several in Activity and choose **Tag**. Activity and saved reports can filter by tag, or leave a tag out.
 - A tag keeps one spelling, whatever case you type it in. In **Settings**, under **Tags**, you can rename, merge or delete a tag everywhere, then undo it.
 - If you delete a category, account or tag that a report uses, the report names it and shows no total until you edit its filters.
@@ -33,7 +33,7 @@ Updating from 0.8.0 adds one empty table, for saved reports, and one column, for
 
 ### Fixed
 
-- Average spending and average assigned, in **Auto-Assign** and **Plan payday**, now start after the last empty month. Before, importing old transactions counted the empty months in between and made every average too low.
+- Average spending and average assigned, in **Auto-Assign** and **Plan payday**, now start after the last empty month. Before, importing old transactions counted the empty months in between and made every average too low. If a month in between has no spending and nothing assigned, these averages now ignore everything before it.
 
 ## [0.8.0] - 2026-12-27
 

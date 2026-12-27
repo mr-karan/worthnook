@@ -19,7 +19,7 @@ To keep SIPs out of your spending, edit their group in **Plan** and set **Group 
 
 ## Total a trip or a project
 
-1. In **Activity**, choose the period and the tags, categories, accounts or payees.
+1. In **Activity**, choose the period and the tags, categories, accounts or payees. A payee filter matches the exact name, so if you later rename the payee on some transactions, the report leaves them out without a warning.
 2. Choose **Save as report**, enter a name and choose **Save**.
 
 The report stays in **Reports**, under **Saved**. It counts purchases less refunds, and picks up new ones that match. Choose a figure to see its transactions. For a project that is still going, choose a period without an end.
