@@ -2,7 +2,8 @@ import { sql, type SQLWrapper } from "drizzle-orm";
 import { addDays, addMonths, dayDiff } from "./time.ts";
 
 export function monthContaining(date: string, startDay: number): string {
-  return addDays(date, 1 - startDay).slice(0, 7);
+  const month = date.slice(0, 7);
+  return Number(date.slice(8)) >= startDay ? month : addMonths(month, -1);
 }
 
 export function monthWindow(month: string, startDay: number) {

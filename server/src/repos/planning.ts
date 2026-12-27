@@ -9,7 +9,7 @@ import { DomainError } from "../errors.ts";
 import { householdToday, salaryDay } from "../ledger/settings.ts";
 import { householdMonth } from "../month.ts";
 import type { ApplyInput, CompareInput, Comparison, PlanChange, PlanPreview, PreviewInput } from "../planning.ts";
-import { historyFromFlows } from "./auto_assign.ts";
+import { planHistory } from "./auto_assign.ts";
 import { assignBudget, type BudgetCategoryPlan, CategoryNotFoundError, loadPlanInputs, projectPlan } from "./budget.ts";
 import { recordCommand } from "./command.ts";
 
@@ -48,7 +48,7 @@ export function planningState(db: Db, month: string) {
       isNull(transactions.transferGroupId), ne(accounts.kind, "credit_card"))).get()?.total ?? 0;
   const cards = month === period.currentMonth ? cardPaymentsDue(db, today, period.endDate) : [];
   let averages: Map<string, number> | undefined;
-  const averageSpent = () => averages ??= historyFromFlows(month, inputs.flows).averageSpent;
+  const averageSpent = () => averages ??= planHistory(inputs).averageSpent;
   const revision = (input: PreviewInput) => createHash("sha256")
     .update(JSON.stringify([input, today, plan, bills, cards, pending,
       input.scenario.kind === "payday" ? [...averageSpent()] : null])).digest("hex");
