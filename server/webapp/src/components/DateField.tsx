@@ -10,7 +10,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatShortDate, iso, isIsoDate, parseIsoDate } from "@/lib/dates";
+import { iso, isIsoDate, parseIsoDate, shortDate } from "@/lib/dates";
 import { cn } from "cn";
 
 const Calendar = lazy(() => import("@/components/ui/calendar").then(module => ({ default: module.Calendar })));
@@ -128,7 +128,7 @@ export function DateField({
               size="sm"
               onClick={() => selectDate(today)}
             >
-              Today · <span className="tabular-nums">{formatShortDate(today)}</span>
+              Today · <span className="tabular-nums">{shortDate(iso(today))}</span>
             </Button>
           </div>
         </PopoverContent>

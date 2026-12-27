@@ -31,7 +31,7 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
   const [editing, setEditing] = useState(false);
   const autoAssign = useAutoAssign();
   const setTarget = useSetTarget();
-  const { trackAssignBatch } = useUndo();
+  const { trackPlan } = useUndo();
   const target = category.target;
   const progress = category.targetProgress;
   const canFund = !editing && (progress?.toGoCents ?? 0) > 0 && readyToAssign > 0;
@@ -90,9 +90,9 @@ export function TargetCard({ category, month, readyToAssign }: { category: Budge
                 {
                   onSuccess: ({ changes, undo }) => {
                     const change = changes.find(item => item.categoryId === category.categoryId);
-                    if (!change) return toast.add({ title: "Nothing changed." });
+                    if (!change || !undo) return toast.add({ title: "Nothing changed." });
                     const delta = change.assignedCents - change.previousAssignedCents;
-                    trackAssignBatch({ month, undo, assignments: changes, label: `Assigned ${fmtCents(delta)} to ${category.categoryName}` });
+                    trackPlan({ undo, label: `Assigned ${fmtCents(delta)} to ${category.categoryName}` });
                   },
                   onError: (error) => toast.add({ title: errorMessage(error), type: "error" }),
                 },

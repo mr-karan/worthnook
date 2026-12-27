@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 
 import { createUser, hashPassword, signup } from "../src/auth/owner.ts";
-import { uuidv5, WORTHNOOK_ID_NAMESPACE } from "../src/canonical_ids.ts";
+import { stableId } from "../src/canonical_ids.ts";
 import { loadConfig } from "../src/config.ts";
 import { getDb, getSqliteConnection } from "../src/db/index.ts";
 import { validateProjectedState } from "../src/db/integrity.ts";
@@ -41,7 +41,7 @@ const pick = <T>(items: readonly T[]): T => items[int(0, items.length - 1)]!;
 const chance = (p: number) => rand() < p;
 /** Rupees -> paise. */
 const rs = (rupees: number) => Math.round(rupees * 100);
-const id = (name: string) => uuidv5(WORTHNOOK_ID_NAMESPACE, `demo:${name}`);
+const id = (name: string) => stableId(`demo:${name}`);
 
 const ACCOUNT = {
   savings: id("acct:hdfc-savings"),
