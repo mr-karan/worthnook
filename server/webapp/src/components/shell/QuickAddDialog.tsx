@@ -441,7 +441,7 @@ export function QuickAddDialog({
           className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden sm:max-w-[36rem]">
           <DialogHeader className="shrink-0">
             <DialogTitle>{logLabel}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription className={stage === "form" ? "max-sm:sr-only" : undefined}>{description}</DialogDescription>
           </DialogHeader>
 
           {launch.isError ? <p role="alert" className="text-sm text-destructive">
@@ -575,7 +575,7 @@ export function QuickAddDialog({
               </div>
               <DialogFooter data-slot="qa-footer" className="shrink-0">
                 <Button type="button" variant="ghost" className="sm:mr-auto" disabled={create.isPending} onClick={() => goTo("form")}>More fields</Button>
-                <Button type="button" variant="ghost" onClick={() => changeOpen(false)} disabled={create.isPending}>Cancel</Button>
+                <Button type="button" variant="ghost" className="max-sm:hidden" onClick={() => changeOpen(false)} disabled={create.isPending}>Cancel</Button>
                 <Button ref={saveButtonRef} type="submit" disabled={notReady || create.isPending} aria-describedby="qa-guidance">
                   {create.isPending ? "Saving…" : logLabel}
                 </Button>
@@ -641,7 +641,7 @@ export function QuickAddDialog({
                 </div>
               </div>
               <DialogFooter data-slot="qa-footer" className="shrink-0">
-                <Button type="button" variant="ghost" onClick={() => changeOpen(false)} disabled={create.isPending}>
+                <Button type="button" variant="ghost" className="max-sm:hidden" onClick={() => changeOpen(false)} disabled={create.isPending}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={notReady || create.isPending} aria-describedby="qa-guidance">

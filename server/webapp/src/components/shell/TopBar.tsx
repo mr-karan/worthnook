@@ -13,16 +13,17 @@ export function Brand() {
 }
 
 export function TopBar({ onOpenQuickAdd, assistantOpen, onToggleAssistant }: {
-  onOpenQuickAdd: () => void;
+  /** Left out on a phone, where the bottom bar has it. */
+  onOpenQuickAdd?: () => void;
   assistantOpen: boolean;
   onToggleAssistant?: () => void;
 }) {
   return (
     <div className="ms-auto flex items-center gap-1 lg:ms-0 lg:gap-2">
-      <Button onClick={onOpenQuickAdd} className="max-lg:size-10 max-lg:px-0 lg:h-10 lg:flex-1 lg:rounded-lg" aria-label="Log expense">
+      {onOpenQuickAdd && <Button onClick={onOpenQuickAdd} className="h-10 flex-1 rounded-lg">
         <Plus aria-hidden="true" />
-        <span className="max-lg:sr-only">Log expense</span>
-      </Button>
+        Log expense
+      </Button>}
       {onToggleAssistant && <Button variant="outline" size="icon" onClick={onToggleAssistant} className="rounded-xl"
         aria-pressed={assistantOpen} aria-label="Assistant" aria-keyshortcuts="Meta+J Control+J" title="Assistant (⌘J or Ctrl+J)">
         <Sparkles />

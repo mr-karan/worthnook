@@ -8,8 +8,10 @@ import "./index.css";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Toaster } from "@/components/ui/toast";
 import { queryClient } from "@/lib/query";
+import { keepInstallOffer } from "@/lib/install";
 import { followNewBuilds } from "@/lib/newBuild";
 import { recoverFromStaleBuild } from "@/lib/staleBuildRecovery";
+import { followKeyboard } from "@/lib/touch";
 import { SessionSync } from "@/hooks/useSession";
 import { start } from "@/pages/pages";
 import { UndoProvider } from "@/undo/UndoProvider";
@@ -23,6 +25,8 @@ window.addEventListener("vite:preloadError", (event) => {
   void recoverFromStaleBuild();
 });
 
+followKeyboard();
+keepInstallOffer();
 followNewBuilds({ router, isSaving: () => queryClient.isMutating() > 0 });
 
 // index.html says it is loading until then.

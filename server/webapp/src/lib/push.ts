@@ -1,14 +1,12 @@
 import { api } from "./api";
+import { installed, isApplePhone } from "./install";
 
 const PATH = "/api/v1/auth/push";
-
-const installed = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-const isApple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 
 /** iPhones and iPads only allow notifications for an app on the Home Screen. */
 export function pushSupport(): "yes" | "install" | "no" {
   if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window) return "yes";
-  return window.isSecureContext && isApple() && !installed() ? "install" : "no";
+  return window.isSecureContext && isApplePhone() && !installed() ? "install" : "no";
 }
 
 const registration = () => navigator.serviceWorker.getRegistration("/app/");

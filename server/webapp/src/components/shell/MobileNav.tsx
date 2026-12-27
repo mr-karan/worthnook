@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { Download, Menu, Plus } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
 import { Brand } from "./TopBar";
@@ -12,6 +12,7 @@ import {
 } from "./nav";
 import { AccountMenu } from "./AccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
+import { useInstall } from "@/lib/install";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -52,6 +53,7 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
               <Link to={SETTINGS_NAV.to} className="focus-ring flex min-h-(--touch) items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-accent active:bg-accent" onClick={close}>
                 <SETTINGS_NAV.icon className="size-4" aria-hidden="true" /> {SETTINGS_NAV.label}
               </Link>
+              <Install />
             </section>
           </div>
           <div className="mt-auto flex flex-col gap-2 px-6 pb-6">
@@ -69,7 +71,17 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
   );
 }
 
-export function MobileBottomBar() {
+function Install() {
+  const offer = useInstall();
+  if (!offer) return null;
+  if (offer.kind === "steps") return <p className="px-3 py-2 text-muted-foreground">To install Worthnook, tap Share and choose Add to Home Screen.</p>;
+  return <button type="button" onClick={offer.install}
+    className="focus-ring flex min-h-(--touch) items-center gap-2 rounded-lg px-3 font-semibold hover:bg-accent active:bg-accent">
+    <Download className="size-4" aria-hidden="true" /> Install Worthnook
+  </button>;
+}
+
+export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) {
   const location = useLocation();
 
   useLayoutEffect(() => {
@@ -79,10 +91,12 @@ export function MobileBottomBar() {
 
   return (
     <nav
-      className="grid h-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] shrink-0 grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="grid h-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] shrink-0 grid-cols-6 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
       aria-label="Primary"
     >
-      {PRIMARY_NAV.map((item) => {
+      {/* Beside the middle, where either thumb reaches it. */}
+      <Button size="icon" className="order-3 size-11 place-self-center rounded-xl" aria-label="Log expense" onClick={onLogExpense}><Plus aria-hidden="true" /></Button>
+      {PRIMARY_NAV.map((item, index) => {
         const Icon = item.icon;
         const active = item.to === location.pathname;
         return (
@@ -91,6 +105,7 @@ export function MobileBottomBar() {
             to={item.to}
             className={cn(
               "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent",
+              index < 3 ? "order-2" : "order-4",
               active && "text-primary hover:text-primary",
             )}
             aria-current={active ? "page" : undefined}
