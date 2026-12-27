@@ -7,6 +7,7 @@ Choose **Log expense** on any screen. Enter the amount, payee, category and acco
 - **Refund.** Choose **In** and the category of the purchase. A refund lowers your spending and never counts as income.
 - **Card payment.** Choose **Transfer** from your bank account to the card. The purchase already counted as spending when you made it.
 - **Mistake.** Correct the entry in **Activity**.
+- **Trip or project.** Add a tag, such as Goa trip. You can then [total everything with that tag](goals.md#total-a-trip-or-a-project), whatever its category.
 
 Without a connection, the save fails and nothing is kept on your device.
 
