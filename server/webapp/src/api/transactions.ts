@@ -120,7 +120,7 @@ export type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents
 // A phone with no way home gets no answer at all. Sending again is safe, because the ID stays the same.
 const CREATE_TIMEOUT_MS = 20_000;
 export const postTransaction = (body: NewTransaction, timeout = CREATE_TIMEOUT_MS) =>
-  api.post<{ transaction: Transaction }>("/api/v1/transactions", body, AbortSignal.timeout(timeout));
+  api.post<{ transaction: Transaction }>("/api/v1/transactions", body, timeout);
 
 async function createTransaction(body: NewTransaction, timeout?: number) {
   try {

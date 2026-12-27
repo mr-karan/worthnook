@@ -30,7 +30,7 @@ test("a write whose reply is lost says it may have been saved, and is not sent a
   expect(send).toHaveBeenCalledOnce();
 });
 
-test("a read gives up after 20 seconds, whether the server is silent or stops halfway", async () => {
+test("a read gives up after 20 seconds, and an expense in the time it has, whether the server is silent or stops halfway", async () => {
   vi.useFakeTimers();
   // iPhones before iOS 17.4 have no AbortSignal.any.
   vi.stubGlobal("AbortSignal", { ...AbortSignal, any: undefined, timeout: undefined });
@@ -55,6 +55,10 @@ test("a read gives up after 20 seconds, whether the server is silent or stops ha
     expect(failed).toHaveBeenCalledWith(new ApiError("Could not reach the server. Try again.", 0));
     expect(isReachable()).toBe(false);
   }
+  const failed = vi.fn();
+  void api.post("/api/v1/transactions", {}, 6_000).catch(failed);
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(failed).toHaveBeenCalledWith(new ApiError("Could not confirm the change. Check before trying again.", 0));
 });
 
 test("leaving a page stops its read, and does not mean the server is gone", async () => {
