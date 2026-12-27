@@ -74,9 +74,11 @@ webRouter.use(
   serveStatic({
     root: webappDist,
     rewriteRequestPath: (path) => path.replace(/^\/app/, ""),
-    // Vite names every file under assets/ by its content hash, so a cached copy can never be stale.
+    // Files under assets/ and the themes' fonts have their content hash in their name, so a cached copy can never be stale.
+    // A theme's stylesheet keeps its name, so an old copy could meet a new version of the app.
     onFound: (_path, c) => {
-      if (c.req.path.startsWith("/app/assets/")) c.header("Cache-Control", "public, max-age=31536000, immutable");
+      if (/^\/app\/(assets\/|looks\/fonts\/.+\.woff2$)/.test(c.req.path)) c.header("Cache-Control", "public, max-age=31536000, immutable");
+      else if (c.req.path.startsWith("/app/looks/")) c.header("Cache-Control", "no-cache");
     },
   }),
 );

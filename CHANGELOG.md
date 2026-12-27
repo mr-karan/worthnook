@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.0] - 2026-12-27
 
-This version does not change the database.
+This version does not change the database. To go back to 0.10.0, start the old version again. It ignores the theme you chose and shows its own look, in the light or dark you chose. Your theme returns when you update again.
 
 ### Added
 

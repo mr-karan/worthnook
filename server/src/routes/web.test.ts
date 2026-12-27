@@ -77,24 +77,27 @@ describe("transfer cost", () => {
     expect(gunzipSync(body).toString("utf8")).toBe(plainBody);
   });
 
-  test("lets a browser keep a hashed build asset for a year", async () => {
-    const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "webapp", "dist", "assets");
-    const dist = dirname(assets);
+  test("lets a browser keep a file named by its content for a year, and check a theme's stylesheet each time", async () => {
+    const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "webapp", "dist");
     const created = !existsSync(dist);
-    mkdirSync(assets, { recursive: true });
-    const file = join(assets, "cache-test-0123abcd.js");
-    writeFileSync(file, "export {};\n");
+    const forever = "public, max-age=31536000, immutable";
+    const files = { "assets/cache-test-0123abcd.js": forever, "looks/fonts/cache-test.0123abcd.woff2": forever, "looks/cache-test.css": "no-cache" };
     try {
-      const response = await app.request("/app/assets/cache-test-0123abcd.js");
-      expect(response.status).toBe(200);
-      expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      for (const [name, header] of Object.entries(files)) {
+        mkdirSync(dirname(join(dist, name)), { recursive: true });
+        writeFileSync(join(dist, name), "\n");
+        const response = await app.request("/app/" + name);
+        expect(response.status, name).toBe(200);
+        expect(response.headers.get("cache-control"), name).toBe(header);
+      }
       const missing = await app.request("/app/assets/index-OLDHASH.js");
       expect(missing.headers.get("cache-control")).toBeNull();
       // The bare folder path falls through to the app shell, which must revalidate.
       const folder = await app.request("/app/assets");
       expect(folder.headers.get("cache-control")).not.toContain("immutable");
     } finally {
-      rmSync(created ? dist : file, { recursive: true, force: true });
+      if (created) rmSync(dist, { recursive: true, force: true });
+      else for (const name of Object.keys(files)) rmSync(join(dist, name), { force: true });
     }
   });
 });
