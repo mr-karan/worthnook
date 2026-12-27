@@ -46,10 +46,8 @@ export interface BackupPointer {
 
 interface PlannedBackup {
   sourcePath: string;
-  sourceBasename: string;
+  name: string;
   destinationPath: string;
-  destinationBasename: string;
-  tempPath: string;
 }
 
 interface FileOwner {
@@ -97,25 +95,15 @@ export async function createOnlineBackup(
     await mkdir(tempGenerationDir, { mode: 0o700 });
     await makePrivateDirectory(tempGenerationDir, owner);
     const plans = await planBackups(required, tempGenerationDir);
-    if (plans.length === 0) throw new Error("No databases were backed up");
-
-    const staged: Array<{ plan: PlannedBackup; entry: BackupManifestEntry }> =
-      [];
-    // Verify every requested source before publishing any stable snapshot.
-    for (const plan of plans) {
-      const entry = await stageBackup(plan, owner);
-      staged.push({ plan, entry });
-    }
-    for (const { plan } of staged) {
-      await rename(plan.tempPath, plan.destinationPath);
-      await syncPath(plan.destinationPath);
-    }
+    // One bad source fails the whole generation, which is only published once complete.
+    const databases: BackupManifestEntry[] = [];
+    for (const plan of plans) databases.push(await snapshotDatabase(plan, owner));
 
     const manifest: BackupManifest = {
       formatVersion: 1,
       generation,
       createdAt,
-      databases: staged.map(({ entry }) => entry),
+      databases,
     };
     const manifestPath = join(tempGenerationDir, MANIFEST_NAME);
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, {
@@ -207,26 +195,23 @@ async function planBackups(
   required: string[],
   outputDir: string,
 ): Promise<PlannedBackup[]> {
-  const requested = required.map((sourcePath) => ({ sourcePath }));
-  const destinationNames = new Set<string>();
+  const names = new Set<string>();
   const plans: PlannedBackup[] = [];
 
-  for (const request of requested) {
-    if (!request.sourcePath?.trim())
+  for (const requested of required) {
+    if (!requested?.trim())
       throw new Error("Database paths must not be empty");
-    const sourcePath = resolve(request.sourcePath);
-    const sourceBasename = basename(sourcePath);
-    if (sourceBasename === MANIFEST_NAME) {
+    const sourcePath = resolve(requested);
+    const name = basename(sourcePath);
+    if (name === MANIFEST_NAME) {
       throw new Error(
-        `Database basename ${JSON.stringify(sourceBasename)} conflicts with the manifest`,
+        `Database basename ${JSON.stringify(name)} conflicts with the manifest`,
       );
     }
-    if (destinationNames.has(sourceBasename)) {
-      throw new Error(
-        `Duplicate backup destination basename: ${sourceBasename}`,
-      );
+    if (names.has(name)) {
+      throw new Error(`Duplicate backup destination basename: ${name}`);
     }
-    destinationNames.add(sourceBasename);
+    names.add(name);
 
     let sourceStat;
     try {
@@ -239,89 +224,56 @@ async function planBackups(
     if (!sourceStat.isFile())
       throw new Error(`Database is not a regular file: ${sourcePath}`);
 
-    const canonicalSource = await realpath(sourcePath);
-    const destinationPath = join(outputDir, sourceBasename);
-    if (canonicalSource === destinationPath) {
-      throw new Error(
-        `Backup source and destination must differ: ${sourcePath}`,
-      );
-    }
     plans.push({
-      sourcePath: canonicalSource,
-      sourceBasename,
-      destinationPath,
-      destinationBasename: sourceBasename,
-      tempPath: join(
-        outputDir,
-        `.${sourceBasename}.${process.pid}.${randomUUID()}.tmp`,
-      ),
+      sourcePath: await realpath(sourcePath),
+      name,
+      destinationPath: join(outputDir, name),
     });
   }
   return plans;
 }
 
-async function stageBackup(
-  plan: PlannedBackup,
+async function snapshotDatabase(
+  { sourcePath, name, destinationPath }: PlannedBackup,
   owner: FileOwner | null,
 ): Promise<BackupManifestEntry> {
-  let source: Database | null = null;
-  let backupError: unknown = null;
   try {
     // VACUUM INTO copies one read transaction's view, WAL included, into a standalone database. The path is a bound parameter, never SQL text.
-    source = new Database(plan.sourcePath, { readonly: true });
-    source.run("VACUUM INTO ?", [plan.tempPath]);
-    await makePrivate(plan.tempPath, owner);
-    await syncPath(plan.tempPath);
+    const source = new Database(sourcePath, { readonly: true });
+    try {
+      source.run("VACUUM INTO ?", [destinationPath]);
+    } finally {
+      source.close();
+    }
+    await makePrivate(destinationPath, owner);
+    await syncPath(destinationPath);
   } catch (error) {
-    backupError = error;
-  } finally {
-    source?.close();
-  }
-  if (backupError) {
-    await removeOwnTemp(plan.tempPath);
-    throw new Error(
-      `Could not back up ${plan.sourceBasename}: ${message(backupError)}`,
-      {
-        cause: backupError,
-      },
-    );
+    throw new Error(`Could not back up ${name}: ${message(error)}`, { cause: error });
   }
 
-  let snapshot: Database | null = null;
-  let integrityError: unknown = null;
   try {
-    snapshot = new Database(plan.tempPath, { readonly: true });
-    const results = snapshot
-      .query<{ integrity_check: string }, []>("PRAGMA integrity_check")
-      .all()
-      .map((row) => row.integrity_check);
-    if (results.length !== 1 || results[0]?.toLowerCase() !== "ok") {
-      throw new Error(results.join("; ") || "no result returned");
+    const snapshot = new Database(destinationPath, { readonly: true });
+    try {
+      const results = snapshot
+        .query<{ integrity_check: string }, []>("PRAGMA integrity_check")
+        .all()
+        .map((row) => row.integrity_check);
+      if (results.length !== 1 || results[0]?.toLowerCase() !== "ok") {
+        throw new Error(results.join("; ") || "no result returned");
+      }
+    } finally {
+      snapshot.close();
     }
   } catch (error) {
-    integrityError = error;
-  } finally {
-    snapshot?.close();
+    throw new Error(`Integrity check failed for ${name}: ${message(error)}`, { cause: error });
   }
-  if (integrityError) {
-    await removeOwnTemp(plan.tempPath);
-    throw new Error(
-      `Integrity check failed for ${plan.sourceBasename}: ${message(integrityError)}`,
-      {
-        cause: integrityError,
-      },
-    );
-  }
-  await removeSqliteSidecars(plan.tempPath);
+  await Promise.all([`${destinationPath}-wal`, `${destinationPath}-shm`].map(removeIfPresent));
 
-  const [contents, snapshotStat] = await Promise.all([
-    readFile(plan.tempPath),
-    stat(plan.tempPath),
-  ]);
+  const contents = await readFile(destinationPath);
   return {
-    source: plan.sourceBasename,
-    destination: plan.destinationBasename,
-    bytes: snapshotStat.size,
+    source: name,
+    destination: name,
+    bytes: contents.byteLength,
     sha256: createHash("sha256").update(contents).digest("hex"),
     integrity: "ok",
   };
@@ -394,14 +346,6 @@ async function acquireBackupLock(path: string, owner: FileOwner | null) {
 function generationName(createdAt: string): string {
   const timestamp = createdAt.replace(/[-:.]/g, "");
   return `${timestamp}-${randomUUID()}`;
-}
-
-async function removeOwnTemp(path: string): Promise<void> {
-  await Promise.all([path, `${path}-wal`, `${path}-shm`].map(removeIfPresent));
-}
-
-async function removeSqliteSidecars(path: string): Promise<void> {
-  await Promise.all([`${path}-wal`, `${path}-shm`].map(removeIfPresent));
 }
 
 export async function removeIfPresent(path: string): Promise<void> {
