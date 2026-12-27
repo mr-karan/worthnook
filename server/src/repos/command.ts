@@ -1,10 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { inArray } from "drizzle-orm";
-import { changes, transactions } from "../db/schema.ts";
+import { and, eq, inArray } from "drizzle-orm";
+import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
+import { categories, changes, transactions } from "../db/schema.ts";
 import type { Db } from "../db/index.ts";
 import { type TransactionScope, validateProjectedState } from "../db/integrity.ts";
-import { readJournal, startJournal } from "../ledger/journal.ts";
+import { DomainError } from "../errors.ts";
+import { readJournal, type RowChange, startJournal } from "../ledger/journal.ts";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -92,6 +94,24 @@ function runInCommand<T>(tx: DbOrTx, callback: (tx: DbOrTx) => T): T {
   return value;
 }
 
+/** A card payment envelope takes its activity from the card, so a purchase filed there would go uncounted and leave Ready to Assign short. */
+function refusePaymentEnvelopes(tx: DbOrTx, rows: RowChange[]) {
+  const filed = rows.flatMap(({ table, before, after }) => ["transactions", "recurrences", "payee_categories"].includes(table)
+    && after?.categoryId && after.categoryId !== before?.categoryId ? [String(after.categoryId)] : []);
+  if (filed.length && tx.select({ id: categories.id }).from(categories)
+    .where(and(inArray(categories.id, [...new Set(filed)]), eq(categories.groupId, canonicalCreditCardPaymentsGroupId()))).get()) {
+    throw new DomainError("This category only holds money for the card's bill. Choose what the money was spent on. Record a card payment as a transfer to the card.", 409, "card_payment_category");
+  }
+}
+
+/** Every check a command must pass before it commits, and the rows it changed. */
+export function checkCommand(tx: DbOrTx, scope?: TransactionScope): RowChange[] {
+  validateProjectedState(tx, scope);
+  const rows = readJournal(tx);
+  refusePaymentEnvelopes(tx, rows);
+  return rows;
+}
+
 /** A nested call joins the outer transaction, so one command commits, rolls back and validates once. */
 export function recordCommand<T>(
   db: DbOrTx,
@@ -112,8 +132,7 @@ export function recordCommand<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?
     includeScope(context, scope);
     return commandContext.run(context, () => {
       const value = runInCommand(tx, callback);
-      validateProjectedState(tx, context.scope);
-      const rows = readJournal(tx);
+      const rows = checkCommand(tx, context.scope);
       changed = rows.length > 0;
       const operation = ledgerOperation.getStore();
       if (changed) tx.insert(changes).values({ ...operation?.change, actor: operation?.actor(), operation: operation?.name, rows }).run();
