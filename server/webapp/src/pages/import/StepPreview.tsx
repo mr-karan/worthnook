@@ -11,6 +11,7 @@ import { momentText } from "@/lib/dates";
 import { fmtExact } from "@/lib/money";
 import type { Bootstrap } from "@/lib/types";
 import { parseUndoRefusal, UndoRefusalLinks } from "@/undo/UndoRefusal";
+import { PlanFigures } from "./BudgetFile";
 import type { DescribedImportError } from "./errors";
 import { ExpandableList } from "./ExpandableList";
 import type { AccountBalancePreview, ImportPreviewReport, ImportSavedResult } from "./types";
@@ -131,6 +132,8 @@ export function StepPreview({
             </ul>
           </section>
         )}
+
+        {preview.comparison && <PlanFigures plan={preview.comparison} addedMonth={preview.addedMonth} />}
 
         {preview.skipped.length > 0 && (
           <section aria-labelledby="preview-skipped-heading" className="flex flex-col gap-2">

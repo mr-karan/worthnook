@@ -63,6 +63,7 @@ export function StepAccounts({
   canContinue: boolean;
 }) {
   const existingById = new Map(existingAccounts.map(a => [a.id, a]));
+  const fileByName = new Map((preview?.fileAccounts ?? []).map(a => [a.name, a]));
   const previewByName = new Map<string, AccountBalancePreview>((preview?.accounts ?? []).map(a => [a.name, a]));
   const importedBefore = (preview?.refused ?? []).some(r => r.code === "account_exists");
   const allSkipped = sourceAccounts.length > 0 && sourceAccounts.every(name => drafts[name]?.action === "skip");
@@ -75,7 +76,9 @@ export function StepAccounts({
             Match accounts
           </h2>
         </CardTitle>
-        <CardDescription>Choose where each account in the file goes.</CardDescription>
+        <CardDescription>
+          Choose where each account in the file goes.{fileByName.size > 0 && " Actual doesn't say which accounts are credit cards, so check each type."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {sourceAccounts.map((name, idx) => {
@@ -83,6 +86,7 @@ export function StepAccounts({
           if (!draft) return null;
           const idBase = `import-acct-${idx}`;
           const previewAcc = previewByName.get(name);
+          const inFile = fileByName.get(name);
           const opening = parseOpeningBalance(draft.openingText);
           const target = draft.action === "add" ? existingById.get(draft.accountId) : undefined;
           const isDuplicateTarget = draft.action === "add" && duplicateTargetIds.has(draft.accountId);
@@ -101,6 +105,7 @@ export function StepAccounts({
                 {suggested && (
                   <Badge variant="secondary">Same name</Badge>
                 )}
+                {inFile?.closed && <Badge variant="secondary">Closed in Actual</Badge>}
               </div>
 
               <fieldset className="flex flex-wrap gap-4">
@@ -178,7 +183,7 @@ export function StepAccounts({
                         ))}
                       </NativeSelect>
                     </Field>
-                    <Field data-invalid={opening.error ? true : undefined}>
+                    {!inFile && <Field data-invalid={opening.error ? true : undefined}>
                       <FieldLabel htmlFor={`${idBase}-opening`}>
                         Balance before first entry ({currencySymbol()})
                       </FieldLabel>
@@ -196,11 +201,12 @@ export function StepAccounts({
                       ) : draft.kind === "credit_card" ? (
                         <FieldDescription>Use a minus sign for an amount owed.</FieldDescription>
                       ) : null}
-                    </Field>
+                    </Field>}
                   </div>
-                  {previewAcc && (
+                  {(inFile ?? previewAcc) && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                      Balance after import: <strong className="text-foreground">{fmtExact((opening.cents ?? 0) + added)}</strong>
+                      Balance after import: <strong className="text-foreground">{fmtExact(inFile ? inFile.balanceCents : (opening.cents ?? 0) + added)}</strong>
+                      {inFile?.closed && ". It comes in archived."}
                     </p>
                   )}
                 </div>

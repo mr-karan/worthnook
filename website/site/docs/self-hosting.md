@@ -81,7 +81,7 @@ location / {
 
 Both replace the `X-Forwarded-*` headers a visitor sends. If your proxy doesn't, leave out `WORTHNOOK_TRUST_PROXY`, or a visitor can get around the login limit. A proxy in a container must join Worthnook's Docker network and use `worthnook:8787`.
 
-If your proxy limits uploads below 16 MB (nginx defaults to 1 MB), raise it to at least 16 MB (such as `client_max_body_size 16m;`) so [CSV imports](import.md) can upload.
+If your proxy limits uploads below 16 MB (nginx defaults to 1 MB), raise it to at least 16 MB (such as `client_max_body_size 16m;`) so [imports](import.md) can upload.
 
 A proxy that rewrites the app's scripts, styles or icons blocks updates because the app checks their checksums. It may add to `index.html`, such as an analytics script.
 

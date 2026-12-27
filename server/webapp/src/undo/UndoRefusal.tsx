@@ -166,10 +166,12 @@ export function parseUndoRefusal(error: unknown, bootstrap?: Bootstrap): ParsedU
       }))
     : "";
   const code = typeof error.details.code === "string" ? error.details.code : "";
+  const gone = blockers.filter(b => b.deleted).length;
+  const did = !gone ? "changed" : gone === blockers.length ? "deleted" : "changed or deleted";
   const summary = what
     ? code === "projection_invalid"
       ? `${what} added since use accounts or categories from this change. Undo those changes first.`
-      : `Someone changed or deleted ${what} since then. Undo those changes first.`
+      : `Someone ${did} ${what} since then. Undo those changes first.`
     : error.message;
 
   const totals = new Map<string, number>();

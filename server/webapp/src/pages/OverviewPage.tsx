@@ -81,11 +81,11 @@ function FirstAccount() {
         {canImport && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
             <div className="min-w-0">
-              <p className="font-medium">Already have a CSV file?</p>
-              <p className="text-sm text-muted-foreground">Import accounts and past entries from your bank or another budget app.</p>
+              <p className="font-medium">Moving from another app?</p>
+              <p className="text-sm text-muted-foreground">Import a budget from Actual, or a CSV from your bank or another app.</p>
             </div>
             <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Import CSV
+              Import
             </Link>
           </div>
         )}

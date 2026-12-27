@@ -10,14 +10,14 @@ import { momentText } from "@/lib/dates";
 import { ExpandableList } from "../import/ExpandableList";
 import { AccessPanel, AccessRow, useAccessPanel } from "./AccessPanel";
 
-type PastImport = { id: number; at: number; count: number };
+type PastImport = { id: number; at: number; operation: string; count: number };
 
 /** Without `userId`, login is off and nobody has signed in. */
 export function ImportPanel({ userId }: { userId?: string }) {
-  return <AccessPanel title="Import" description="Bring entries in from a CSV file.">
-    {!userId && <p className="text-sm text-muted-foreground">Sign in as the owner to import a CSV.</p>}
+  return <AccessPanel title="Import" description="Bring entries in from a CSV, or a whole budget from Actual.">
+    {!userId && <p className="text-sm text-muted-foreground">Sign in as the owner to import.</p>}
     {userId
-      ? <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Import CSV</Link>
+      ? <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Import</Link>
       : <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Sign in</Link>}
     {userId && <PastImports userId={userId} />}
   </AccessPanel>;
@@ -40,10 +40,10 @@ function PastImports({ userId }: { userId: string }) {
   };
   return <section aria-labelledby="past-imports" className="flex flex-col gap-3">
     <h3 id="past-imports" className="font-semibold">Past imports</h3>
-    <ExpandableList items={data.imports} keyOf={item => item.id} className="flex flex-col gap-3" renderItem={({ id, at, count }) => {
+    <ExpandableList items={data.imports} keyOf={item => item.id} className="flex flex-col gap-3" renderItem={({ id, at, operation, count }) => {
       const when = momentText(at);
       return <div className="flex flex-col gap-2">
-        <AccessRow title={when} detail={`${count.toLocaleString()} ${count === 1 ? "entry" : "entries"}`}>
+        <AccessRow title={when} detail={`${count.toLocaleString()} ${count === 1 ? "entry" : "entries"} from ${operation === "import_actual" ? "Actual" : "a CSV"}`}>
           <Button variant="outline" size="sm" disabled={busy} aria-label={`Undo the import of ${when}`} onClick={() => undo(id)}>
             {busy && chosen === id ? "Undoing…" : "Undo"}
           </Button>

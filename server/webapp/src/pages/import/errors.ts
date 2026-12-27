@@ -6,6 +6,9 @@ export interface DescribedImportError {
   detail: string;
 }
 
+/** The server's sentence already says what to do. */
+const BUDGET_ERRORS = new Set(["not_actual", "unknown_version", "damaged", "budget_too_large", "name_too_long", "amount_out_of_range"]);
+
 export function describeImportError(
   error: unknown,
   phase: "preview" | "import",
@@ -49,10 +52,11 @@ export function describeImportError(
         detail: "Check the separator setting or remove extra columns from the file.",
       };
     }
+    if (BUDGET_ERRORS.has(code)) return { kind: "format", title: error.message, detail: "" };
     if (error.status === 422 && code === "currency_mismatch") {
       return {
         kind: "format",
-        title: `Only ${currencyCode} can be imported.`,
+        title: error.message || `Only ${currencyCode} can be imported.`,
         detail: `Export the file in ${currencyCode} or change the ledger currency while the ledger is empty.`,
       };
     }

@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>Import a CSV · Worthnook docs</title>
-    <meta name="description" content="Bring past entries in from your bank or another budget app without typing them by hand. In Settings, open Ledger and choose Import CSV. On an empty ledger, you can also start from the first screen.">
+    <title>Import a CSV or an Actual budget · Worthnook docs</title>
+    <meta name="description" content="Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from Actual also brings its accounts, category groups, transfers and assigned amounts. In Settings, open Ledger and choose Import. On an empty ledger, you can also start from the first screen.">
     <link rel="canonical" href="https://worthnook.app/docs/import/">
     <link rel="alternate" type="text/markdown" href="/docs/import.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -30,7 +30,7 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
-<li><a href="/docs/import/" aria-current="page">Import a CSV</a><ul><li><a href="#what-a-file-needs">What a file needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
+<li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
@@ -42,7 +42,7 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
-<li><a href="/docs/import/" aria-current="page">Import a CSV</a><ul><li><a href="#what-a-file-needs">What a file needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
+<li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
@@ -51,10 +51,10 @@
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
-<h1 id="import-a-csv">Import a CSV</h1>
-<p>Bring past entries in from your bank or another budget app without typing them by hand. In <strong>Settings</strong>, open <strong>Ledger</strong> and choose <strong>Import CSV</strong>. On an empty ledger, you can also start from the first screen.</p>
+<h1 id="import-a-csv-or-an-actual-budget">Import a CSV or an Actual budget</h1>
+<p>Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from <a href="https://actualbudget.org">Actual</a> also brings its accounts, category groups, transfers and assigned amounts. In <strong>Settings</strong>, open <strong>Ledger</strong> and choose <strong>Import</strong>. On an empty ledger, you can also start from the first screen.</p>
 <p>Only the household owner signed in on the web app can import. This also applies when login is turned off on your server: sign in first. Import is off in the demo.</p>
-<h2 id="what-a-file-needs">What a file needs</h2>
+<h2 id="what-a-csv-needs">What a CSV needs</h2>
 <ul>
 <li>A CSV file up to 16 MB, with at most 25,000 entries and 200 columns. Split a longer history into smaller files and import them one at a time.</li>
 <li>Every amount in your ledger's currency. Nothing is converted. On an empty ledger, choose your currency before you start.</li>
@@ -65,7 +65,7 @@
 </ul>
 <h2 id="check-the-file-and-choices">Check the file and choices</h2>
 <ol>
-<li><strong>File.</strong> Drop or choose your CSV. Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open <strong>How the file is written</strong> for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.</li>
+<li><strong>File.</strong> Drop or choose your file. For a CSV, Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open <strong>How the file is written</strong> for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.</li>
 <li><strong>Accounts.</strong> For each account in the file, choose <strong>New account</strong> (with its type and the balance before the first entry), <strong>Add to existing</strong>, or <strong>Skip</strong>. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose <strong>Keep today’s balance</strong> (for older history, adjusting the starting balance) or <strong>Add on top</strong> (for missing entries).</li>
 <li><strong>Decisions.</strong> Shown only when something needs a choice, with matching rows grouped together:
 <ul>
@@ -78,9 +78,28 @@
 </li>
 <li><strong>Preview and save.</strong> Check each account's balance before and after, how many entries come in, and what is left out and why. Choose <strong>Import</strong> to save. Worthnook makes a backup first, then saves everything as one change. A large file can take several seconds on a slow disk. If the ledger changes while you review the preview, the preview renews before anything is saved.</li>
 </ol>
+<h2 id="move-from-actual">Move from Actual</h2>
+<p>In Actual, open <strong>Settings</strong>, choose <strong>Export data</strong>, and give Worthnook the zip file as it is. Exports from versions 25.12 and 26.12 were compared with Actual's own figures: account balances, cleared balances, activity by category and month, and assigned amounts are the same to the cent.</p>
+<ul>
+<li><strong>Accounts.</strong> Actual doesn't say which accounts are credit cards, so check each account's type. Opening balances come over. Closed accounts come in archived.</li>
+<li><strong>Assigned amounts.</strong> They come in only when your ledger has no accounts or amounts yet, your month starts on the 1st, and the budget isn't a tracking budget. Otherwise only the entries come in.</li>
+<li><strong>Transfers</strong> stay transfers. If the two sides have different dates, both take the date the money left. If the amounts differ, you decide.</li>
+<li><strong>Splits</strong> become one entry for each part. If the parts don't add up to the total, the rest comes in as an entry without a category.</li>
+<li><strong>Off-budget accounts</strong> stay out. Money moved there comes in as an ordinary entry, in the category it has in Actual.</li>
+</ul>
+<p>The preview puts Actual's <strong>To Budget</strong> next to <strong>Ready to Assign</strong> and gives an amount for each cause of the difference:</p>
+<ul>
+<li>Actual takes money owed on cards out of To Budget. Here it stays in Ready to Assign until you assign it to the card's payment category.</li>
+<li>Overspending starts the next month at zero here, and Ready to Assign covers it. In Actual you can carry it over.</li>
+<li>Actual leaves entries without a category out of To Budget.</li>
+<li>Money held for next month stays in Ready to Assign here.</li>
+</ul>
+<p>If your entries start before your first assigned amount, the import adds an assigned amount of 0 in the month of the first entry. Without it, what those months left in a category would be lost. The preview mentions it, and undo takes it back.</p>
+<p>Schedules, rules, goals and notes on categories stay in Actual.</p>
 <h2 id="import-a-newer-file-later">Import a newer file later</h2>
 <p>You can export a wider date range later and import it into the same account. Rows already imported are recognised and skipped, so only new entries come in.</p>
 <p>The same file imported into a different account is not recognised as already imported, because two accounts can really have identical entries.</p>
+<p>A newer export of the same Actual budget works the same way: entries already imported are recognised by Actual's own IDs. If you changed one in Actual since, the change doesn't come over.</p>
 <ul>
 <li>An entry you already typed by hand with the same account, date and amount is listed as a likely duplicate and left out unless you keep it.</li>
 <li>An entry you deleted by hand after an earlier import is listed as <strong>Deleted since the last import</strong> and left out unless you bring it back.</li>
@@ -90,7 +109,7 @@
 <p>If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way. Put it back as it was, then undo the import from the list. If a newer import added to the same account, undo that one first. Entries you deleted since don’t get in the way.</p>
 <p>Before every import, Worthnook saves a backup in <code>backups/imports</code> on the server, even when scheduled backups are off. It keeps the newest three import backups apart from your scheduled backups.</p>
 <h2 id="what-doesnt-come-over">What doesn’t come over</h2>
-<p>Only entries, accounts, categories and payee category memories come over from a CSV. Plan amounts, targets, bills, schedules, tags, attachments, closed accounts and hidden categories are not imported.</p>
+<p>Only entries, accounts, categories and payee category memories come over from a CSV. From a CSV, plan amounts, targets, bills, schedules, tags, attachments, closed accounts and hidden categories are not imported.</p>
         </article>
         <p class="after"><a href="/docs/bills/">Next: Bills and cash flow</a><a href="/docs/import.md">This page as Markdown</a></p>
       </main>
