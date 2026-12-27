@@ -99,8 +99,8 @@ export interface AuthStatus extends LedgerSettings {
 
 export type TargetBehavior = "set_aside" | "refill";
 
-/** Months before `startMonth` ignore the target, so their `targetProgress` is null. */
-export type CategoryTarget = { startMonth?: string } & (
+/** Applies from `startMonth` through `endMonth`. Other months ignore it, so their `targetProgress` is null. */
+export type CategoryTarget = { startMonth?: string; endMonth?: string } & (
   | { kind: "monthly"; behavior: TargetBehavior; amountCents: number; dueDay: number | null }
   | { kind: "weekly"; behavior: TargetBehavior; amountCents: number; weekday: number }
   | { kind: "by_date"; countPurchases?: boolean; amountCents: number; dueDate: string; repeatMonths: number | null });
@@ -127,7 +127,10 @@ export interface BudgetCategoryPlan {
   isCreditCardPayment: boolean;
   cashOverspentCents: number;
   creditOverspentCents: number;
+  /** The target for this month, or the next one to start. */
   target: CategoryTarget | null;
+  /** Targets that follow it, earliest first. */
+  laterTargets?: CategoryTarget[];
   targetProgress: TargetProgress | null;
   status: CategoryStatus;
   spend: { budgetCents: number; percent: number | null; state: "none" | "under" | "met" | "over" };

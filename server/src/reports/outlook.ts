@@ -67,7 +67,8 @@ export function goals(db: Db, categoryId?: string, contribution?: number): Goal[
   const inputs = loadPlanInputs(db, month, today);
   const plan = projectPlan(inputs);
   return plan.groups.flatMap(group => group.categories).flatMap((row): Goal[] => {
-    const { target, targetProgress: progress } = row;
+    const target = [row.target, ...row.laterTargets ?? []].find(t => t?.kind === "by_date");
+    const progress = target === row.target ? row.targetProgress : null;
     if (target?.kind !== "by_date" || (categoryId && categoryId !== row.categoryId)) return [];
     // A goal that starts later is paced from its first month.
     const first = hasStarted(target, month) ? month : target.startMonth!;

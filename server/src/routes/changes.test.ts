@@ -29,11 +29,12 @@ async function randomStep(app: ReturnType<typeof testApp>["app"], db: Db, tools:
   const transaction = () => some(ids("transactions")), bill = () => some(ids("recurrences"));
   const month = () => r.pick(["2026-11", "2026-12", "2027-01"]), day = () => `${month()}-${String(r.int(1, 28)).padStart(2, "0")}`;
   const cents = () => r.int(1, 900_00), name = () => r.pick(["Swiggy", "Rent", "Amazon", "Salary", "Fuel"]) + r.int(1, 4), id = () => crypto.randomUUID();
-  const target = () => r.pick<object>([
+  const months = () => ({ ...(r.maybe(0.4) && { startMonth: r.pick(["2026-11", "2026-12"]) }), ...(r.maybe(0.4) && { endMonth: r.pick(["2026-12", "2027-01"]) }) });
+  const target = () => ({ ...months(), ...r.pick<object>([
     { kind: "monthly", behavior: "refill", amountCents: cents(), dueDay: null },
     { kind: "weekly", behavior: "set_aside", amountCents: cents(), weekday: 1 },
-    { kind: "by_date", amountCents: cents(), dueDate: "2027-06-30", repeatMonths: null, startMonth: "2027-01" },
-  ]);
+    { kind: "by_date", amountCents: cents(), dueDate: "2027-06-30", repeatMonths: null },
+  ]) });
   const make: Record<string, () => Record<string, unknown>> = {
     update_settings: () => ({ body: { salaryDay: r.int(1, 28) } }),
     create_account: () => ({ body: { name: name(), kind: r.pick(["checking", "credit_card", "cash"]), openingBalanceCents: cents() } }),
@@ -56,7 +57,7 @@ async function randomStep(app: ReturnType<typeof testApp>["app"], db: Db, tools:
     move_budget: () => ({ body: { month: month(), fromCategoryId: r.maybe(0.3) ? null : category(), toCategoryId: category(), amountCents: cents() } }),
     set_target: () => ({ categoryId: category(), body: { month: month(), target: target() } }),
     set_targets: () => ({ body: { month: month(), targets: [...new Set([category(), category()])].map(categoryId => ({ categoryId, target: target() })) } }),
-    clear_target: () => ({ categoryId: category(), month: month() }),
+    clear_target: () => ({ categoryId: category(), month: month(), ...months() }),
     auto_assign: () => ({ body: { month: month(), strategy: r.pick(["underfunded", "reset_assigned"]) } }),
     apply_plan: () => ({ body: { month: month(), scenario: { kind: "payday" }, revision: "0".repeat(64) } }),
     create_bill: () => ({ body: { name: name(), accountId: account(), categoryId: category(), amountCents: -cents(), cadence: r.pick(["weekly", "monthly"]), nextDueDate: day() } }),
@@ -166,4 +167,19 @@ test("undo restores a row saved before a column existed, and refuses once the ro
   const refused = await send(app, "POST", "/api/v1/changes/undo", { id: undone.id });
   expect(refused).toMatchObject({ status: 409, body: { code: "change_superseded", row: { table: "categories", name: "Rent" } } });
   expect((await send(app, "GET", "/api/v1/categories")).body.categories).toMatchObject([{ name: "Home" }]);
+});
+
+test("undo reaches a target saved before targets had months", async () => {
+  const { app, db } = testApp();
+  const { body: { group } } = await send(app, "POST", "/api/v1/category-groups", { name: "Needs" });
+  const { body: { category } } = await send(app, "POST", "/api/v1/categories", { name: "Travel", groupId: group.id });
+  const target = { kind: "monthly", behavior: "set_aside", amountCents: 20_000_00, dueDay: null };
+  await send(app, "PUT", "/api/v1/budget/targets/" + category.id, { month: "2026-12", target });
+  const start = dump(db);
+  await send(app, "PUT", "/api/v1/budget/targets/" + category.id, { month: "2026-12", target: { ...target, amountCents: 1 } });
+  const [{ id }] = (await send(app, "GET", "/api/v1/changes?limit=1")).body.changes;
+  // 0.5.0 had no end month, and saved no start as null.
+  db.run(sql`UPDATE changes SET rows = json_remove(json_set(rows, '$[0].before.startMonth', NULL, '$[0].after.startMonth', NULL), '$[0].before.endMonth', '$[0].after.endMonth') WHERE id = ${id}`);
+  expect((await send(app, "POST", "/api/v1/changes/undo", { id })).status).toBe(200);
+  expect(dump(db)).toBe(start);
 });
