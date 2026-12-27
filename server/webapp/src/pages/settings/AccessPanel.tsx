@@ -32,7 +32,7 @@ export function useAccessPanel<T>(userId: string, path: string) {
   }
   const feedback = <>
     {query.isPending && <p role="status">Loading…</p>}
-    {query.isError && <FieldError role="alert">{query.error.message} <Button variant="link" onClick={() => void query.refetch()}>Retry</Button></FieldError>}
+    {query.isLoadingError && <FieldError role="alert">{query.error.message} <Button variant="link" onClick={() => void query.refetch()}>Retry</Button></FieldError>}
     {error && <FieldError role="alert">{error}</FieldError>}
   </>;
   return { data: query.data, busy, run, feedback };

@@ -8,6 +8,7 @@ import { TopBar } from "./TopBar";
 import { KeepNotified } from "./KeepNotified";
 import { KeepCopy, OfflineBar } from "./Offline";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
+import { OutOfDate } from "./OutOfDate";
 import { PullToRefresh } from "./PullToRefresh";
 import { SideRail } from "./SideRail";
 import type { ShellActions } from "./shellActions";
@@ -176,6 +177,7 @@ function SignedInShell() {
     <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]" ref={canvasRef}
       onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
       <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-[clamp(0.875rem,0.65rem+0.75vw,1.25rem)] px-[clamp(0.875rem,0.25rem+2vw,2.25rem)] pbs-[clamp(1rem,0.5rem+1.5vw,2rem)] pbe-12">
+        <OutOfDate />
         <Suspense fallback={<RouteFallback />}>
           <Outlet context={shellActions} />
         </Suspense>

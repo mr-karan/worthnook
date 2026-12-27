@@ -67,7 +67,7 @@ function AccountBalances() {
   const activity = {
     byAccount: activityByAccount,
     loading: txnQ.isLoading || range === undefined,
-    error: txnQ.isError || boot.isError,
+    error: txnQ.isLoadingError || boot.isLoadingError,
   };
   const openDialog = (account: Account | null) => {
     setEditTarget(account);
@@ -109,11 +109,11 @@ function AccountBalances() {
         </p> : null}
         {boot.data && <WeeklyBalanceCheck data={boot.data} />}
       </div>
-      {boot.isError || txnQ.isError ? <ErrorState
-        message={boot.isError ? "Could not load the household date. Monthly spending is unavailable." : "Could not load monthly spending."}
-        onRetry={() => { if (boot.isError) void boot.refetch(); else void txnQ.refetch(); }}
+      {boot.isLoadingError || txnQ.isLoadingError ? <ErrorState
+        message={boot.isLoadingError ? "Could not load the household date. Monthly spending is unavailable." : "Could not load monthly spending."}
+        onRetry={() => { if (boot.isLoadingError) void boot.refetch(); else void txnQ.refetch(); }}
       /> : null}
-      {accountsQ.isError ? (
+      {accountsQ.isLoadingError ? (
         <ErrorState message={accountsQ.error?.message} onRetry={() => void accountsQ.refetch()} />
       ) : accountsQ.isLoading ? (
         <Skeleton className="h-88 w-full" />

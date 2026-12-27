@@ -10,7 +10,7 @@ export function RecurringReview({ bills, query, onEdit, onAdd }: {
   bills: BillsSummary; onEdit: (bill: Bill) => void; onAdd: (bill: SuggestedBill) => void;
 }) {
   const report = query.data;
-  if (query.isError) return <Button variant="outline" onClick={() => void query.refetch()}>Retry recurring charge review</Button>;
+  if (query.isLoadingError) return <Button variant="outline" onClick={() => void query.refetch()}>Retry recurring charge review</Button>;
   if (!report) return null;
   const schedules = [...bills.otherBills, ...[...bills.dueSoon, ...bills.upcoming, ...bills.paidThisMonth].map(r => r.bill)];
   const review = report.flags.flatMap(flag => {

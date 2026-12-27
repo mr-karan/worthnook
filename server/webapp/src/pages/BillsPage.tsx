@@ -33,12 +33,12 @@ export function BillsPage() {
   return (
     <>
       <PageHeader title="Bills" actions={
-        <Button size="sm" disabled={!data || summary.isError} onClick={() => edit(null)}>
+        <Button size="sm" disabled={!data} onClick={() => edit(null)}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           Add bill
         </Button>
       } />
-      {summary.isError ? (
+      {summary.isLoadingError ? (
         <ErrorState title="Could not load bills." message={summary.error.message} onRetry={() => void summary.refetch()} />
       ) : !data ? (
         <div role="status" aria-label="Loading bills" aria-busy="true" className="flex flex-col gap-4">
@@ -77,7 +77,7 @@ export function BillsPage() {
           })}
         </MoneyColumns>
       )}
-      {!summary.isError && review}
+      {!summary.isLoadingError && review}
       {editing ? <BillDialog bill={editing.bill} suggestion={editing.suggestion} onClose={() => setEditing(null)} /> : null}
     </>
   );

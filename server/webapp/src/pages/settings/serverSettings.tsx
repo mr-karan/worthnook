@@ -40,7 +40,7 @@ export function ServerCard({ userId, id, title, description, children }: {
       <CardDescription>{typeof description === "string" ? description : description(query.data)}</CardDescription>
     </CardHeader>
     {query.isPending ? <CardContent><Skeleton role="status" aria-label="Loading settings" className="h-24 w-full" /></CardContent>
-      : query.isError ? <CardContent><ErrorState title="Could not load the settings." message={query.error.message} onRetry={() => void query.refetch()} /></CardContent>
+      : query.isLoadingError ? <CardContent><ErrorState title="Could not load the settings." message={query.error.message} onRetry={() => void query.refetch()} /></CardContent>
         : children(query.data)}
   </Card>;
 }

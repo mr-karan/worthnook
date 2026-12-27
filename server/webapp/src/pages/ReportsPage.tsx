@@ -40,7 +40,7 @@ function Review({ month }: { month?: string }) {
   const boot = useBootstrap();
   const query = useReport("review", month ? { month } : {});
   const r = query.data;
-  if (query.isError) return <ErrorState title="Could not load the review." message={query.error.message} onRetry={() => void query.refetch()} />;
+  if (query.isLoadingError) return <ErrorState title="Could not load the review." message={query.error.message} onRetry={() => void query.refetch()} />;
   if (!r) return <Skeleton className="h-64" />;
   const next = shiftMonth(r.month, 1);
   const investing = boot.data?.categoryGroups.some(g => g.isInvesting);
