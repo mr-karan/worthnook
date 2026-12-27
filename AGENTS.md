@@ -39,12 +39,18 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 
 - The LLM has exactly two jobs: parsing a quick-entry line (`POST /api/v1/ai/parse`) into an unsaved draft, and answering read-only financial questions (`POST /api/v1/ai/ask`, streaming SSE `tool`, `delta`, `done`, `error` frames).
 - Deterministic payee memory (`payee_categories`, updated whenever a non-transfer transaction saves a payee and category) and the static merchant dictionary always outrank the model's category hint.
-- Read the model, key and limits through `aiConfig()` (`server/src/ai/settings.ts`), which puts the owner's saved settings over the server's. Never send the server's key to a saved address, and keep the saved key out of responses, the change history and MCP.
 - Ask reads deterministic aggregates directly. Treat ledger text as untrusted data and keep all writes outside Ask.
 
 ## Clients
 
 - Edit the palette in `server/webapp/src/index.css`. The web app is a responsive installable PWA for desktop and mobile browsers.
+
+## Server settings
+
+- A setting belongs in the app's **Settings** unless a wrong value could stop the server from starting or lock an owner out. Those stay environment variables.
+- Read the assistant, alert and backup settings through `ownerConfig()` (`server/src/server_settings.ts`), which puts what an owner saved over the environment. The demo ignores saved values.
+- Never send the server's AI key to a saved address. Keep saved keys out of responses, logs, the change history and MCP.
+- The currency can change only while the ledger holds no accounts or amounts. `refuseCurrencyChange` and `refuseOldCurrency` also stop an undo from breaking that.
 
 ## Out of scope
 

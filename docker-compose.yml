@@ -1,4 +1,4 @@
-# Set currency in .env before first start. Run docker compose up -d --wait.
+# Run docker compose up -d --wait, then open http://localhost:8787 to set it up.
 services:
   worthnook:
     build:

@@ -4,16 +4,22 @@
 
 ## [0.8.0] - 2026-12-27
 
-Updating from 0.7.0 adds one empty table. To go back to 0.7.0, start the old version again. You do not need to restore a backup.
+Updating from 0.7.0 adds one empty table. To go back to 0.7.0, start the old version again. You do not need to restore a backup. If your currency is not `WORTHNOOK_DEFAULT_CURRENCY` (INR if unset), set that to your currency first, or 0.7.0 will not start. Version 0.7.0 ignores what you saved under **Assistant**, **Alerts** and **Backups**.
 
 ### Added
 
-- Owners can set up the assistant in the app. In **Settings**, open **Assistant** to turn it on or off, enter the provider's address and key, choose the models and limit how long an answer can get. **Save and test** also checks that both models answer.
-- What you save there replaces the server's own AI settings, which work as before if you save nothing. The key stays on the server and out of the change history, and agents cannot read it. It is in your backups.
+- You no longer need a settings file to install Worthnook. Choose your currency when you create your login. Your time zone comes from your browser, and everything else is in **Settings**.
+- **Settings** has three new parts for owners:
+  - **Assistant** turns it on or off and sets the provider's address and key, the models and the limits. **Save and test** checks that both models answer.
+  - **Alerts** connects Telegram. Paste your bot's token, and Worthnook finds the chat and sends a test message.
+  - **Backups**, under **Ledger**, sets how often to back up and how many to keep, and shows when the last one ran.
+- You can change the currency until the ledger holds an account or an amount.
 
 ### Changed
 
-- An answer from the assistant now uses at most 8,000 tokens. You can change this in **Settings**.
+- What an owner saves in the app replaces the matching server setting. If you save nothing, your server settings work as before. Keys stay on the server and out of the change history and logs, and agents cannot read them. They are in your backups.
+- `WORTHNOOK_DEFAULT_CURRENCY` counts only on the first start. A different value later is ignored. Before, the server refused to start.
+- An answer from the assistant uses at most 8,000 tokens. You can change this in **Settings**.
 
 ### Fixed
 

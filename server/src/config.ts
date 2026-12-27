@@ -100,12 +100,12 @@ export interface AppConfig {
   ai: { enabled: boolean };
   /** Unset sends no alerts. */
   telegram?: { botToken: string; chatId: string };
-  /** Null when WORTHNOOK_BACKUP_INTERVAL_HOURS=0. */
-  backup: BackupSchedule | null;
+  backup: BackupSchedule;
 }
 
 export interface BackupSchedule {
   dir: string;
+  /** 0 makes no backups. */
   intervalHours: number;
   keep: number;
 }
@@ -270,10 +270,7 @@ export function loadConfig(): AppConfig {
     trustProxy: getBooleanEnv("WORTHNOOK_TRUST_PROXY", false),
     ai: { enabled: Boolean(realModelApiKey) },
     telegram: botToken && chatId ? { botToken, chatId } : undefined,
-    backup:
-      backupIntervalHours === 0
-        ? null
-        : { dir: backupDir, intervalHours: backupIntervalHours, keep: backupKeep },
+    backup: { dir: backupDir, intervalHours: backupIntervalHours, keep: backupKeep },
   };
 }
 

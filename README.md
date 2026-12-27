@@ -18,16 +18,13 @@ You create the login yourself in the browser. The agent never sees your password
 
 ## Install with Docker Compose
 
-Change `INR` and `Asia/Kolkata` to your currency and time zone. You can't change the currency later.
-
 ```sh
 mkdir worthnook && cd worthnook
 curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
-printf 'WORTHNOOK_DEFAULT_CURRENCY=INR\nWORTHNOOK_TIMEZONE=Asia/Kolkata\n' > .env
 docker compose up -d --wait
 ```
 
-Open [localhost:8787](http://localhost:8787) and create your login. [Run your own server](https://worthnook.app/docs/self-hosting/) covers `docker run`, HTTPS, backups and updates.
+Open [localhost:8787](http://localhost:8787) and create your login. You choose your currency there, and everything else in **Settings**. [Run your own server](https://worthnook.app/docs/self-hosting/) covers `docker run`, HTTPS, backups and updates.
 
 ## What it does
 

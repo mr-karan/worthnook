@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 import { authApi, useAuthStatus } from "@/api/auth";
 import { SALARY_DAY_MAX, SALARY_DAY_MIN, useUpdateSettings } from "@/api/settings";
+import { CurrencySelect } from "@/components/CurrencySelect";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/hooks/useSession";
 import { api } from "@/lib/api";
+import { cn } from "cn";
 import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
 import { formatPeriodRange } from "./overview/periodDates";
 import { AgentsPanel } from "./settings/AgentsPanel";
+import { AlertsPanel } from "./settings/AlertsPanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
+import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
@@ -26,9 +30,14 @@ export function SettingsPage() {
   const { data } = useAuthStatus();
   const user = data?.authenticated === false ? undefined : data?.user;
   const { hash } = useLocation();
+  // Everyone is an owner on the demo, so it keeps the server's settings.
+  const ownerId = user?.role === "owner" && !data?.demo ? user.id : undefined;
   const sections = [
-    { id: "ledger", label: "Ledger", content: <LedgerPanel /> },
-    ...(user?.role === "owner" && !data?.demo ? [{ id: "assistant", label: "Assistant", content: <AssistantPanel userId={user.id} /> }] : []),
+    { id: "ledger", label: "Ledger", content: <><LedgerPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
+    ...(ownerId ? [
+      { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
+      { id: "alerts", label: "Alerts", content: <AlertsPanel userId={ownerId} /> },
+    ] : []),
     ...(user?.role === "owner" ? [{ id: "agents", label: "Agents", content: <AgentsPanel userId={user.id} /> }] : []),
     ...(user ? [{ id: "household", label: "Household", content: <HouseholdPanel user={user} /> }] : []),
     { id: "security", label: "Security", content: <>
@@ -41,7 +50,7 @@ export function SettingsPage() {
   return <>
     <PageHeader title="Settings" />
     <div key={user?.id} className="grid max-w-240 items-start gap-4 @3xl/page:grid-cols-[11rem_minmax(0,1fr)]">
-      <nav aria-label="Settings" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 @3xl/page:flex-col">
+      <nav aria-label="Settings" className={cn("flex flex-wrap gap-1 rounded-xl bg-muted p-1 @3xl/page:flex-col", sections.length > 5 && "max-sm:grid max-sm:grid-cols-3")}>
         {sections.map(section => <Link key={section.id} to={"#" + section.id}
           aria-current={section === current ? "page" : undefined}
           className="focus-ring flex min-h-11 grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
@@ -83,6 +92,7 @@ function LedgerPanel() {
   const save = useUpdateSettings();
   const [day, setDay] = useState("");
   const [timezone, setTimezone] = useState("");
+  const [currency, setCurrency] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -90,6 +100,7 @@ function LedgerPanel() {
     if (!status.data) return;
     setDay(String(status.data.salaryDay));
     setTimezone(status.data.timezone);
+    setCurrency(status.data.currencyCode);
   }, [status.data]);
 
   const salaryDay = parseSalaryDay(day);
@@ -107,7 +118,7 @@ function LedgerPanel() {
     setSubmitted(true);
     setFailure("");
     if (salaryDay === null || !timezone.trim()) return;
-    save.mutate({ salaryDay, timezone: timezone.trim() }, {
+    save.mutate({ salaryDay, timezone: timezone.trim(), ...(status.data?.currencyLocked ? {} : { currencyCode: currency }) }, {
       onSuccess: () => {
         setSubmitted(false);
         toast.add({ title: "Settings saved.", type: "success" });
@@ -147,9 +158,15 @@ function LedgerPanel() {
                 <Input id="timezone" value={timezone} autoCapitalize="none" spellCheck={false} onChange={(e) => setTimezone(e.target.value)}
                   aria-invalid={!!timezoneError || undefined} />
               </SettingsField>
-              <SettingsField id="currency" label="Currency" staticLabel hint="Locked when the server first started.">
-                <p id="currency" aria-labelledby="currency-label" className="md:py-2">{status.data.currencyCode}</p>
-              </SettingsField>
+              {status.data.currencyLocked ? (
+                <SettingsField id="currency" label="Currency" staticLabel hint="Locked, because your amounts are in it.">
+                  <p id="currency" aria-labelledby="currency-label" className="md:py-2">{status.data.currencyCode}</p>
+                </SettingsField>
+              ) : (
+                <SettingsField id="currency" label="Currency" hint="Locks when you add your first account.">
+                  <CurrencySelect id="currency" className="w-full" value={currency || status.data.currencyCode} onChange={(e) => setCurrency(e.target.value)} aria-describedby="currency-help" />
+                </SettingsField>
+              )}
               {failure ? <FieldError role="alert">{failure}</FieldError> : null}
             </FieldGroup>
           </CardContent>

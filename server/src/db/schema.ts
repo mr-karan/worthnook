@@ -256,16 +256,11 @@ export const changes = sqliteTable("changes", {
   rows: text("rows", { mode: "json" }).$type<RowChange[]>().notNull(),
 });
 
-// What the owner set for the assistant in the app. Null follows the server's own setting.
-// Not a ledger table: the change history must never hold the key.
-export const aiSettings = sqliteTable("ai_settings", {
-  id: text("id").primaryKey(),
-  enabled: integer("enabled", { mode: "boolean" }).notNull(),
-  baseUrl: text("base_url"),
-  apiKey: text("api_key"),
-  askModel: text("ask_model"),
-  parseModel: text("parse_model"),
-  answerTokens: integer("answer_tokens"),
+// What an owner set in the app for the assistant, alerts and backups, over the server's own configuration.
+// Not a ledger table: it holds keys, which the change history must never record.
+export const serverSettings = sqliteTable("server_settings", {
+  name: text("name").primaryKey(),
+  value: text("value", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
 });
 
 // Alerts already sent and still true.

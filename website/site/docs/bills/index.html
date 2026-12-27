@@ -66,13 +66,10 @@
 <p>It checks every hour from 9am to 9pm and sends each alert once.</p>
 <ol>
 <li>In Telegram, message <strong>@BotFather</strong>, send <code>/newbot</code> and copy the token.</li>
-<li>Send your new bot any message. Then open <code>https://api.telegram.org/bot&lt;token&gt;/getUpdates</code> and copy the number after <code>&quot;chat&quot;:{&quot;id&quot;:</code>.</li>
-<li>Add both to the <code>.env</code> file next to <code>docker-compose.yml</code>, then run <code>docker compose up -d --wait</code>.</li>
+<li>Send your new bot any message, so that it can write back.</li>
+<li>In <strong>Settings</strong>, open <strong>Alerts</strong>. Turn on <strong>Send alerts</strong>, paste the token and choose <strong>Save and test</strong>. A test message arrives in Telegram.</li>
 </ol>
-<div class="copyable"><pre><code class="language-sh">WORTHNOOK_TELEGRAM_BOT_TOKEN=123456:your-token
-WORTHNOOK_TELEGRAM_CHAT_ID=123456789
-</code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p><code>docker compose logs worthnook</code> shows <code>alerts_ready</code> once the bot can reach you. Telegram can read these messages, which include names and amounts.</p>
+<p>Leave <strong>Chat ID</strong> empty to use the chat that last wrote to the bot. Enter one yourself for a group. Telegram can read these messages, which include names and amounts.</p>
 <h2 id="check-cash-flow">Check cash flow</h2>
 <ol>
 <li>In <strong>Accounts</strong>, choose <strong>Cash flow</strong> and pick the account that pays.</li>

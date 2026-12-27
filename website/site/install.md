@@ -44,28 +44,20 @@ curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/"; echo "curl exit $?"
 
 Check: `curl exit 7` means nothing listens on the port, so it is free. Any other exit code means the port is taken. Try 8788, then 8789, and use the first free one in step 3.
 
-## 2. Ask the person three questions
+## 2. Ask where they will use it
 
-Ask for all the answers in one message:
+Ask whether they will open Worthnook in a browser on this machine, or on another computer or a phone. For the second case, read [Remote server](#remote-server) before step 6.
 
-1. **Currency.** Use the three-letter ISO 4217 code, such as `INR`, `EUR` or `USD`. Tell them the currency cannot change after the first start.
-2. **Time zone.** Use an IANA name, such as `Asia/Kolkata` or `Europe/Berlin`. Suggest the machine's zone. On macOS, `readlink /etc/localtime | sed 's#.*zoneinfo/##'` prints it. On Linux, use `timedatectl show -p Timezone --value`.
-3. **Where they will use it.** In a browser on this machine, or on another computer or a phone. For the second case, read [Remote server](#remote-server) before step 6.
-
-Check: you have a currency code and a time zone the person confirmed, and they know the currency is permanent.
+They choose the currency when they create their login. You don't need to ask.
 
 ## 3. Write the Compose files
 
-Replace `EUR`, `Europe/Berlin` and `8787` with the answers and the port from step 1:
+Replace `8787` with the port from step 1:
 
 ```sh
 mkdir -p "$HOME/worthnook" && cd "$HOME/worthnook"
 curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
-cat > .env <<'EOF'
-WORTHNOOK_DEFAULT_CURRENCY=EUR
-WORTHNOOK_TIMEZONE=Europe/Berlin
-WORTHNOOK_HOST_PORT=8787
-EOF
+echo 'WORTHNOOK_HOST_PORT=8787' > .env
 docker compose config --quiet && echo "compose file valid"
 grep 'image:' docker-compose.yml
 ```
@@ -88,13 +80,13 @@ curl -fsS "http://127.0.0.1:$PORT/api/v1/health"; echo
 curl -fsS "http://127.0.0.1:$PORT/api/v1/auth/status"; echo
 ```
 
-Check: health contains `"status":"ok"` and `"db":true`. On a new installation, auth status contains `"setupRequired":true` and the `currencyCode` the person chose. If `setupRequired` is already `false` on a new installation, something else answered on this port. Stop and tell the person.
+Check: health contains `"status":"ok"` and `"db":true`. On a new installation, auth status contains `"setupRequired":true`. If `setupRequired` is already `false` on a new installation, something else answered on this port. Stop and tell the person.
 
 ## 6. Hand over to the person
 
 Send the person this message, with your port:
 
-> Open http://localhost:8787 in your browser and create your login with a username and password. Save the recovery codes it shows you. You can add a passkey on the same screen. I'll wait here and continue when your login exists.
+> Open http://localhost:8787 in your browser and create your login with a username and password. Choose your currency carefully, because you can't change it after you add an account. Save the recovery codes it shows you. You can add a passkey on the same screen. I'll wait here and continue when your login exists.
 
 You may open the page for them with `open http://localhost:8787` on macOS or `xdg-open http://localhost:8787` on Linux. Never fill in the form.
 
@@ -361,7 +353,6 @@ Add `WORTHNOOK_TRUST_PROXY=true` only if the proxy overwrites `X-Forwarded-For`,
 | `port is already allocated` | Pick a free port with the step 1 check and set `WORTHNOOK_HOST_PORT` in `.env`. |
 | `pull access denied` or `manifest unknown` | Tell the person the image could not be downloaded. They can build from source with `git clone https://github.com/mr-karan/worthnook.git`, then `docker compose up -d --build --wait` in that folder. |
 | `--wait` fails or the service is `unhealthy` | Read `docker compose logs --tail 50 worthnook`. |
-| The logs say `ledger currency is locked` | `.env` changed `WORTHNOOK_DEFAULT_CURRENCY` after the first start. Put back the original value. |
 | `token:create` exits 1 | No owner exists yet. Finish step 6. |
 | 401 on an API call | The token file is wrong or the token was revoked. Ask the person, then create a new token. |
 | 403 `token_paused` | The person paused the token. Ask them to resume it in **Settings → Agents**. |

@@ -200,7 +200,7 @@ test("backups default to daily, 14 generations, under the data dir", () => {
 
 test("a zero backup interval turns the schedule off", () => {
   process.env.WORTHNOOK_BACKUP_INTERVAL_HOURS = "0";
-  expect(loadConfig().backup).toBeNull();
+  expect(loadConfig().backup.intervalHours).toBe(0);
 });
 
 test("malformed backup settings fail startup", () => {

@@ -6,6 +6,7 @@ import { categories, changes, transactions } from "../db/schema.ts";
 import type { Db } from "../db/index.ts";
 import { type TransactionScope, validateProjectedState } from "../db/integrity.ts";
 import { DomainError } from "../errors.ts";
+import { refuseCurrencyChange } from "../ledger/settings.ts";
 import { readJournal, type RowChange, startJournal } from "../ledger/journal.ts";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -109,6 +110,7 @@ export function checkCommand(tx: DbOrTx, scope?: TransactionScope): RowChange[] 
   validateProjectedState(tx, scope);
   const rows = readJournal(tx);
   refusePaymentEnvelopes(tx, rows);
+  refuseCurrencyChange(tx, rows);
   return rows;
 }
 

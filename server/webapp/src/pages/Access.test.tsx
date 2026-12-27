@@ -100,6 +100,29 @@ test.each(["setup", "invite"])("%s keeps codes visible through passkey registrat
   expect(screen.queryByText(recoveryCodes[0]!)).toBeNull();
 });
 
+test.each([[200, null], [409, /Could not set the currency/]])("setup saves the chosen currency and the browser's time zone, and says so if it could not (%s)", async (status, warning) => {
+  let created = false;
+  const calls = mockServer({
+    "GET /api/v1/auth/status": () => created ? signedIn : { ...signedOut, setupRequired: true, currencyLocked: false, timezone: "Pacific/Kiritimati" },
+    "POST /api/v1/auth/setup": () => { created = true; return { user, recoveryCodes }; },
+    "PATCH /api/v1/settings": () => Response.json({}, { status }),
+  });
+  renderPage("/setup", <SetupPage />);
+  await screen.findByLabelText("Username");
+  fill("Username", "sam");
+  fill("Display name", "Sam");
+  fill("Password", "fixture password");
+  fill("Confirm password", "fixture password");
+  fill("Currency", "USD");
+  await click("Create login");
+  await screen.findByText(recoveryCodes[0]!);
+  expect(calls.find(c => c.method === "PATCH")?.body).toEqual({
+    currencyCode: "USD", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  if (warning) expect(screen.getByText(warning)).toBeTruthy();
+  else expect(screen.queryByText(/Could not set/)).toBeNull();
+});
+
 test("an expired invitation does not offer account creation", async () => {
   mockServer({ "GET /api/v1/auth/invites/link": { valid: false } });
   renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");

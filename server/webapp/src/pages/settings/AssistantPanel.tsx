@@ -1,143 +1,96 @@
-import { useState, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
-import { AUTH_STATUS_KEY } from "@/api/auth";
-import { ErrorState } from "@/components/states";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
-import { api, formErrors } from "@/lib/api";
+import { numberError, plainInput, SecretField, ServerCard, ServerForm, type ServerSettings, useServerForm } from "./serverSettings";
 import { SettingsField } from "./SettingsField";
 
-const path = "/api/v1/auth/ai";
-const MIN_TOKENS = 500, MAX_TOKENS = 64_000;
-
-export interface AiSettings {
-  enabled: boolean;
-  ready: boolean;
-  baseUrl: string;
-  key: "saved" | "server" | "none";
-  askModel: string;
-  parseModel: string;
-  answerTokens: number;
-}
-type Field = "baseUrl" | "apiKey" | "askModel" | "parseModel" | "answerTokens";
-const FIELDS: Record<Field, Field> = {
-  baseUrl: "baseUrl", apiKey: "apiKey", askModel: "askModel", parseModel: "parseModel", answerTokens: "answerTokens",
-};
+const NUMBERS: Record<"answerTokens" | "timeoutSeconds" | "perMinute" | "atOnce", [min: number, max: number]> = { answerTokens: [500, 64_000], timeoutSeconds: [1, 300], perMinute: [0, 10_000], atOnce: [0, 1000] };
+const NUMBER_FIELDS = Object.keys(NUMBERS) as (keyof typeof NUMBERS)[];
+const FIELDS = ["baseUrl", "apiKey", "askModel", "parseModel", ...NUMBER_FIELDS] as const;
+const EFFORTS = { none: "None", low: "Low", medium: "Medium", high: "High", xhigh: "Very high", max: "Highest" };
 
 export function AssistantPanel({ userId }: { userId: string }) {
-  const query = useQuery({
-    queryKey: ["access", userId, path],
-    queryFn: ({ signal }) => api.get<AiSettings>(path, signal),
-    retry: false,
-  });
-  return <Card aria-labelledby="assistant-heading" className="pb-3">
-    <CardHeader>
-      <CardTitle><h2 id="assistant-heading">Assistant</h2></CardTitle>
-      <CardDescription>Answers questions and fills in Log expense. Ledger details go to the provider below.</CardDescription>
-    </CardHeader>
-    {query.isPending ? <CardContent><Skeleton role="status" aria-label="Loading settings" className="h-24 w-full" /></CardContent>
-      : query.isError ? <CardContent><ErrorState title="Could not load the settings." message={query.error.message} onRetry={() => void query.refetch()} /></CardContent>
-        : <AssistantForm initial={query.data} />}
-  </Card>;
+  return <ServerCard userId={userId} id="assistant" title="Assistant"
+    description="Answers questions and fills in Log expense. Ledger details go to the provider below.">
+    {data => <AssistantForm userId={userId} saved={data.assistant} />}
+  </ServerCard>;
 }
 
-const fill = (saved: AiSettings) => ({
-  enabled: saved.enabled, baseUrl: saved.baseUrl, apiKey: "",
-  askModel: saved.askModel, parseModel: saved.parseModel, answerTokens: String(saved.answerTokens),
+type Assistant = ServerSettings["assistant"];
+const fill = ({ ready: _, ...saved }: Assistant) => ({
+  ...saved, apiKey: "", answerTokens: String(saved.answerTokens), timeoutSeconds: String(saved.timeoutSeconds),
+  perMinute: String(saved.perMinute), atOnce: String(saved.atOnce),
 });
 
-function AssistantForm({ initial }: { initial: AiSettings }) {
-  const client = useQueryClient();
-  const [saved, setSaved] = useState(initial);
-  const [form, setForm] = useState(() => fill(initial));
-  const [busy, setBusy] = useState<"saving" | "testing" | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
-
+function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) {
+  const [form, setForm] = useState(() => fill(saved));
+  const [more, setMore] = useState(false);
+  const { busy, errors, message, save, test } = useServerForm(userId, "assistant", FIELDS);
   const newAddress = form.baseUrl.trim() !== saved.baseUrl;
-  const keyHint = newAddress ? "Enter the key for this address, if it needs one."
-    : saved.key === "none" && !saved.ready ? "Add a key to turn the assistant on." : undefined;
 
-  async function save(removeKey = false) {
-    const answerTokens = Number(form.answerTokens);
-    setMessage(null);
-    if (!Number.isInteger(answerTokens) || answerTokens < MIN_TOKENS || answerTokens > MAX_TOKENS) {
-      setErrors({ answerTokens: "Enter a whole number from 500 to 64000." });
-      return;
-    }
-    setErrors({});
-    setBusy("saving");
-    try {
-      const { apiKey, ...rest } = form;
-      const next = await api.put<AiSettings>(path, { ...rest, answerTokens, ...(removeKey ? { apiKey: null } : apiKey ? { apiKey } : {}) });
-      setSaved(next);
-      setForm(fill(next));
-      void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
-      if (!next.ready) {
-        setMessage({ text: "Saved. The assistant is off.", failed: false });
-        return;
-      }
-      setBusy("testing");
-      const test = await api.post<{ askError: string | null; parseError: string | null }>(path + "/test");
-      setErrors({ askModel: test.askError ?? undefined, parseModel: test.parseError ?? undefined });
-      setMessage(test.askError || test.parseError ? { text: "Saved, but the test failed.", failed: true }
-        : { text: "Saved. Both models answered.", failed: false });
-    } catch (error) {
-      const refused = formErrors(error, FIELDS, "Could not save. Try again.");
-      setErrors(refused.fields);
-      setMessage(refused.form ? { text: refused.form, failed: true } : null);
-    } finally {
-      setBusy(null);
-    }
+  function submit(apiKey: string | null | undefined = form.apiKey || undefined) {
+    const invalid = Object.fromEntries(NUMBER_FIELDS.flatMap(field => {
+      const error = numberError(form[field], ...NUMBERS[field]);
+      return error ? [[field, error]] : [];
+    }));
+    if (invalid.timeoutSeconds || invalid.perMinute || invalid.atOnce) setMore(true);
+    const numbers = Object.fromEntries(NUMBER_FIELDS.map(field => [field, Number(form[field])]));
+    void save({ ...form, ...numbers, apiKey }, invalid, next => {
+      setForm(fill(next.assistant));
+      if (!next.assistant.ready) return { text: "Saved. The assistant is off." };
+      return test<{ askError: string | null; parseError: string | null }>().then(({ askError, parseError }) => askError || parseError
+        ? { text: "Saved, but the test failed.", failed: true, errors: { ...(askError && { askModel: askError }), ...(parseError && { parseModel: parseError }) } }
+        : { text: "Saved. Both models answered." });
+    });
   }
 
-  const input = (id: string, field: Field) => ({
-    id, value: form[field], disabled: busy !== null,
-    "aria-invalid": !!errors[field] || undefined,
+  const input = (id: string, field: (typeof FIELDS)[number]) => ({
+    ...plainInput, id, value: form[field], disabled: busy !== null, "aria-invalid": !!errors[field] || undefined,
     onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }),
   });
-  const plain = { autoCapitalize: "none", autoComplete: "off", spellCheck: false } as const;
 
-  return <form noValidate className="flex flex-col gap-6" onSubmit={(event: FormEvent) => { event.preventDefault(); void save(); }}>
-    <CardContent>
-      <FieldGroup>
-        <SettingsField id="ai-enabled" label="Use the assistant">
-          <Switch id="ai-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
-            onCheckedChange={enabled => setForm({ ...form, enabled })} />
+  return <ServerForm busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
+    <SettingsField id="ai-enabled" label="Use the assistant">
+      <Switch id="ai-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
+        onCheckedChange={enabled => setForm({ ...form, enabled })} />
+    </SettingsField>
+    <SettingsField id="ai-address" label="API address" hint="Any OpenAI-compatible provider." error={errors.baseUrl}>
+      <Input {...input("ai-address", "baseUrl")} inputMode="url" aria-describedby="ai-address-help" />
+    </SettingsField>
+    <SecretField id="ai-key" label="API key" source={newAddress ? "none" : saved.apiKey} value={form.apiKey} error={errors.apiKey} disabled={busy !== null}
+      hint={newAddress ? "Enter the key for this address, if it needs one."
+        : saved.apiKey === "none" && !saved.ready ? "Add a key to turn the assistant on." : undefined}
+      onChange={apiKey => setForm({ ...form, apiKey })} onRemove={() => submit(null)} />
+    <SettingsField id="ai-ask-model" label="Model for questions" error={errors.askModel}>
+      <Input {...input("ai-ask-model", "askModel")} />
+    </SettingsField>
+    <SettingsField id="ai-parse-model" label="Model for Log expense" error={errors.parseModel}>
+      <Input {...input("ai-parse-model", "parseModel")} />
+    </SettingsField>
+    <SettingsField id="ai-tokens" label="Answer limit" hint="In tokens, with the model’s thinking. 1,000 is about 750 words." error={errors.answerTokens}>
+      <Input {...input("ai-tokens", "answerTokens")} inputMode="numeric" aria-describedby="ai-tokens-help" />
+    </SettingsField>
+    <details open={more} onToggle={event => setMore(event.currentTarget.open)}>
+      <summary className="focus-ring font-medium">More limits</summary>
+      <div className="flex flex-col gap-5 pt-5">
+        <SettingsField id="ai-effort" label="Thinking for Log expense" hint="More is slower and costs more.">
+          <NativeSelect id="ai-effort" className="w-full" value={form.parseEffort} disabled={busy !== null} aria-describedby="ai-effort-help"
+            onChange={event => setForm({ ...form, parseEffort: event.target.value })}>
+            {Object.entries(EFFORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </NativeSelect>
         </SettingsField>
-        <SettingsField id="ai-address" label="API address" hint="Any OpenAI-compatible provider." error={errors.baseUrl}>
-          <Input {...input("ai-address", "baseUrl")} {...plain} inputMode="url" aria-describedby="ai-address-help" />
+        <SettingsField id="ai-timeout" label="Wait for a reply" hint="In seconds." error={errors.timeoutSeconds}>
+          <Input {...input("ai-timeout", "timeoutSeconds")} inputMode="numeric" aria-describedby="ai-timeout-help" />
         </SettingsField>
-        <SettingsField id="ai-key" label="API key" hint={keyHint} error={errors.apiKey}>
-          <div className="flex gap-2">
-            {/* Masked text, because a password field makes password managers offer to save a login. */}
-            <Input {...input("ai-key", "apiKey")} {...plain} className="[-webkit-text-security:disc]" aria-describedby={keyHint ? "ai-key-help" : undefined}
-              placeholder={newAddress ? "" : { saved: "Saved", server: "Set on the server", none: "" }[saved.key]} />
-            {saved.key === "saved" && !newAddress && <Button type="button" variant="outline" disabled={busy !== null}
-              onClick={() => void save(true)}>Remove</Button>}
-          </div>
+        <SettingsField id="ai-rate" label="Requests a minute" hint="From one address. 0 means no limit." error={errors.perMinute}>
+          <Input {...input("ai-rate", "perMinute")} inputMode="numeric" aria-describedby="ai-rate-help" />
         </SettingsField>
-        <SettingsField id="ai-ask-model" label="Model for questions" error={errors.askModel}>
-          <Input {...input("ai-ask-model", "askModel")} {...plain} />
+        <SettingsField id="ai-once" label="Requests at once" hint="0 means no limit." error={errors.atOnce}>
+          <Input {...input("ai-once", "atOnce")} inputMode="numeric" aria-describedby="ai-once-help" />
         </SettingsField>
-        <SettingsField id="ai-parse-model" label="Model for Log expense" error={errors.parseModel}>
-          <Input {...input("ai-parse-model", "parseModel")} {...plain} />
-        </SettingsField>
-        <SettingsField id="ai-tokens" label="Answer limit" hint="In tokens, with the model’s thinking. 1,000 is about 750 words." error={errors.answerTokens}>
-          <Input {...input("ai-tokens", "answerTokens")} inputMode="numeric" autoComplete="off" aria-describedby="ai-tokens-help" />
-        </SettingsField>
-        {message && (message.failed ? <FieldError role="alert">{message.text}</FieldError> : <p role="status">{message.text}</p>)}
-      </FieldGroup>
-    </CardContent>
-    <CardFooter className="justify-end border-t [.border-t]:pt-3">
-      <Button type="submit" disabled={busy !== null}>
-        {busy === "saving" ? "Saving…" : busy === "testing" ? "Testing…" : form.enabled ? "Save and test" : "Save"}
-      </Button>
-    </CardFooter>
-  </form>;
+      </div>
+    </details>
+  </ServerForm>;
 }

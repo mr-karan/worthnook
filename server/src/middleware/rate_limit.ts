@@ -30,20 +30,20 @@ interface Window {
 /** A backstop against model spend, not fairness; the window bounds arrival rate, so maxConcurrent bounds slow calls in flight. */
 export function rateLimit(opts: {
   /** Max requests allowed per window. <= 0 disables the window. */
-  max: number;
+  max: number | (() => number);
   windowMs: number;
   bucket: string;
   /** Honor X-Forwarded-For (only safe behind a trusted reverse proxy). */
   trustProxy: boolean;
   /** Max requests in flight through this bucket at once. Unset or <= 0 disables the gate. */
-  maxConcurrent?: number;
+  maxConcurrent?: number | (() => number);
 }): MiddlewareHandler<AppEnv> {
   const windows = new Map<string, Window>();
-  const maxConcurrent = opts.maxConcurrent ?? 0;
   let inFlight = 0;
 
   return async (c, next) => {
-    if (opts.max > 0 && !withinWindow(c)) {
+    const [max, maxConcurrent] = [opts.max, opts.maxConcurrent ?? 0].map(limit => typeof limit === "function" ? limit() : limit) as [number, number];
+    if (max > 0 && !withinWindow(c, max)) {
       return jsonError(c, 429, "rate_limited", "Too many requests");
     }
     if (maxConcurrent > 0) {
@@ -64,7 +64,7 @@ export function rateLimit(opts: {
   };
 
   /** False once the window is spent, after setting `retry-after` on the response. */
-  function withinWindow(c: Context<AppEnv>): boolean {
+  function withinWindow(c: Context<AppEnv>, max: number): boolean {
     const key = `${opts.bucket}:${clientAddress(c, opts.trustProxy) ?? "global"}`;
     const now = Date.now();
 
@@ -75,7 +75,7 @@ export function rateLimit(opts: {
     }
     w.count += 1;
 
-    if (w.count > opts.max) {
+    if (w.count > max) {
       const retryAfterS = Math.max(1, Math.ceil((w.resetAt - now) / 1000));
       c.header("retry-after", String(retryAfterS));
       return false;

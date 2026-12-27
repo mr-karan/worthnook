@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 
+import { CurrencySelect } from "@/components/CurrencySelect";
 import { useDocumentTitle } from "@/components/shell/documentTitle";
 import { ErrorState } from "@/components/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -31,10 +32,16 @@ import {
 
 type Outcome =
   | { kind: "editing" }
-  | { kind: "created"; codes: string[] }
+  | { kind: "created"; codes: string[]; currencyFailed: boolean }
   | { kind: "sending" }
   | { kind: "uncertain"; username: string }
   | { kind: "claimed"; username: string };
+
+/** The new owner's own time zone, unless the server already has it under this or another name. */
+function browserTimezone(server: string): { timezone?: string } {
+  const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return own && own !== Intl.DateTimeFormat("en", { timeZone: server }).resolvedOptions().timeZone ? { timezone: own } : {};
+}
 
 type Invite = { valid: boolean; role: string; label?: string };
 
@@ -63,7 +70,7 @@ function Invitation({ token }: { token: string }) {
   </main>;
 }
 
-function Onboarding({ codes }: { codes: string[] }) {
+function Onboarding({ codes, currencyFailed }: { codes: string[]; currencyFailed: boolean }) {
   const navigate = useNavigate();
   const [added, setAdded] = useState(false);
   const [pending, setPending] = useState(false);
@@ -82,6 +89,7 @@ function Onboarding({ codes }: { codes: string[] }) {
   }
   return <div className="flex flex-col gap-4">
     <RecoveryCodes codes={codes} />
+    {currencyFailed && <FieldError role="alert">Could not set the currency. Choose it in Settings before you add an account.</FieldError>}
     {added ? <p role="status">Passkey added.</p> : supportsPasskeys() ?
       <Button type="button" className="h-auto min-h-11 whitespace-normal" variant="outline" disabled={pending} onClick={enroll}>
         Add a Passkey (Touch ID / Face ID)
@@ -101,6 +109,8 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  // Empty keeps the currency the server started with.
+  const [currency, setCurrency] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<LoginFieldErrors>({});
   const [failure, setFailure] = useState("");
@@ -131,7 +141,11 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
     forgetSecrets();
     try {
       const { recoveryCodes } = await setUp({ username: login.username, name: name.trim(), password: login.password }, invite?.token);
-      setOutcome({ kind: "created", codes: recoveryCodes });
+      const first = invite || !status.data ? {} : { ...(currency && { currencyCode: currency }), ...browserTimezone(status.data.timezone) };
+      const currencyFailed = Object.keys(first).length > 0
+        && await api.patch("/api/v1/settings", first).then(() => false, () => currency !== "");
+      if (!invite) void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
+      setOutcome({ kind: "created", codes: recoveryCodes, currencyFailed });
     } catch (error) {
       await settleRefusal(error, login.username);
       return;
@@ -186,7 +200,7 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
   }
   let body: React.ReactNode;
   if (outcome.kind === "created") {
-    body = <Onboarding codes={outcome.codes} />;
+    body = <Onboarding codes={outcome.codes} currencyFailed={outcome.currencyFailed} />;
   } else if (outcome.kind === "uncertain") {
     body = (
       <div className="flex flex-col gap-4">
@@ -254,6 +268,12 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
               aria-invalid={errors.confirmation ? true : undefined} aria-describedby={describedBy("setup-confirmation", false, errors.confirmation)} />
             {errors.confirmation ? <FieldError id="setup-confirmation-error">{errors.confirmation}</FieldError> : null}
           </Field>
+          {!invite && status.data?.currencyLocked === false && <Field>
+            <FieldLabel htmlFor="setup-currency">Currency</FieldLabel>
+            <CurrencySelect id="setup-currency" className="w-full" value={currency || status.data.currencyCode} disabled={sending}
+              onChange={(e) => setCurrency(e.target.value)} aria-describedby="setup-currency-help" />
+            <FieldDescription id="setup-currency-help">You can’t change this after you add an account.</FieldDescription>
+          </Field>}
           {failure ? <FieldError role="alert">{failure}</FieldError> : null}
           <Button type="submit" disabled={sending}>{sending ? "Creating your login…" : "Create login"}</Button>
         </FieldGroup>

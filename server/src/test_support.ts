@@ -25,7 +25,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     rateLimit: { aiPerMinute: 0, aiConcurrent: 0 },
     trustProxy: false,
     ai: { enabled: false },
-    backup: null,
+    backup: { dir: "/tmp/worthnook-test/backups", intervalHours: 0, keep: 1 },
     ...overrides,
   };
 }

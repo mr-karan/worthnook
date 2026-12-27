@@ -13,7 +13,7 @@ export const SALARY_DAY_MAX = 28;
 export function useUpdateSettings() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (patch: { salaryDay?: number; timezone?: string }) => api.patch<LedgerSettings>("/api/v1/settings", patch),
+    mutationFn: (patch: { salaryDay?: number; timezone?: string; currencyCode?: string }) => api.patch<LedgerSettings>("/api/v1/settings", patch),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
       void invalidateLedger(client);

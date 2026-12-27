@@ -31,19 +31,24 @@ test("month preview skips unchanged and invalid days and can retry without savin
   expect(calls.every(c => c.method === "GET")).toBe(true);
 });
 
-const ai = {
-  enabled: true, ready: true, baseUrl: "https://openrouter.ai/api/v1", key: "server" as const,
-  askModel: "claude", parseModel: "claude", answerTokens: 8000,
+const server = {
+  assistant: {
+    enabled: true, ready: true, baseUrl: "https://openrouter.ai/api/v1", apiKey: "server", askModel: "claude", parseModel: "claude",
+    answerTokens: 8000, timeoutSeconds: 60, parseEffort: "none", perMinute: 30, atOnce: 4,
+  },
+  alerts: { enabled: false, botToken: "none", chatId: "" },
+  backups: { intervalHours: 24, keep: 14, lastAt: null },
 };
 const owner = { ...authStatus, authenticated: true, user: { id: "u", username: "karan", name: "Karan", role: "owner" as const } };
+const base = "/api/v1/auth/server";
 
 test("saving the assistant tests both models, shows which one failed and forgets the typed key", async () => {
   stubMatchMedia();
   const calls = mockServer({
     "GET /api/v1/auth/status": owner,
-    "GET /api/v1/auth/ai": ai,
-    "PUT /api/v1/auth/ai": { ...ai, key: "saved", askModel: "wrong" },
-    "POST /api/v1/auth/ai/test": { askError: "No such model.", parseError: null },
+    [`GET ${base}`]: server,
+    [`PUT ${base}/assistant`]: { ...server, assistant: { ...server.assistant, apiKey: "saved", askModel: "wrong" } },
+    [`POST ${base}/assistant/test`]: { askError: "No such model.", parseError: null },
   });
   renderPage("/settings", <SettingsPage />, "/settings#assistant");
   fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "typed" } });
@@ -53,17 +58,61 @@ test("saving the assistant tests both models, shows which one failed and forgets
   expect(screen.getByLabelText("Model for questions").getAttribute("aria-invalid")).toBe("true");
   expect(screen.getByLabelText("Model for Log expense").getAttribute("aria-invalid")).toBe(null);
   expect((screen.getByLabelText("API key") as HTMLInputElement).value).toBe("");
-  const put = calls.find(c => c.method === "PUT")!;
-  expect(put.body).toEqual({ enabled: true, baseUrl: ai.baseUrl, apiKey: "typed", askModel: "wrong", parseModel: "claude", answerTokens: 8000 });
+  const { ready: _, ...sent } = server.assistant;
+  expect(calls.find(c => c.method === "PUT")!.body).toEqual({ ...sent, apiKey: "typed", askModel: "wrong" });
 });
 
-test("the demo and household members have no assistant settings", async () => {
+test("a bad hidden limit opens its section and nothing is saved", async () => {
+  stubMatchMedia();
+  const calls = mockServer({ "GET /api/v1/auth/status": owner, [`GET ${base}`]: server });
+  renderPage("/settings", <SettingsPage />, "/settings#assistant");
+  fireEvent.change(await screen.findByLabelText("Wait for a reply"), { target: { value: "999" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save and test" }));
+  await screen.findByText("Enter a whole number from 1 to 300.");
+  expect(screen.getByText("More limits").closest("details")!.open).toBe(true);
+  expect(calls.every(c => c.method === "GET")).toBe(true);
+});
+
+test("alerts need only a bot token, and removing it turns them off", async () => {
+  stubMatchMedia();
+  const on = { ...server, alerts: { enabled: true, botToken: "saved", chatId: "22" } };
+  const calls = mockServer({
+    "GET /api/v1/auth/status": owner, [`GET ${base}`]: server,
+    [`PUT ${base}/alerts`]: (call: { body?: unknown }) => (call.body as { enabled: boolean }).enabled ? on : server,
+    [`POST ${base}/alerts/test`]: { error: null },
+  });
+  renderPage("/settings", <SettingsPage />, "/settings#alerts");
+  fireEvent.change(await screen.findByLabelText("Bot token"), { target: { value: "1:abc" } });
+  fireEvent.click(screen.getByRole("switch"));
+  fireEvent.click(screen.getByRole("button", { name: "Save and test" }));
+  await screen.findByText("Saved. Check Telegram for the test message.");
+  expect((screen.getByLabelText("Chat ID") as HTMLInputElement).value).toBe("22");
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await screen.findByText("Saved. Alerts are off.");
+  expect(calls.filter(c => c.method === "PUT").map(c => c.body)).toEqual([
+    { enabled: true, botToken: "1:abc", chatId: "" }, { enabled: false, botToken: null, chatId: "22" },
+  ]);
+});
+
+test("the demo and household members have no server settings", async () => {
   stubMatchMedia();
   for (const status of [{ ...owner, demo: { username: "dev", password: "x" } }, { ...owner, user: { ...owner.user, role: "member" as const } }]) {
-    mockServer({ "GET /api/v1/auth/status": status });
+    const calls = mockServer({ "GET /api/v1/auth/status": status });
     renderPage("/settings", <SettingsPage />);
     await screen.findByRole("link", { name: "Household" });
-    expect(screen.queryByRole("link", { name: "Assistant" })).toBe(null);
+    for (const name of ["Assistant", "Alerts"]) expect(screen.queryByRole("link", { name })).toBe(null);
+    expect(screen.queryByRole("heading", { name: "Backups" })).toBe(null);
+    expect(calls.some(c => c.path.startsWith(base))).toBe(false);
     cleanup();
   }
+});
+
+test("the currency can be chosen until the ledger holds amounts", async () => {
+  stubMatchMedia();
+  const calls = mockServer({ "GET /api/v1/auth/status": { ...authStatus, currencyLocked: false }, "PATCH /api/v1/settings": {} });
+  renderPage("/settings", <SettingsPage />);
+  fireEvent.change(await screen.findByLabelText("Currency"), { target: { value: "JPY" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Settings saved.");
+  expect(calls.find(c => c.method === "PATCH")!.body).toEqual({ salaryDay: 1, timezone: "Asia/Kolkata", currencyCode: "JPY" });
 });
