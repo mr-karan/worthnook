@@ -1,4 +1,4 @@
-import { Fragment, useContext, memo, type ReactNode } from "react";
+import { Fragment, useContext, useMemo, memo, type ReactNode } from "react";
 
 import { useBootstrap } from "@/api/ledger";
 import { ArrowLeftRight, Clock } from "lucide-react";
@@ -147,6 +147,8 @@ export function RegisterList({
   const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY) && !compact;
   const count = `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}`;
 
+  const amount = moneyColumn(blocks.flatMap(b => b.kind === "day" ? [b.group.netCents ?? 0, ...b.group.rows.map(r => r.amountCents)] : []));
+  const columns = useMemo(() => ({ amount }), [amount]);
   const selectableIds = blocks.flatMap((b) => (b.kind === "day" ? b.group.rows.filter((r) => !r.transferGroupId).map((r) => r.id) : []));
   const hasYears = blocks.some((b) => b.kind === "year");
   const dayLevel = hasYears ? 5 : blocks.some((b) => b.kind === "month") ? 4 : 3;
@@ -157,7 +159,7 @@ export function RegisterList({
   return (
     // An inline-size container collapses to zero in a shrink-to-fit parent, such as Overview's Recent activity.
     <div className="w-full min-w-0">
-    <MoneyColumns value={{ amount: moneyColumn(blocks.flatMap(b => b.kind === "day" ? [b.group.netCents ?? 0, ...b.group.rows.map(r => r.amountCents)] : [])) }}>
+    <MoneyColumns value={columns}>
     <Panel
       className="@container/register w-full"
       flush

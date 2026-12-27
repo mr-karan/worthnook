@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AUTH_STATUS_KEY, authApi, useAuthStatus } from "@/api/auth";
-import { invalidateLedger } from "@/api/ledger";
+import { invalidateLedger, ledgerRefreshes } from "@/api/ledger";
 import { passkeyLogin } from "@/api/passkeys";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { setActiveCurrencyMetadata } from "@/lib/money";
@@ -71,11 +71,14 @@ export function SessionSync() {
     let retry: number | undefined;
     let retryAt = 0;
     let reconnect = false;
+    let refreshesAtEvent = 0;
     function refresh() {
+      refreshesAtEvent = ledgerRefreshes;
       if (timer !== undefined) return;
       timer = window.setTimeout(() => {
         timer = undefined;
-        void invalidateLedger(client);
+        // The server announces this tab's own write too, just before the reply that starts its refresh.
+        if (ledgerRefreshes === refreshesAtEvent) void invalidateLedger(client);
       }, 150);
     }
     function close() {

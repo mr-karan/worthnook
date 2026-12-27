@@ -16,6 +16,7 @@ import { mountMcp } from "./mcp.ts";
 import { openApi } from "./openapi.ts";
 import { operation, operations } from "./routes/operation.ts";
 import { log } from "./log.ts";
+import { ledgerEtag } from "./middleware/ledger_etag.ts";
 import { rateLimit } from "./middleware/rate_limit.ts";
 import { requestLog } from "./middleware/request_log.ts";
 import { accountsRouter } from "./routes/accounts.ts";
@@ -120,6 +121,11 @@ export function createApp(ctx: AppContext) {
     if (!config.ai.enabled) return jsonError(c, 503, "unavailable", "AI is not configured on this server");
     return next();
   });
+
+  // Sign-in, tokens, health and live events depend on more than the ledger, so they stay out.
+  const unchanged = ledgerEtag();
+  for (const path of ["accounts", "alerts", "bills", "bootstrap", "budget", "cash-flow", "categories", "category-groups", "changes",
+    "month", "overview", "payees", "reports", "settings", "transactions"]) app.use(`/api/v1/${path}/*`, unchanged);
 
   app.route("/api/v1/health", healthRouter);
   app.route("/api/v1/auth", authRouter);
