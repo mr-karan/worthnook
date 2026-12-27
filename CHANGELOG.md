@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- In Activity, the **Except category** filter leaves out the categories you choose.
+- Activity's account filter now lists archived accounts, after the others.
+- Over HTTP and MCP, a transaction search accepts `totals=spending`. It returns the total spent, less refunds, split by category, payee and day or month, and the largest purchases.
+
 ## [0.8.0] - 2026-12-27
 
 Updating from 0.7.0 adds one empty table. To go back to 0.7.0, start the old version again. You do not need to restore a backup. If your currency is not `WORTHNOOK_DEFAULT_CURRENCY` (INR if unset), set that to your currency first, or 0.7.0 will not start. Version 0.7.0 ignores what you saved under **Assistant**, **Alerts** and **Backups**.

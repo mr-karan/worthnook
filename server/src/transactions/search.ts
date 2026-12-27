@@ -3,6 +3,7 @@ import { salaryDay } from "../ledger/settings.ts";
 import { isOrdinaryFlow } from "./predicates.ts";
 import {
   and,
+  asc,
   desc,
   eq,
   gte,
@@ -19,10 +20,10 @@ import {
 import { z } from "zod";
 
 import type { Db } from "../db/index.ts";
-import { transactions } from "../db/schema.ts";
+import { categories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { periodFlowsByAccount } from "../repos/overview.ts";
-import { isValidYmd } from "../time.ts";
+import { addDays, addMonths, dayDiff, isValidYmd } from "../time.ts";
 import { ACTIVITY_METRICS, activityBucket, activityMetricPredicate, type ActivityMetric } from "./activity_metrics.ts";
 
 function uncategorisedPredicate(): SQL {
@@ -57,7 +58,7 @@ export type TransactionSearchParams = {
   accountIds?: string[];
   categoryIds?: string[];
   metric?: string;
-  totals?: "register" | "accounts";
+  totals?: "register" | "accounts" | "spending";
   filterPayeeNames?: string[];
   filterStatuses?: string[];
   filterTypes?: string[];
@@ -75,7 +76,7 @@ export type TransactionSearchParams = {
 export type TransactionSearchResult = {
   transactions: Array<typeof transactions.$inferSelect>;
   nextCursor: string | null;
-  totals?: RegisterTotals | AccountActivity[];
+  totals?: RegisterTotals | AccountActivity[] | SpendingTotals;
 };
 
 export type RegisterTotals = {
@@ -92,6 +93,21 @@ export type RegisterTotals = {
   uncategorizedCount: number;
   groupNets: Array<{ key: string; netCents: number; startDate: string; endDate: string }>;
   monthNets: Array<{ key: string; netCents: number; startDate: string; endDate: string }>;
+};
+
+interface SpendingPart { spendingCents: number; count: number }
+
+/** Purchases less refunds. Every list adds up to `spendingCents`, and so do the matching transactions. */
+export type SpendingTotals = SpendingPart & {
+  refundsCents: number;
+  /** The first and last matching transaction, null when there is none. */
+  startDate: string | null;
+  endDate: string | null;
+  categories: Array<SpendingPart & { categoryId: string | null; name: string }>;
+  payees: Array<SpendingPart & { payeeName: string | null }>;
+  /** Days for up to 31 days, otherwise budget months. Oldest first, with the empty ones between. */
+  periods: Array<SpendingPart & { startDate: string; endDate: string }>;
+  largest: Array<typeof transactions.$inferSelect>;
 };
 
 export type AccountActivity = { accountId: string; entries: number; spentCents: number };
@@ -226,9 +242,14 @@ export function searchTransactions(
       "minAmountCents must be less than or equal to maxAmountCents",
     );
   }
-  if (raw.totals && (!startDate || !endDate)) {
+  if (raw.totals && raw.totals !== "spending" && (!startDate || !endDate)) {
     throw new TransactionSearchValidationError("totals require startDate and endDate");
   }
+  // The rows must be the ones the totals add up, so this kind of totals brings its own metric.
+  if (raw.totals === "spending" && raw.metric && raw.metric !== "spending") {
+    throw new TransactionSearchValidationError("spending totals cannot use another metric");
+  }
+  const metric = (raw.totals === "spending" ? "spending" : raw.metric) as ActivityMetric | undefined;
   for (const status of raw.filterStatuses ?? []) {
     if (!["cleared", "uncleared"].includes(status))
       throw new TransactionSearchValidationError("invalid filter status");
@@ -243,7 +264,7 @@ export function searchTransactions(
     throw new TransactionSearchValidationError("invalid filter grouping");
 
   const conditions: SQL[] = [];
-  if (raw.metric) conditions.push(activityMetricPredicate(raw.metric as ActivityMetric));
+  if (metric) conditions.push(activityMetricPredicate(metric));
   if (raw.query !== undefined && raw.query.length > 0) {
     const pattern = `%${escapeLike(raw.query.toLocaleLowerCase("en-US"))}%`;
     conditions.push(sql<boolean>`lower(coalesce(${transactions.payeeName}, '') || ' ' || coalesce(${transactions.notes}, '')) like ${pattern} escape ${"\\"}`);
@@ -262,7 +283,9 @@ export function searchTransactions(
     ? registerTotals(db, conditions, raw)
     : raw.totals === "accounts"
       ? accountActivity(db, startDate!, endDate!)
-      : undefined;
+      : raw.totals === "spending"
+        ? spendingTotals(db, conditions)
+        : undefined;
   if (cursor) conditions.push(afterCursor(cursor));
 
   const rows = db
@@ -304,6 +327,69 @@ function accountActivity(db: Db, startDate: string, endDate: string): AccountAct
     entries,
     spentCents: spending.get(accountId) ?? 0,
   }));
+}
+
+const LARGEST = 10;
+const MAX_DAYS = 31;
+
+function spendingTotals(db: Db, conditions: SQL[]): SpendingTotals {
+  const where = and(...conditions);
+  const rows = db.select({ date: transactions.date, categoryId: transactions.categoryId, payeeName: transactions.payeeName, cents: transactions.amountCents })
+    .from(transactions).where(where).values() as [string, string | null, string | null, number][];
+  const total: SpendingPart = { spendingCents: 0, count: 0 };
+  let refundsCents = 0;
+  const byDate = new Map<string, SpendingPart>();
+  const byCategory = new Map<string | null, SpendingPart>();
+  const byPayee = new Map<string | null, SpendingPart>();
+  const add = (part: SpendingPart, cents: number) => { part.spendingCents = safeTotal(part.spendingCents + cents); part.count += 1; };
+  const addTo = <K>(parts: Map<K, SpendingPart>, key: K, cents: number) => {
+    let part = parts.get(key);
+    if (!part) parts.set(key, part = { spendingCents: 0, count: 0 });
+    add(part, cents);
+  };
+  for (const [date, categoryId, payeeName, cents] of rows) {
+    add(total, -cents);
+    if (cents > 0) refundsCents += cents;
+    addTo(byDate, date, -cents);
+    addTo(byCategory, categoryId, -cents);
+    addTo(byPayee, payeeName, -cents);
+  }
+  const dates = [...byDate.keys()].sort();
+  const startDate = dates[0] ?? null;
+  const endDate = dates.at(-1) ?? null;
+  const names = new Map(db.select({ id: categories.id, name: categories.name }).from(categories).all().map(({ id, name }) => [id, name]));
+  const largestFirst = <T extends SpendingPart>(parts: T[]) => parts.sort((a, b) => b.spendingCents - a.spendingCents || b.count - a.count);
+  return {
+    ...total,
+    refundsCents: safeTotal(refundsCents),
+    startDate,
+    endDate,
+    categories: largestFirst([...byCategory].map(([categoryId, part]) => ({ categoryId, name: categoryId === null ? "Uncategorised" : names.get(categoryId) ?? categoryId, ...part }))),
+    payees: largestFirst([...byPayee].map(([payeeName, part]) => ({ payeeName, ...part }))),
+    periods: startDate === null || endDate === null ? [] : spendingPeriods(startDate, endDate, byDate, salaryDay(db)),
+    largest: db.select().from(transactions).where(and(where, lt(transactions.amountCents, 0)))
+      .orderBy(asc(transactions.amountCents), desc(transactions.date), desc(transactions.id)).limit(LARGEST).all(),
+  };
+}
+
+function spendingPeriods(startDate: string, endDate: string, byDate: Map<string, SpendingPart>, startDay: number): SpendingTotals["periods"] {
+  const days = dayDiff(endDate, startDate) + 1;
+  if (days <= MAX_DAYS) {
+    return Array.from({ length: days }, (_, i) => addDays(startDate, i))
+      .map((date) => ({ startDate: date, endDate: date, ...byDate.get(date) ?? { spendingCents: 0, count: 0 } }));
+  }
+  const months = new Map<string, SpendingTotals["periods"][number]>();
+  const last = monthContaining(endDate, startDay);
+  for (let month = monthContaining(startDate, startDay); month <= last; month = addMonths(month, 1)) {
+    const window = monthWindow(month, startDay);
+    months.set(month, { startDate: window.startDate, endDate: window.endDate, spendingCents: 0, count: 0 });
+  }
+  for (const [date, part] of byDate) {
+    const month = months.get(monthContaining(date, startDay))!;
+    month.spendingCents = safeTotal(month.spendingCents + part.spendingCents);
+    month.count += part.count;
+  }
+  return [...months.values()];
 }
 
 function registerFilterConditions(raw: TransactionSearchParams): SQL[] {

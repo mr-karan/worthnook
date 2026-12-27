@@ -89,6 +89,7 @@ function uniqueNonBlank(values: string[]): string[] {
 export function parseRegisterUrlFilters(params: URLSearchParams): {
   accountIds: string[];
   categoryIds: string[];
+  exceptCategoryIds: string[];
   payeeNames: string[];
   statuses: TransactionStatus[];
   types: TransactionType[];
@@ -98,6 +99,7 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
   return {
     accountIds,
     categoryIds: uniqueNonBlank(params.getAll("category")),
+    exceptCategoryIds: uniqueNonBlank(params.getAll("except")),
     payeeNames: uniqueNonBlank(params.getAll("payee")),
     statuses: uniqueNonBlank(params.getAll("status")).filter((value): value is TransactionStatus => STATUS_ORDER.includes(value as TransactionStatus)),
     types: uniqueNonBlank(params.getAll("type")).filter((value): value is TransactionType => TRANSACTION_TYPES.includes(value as TransactionType)),
