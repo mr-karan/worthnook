@@ -10,10 +10,10 @@ import { send, testApp } from "../test_support.ts";
 
 type App = ReturnType<typeof testApp>["app"];
 type Step = { tool: string; args: { id?: string; body?: any; [key: string]: unknown } };
-interface Row { id: string; account: string; kind: string; category: string | null; cents: number; date: string; group: string | null; other: string | null; otherKind: string | null; income: number | null; investing: number | null; cleared: number }
+interface Row { id: string; account: string; kind: string; category: string | null; payee: string | null; cents: number; date: string; group: string | null; other: string | null; otherKind: string | null; income: number | null; investing: number | null; cleared: number }
 
 const TODAY = "2026-12-15", MONTHS = ["2026-11", "2026-12", "2027-01"];
-const TABLES = ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions", "recurrences", "payee_categories", "bootstrap_receipts"];
+const TABLES = ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions", "recurrences", "payee_categories", "bootstrap_receipts", "saved_reports"];
 const dump = (db: Db) => JSON.stringify(TABLES.map(table => db.all<object>(sql.raw(`SELECT * FROM ${table}`)).map(row => JSON.stringify(row)).sort()));
 const changeCount = (db: Db) => db.all<{ n: number }>(sql`SELECT count(*) AS n FROM changes`)[0]!.n;
 const sum = <T>(items: T[], of: (item: T) => number) => items.reduce((total, item) => total + of(item), 0);
@@ -30,7 +30,7 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   const ids = (table: string) => db.all<{ id: string }>(sql.raw(`SELECT id FROM ${table} ORDER BY rowid`)).map(row => row.id);
   const some = (list: string[]) => list.length ? r.pick(list) : "missing";
   const account = () => some(ids("accounts")), category = () => some(ids("categories")), group = () => some(ids("category_groups"));
-  const transaction = () => some(ids("transactions")), bill = () => some(ids("recurrences"));
+  const transaction = () => some(ids("transactions")), bill = () => some(ids("recurrences")), report = () => some(ids("saved_reports"));
   const month = () => r.pick(MONTHS), startDay = db.all<{ day: number }>(sql`SELECT salary_day AS day FROM settings`)[0]!.day;
   // Half the dates are the first or last day of a household month, where a window is easiest to get wrong.
   const day = () => {
@@ -45,7 +45,14 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     { kind: "weekly", behavior: "set_aside", amountCents: cents(), weekday: 1 },
     { kind: "by_date", amountCents: cents(), dueDate: "2027-06-30", repeatMonths: null },
   ]) });
+  const reportFilters = () => ({
+    ...(r.maybe(0.6) && { categoryId: [...new Set([category(), category()])] }), ...(r.maybe(0.3) && { excludeCategoryId: [category()] }),
+    ...(r.maybe(0.3) && { accountId: [account()] }), ...(r.maybe(0.2) && { filterPayee: [name()] }), ...(r.maybe(0.3) && { startDate: day() }),
+  });
   const make: Record<string, () => object> = {
+    create_saved_report: () => ({ body: { name: name() + r.int(1, 9), filters: reportFilters() } }),
+    update_saved_report: () => ({ id: report(), body: r.maybe(0.5) ? { name: name() } : { filters: reportFilters() } }),
+    delete_saved_report: () => ({ id: report() }),
     update_settings: () => ({ body: { salaryDay: r.int(1, 28) } }),
     create_account: () => ({ body: { name: name(), kind: r.pick(["checking", "credit_card", "cash"]), openingBalanceCents: cents() } }),
     update_account: () => ({ id: account(), body: { name: name(), archived: r.maybe(0.3), ...(r.maybe(0.3) && { kind: r.pick(["checking", "credit_card"]) }) } }),
@@ -89,7 +96,7 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   return { tool, args };
 }
 
-const storedRows = (db: Db) => db.all<Row>(sql`SELECT t.id, t.account_id AS account, a.kind, t.category_id AS category, t.amount_cents AS cents, t.date,
+const storedRows = (db: Db) => db.all<Row>(sql`SELECT t.id, t.account_id AS account, a.kind, t.category_id AS category, t.payee_name AS payee, t.amount_cents AS cents, t.date,
   t.transfer_group_id AS "group", t.transfer_account_id AS other, o.kind AS otherKind, g.is_income AS income, g.is_investing AS investing, t.cleared
   FROM transactions t JOIN accounts a ON a.id = t.account_id LEFT JOIN accounts o ON o.id = t.transfer_account_id
   LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN category_groups g ON g.id = c.group_id`);
@@ -248,6 +255,19 @@ async function checkReports(app: App, rows: Row[], startDay: number, metric: "gr
     expect(spendingCents, "spending from " + from).toBe(flows(rows.filter(row => row.date >= from && row.date <= to)).spendingCents);
   }
 
+  const known = { categoryId: (await get("categories")).categories, accountId: (await get("accounts")).accounts };
+  const missing = (list: { id: string }[], ids: string[] = []) => ids.filter(id => !list.some(row => row.id === id)).length;
+  for (const report of (await get("reports/saved")).reports) {
+    const { categoryId, excludeCategoryId, accountId, filterPayee, startDate: from } = report.filters;
+    const gone = missing(known.categoryId, categoryId) + missing(known.categoryId, excludeCategoryId) + missing(known.accountId, accountId)
+      + (filterPayee ?? []).filter((payee: string) => !rows.some(row => row.payee === payee)).length;
+    expect(report.gone, "gone filters").toHaveLength(gone);
+    const matching = rows.filter(row => (!categoryId || categoryId.includes(row.category)) && !excludeCategoryId?.includes(row.category)
+      && (!accountId || accountId.includes(row.account)) && (!filterPayee || filterPayee.includes(row.payee)) && (!from || row.date >= from));
+    expect(report.spendingCents, "saved report " + JSON.stringify(report.filters)).toBe(gone ? null : flows(matching).spendingCents);
+    expect((await get("reports/saved/" + report.id)).totals?.spendingCents ?? null, "a report and the list").toBe(report.spendingCents);
+  }
+
   const seen: string[] = [];
   for (let cursor: string | null = ""; cursor !== null;) {
     const page = await get(`transactions/search?limit=9${cursor && "&cursor=" + cursor}`) as { transactions: Array<{ id: string }>; nextCursor: string | null };
@@ -334,7 +354,7 @@ test("no ledger write leaves an old answer looking current", async () => {
     budget_plan: "?month=2026-12", preview_auto_assign: "?month=2026-12", get_month: "?month=2026-12", period_report: "?startDate=2026-11-01&endDate=2026-12-31",
     search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100",
   };
-  const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions" };
+  const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", read_saved_report: "saved_reports" };
   const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|health|events)\b/.test(op.path));
   const seen = new Map<string, { etag: string; body: unknown }>();
   /** Asks again with the last tag. A 304 is right only when a full answer still matches the last one. */

@@ -152,6 +152,12 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("update_settings", { body: { salaryDay: 1 } });
     await call("period_report", { startDate: today, endDate: today });
     await call("spending_breakdown", { accountId: [accountId, card], categoryId: [categoryId] });
+    const { report } = await call("create_saved_report", { body: { name: "Phone", filters: { categoryId: [categoryId] } } }) as { report: { id: string } };
+    await call("create_saved_report", { body: { name: "phone", filters: {} } }, true);
+    await call("update_saved_report", { id: report.id, body: { name: "Phone bills" } });
+    expect(await call("list_saved_reports")).toMatchObject({ reports: [{ name: "Phone bills", spendingCents: 69900, count: 1 }] });
+    expect(await call("read_saved_report", { id: report.id })).toMatchObject({ gone: [], totals: { spendingCents: 69900, largest: [{ id: payment.id }] } });
+    await call("delete_saved_report", { id: report.id });
     // One change: a new category, its target and money, by names instead of IDs.
     const steps = [
       { tool: "create_category", as: "trip", args: { body: { groupId, name: "Trip" } } },
