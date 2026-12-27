@@ -2,7 +2,11 @@
 
 ## [0.11.0] - 2026-12-27
 
-This version does not change the database. To go back to 0.10.0, start the old version again. It ignores the theme you chose and shows its own look, in the light or dark you chose. Your theme returns when you update again.
+Updating does not change the database's structure. To go back to 0.10.0, start the old version again. You do not need to restore a backup. After you update again, everything below is back.
+
+- Themes: 0.10.0 ignores the theme you chose and shows its own look, in the light or dark you chose.
+- Notifications: 0.10.0 sends none to phones and computers, and keeps the list of devices. Signing out there still ends them on that device. If you restore a backup there, the list stays in it. This version clears it, so that a restored copy does not notify people.
+- Offline figures: 0.10.0 cannot open the encrypted copy in a browser, and does not delete it when you sign out. To delete it, turn **Offline figures** off before you go back.
 
 ### Added
 
