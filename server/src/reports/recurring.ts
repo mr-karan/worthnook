@@ -6,7 +6,7 @@ import { isNull, and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "dr
 
 import type { Db } from "../db/index.ts";
 import { accounts, type Recurrence, type RecurrenceCadence, recurrences, transactions } from "../db/schema.ts";
-import { billLedger, CADENCE_MONTHS, type Cadence, stepDue } from "../bills/schedule.ts";
+import { billLedger, CADENCE_MONTHS, stepDue } from "../bills/schedule.ts";
 import { addDays, addMonths, dayDiff, todayInTimezone } from "../time.ts";
 import { activityBucket, outgoingPayment } from "../transactions/activity_metrics.ts";
 
@@ -15,14 +15,10 @@ const HISTORY_MONTHS = 12;
 const PRICE_CHANGE_PERCENT = 5;
 const STALE_INTERVALS = 2;
 
-function scheduleOf(row: Recurrence): Cadence {
-  return { cadence: row.cadence, anchorDay: row.anchorDay ?? Number(row.nextDueDate.slice(8)) };
-}
-
 /** Exact, unrounded minor units. */
-function monthlyEquivalent(schedule: Cadence, amountCents: number): number {
-  if (schedule.cadence === "weekly") return Math.abs(amountCents) * 52 / 12;
-  return Math.abs(amountCents) / CADENCE_MONTHS[schedule.cadence];
+function monthlyEquivalent({ cadence, amountCents }: Recurrence): number {
+  if (cadence === "weekly") return Math.abs(amountCents) * 52 / 12;
+  return Math.abs(amountCents) / CADENCE_MONTHS[cadence];
 }
 
 /** A schedule with no payee matches nothing. */
@@ -71,8 +67,7 @@ function monthlyHistory(db: Db, outflows: Recurrence[], asOf: string): Recurring
   const startDay = salaryDay(db);
   const lastMonth = monthContaining(asOf, startDay);
   const firstMonth = addMonths(lastMonth, -(HISTORY_MONTHS - 1));
-  const committedCents = Math.round(outflows.reduce(
-    (total, row) => total + monthlyEquivalent(scheduleOf(row), row.amountCents), 0));
+  const committedCents = Math.round(outflows.reduce((total, row) => total + monthlyEquivalent(row), 0));
   const match = matcher(outflows);
   const actual = new Map(match === undefined ? [] : db.select({
     month: monthKeySql(transactions.date, startDay),
@@ -124,7 +119,7 @@ function scheduleFlags(db: Db, outflows: Recurrence[], asOf: string, timezone: s
       });
     }
     // Measured back from asOf itself, not snapped to the schedule's anchor day.
-    const expectedSince = stepDue({ ...scheduleOf(row), anchorDay: null }, asOf, -STALE_INTERVALS);
+    const expectedSince = stepDue({ cadence: row.cadence, anchorDay: null }, asOf, -STALE_INTERVALS);
     // A schedule saved inside the window has not had the chance to miss a charge.
     const savedBeforeWindow = todayInTimezone(timezone, new Date(row.createdAt)) <= expectedSince;
     if (savedBeforeWindow && (!latest || latest.date < expectedSince)) {

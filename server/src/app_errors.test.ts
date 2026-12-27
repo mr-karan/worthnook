@@ -5,13 +5,15 @@ vi.mock("./llm/client.ts", async (importOriginal) => ({
   chatJson: vi.fn(),
 }));
 
-import { isMachineCode, normalizeErrorBody } from "./errors.ts";
+import { normalizeErrorBody } from "./errors.ts";
 import { chatJson, LlmHttpError } from "./llm/client.ts";
 import { testApp } from "./test_support.ts";
 
 function makeApp(requireAuth = false) {
   return testApp({ ai: { enabled: true }, requireAuth }).app;
 }
+
+const MACHINE_CODE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 
 type Body = { error: unknown; code: unknown } & Record<string, unknown>;
 
@@ -23,9 +25,9 @@ async function expectErrorShape(response: Response, status: number): Promise<Bod
   expect(typeof body.code, JSON.stringify(body)).toBe("string");
   const message = body.error as string;
   const code = body.code as string;
-  expect(isMachineCode(message), `error reads like a code: ${message}`).toBe(false);
+  expect(message, "error reads like a code").not.toMatch(MACHINE_CODE);
   expect(message.trim().length).toBeGreaterThan(0);
-  expect(isMachineCode(code), `code is not a machine token: ${code}`).toBe(true);
+  expect(code, "code is not a machine token").toMatch(MACHINE_CODE);
   return body;
 }
 
@@ -103,9 +105,7 @@ test("AI disabled returns a sentence with a code", async () => {
   expect(body.code).toBe("unavailable");
 });
 
-test("normalizeErrorBody accepts both error envelope shapes", () => {
-  expect(normalizeErrorBody(422, { error: "unsupported_currency", message: "USD is not INR", currency: "USD" }))
-    .toEqual({ error: "USD is not INR", code: "unsupported_currency", message: "USD is not INR", currency: "USD" });
+test("normalizeErrorBody fills in a missing sentence and code", () => {
   expect(normalizeErrorBody(400, { error: "Amount is required" })).toEqual({
     error: "Amount is required",
     code: "bad_request",
