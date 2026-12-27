@@ -12,7 +12,7 @@ export function transfers(entries: Pending[], pairs: [number, number][], ordinar
     const [out, into] = a.amountCents < 0 ? [a, b] : [b, a];
     const notes = transferNotes(out.notes, into.notes);
     if (notes && notes.length > TEXT_MAX_CHARS) {
-      refused.push({ row: a.row, reason: "The two transfer notes together are too long." });
+      refused.push({ row: a.row, code: "transfer_notes_too_long", reason: "The two transfer notes together are too long." });
       return;
     }
     const transferGroupId = stableId("transfer:" + out.id + into.id);
@@ -22,12 +22,12 @@ export function transfers(entries: Pending[], pairs: [number, number][], ordinar
   for (const [first, second] of pairs) {
     const a = byRow.get(first), b = byRow.get(second);
     if (!a || !b) {
-      if (a || b) refused.push({ row: (a ?? b)!.row, reason: "The other side of this transfer is left out." });
+      if (a || b) refused.push({ row: (a ?? b)!.row, code: "transfer_missing_pair", reason: "The other side of this transfer is left out." });
       continue;
     }
     if (linked.has(a.row) || linked.has(b.row) || a.date !== b.date || a.accountId === b.accountId ||
       !a.amountCents || a.amountCents !== -b.amountCents || separate.has(a.row) || separate.has(b.row)) {
-      refused.push({ row: a.row, reason: "Pair opposite amounts once, on the same date in different accounts." });
+      refused.push({ row: a.row, code: "invalid_transfer_pair", reason: "Pair opposite amounts once, on the same date in different accounts." });
     } else link(a, b);
   }
   const remaining = entries.filter(e => !linked.has(e.row) && !separate.has(e.row));
@@ -48,7 +48,7 @@ export function transfers(entries: Pending[], pairs: [number, number][], ordinar
       const other = accounts.get(e.date + ":" + -e.amountCents);
       if (!e.amountCents || !other || (other.size === 1 && other.has(e.accountId))) continue;
     }
-    refused.push({ row: e.row, reason: "Choose the matching transfer row or mark this as a separate entry.", entry: e });
+    refused.push({ row: e.row, code: "possible_transfer", reason: "Choose the matching transfer row or mark this as a separate entry.", entry: e });
   }
   return linked;
 }

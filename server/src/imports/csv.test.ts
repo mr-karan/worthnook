@@ -73,3 +73,11 @@ test("blank lines and spare separators are ignored, and only chosen rows are lef
   const open = readCsv(Buffer.from('d;a\n"2025-01-31;1\n2025-01-31;2'), csvOptions.parse({ currency: "INR", columns, delimiter: ";" }), 2, "2026-12-31", [2]);
   expect(open).toMatchObject({ refused: [{ row: 2 }], skipped: [] });
 });
+
+test("every refused CSV issue carries a stable code", () => {
+  expect(read("d;a\n").refused).toMatchObject([{ row: 1, code: "no_rows" }]);
+  expect(read('d;"a"x\n2025-01-31;1').refused).toMatchObject([{ row: 1, code: "bad_header" }]);
+  expect(read('d;"open\n2025-01-31;1').refused).toContainEqual(expect.objectContaining({ row: 1, code: "unclosed_quote" }));
+  expect(read('d;a\n"2025-01-31;1\n2025-01-31;2').refused).toMatchObject([{ row: 2, code: "unclosed_quote" }]);
+  expect(read("d;a\nnot-a-date;1").refused).toMatchObject([{ row: 2, code: "bad_row" }]);
+});

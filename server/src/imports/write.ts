@@ -17,7 +17,24 @@ export interface Entry {
   payeeName: string | null; notes: string | null; category: string | null; transferAccount: string | null;
 }
 export interface Pending extends Entry { id: string; accountId: string }
-export interface Issue { row: number; reason: string; entry?: Entry }
+export type RefusedCode =
+  | "bad_row"
+  | "unclosed_quote"
+  | "bad_header"
+  | "no_rows"
+  | "account_needed"
+  | "account_exists"
+  | "balance_mode_needed"
+  | "balance_mismatch"
+  | "inflow_needs_category"
+  | "inflow_category_kind"
+  | "invalid_category"
+  | "possible_transfer"
+  | "transfer_notes_too_long"
+  | "transfer_missing_pair"
+  | "invalid_transfer_pair";
+
+export interface Issue { row: number; reason: string; code?: RefusedCode; entry?: Entry }
 
 const row = z.int().positive();
 const account = z.discriminatedUnion("action", [
@@ -105,18 +122,18 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
   const made = new Set<string>();
   const cardGroup = canonicalCreditCardPaymentsGroupId();
   return (entry: Entry) => {
-    function refuse(reason: string) {
-      refused.push({ row: entry.row, reason, entry });
+    function refuse(code: RefusedCode, reason: string) {
+      refused.push({ row: entry.row, code, reason, entry });
     }
     const inflow = entry.amountCents > 0 && !entry.category ? inflows.get(entry.row) : undefined;
     const name = entry.category ?? inflow?.category;
     if (!name) {
-      if (entry.amountCents > 0) return refuse("Choose income or refund and its category.");
+      if (entry.amountCents > 0) return refuse("inflow_needs_category", "Choose income or refund and its category.");
       return null;
     }
     const choice = mapping.get(name);
     if (!inflow && !spent.has(name) && !choice?.categoryId && choice?.income === undefined) {
-      return refuse(`Choose whether ${name} is income or refunds.`);
+      return refuse("inflow_category_kind", `Choose whether ${name} is income or refunds.`);
     }
     const income = inflow ? inflow.kind === "income" : choice?.income ?? false;
     const groupId = stableId("import:group:" + income);
@@ -124,7 +141,7 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
     const found = existing.get(id);
     if (found && found.group !== cardGroup &&
         ((!inflow && choice?.categoryId && choice.income === undefined) || found.income === income)) return id;
-    if (choice?.categoryId || found) return refuse("Choose a matching category outside the card payment group.");
+    if (choice?.categoryId || found) return refuse("invalid_category", "Choose a matching category outside the card payment group.");
     if (!made.has(id)) {
       tx.insert(categoryGroups).values({ id: groupId, name: income ? "Imported income" : "Imported expenses", isIncome: income }).onConflictDoNothing().run();
       tx.insert(categories).values({ id, groupId, name }).run();
@@ -146,7 +163,10 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
   for (const [name, entries] of grouped) {
     const choice = targets.get(name);
     if (!choice || choice.action === "skip") {
-      for (const { row } of entries) (choice ? skipped : refused).push({ row, reason: choice ? "Account skipped." : "Choose an account." });
+      for (const { row } of entries) {
+        if (choice) skipped.push({ row, reason: "Account skipped." });
+        else refused.push({ row, code: "account_needed", reason: "Choose an account." });
+      }
       continue;
     }
     const id = choice.action === "new" ? stableId("import:account:" + name) : choice.accountId;
@@ -173,9 +193,11 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
     } else if (old) {
       const balance = choice.action === "add" ? choice.balance : undefined;
       if (!balance && (choice.action === "add" || totals.has(id))) {
-        refused.push({ row: grouped.get(choice.name)![0]!.row, reason: choice.action === "new"
-          ? `${old.name} was imported before. Add to it instead of making a new account.`
-          : "Choose whether to keep today's balance or add on top." });
+        refused.push({ row: grouped.get(choice.name)![0]!.row,
+          code: choice.action === "new" ? "account_exists" : "balance_mode_needed",
+          reason: choice.action === "new"
+            ? `${old.name} was imported before. Add to it instead of making a new account.`
+            : "Choose whether to keep today's balance or add on top." });
       }
       const openingBalanceCents = safe(old.openingBalanceCents - (balance === "keep" ? totals.get(id) ?? 0 : 0));
       if (old.openingBalanceCents !== openingBalanceCents) tx.update(accounts).set({ openingBalanceCents }).where(eq(accounts.id, id)).run();
@@ -188,6 +210,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices) {
     const expected = choice.action === "new" && !old ? choice.balanceCents ?? safe(choice.openingBalanceCents + total)
       : safe(old!.balanceCents + (choice.action === "add" && choice.balance === "keep" ? 0 : total));
     if (expected !== a.balanceCents) refused.push({ row: grouped.get(choice.name)![0]!.row,
+      code: "balance_mismatch",
       reason: `The balance for ${choice.name} does not match the file.` });
     return { id: a.id, name: choice.name, kind: a.kind, beforeCents: old?.balanceCents ?? 0, afterCents: safe(a.balanceCents),
       oldOpeningBalanceCents: old?.openingBalanceCents ?? 0, openingBalanceCents: a.openingBalanceCents,

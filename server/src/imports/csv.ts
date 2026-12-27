@@ -171,7 +171,7 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
     if (record === options.headerRow || (record === 1 && !options.headerRow)) {
       columns = fields.map((name, i) => ({ name: options.headerRow ? name : String(i + 1), samples: [] }));
       if (record === options.headerRow) {
-        if (reason) refused.push({ row, reason });
+        if (reason) refused.push({ row, code: reason === unclosed ? "unclosed_quote" : "bad_header", reason });
         continue;
       }
     }
@@ -193,9 +193,9 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
       entries.push(entry(row, fields, format));
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      refused.push({ row, reason: error.message });
+      refused.push({ row, code: reason === unclosed ? "unclosed_quote" : "bad_row", reason: error.message });
     }
   }
-  if (!total) refused.push({ row: Math.max(1, options.headerRow), reason: "No data rows found." });
+  if (!total) refused.push({ row: Math.max(1, options.headerRow), code: "no_rows", reason: "No data rows found." });
   return { columns, total, entries, refused, skipped };
 }

@@ -445,3 +445,37 @@ test("a newer export for an account imported before says to add to it", async ()
   const { body } = await upload(file + "2025-02-03,-1,Bank,Cafe,Food,\n", choices);
   expect(body).toMatchObject({ fingerprint: null, refused: [{ reason: expect.stringMatching(/Bank was imported before. Add to it/) }] });
 });
+
+test("every refused decision carries a stable code", async () => {
+  const { call, upload, save } = setup();
+  const { body: { account } } = await call("accounts", { name: "Current" });
+  const { body: { account: card } } = await call("accounts", { name: "Card", kind: "credit_card" });
+
+  expect((await upload(file, { csv })).body.refused).toMatchObject([{ row: 2, code: "account_needed" }]);
+  expect((await upload(file, { csv, accounts: [{ name: "Bank", action: "add", accountId: account.id }] })).body.refused)
+    .toMatchObject([{ row: 2, code: "balance_mode_needed" }]);
+  expect((await upload(file, { csv, accounts: [{ ...bank, balanceCents: 9999 }] })).body.refused)
+    .toMatchObject([{ row: 2, code: "balance_mismatch" }]);
+  expect((await upload(file + "2025-02-03,400,Bank,Employer,,\n", choices)).body.refused)
+    .toMatchObject([{ row: 3, code: "inflow_needs_category" }]);
+  expect((await upload(file + "2025-02-03,400,Bank,Employer,Salary,\n", choices)).body.refused)
+    .toMatchObject([{ row: 3, code: "inflow_category_kind" }]);
+  expect((await upload(file, { ...choices, categories: [{ name: "Food", categoryId: canonicalCreditCardPaymentCategoryId(card.id) }] })).body.refused)
+    .toMatchObject([{ row: 2, code: "invalid_category" }]);
+
+  const transferFile = file + "2025-02-01,3.10,Cash,Cafe,,Return\n";
+  const twoAccounts = { csv, accounts: [bank, { name: "Cash", kind: "cash", action: "new" }] };
+  expect((await upload(transferFile, twoAccounts)).body.refused)
+    .toMatchObject([{ row: 2, code: "possible_transfer" }, { row: 3, code: "possible_transfer" }]);
+  expect((await upload(transferFile, { ...twoAccounts, pairs: [[2, 99]] })).body.refused)
+    .toContainEqual(expect.objectContaining({ row: 2, code: "transfer_missing_pair" }));
+  expect((await upload(transferFile, { ...twoAccounts, pairs: [[2, 3], [2, 3]] })).body.refused)
+    .toContainEqual(expect.objectContaining({ row: 2, code: "invalid_transfer_pair" }));
+  const longNotes = header + `2025-02-01,-3.10,Bank,Cafe,,${"a".repeat(1500)}\n2025-02-01,3.10,Cash,Cafe,,${"b".repeat(1500)}\n`;
+  expect((await upload(longNotes, { ...twoAccounts, pairs: [[2, 3]] })).body.refused)
+    .toContainEqual(expect.objectContaining({ row: 2, code: "transfer_notes_too_long" }));
+
+  await save();
+  expect((await upload(file + "2025-02-03,-1,Bank,Cafe,Food,\n", choices)).body.refused)
+    .toMatchObject([{ code: "account_exists" }]);
+});
