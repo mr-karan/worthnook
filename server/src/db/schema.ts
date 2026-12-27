@@ -11,6 +11,7 @@ import {
 // Money is integer minor units, dates YYYY-MM-DD text, timestamps epoch ms.
 // References are checked by validateProjectedState (db/integrity.ts), which answers 422 instead of a constraint error.
 
+import type { AppAccess } from "../auth/apps.ts";
 import type { RowChange } from "../ledger/journal.ts";
 import type { ReportFilters } from "../reports/saved.ts";
 
@@ -129,6 +130,20 @@ export const expenseTokens = sqliteTable("expense_tokens", {
   // How many expenses it tried to add on that day, refused ones included.
   triesOn: text("tries_on"),
   tries: integer("tries").notNull().default(0),
+  lastUsedAt: integer("last_used_at"),
+  createdAt: integer("created_at").notNull().default(now),
+});
+
+// Programs an owner lets in, each with its own access. A table of its own for the same reason as expense_tokens.
+export const apps = sqliteTable("apps", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  // What it may read and change, by area. A newer version may have saved areas or levels this one does not know.
+  access: text("access", { mode: "json" }).$type<AppAccess>().notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  prefix: text("prefix").notNull(),
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+  expiresAt: integer("expires_at"),
   lastUsedAt: integer("last_used_at"),
   createdAt: integer("created_at").notNull().default(now),
 });
