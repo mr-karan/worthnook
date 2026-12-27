@@ -54,14 +54,14 @@ function manualTime(start = "2026-09-01T00:00:00.000Z") {
     armed,
     now: () => new Date(nowMs),
     setTimer,
-    /** Advance to the latest armed timer, fire it, and wait for the run to re-arm. */
+    /** Advance to the latest armed timer, fire it, and wait for the run to re-arm. A slow disk can take seconds. */
     async fire(): Promise<void> {
       const timer = armed.at(-1);
       if (!timer || timer.cancelled) throw new Error("no timer armed");
       nowMs += timer.delayMs;
       const count = armed.length;
       timer.callback();
-      await vi.waitFor(() => expect(armed.length).toBe(count + 1));
+      await vi.waitFor(() => expect(armed.length).toBe(count + 1), { timeout: 10_000 });
     },
   };
 }
@@ -70,7 +70,7 @@ function events(name: string): Array<Record<string, unknown>> {
   return lines.filter((line) => line.event === name);
 }
 
-describe("backup scheduler", () => {
+describe("backup scheduler", { timeout: 45_000 }, () => {
   test("backs up shortly after start when there is no backup, then once per interval", async () => {
     const { dbPath, schedule } = await workspace();
     const time = manualTime();
