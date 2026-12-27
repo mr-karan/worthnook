@@ -259,6 +259,22 @@ test("a query that would take hours is stopped, and the process is gone", async 
   expect(() => process.kill(child.pid, 0)).toThrow();
 }, 20_000);
 
+test("files sent at once are read one after the other, and a failed one doesn't hold up the next", async () => {
+  const start = Bun.spawn, alive = new Set<object>();
+  let most = 0;
+  vi.spyOn(Bun, "spawn").mockImplementation(((...args: Parameters<typeof start>) => {
+    const child = start(...args);
+    most = Math.max(most, alive.add(child).size);
+    void child.exited.then(() => alive.delete(child));
+    return child;
+  }) as typeof start);
+  const [bad, good, next] = await Promise.allSettled([readActual(text("no zip")), readActual(fixture("late")), readActual(fixture("cards"))]);
+  expect(bad).toMatchObject({ status: "rejected", reason: { code: "not_actual" } });
+  expect([good.status, next.status]).toEqual(["fulfilled", "fulfilled"]);
+  expect(Bun.spawn).toHaveBeenCalledTimes(3);
+  expect(most).toBe(1);
+});
+
 test("the reader gets the file and nothing else", async () => {
   vi.stubEnv("WORTHNOOK_SECRET_FOR_TEST", "secret");
   const spawn = vi.spyOn(Bun, "spawn");
