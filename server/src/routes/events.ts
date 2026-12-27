@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 
 import type { AppEnv } from "../app.ts";
+import { sameAccess } from "../auth/apps.ts";
 import { active } from "../auth/sessions.ts";
 import { jsonError } from "../errors.ts";
 import { onLedgerChange } from "../repos/command.ts";
@@ -11,7 +12,8 @@ const encoder = new TextEncoder();
 export function mountEvents(app: Hono<AppEnv>) {
   const streams = new Set<{ owner: string | null }>();
   operation(app, "GET", "/api/v1/events", "events", "Stream ready and committed ledger changes.", null, c => {
-    // Null only when the server runs without login. sessionAuth rejects the rest.
+    const app = c.get("app");
+    // The session, token or app. Null only when the server runs without login. sessionAuth rejects the rest.
     const owner = c.get("sessionId");
     if (c.req.method === "HEAD") return c.body(null);
     if (streams.size >= 64 || [...streams].filter(s => s.owner === owner).length >= 8) {
@@ -20,6 +22,8 @@ export function mountEvents(app: Hono<AppEnv>) {
     const db = c.get("db");
     const signal = c.req.raw.signal;
     const entry = { owner };
+    // Read again for every frame, since a stream can outlive the access it was opened with.
+    const live = () => app ? sameAccess(db, app) : !owner || active(db, owner);
     let dispose: () => void;
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -28,11 +32,11 @@ export function mountEvents(app: Hono<AppEnv>) {
           controller.close();
         };
         function send(frame: string) {
-          if ((entry.owner && !active(db, entry.owner)) || !controller.desiredSize) return close();
+          if (!live() || !controller.desiredSize) return close();
           controller.enqueue(encoder.encode(frame));
         }
         const unsubscribe = onLedgerChange(db, operation => {
-          send(`event: ledger\ndata: ${JSON.stringify({ operation: operation ?? null })}\n\n`);
+          send(`event: ledger\ndata: ${JSON.stringify({ operation: app ? null : operation ?? null })}\n\n`);
         });
         const timer = setInterval(() => send(": keepalive\n\n"), 15_000);
         timer.unref();
