@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { formatShortDate, isIsoDate, isMonthKey, iso, parseIsoDate, shiftMonth } from "./dates";
+import { isIsoDate, isMonthKey, iso, parseIsoDate, shiftMonth, shortDate } from "./dates";
 
 describe("ISO calendar dates", () => {
-  test("formats readable dates from local calendar parts", () => {
-    expect(formatShortDate(new Date(2026, 9, 5))).toBe("5 Oct");
-    expect(formatShortDate(new Date(2026, 0, 1))).toBe("1 Jan");
+  test("formats readable dates", () => {
+    expect(shortDate("2026-10-05")).toBe("5 Oct");
+    expect(shortDate("2026-01-01")).toBe("1 Jan");
   });
 
   test("formats local dates as YYYY-MM-DD", () => {
