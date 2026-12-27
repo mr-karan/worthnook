@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { monthTitle } from "@/lib/dates";
-import { currencyMinorDigits, currencySymbol, fmtCents, fmtCentsSigned, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, currencySymbol, fmtCents, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
 
 export type Review =
@@ -33,9 +33,9 @@ function Balance({ label, before, after, note, goal }: {
   return <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
     <dt className="min-w-0 wrap-anywhere font-medium">{label}{note && <span className="ms-2 text-xs text-muted-foreground">{note}</span>}</dt>
     <dd className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 tabular-nums">
-      <span className="text-muted-foreground">{fmtCentsSigned(before)}</span>
+      <span className="text-muted-foreground">{fmtCents(before)}</span>
       <ArrowRight className="size-3.5 text-muted-foreground" aria-label="becomes" />
-      <strong className={after < 0 ? "text-money-out" : ""}>{fmtCentsSigned(after)}</strong>
+      <strong className={after < 0 ? "text-money-out" : ""}>{fmtCents(after)}</strong>
     </dd>
     {goal && delay != null && delay !== 0 && (
       <dd className="basis-full text-xs text-muted-foreground">
@@ -134,7 +134,7 @@ function PinnedPrice({ pinned, current, amount, onSlide, onClear }: {
     </p>
     <p className="wrap-anywhere text-xs text-muted-foreground">
       {months && months > 1 && <>{months} × {fmtCents(amountCents)} · </>}
-      {pinned.changes.map(c => c.categoryName + " " + fmtCentsSigned(c.afterCents)).join(" · ")}
+      {pinned.changes.map(c => c.categoryName + " " + fmtCents(c.afterCents)).join(" · ")}
       {pinned.shortCents > 0 && <> · {fmtCents(pinned.shortCents)} short</>}
     </p>
     {amount && amount <= max && <input className="mt-2 block w-full cursor-pointer accent-primary" type="range"
@@ -273,7 +273,7 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
                   <option value={AUTO}>Unassigned, then other categories</option>
                   <option value={READY}>Ready to Assign · {fmtCents(plan.readyToAssign)}</option>
                   {all.map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>
-                    {c.categoryName} · {fmtCentsSigned(c.availableCents)}
+                    {c.categoryName} · {fmtCents(c.availableCents)}
                   </option>)}
                 </NativeSelect>
                 {from === to && <span className="text-destructive">Choose a different source.</span>}
