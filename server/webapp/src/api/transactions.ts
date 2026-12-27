@@ -1,4 +1,4 @@
-import { type InfiniteData, infiniteQueryOptions, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, infiniteQueryOptions, queryOptions, useInfiniteQuery, useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api, ApiError } from "@/lib/api";
@@ -74,10 +74,14 @@ export const transactionPagesQuery = (range: DateRange, filters: string, search?
 
 /** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
 export function useTransactionPages(range: DateRange, filters: string, query?: string, metric?: string, enabled = true) {
-  const result = useInfiniteQuery({ ...transactionPagesQuery(range, filters, query?.trim() || undefined, metric), enabled });
-  const transactions = useMemo(() => result.data?.pages.flatMap((page) => page.transactions) ?? [], [result.data]);
-  return { ...result, transactions, totals: result.data?.pages[0]?.totals };
+  const txnQ = useInfiniteQuery({ ...transactionPagesQuery(range, filters, query?.trim() || undefined, metric), enabled });
+  const transactions = useMemo(() => txnQ.data?.pages.flatMap((page) => page.transactions) ?? [], [txnQ.data]);
+  // Not spread: that reads every field, so the page would draw again whenever a refresh starts or ends.
+  return { txnQ, transactions, totals: txnQ.data?.pages[0]?.totals };
 }
+
+/** Whether the register on screen is loading or refreshing. */
+export const useRegisterBusy = () => useIsFetching({ queryKey: [LEDGER, "transaction-search"], type: "active" }) > 0;
 
 type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId">;
 

@@ -5,7 +5,7 @@ import { ArrowLeft, Receipt, SearchX } from "lucide-react";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap, useHouseholdMonth } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
-import { type RegisterTotals, useBulkSetCategory, useTransaction, useTransactionPages } from "@/api/transactions";
+import { type RegisterTotals, useBulkSetCategory, useRegisterBusy, useTransaction, useTransactionPages } from "@/api/transactions";
 import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { PageHeader } from "@/components/PageHeader";
@@ -179,7 +179,7 @@ export function TransactionsPage() {
   }, [accountIds, categoryIds, payeeNames, statuses, types, moneyFlow, uncategorizedOnly]);
 
   const accountsQ = useAccounts();
-  const txnQ = useTransactionPages(range, filters, search, metric, rangeReady);
+  const { txnQ, transactions: rows, totals } = useTransactionPages(range, filters, search, metric, rangeReady);
   const [payeeSearch, setPayeeSearch] = useState("");
   const [payeeQuery, setPayeeQuery] = useState("");
   useEffect(() => {
@@ -192,10 +192,12 @@ export function TransactionsPage() {
   const accounts = useMemo(() => accountsQ.data ?? boot.data?.accounts ?? [], [accountsQ.data, boot.data?.accounts]);
   const activeAccounts = useMemo(() => accounts.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder), [accounts]);
   const categoryGroups = useMemo(() => buildCategoryGroups(boot.data?.categories ?? [], boot.data?.categoryGroups ?? []), [boot.data?.categories, boot.data?.categoryGroups]);
+  // Every save changes a balance, and a new accountName draws every row again, so it depends on the names alone.
+  const accountNames = JSON.stringify(accounts.map((a) => [a.id, a.name]));
   const accountName = useMemo(() => {
-    const map = new Map(accounts.map((a) => [a.id, a.name]));
+    const map = new Map<string, string>(JSON.parse(accountNames));
     return (id: string) => map.get(id) ?? "";
-  }, [accounts]);
+  }, [accountNames]);
   const categoryName = useMemo(() => {
     // A card payment envelope is a budget line, not a spending category.
     const envelopeGroups = new Set((boot.data?.categoryGroups ?? []).filter((g) => isCardPaymentGroup(g.name)).map((g) => g.id));
@@ -203,7 +205,6 @@ export function TransactionsPage() {
     return (id: string | null) => (id ? (map.get(id) ?? "Uncategorised") : null);
   }, [boot.data?.categories, boot.data?.categoryGroups]);
 
-  const rows = txnQ.transactions;
   // A row deleted or turned into a transfer elsewhere leaves the selection, or the server would refuse its whole batch on every retry.
   const selected = useMemo(() => rows.filter((row) => selectedIds.has(row.id) && !row.transferGroupId).map((row) => row.id), [rows, selectedIds]);
   // A link from Overview or Bills can name one row to open.
@@ -226,8 +227,8 @@ export function TransactionsPage() {
       .map((name) => ({ id: name, label: name })),
     [payeesQ.data, payeeNames],
   );
-  const dayNets = txnQ.totals?.groupNets;
-  const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), txnQ.totals?.monthNets, dayNets), [rows, dayNets, txnQ.totals?.monthNets]);
+  const dayNets = totals?.groupNets;
+  const blocks = useMemo(() => registerBlocks(groupByDate(rows, dayNets), totals?.monthNets, dayNets), [rows, dayNets, totals?.monthNets]);
   const scopedAccount = scoped ? accounts.find((a) => a.id === accountId) : undefined;
   const rangeScope = useMemo(() => activeRangeScope(rangeKey, range), [rangeKey, range]);
   const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || payeeNames.length > 0 ||
@@ -269,7 +270,7 @@ export function TransactionsPage() {
           accountIds={accountIds} categoryIds={categoryIds} payeeNames={payeeNames} statuses={statuses} types={types}
           moneyFlow={moneyFlow} uncategorizedOnly={uncategorizedOnly} search={searchInput}
           accounts={activeAccounts.map((account) => ({ id: account.id, label: account.name }))}
-          categoryGroups={categoryGroups} payees={payees} showAccount uncategorizedCount={txnQ.totals?.uncategorizedCount ?? 0}
+          categoryGroups={categoryGroups} payees={payees} showAccount uncategorizedCount={totals?.uncategorizedCount ?? 0}
           onRange={setRange} onCustom={(which, value) => patchParams((p) => (value ? p.set(which, value) : p.delete(which)))}
           onAccounts={setAccounts} onCategories={setCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch}
           onStatuses={setStatuses} onTypes={setTypes} onMoneyFlow={setMoneyFlow} onToggleUncategorized={toggleUncategorized}
@@ -289,8 +290,8 @@ export function TransactionsPage() {
           <Alert aria-label="Overview evidence">
             <AlertTitle>
               {METRIC_LABELS[metric]}{" · "}
-              {txnQ.isError ? "Could not load this figure" : !txnQ.totals ? "Loading…" : (
-                <b className="tabular-nums">{txnQ.totals.metricCents === null ? "Unavailable" : fmtCents(txnQ.totals.metricCents)}</b>
+              {txnQ.isError ? "Could not load this figure" : !totals ? "Loading…" : (
+                <b className="tabular-nums">{totals.metricCents === null ? "Unavailable" : fmtCents(totals.metricCents)}</b>
               )}
             </AlertTitle>
             <AlertDescription>
@@ -302,7 +303,7 @@ export function TransactionsPage() {
           </Alert>
         ) : null}
         {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
-        {!txnQ.isError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={txnQ.totals} />}
+        {!txnQ.isError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={totals} />}
         {selected.length > 0 ? (
           <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-30 order-last flex justify-center px-2">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
@@ -317,10 +318,10 @@ export function TransactionsPage() {
         {searchInput.trim() ? (
           <div className="flex flex-wrap items-center gap-2 text-sm" role="status" aria-label="Search scope">
             <span className="font-medium tabular-nums">
-              {searchInput.trim() !== search.trim() || (!txnQ.totals && !txnQ.isError)
+              {searchInput.trim() !== search.trim() || (!totals && !txnQ.isError)
                 ? "Searching…"
-                : !txnQ.totals ? "Search unavailable"
-                  : `${txnQ.totals.entryCount} ${txnQ.totals.entryCount === 1 ? "match" : "matches"}`}
+                : !totals ? "Search unavailable"
+                  : `${totals.entryCount} ${totals.entryCount === 1 ? "match" : "matches"}`}
             </span>
             <span className="text-muted-foreground" aria-hidden="true">·</span>
             <span className="text-muted-foreground">{rangeScope.label}</span>
@@ -369,11 +370,8 @@ export function TransactionsPage() {
           ) : registerColumns ? <RegisterTable {...registerProps} /> : <RegisterList {...registerProps} />}
           {txnQ.hasNextPage && !txnQ.isFetchNextPageError ? (
             <div className="flex flex-wrap items-center justify-center gap-3 py-4">
-              <span className="text-sm text-muted-foreground" role="status">Showing {rows.length} of {txnQ.totals?.entryCount ?? rows.length} entries</span>
-              {/* Loading a page would cancel a refresh in progress and leave the older totals on screen. */}
-              <Button variant="outline" disabled={txnQ.isFetching} onClick={() => void txnQ.fetchNextPage()}>
-                {txnQ.isFetchingNextPage ? "Loading…" : "Load more"}
-              </Button>
+              <span className="text-sm text-muted-foreground" role="status">Showing {rows.length} of {totals?.entryCount ?? rows.length} entries</span>
+              <LoadMore loading={txnQ.isFetchingNextPage} onClick={() => void txnQ.fetchNextPage()} />
             </div>
           ) : null}
         </div>
@@ -478,6 +476,12 @@ function RegisterStat({ label, value, note, tone }: { label: string; value: stri
       </span>
     </div>
   );
+}
+
+/** Reads the refresh state itself, so that a refresh draws one button again and not the register. */
+function LoadMore({ loading, onClick }: { loading: boolean; onClick: () => void }) {
+  // Loading a page would cancel a refresh in progress and leave the older totals on screen.
+  return <Button variant="outline" disabled={useRegisterBusy()} onClick={onClick}>{loading ? "Loading…" : "Load more"}</Button>;
 }
 
 function RegisterSkeleton() {
