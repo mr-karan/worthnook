@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -40,18 +42,39 @@ export default defineConfig({
           { src: "/app/screenshots/plan-narrow.png", sizes: "375x820", type: "image/png", form_factor: "narrow", label: "Check available money on your phone" },
         ],
       },
-      workbox: {
-        navigateFallback: "/app/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/docs(?:\/|$)/],
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
+      injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         // A look's fonts are kept from the first time it is used, not fetched for people who never choose it.
         globIgnores: ["looks/fonts/**", "push.js"],
-        importScripts: ["/app/push.js"],
-        runtimeCaching: [{ urlPattern: /\/app\/looks\/fonts\//, handler: "CacheFirst", options: { cacheName: "look-fonts" } }],
+        // The browser refuses a file that differs from the one built here. src/sw.ts checks index.html, which a proxy may add to.
+        manifestTransforms: [(files) => ({
+          manifest: files.map((file) => file.url.endsWith(".html") ? file : {
+            ...file, integrity: `sha256-${createHash("sha256").update(readFileSync(new URL(`./dist/${file.url}`, import.meta.url))).digest("base64")}`,
+          }),
+        })],
       },
       devOptions: { enabled: false },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Few files, so that an update arrives quickly. Sign-in loads only the first two groups, and
+        // libraries stay apart because most updates leave them as they are.
+        codeSplitting: {
+          groups: [
+            { name: "start-libs", tags: ["$initial"], test: /node_modules/, priority: 4 },
+            { name: "start", tags: ["$initial"], priority: 3 },
+            { name: "shared-libs", minShareCount: 2, test: /node_modules/, priority: 2 },
+            { name: "shared", minShareCount: 2, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

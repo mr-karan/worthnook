@@ -4,6 +4,11 @@
 
 Updating from 0.11.0 adds one empty table, for apps. It changes no entries. To go back to 0.11.0, start the old version on the same database. It refuses the apps' tokens and leaves the table alone. If you restore a backup there, it does not pause apps, so pause or remove them after you update again.
 
+### Changed
+
+- A new version reaches your phone much sooner. Before, it could stay on the old one for many visits if you only opened the app for a few seconds on a slow connection.
+- The app opens faster the first time you use it in a browser.
+
 ## [0.11.0] - 2026-12-27
 
 Updating does not change the database's structure. To go back to 0.10.0, start the old version again. You do not need to restore a backup. After you update again, everything below is back.
