@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Undo tells you which entries, bills or other changes are in the way. It keeps a payee's newer category when it can.
+
 ## [0.12.1] - 2026-12-27
 
 Updating does not change the database's structure. To go back to 0.12.0, start the old version again. You do not need to restore a backup.

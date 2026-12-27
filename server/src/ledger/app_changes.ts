@@ -7,18 +7,7 @@ import { DomainError } from "../errors.ts";
 import { type DbOrTx, ledgerOperation, recordChange, recordTogether } from "../repos/command.ts";
 import { describeRow, type RowChange } from "./journal.ts";
 import { currencyMoves } from "./settings.ts";
-import { undoChange } from "./undo.ts";
-
-/** The IDs of the changes that are undone now. An undo that was itself undone does not count. */
-function undoneChanges(db: DbOrTx) {
-  const undone = new Set<number>();
-  // Newest first, so whatever undid an undo comes before it.
-  for (const { id, undoes } of db.select({ id: changes.id, undoes: changes.undoes }).from(changes)
-    .where(isNotNull(changes.undoes)).orderBy(desc(changes.id)).all()) {
-    if (!undone.has(id)) undone.add(undoes!);
-  }
-  return undone;
-}
+import { undoChange, undoneChanges } from "./undo.ts";
 
 /** Rows only of transactions can break nothing but those transactions, so only they are checked. Undefined checks the whole ledger. */
 function scopeOf(rows: RowChange[]): TransactionScope | undefined {
@@ -51,7 +40,7 @@ export function appChanges(db: DbOrTx, appId: string, { limit, before }: { limit
 export function undoApp(db: Db, appId: string) {
   return recordTogether(db, tx => {
     const already = undoneChanges(tx);
-    const kept: Array<{ id: number; at: number; operation: string | null; code: string; reason: string; rows: ReturnType<typeof describeRow>[] }> = [];
+    const kept: Array<{ id: number; at: number; operation: string | null; code: string; reason: string; details?: Record<string, unknown>; rows: ReturnType<typeof describeRow>[] }> = [];
     let undone = 0;
     const ids = tx.select({ id: changes.id }).from(changes).where(eq(changes.accessId, appId)).orderBy(desc(changes.id)).all()
       .flatMap(({ id }) => already.has(id) ? [] : [id]);
@@ -65,7 +54,7 @@ export function undoApp(db: Db, appId: string) {
       } catch (error) {
         if (!(error instanceof DomainError)) throw error;
         kept.push({ id, at: change.at, operation: change.operation, code: error.code,
-          // That check names rows by ID, for whoever wrote them. Here the only cause is what came after.
+          details: { ...error.details, message: error.message },
           reason: error.code === "projection_invalid" ? "Something added later depends on it." : error.message,
           rows: change.rows.slice(0, 5).map(describeRow) });
       }

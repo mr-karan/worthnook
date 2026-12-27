@@ -33,6 +33,7 @@ import { mountEvents } from "./routes/events.ts";
 import { expensesRouter } from "./routes/expenses.ts";
 import { appsRouter, ownAppRouter } from "./routes/apps.ts";
 import { expenseTokensRouter } from "./routes/expense_tokens.ts";
+import { importRouter } from "./routes/import.ts";
 import { healthRouter } from "./routes/health.ts";
 import { monthRouter } from "./routes/month.ts";
 import { overviewRouter } from "./routes/overview.ts";
@@ -101,10 +102,13 @@ export function createApp(ctx: AppContext) {
     c.res = new Response(JSON.stringify(normalizeErrorBody(res.status, body)), { status: res.status, headers });
   });
 
-  app.use("*", bodyLimit({
+  const usual = bodyLimit({
     maxSize: 1024 * 1024,
     onError: (c) => jsonError(c, 413, "payload_too_large", "Payload too large"),
-  }));
+  });
+  // Imports check the owner before applying their own limit.
+  app.use("*", (c, next) => c.req.method === "POST" && matchedOperations(c).some(name => name === "preview_import" || name === "import_csv")
+    ? next() : usual(c, next));
 
   app.use("*", async (c, next) => {
     c.set("db", ctx.db);
@@ -147,6 +151,7 @@ export function createApp(ctx: AppContext) {
 
   app.route("/api/v1/health", healthRouter);
   app.route("/api/v1/auth", authRouter);
+  app.route("/api/v1/auth/import", importRouter);
   app.route("/api/v1/tokens/expenses", expenseTokensRouter);
   app.route("/api/v1/tokens/apps", appsRouter);
   app.route("/api/v1/app", ownAppRouter);

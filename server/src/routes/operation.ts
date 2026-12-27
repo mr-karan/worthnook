@@ -3,12 +3,14 @@ import { matchedRoutes } from "hono/route";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
+import { DomainError } from "../errors.ts";
 import { actorName } from "../auth/sessions.ts";
 import { ledgerOperation } from "../repos/command.ts";
 import { readJson } from "./_fields.ts";
 
 interface Options {
   optionalBody?: boolean;
+  multipart?: boolean;
   agentBody?: z.ZodType;
   /** Shortens a successful reply for MCP. HTTP keeps the full one, which the web app draws from. */
   agentReply?: (data: unknown, args: Record<string, unknown>) => unknown;
@@ -40,6 +42,18 @@ export function toolInput({ method, param, schema, agentBody }: Pick<Operation, 
   return z.strictObject(fields);
 }
 
+/** File uploads carry the choices as one JSON field. Reject repeated parts instead of picking one. */
+async function readUpload(c: Context<AppEnv>) {
+  try {
+    const parts = await c.req.formData();
+    const body = Object.fromEntries(parts.entries());
+    if (Object.keys(body).length !== [...parts.keys()].length) throw new Error();
+    return { ...body, choices: JSON.parse(String(body.choices)) as unknown };
+  } catch {
+    throw new DomainError("Send a file and choices as multipart form data.", 400, "invalid_upload");
+  }
+}
+
 /** Register the validator with its handler. HTTP, OpenAPI and MCP use this same definition. */
 export function operation<P extends string, S extends z.ZodType | null>(
   router: Hono<AppEnv>, method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: P,
@@ -52,7 +66,7 @@ export function operation<P extends string, S extends z.ZodType | null>(
     if (!query || !schema) empty.parse(c.req.query());
     const raw = !schema ? undefined : query
       ? Object.fromEntries(Object.entries(c.req.queries()).map(([k, v]) => [k, v.length === 1 ? v[0] : v]))
-      : await readJson(c, options.optionalBody);
+      : options.multipart ? await readUpload(c) : await readJson(c, options.optionalBody);
     const input = schema?.parse(raw) as z.output<S>;
     if (method === "GET") return handle(c, input);
     const app = c.get("app");

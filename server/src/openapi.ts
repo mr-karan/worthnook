@@ -6,7 +6,7 @@ import { isQuery, type Operation } from "./routes/operation.ts";
 
 const json = (schema: unknown) => ({ "application/json": { schema } });
 
-function describe({ name, description, schema, method, path, param, optionalBody, output, reply }: Operation) {
+function describe({ name, description, schema, method, path, param, optionalBody, multipart, output, reply }: Operation) {
   const parameters: object[] = [];
   if (param) parameters.push({ name: param, in: "path", required: true, schema: { type: "string" } });
   const input = schema && z.toJSONSchema(schema, { io: "input" });
@@ -16,6 +16,9 @@ function describe({ name, description, schema, method, path, param, optionalBody
         ...(FILTER_NEEDS[name]?.[key] ? { "x-app-access": FILTER_NEEDS[name][key] } : {}) });
     }
   }
+  const content = multipart
+    ? { "multipart/form-data": { schema: input, encoding: { choices: { contentType: "application/json" } } } }
+    : json(input);
   const created = name.startsWith("create_") || name === "setup_owner" || name === "add_app" || name === "accept_invite";
   const object = { type: "object", additionalProperties: true };
   const described = output ?? reply;
@@ -27,8 +30,8 @@ function describe({ name, description, schema, method, path, param, optionalBody
     operationId: name, summary: description, parameters,
     // Left out when it is closed to every app.
     ...(needsOf(name) ? { "x-app-access": needsOf(name) } : {}),
-    ...(isPublicApi(method, path) ? { security: [] } : {}),
-    ...(input && !isQuery(method) ? { requestBody: { required: !optionalBody, content: json(input) } } : {}),
+    ...(isPublicApi(method, path) ? { security: [] } : multipart ? { security: [{ session: [] }] } : {}),
+    ...(input && !isQuery(method) ? { requestBody: { required: !optionalBody, content } } : {}),
     responses: {
       [created ? "201" : "200"]: success,
       ...(name === "mark_bill_paid" ? { "201": { ...success, description: "New payment booked" } } : {}),

@@ -7,6 +7,10 @@ import { newId, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { tagSpelling } from "./tags.ts";
 
+export function transferNotes(out: string | null, into: string | null) {
+  return out === into ? out : [out, into].filter(notes => notes !== null).join("\n");
+}
+
 /** Links two stored opposite rows as one transfer; both ids survive. The negative leg is canonical for the date; notes merge. */
 export function linkTransferPair(tx: DbOrTx, first: Transaction, second: Transaction): { first: Transaction; second: Transaction } {
   const [out, into] = first.amountCents < 0 ? [first, second] : [second, first];
@@ -14,7 +18,7 @@ export function linkTransferPair(tx: DbOrTx, first: Transaction, second: Transac
     categoryId: null,
     transferGroupId: newId(),
     date: out.date,
-    notes: out.notes === into.notes ? out.notes : [out.notes, into.notes].filter((notes) => notes !== null).join("\n"),
+    notes: transferNotes(out.notes, into.notes),
     updatedAt: nowMs(),
   };
   const next = {

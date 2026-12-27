@@ -4,8 +4,9 @@ import { and, eq, inArray, max } from "drizzle-orm";
 import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import { categories, changes, transactions } from "../db/schema.ts";
 import type { Db } from "../db/index.ts";
-import { type TransactionScope, validateProjectedState } from "../db/integrity.ts";
+import { ProjectionValidationError, type TransactionScope, validateProjectedState } from "../db/integrity.ts";
 import { DomainError } from "../errors.ts";
+import { dependencies } from "../ledger/undo_reasons.ts";
 import { refuseCurrencyChange } from "../ledger/settings.ts";
 import { readJournal, type RowChange, startJournal } from "../ledger/journal.ts";
 import { nowMs } from "../time.ts";
@@ -108,7 +109,12 @@ function refusePaymentEnvelopes(tx: DbOrTx, rows: RowChange[]) {
 
 /** Every check a command must pass before it commits, and the rows it changed. */
 export function checkCommand(tx: DbOrTx, scope?: TransactionScope): RowChange[] {
-  validateProjectedState(tx, scope);
+  try {
+    validateProjectedState(tx, scope);
+  } catch (error) {
+    if (error instanceof ProjectionValidationError && ledgerOperation.getStore()?.change?.undoes) throw dependencies(tx);
+    throw error;
+  }
   const rows = readJournal(tx);
   refusePaymentEnvelopes(tx, rows);
   refuseCurrencyChange(tx, rows);
