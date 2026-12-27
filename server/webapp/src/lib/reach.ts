@@ -15,4 +15,5 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+export const isReachable = () => reachable;
 export const useReachable = () => useSyncExternalStore(subscribe, () => reachable);
