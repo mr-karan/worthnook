@@ -96,11 +96,19 @@ test("alerts need only a bot token, and removing it turns them off", async () =>
 
 test("the demo and household members have no server settings", async () => {
   stubMatchMedia();
-  for (const status of [{ ...owner, demo: { username: "dev", password: "x" } }, { ...owner, user: { ...owner.user, role: "member" as const } }]) {
+  for (const status of [{ ...owner, demo: { username: "dev", password: "x" } }, { demo: undefined, ...owner, user: { ...owner.user, role: "member" as const } }]) {
     const calls = mockServer({ "GET /api/v1/auth/status": status });
     renderPage("/settings", <SettingsPage />);
     await screen.findByRole("link", { name: "Household" });
-    for (const name of ["Assistant", "Alerts"]) expect(screen.queryByRole("link", { name })).toBe(null);
+    expect(screen.queryByRole("link", { name: "Assistant" })).toBe(null);
+    // A member still turns on notifications for their own phone, but never sees the bot.
+    const alerts = screen.queryByRole("link", { name: "Alerts" });
+    if (status.demo) expect(alerts).toBe(null);
+    else {
+      fireEvent.click(alerts!);
+      await screen.findByRole("heading", { name: "Notifications on this device" });
+      expect(screen.queryByRole("heading", { name: "Telegram" })).toBe(null);
+    }
     expect(screen.queryByRole("heading", { name: "Backups" })).toBe(null);
     expect(calls.some(c => c.path.startsWith(base))).toBe(false);
     cleanup();

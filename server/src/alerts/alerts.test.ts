@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { send, testApp } from "../test_support.ts";
-import { sendNewAlerts } from "./telegram.ts";
+import { sendNewAlerts } from "./send.ts";
 
 const noon = new Date("2026-12-26T12:00:00Z");
 const config = { telegram: { botToken: "123:secret", chatId: "42" }, publicUrl: "https://budget.example" };

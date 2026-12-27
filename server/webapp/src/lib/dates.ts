@@ -57,3 +57,10 @@ export function shiftMonth(month: string, delta: number): string {
   const shifted = new Date(year!, monthNumber! - 1 + delta, 1);
   return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, "0")}`;
 }
+
+/** "27 Dec 2026, 2:02 pm" in the reader's own zone and style. */
+export const momentText = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** The same, with only the time for a moment today. */
+export const recentText = (ms: number) =>
+  iso(new Date(ms)) === iso(new Date()) ? new Date(ms).toLocaleTimeString(undefined, { timeStyle: "short" }) : momentText(ms);

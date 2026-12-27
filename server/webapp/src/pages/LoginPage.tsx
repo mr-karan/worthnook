@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
 import { supportsPasskeys } from "@/api/passkeys";
+import { SavedCopy } from "@/components/shell/Offline";
 import { useDocumentTitle } from "@/components/shell/documentTitle";
 import { ErrorState } from "@/components/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -108,11 +109,14 @@ export function LoginPage() {
               <Skeleton className="h-9 w-full" />
             </div>
           ) : status.isError ? (
-            <ErrorState
-              title="Could not reach the server."
-              message={status.error.message}
-              onRetry={() => void status.refetch()}
-            />
+            <div className="flex flex-col gap-4">
+              <ErrorState
+                title="Could not reach the server."
+                message={status.error.message}
+                onRetry={() => void status.refetch()}
+              />
+              <SavedCopy />
+            </div>
           ) : status.data.setupRequired ? (
             <p className="text-sm text-muted-foreground">
               This Worthnook has no owner yet.{" "}
@@ -176,6 +180,7 @@ export function SessionPending() {
   return (
     <div aria-label="Loading" aria-busy="true" className="flex min-h-svh flex-col gap-4 p-6">
       <p role="status" className="text-sm text-muted-foreground">{LOADING_TEXT}</p>
+      <SavedCopy after={3000} />
       <Skeleton className="h-12 w-full" />
       <Skeleton className="h-48 w-full" />
     </div>

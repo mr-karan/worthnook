@@ -15,6 +15,7 @@ import { DomainError } from "../errors.ts";
 import { currencyLocked, readSettings } from "../ledger/settings.ts";
 import { nowMs } from "../time.ts";
 import { ownerConfig } from "../server_settings.ts";
+import { pushRouter } from "./push.ts";
 import { serverSettingsRouter } from "./server_settings.ts";
 import { householdRouter } from "./household.ts";
 import { operation } from "./operation.ts";
@@ -24,6 +25,7 @@ export const authRouter = new Hono<AppEnv>();
 authRouter.route("/", householdRouter);
 authRouter.route("/passkeys", passkeysRouter);
 authRouter.route("/server", serverSettingsRouter);
+authRouter.route("/push", pushRouter);
 
 operation(authRouter, "GET", "/status", "auth_status",
   "Check setup, login status and display settings.", null, c => {

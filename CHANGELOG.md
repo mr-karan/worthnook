@@ -8,9 +8,13 @@ This version does not change the database. To go back to 0.10.0, start the old v
 
 - **Themes** change the type, shapes, spacing and colours of the whole app. In **Settings**, open **Appearance** and choose one from its preview. **Ledger** has ruled lines, small rows and typewriter amounts. **Soft** has large round type and shapes, with no lines. **Plain** is black, white and yellow with thick frames, and is the easiest to read. **Original** is the look you have now, and stays until you choose another.
 - Every theme has light and dark. **Appearance** can also set the app back to the same as your device. Your choice is saved in the browser you make it in.
+- Look at your figures when the server can't be reached. In **Settings**, open **Security** and turn on **Offline figures**. The browser then keeps an encrypted copy that only your passkey opens. You can read every page the app had loaded, but not make changes. Signing out deletes the figures. It is off until you turn it on.
+- Get notifications on your phone or computer without Telegram. In **Settings**, open **Alerts** and choose **Turn on** under **Notifications on this device**. You get the same alerts, a tap opens the page that deals with them, and the app's icon shows how many are open. Every household member can turn them on. On an iPhone or iPad, add Worthnook to the Home Screen first.
+- A bar says when the server can't be reached and how old the figures are. The app keeps trying, and the bar goes when the server answers.
 
 ### Changed
 
+- A read that gets no answer in 20 seconds now fails with a message. Before, it could load for minutes on a phone that had lost its connection.
 - The browser bar and the installed app's title bar take the colour of the page.
 
 ## [0.10.0] - 2026-12-27

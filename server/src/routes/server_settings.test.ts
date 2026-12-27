@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { sendNewAlerts } from "../alerts/telegram.ts";
+import { sendNewAlerts } from "../alerts/send.ts";
 import { createApp } from "../app.ts";
 import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";

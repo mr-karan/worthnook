@@ -5,6 +5,8 @@ import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { LEDGER } from "@/api/ledger";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { TopBar } from "./TopBar";
+import { KeepNotified } from "./KeepNotified";
+import { KeepCopy, OfflineBar } from "./Offline";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
 import { SideRail } from "./SideRail";
 import type { ShellActions } from "./shellActions";
@@ -189,11 +191,16 @@ function SignedInShell() {
     <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background lg:flex-row"
       onPointerOver={warmLink} onPointerDown={warmLink} onFocus={warmLink}>
       <WarmPages />
+      <KeepCopy />
+      <KeepNotified />
       <SkipLink />
       {isDesktop
         ? <SideRail onOpenAddAccount={shellActions.openAddAccount} onShortcuts={() => setShortcutsOpen(true)}>{actions}</SideRail>
         : <MobileTopBar onOpenAddAccount={shellActions.openAddAccount}>{actions}</MobileTopBar>}
-      {content}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <OfflineBar />
+        {content}
+      </div>
       {!isDesktop && <MobileBottomBar />}
       {assistantLoaded && aiEnabled && <Suspense fallback={null}>
         <Assistant open={assistantOpen} onOpenChange={setAssistantOpen} />

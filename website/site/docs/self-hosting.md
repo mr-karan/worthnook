@@ -163,7 +163,7 @@ You choose the currency when you create your login. An owner changes the rest in
 | --- | --- |
 | **Ledger** | Time zone, the day the month starts, and how often to back up. The currency too, until you add an account. |
 | **Assistant** | The provider's address and key, the models, and limits. **Save and test** checks that both models answer. |
-| **Alerts** | The Telegram bot that sends [alerts](bills.md#get-alerts-on-your-phone) |
+| **Alerts** | The Telegram bot that sends [alerts](bills.md#use-telegram-as-well) |
 
 The assistant sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions.
 

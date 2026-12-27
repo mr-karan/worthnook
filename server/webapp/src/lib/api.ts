@@ -1,5 +1,7 @@
 // Same-origin /api/v1/* transport. Auth is the HttpOnly session cookie, so script never holds a credential.
 
+import { setReachable } from "./reach";
+
 export const UNAUTHORIZED_EVENT = "worthnook:unauthorized";
 
 export class ApiError extends Error {
@@ -96,36 +98,68 @@ async function errorFrom(res: Response): Promise<ApiError> {
   return new ApiError(detail || `Request failed (${res.status})`, res.status, body);
 }
 
-/** A network error can also mean the reply was lost after a successful write. */
-export async function send(path: string, init: RequestInit = {}): Promise<Response> {
+// A phone that lost its way home gets no refusal, only silence.
+const READ_TIMEOUT_MS = 20_000;
+
+/**
+ * Sends a request and reads its answer, both within the timeout if there is one.
+ * A network error can also mean the reply was lost after a successful write.
+ */
+async function exchange<T>(path: string, init: RequestInit, read: (res: Response) => Promise<T>, timeout?: number): Promise<T> {
   const method = init.method ?? "GET";
   const headers = new Headers(init.headers);
   if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  let res: Response;
+  // By hand, because AbortSignal.any needs Safari 17.4 and every read comes through here.
+  const limit = new AbortController();
+  const stop = () => limit.abort();
+  let late = false;
+  const timer = timeout === undefined ? undefined : setTimeout(() => { late = true; stop(); }, timeout);
+  if (init.signal?.aborted) stop();
+  init.signal?.addEventListener("abort", stop);
+  const unreachable = () => {
+    setReachable(false);
+    return new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not confirm the change. Check before trying again.", 0);
+  };
   try {
-    res = await fetch(path, { cache: "no-cache", ...init, headers, credentials: "same-origin" });
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") throw error;
-    throw new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not confirm the change. Check before trying again.", 0);
+    let res: Response;
+    try {
+      res = await fetch(path, { cache: "no-cache", ...init, signal: timeout === undefined ? init.signal : limit.signal, headers, credentials: "same-origin" });
+    } catch (error) {
+      if (init.signal?.aborted) throw error;
+      throw unreachable();
+    }
+    // Auth calls answer 401 as a form error, so only other paths end the session.
+    if (res.status === 401 && !path.startsWith("/api/v1/auth/")) {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+      throw new ApiError("Your session ended. Log in again.", 401);
+    }
+    if (!res.ok) {
+      const error = await errorFrom(res);
+      if (late) throw unreachable();
+      setReachable(res.status < 502 || error.details !== null);
+      throw error;
+    }
+    let value: T;
+    try {
+      value = await read(res);
+    } catch (error) {
+      if (late) throw unreachable();
+      if (init.signal?.aborted) throw error;
+      throw new ApiError("The server's response was incomplete. Check before trying again.", 0);
+    }
+    setReachable(true);
+    return value;
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", stop);
   }
-  // Auth calls answer 401 as a form error, so only other paths end the session.
-  if (res.status === 401 && !path.startsWith("/api/v1/auth/")) {
-    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
-    throw new ApiError("Your session ended. Log in again.", 401);
-  }
-  if (!res.ok) throw await errorFrom(res);
-  return res;
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await send(path, init);
-  try {
-    return (await res.json()) as T;
-  } catch (error) {
-    if (init.signal?.aborted) throw error;
-    throw new ApiError("The server's response was incomplete. Check before trying again.", 0);
-  }
-}
+/** For an answer that is read as it arrives, so it has no time limit. */
+export const send = (path: string, init: RequestInit = {}): Promise<Response> => exchange(path, init, (res) => Promise.resolve(res));
+
+const request = <T>(path: string, init: RequestInit = {}): Promise<T> =>
+  exchange(path, init, (res) => res.json() as Promise<T>, init.method === undefined ? READ_TIMEOUT_MS : undefined);
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
