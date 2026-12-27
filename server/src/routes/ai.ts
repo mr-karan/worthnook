@@ -1,10 +1,11 @@
-import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { askModel, askRequest, runAsk } from "../ai/ask.ts";
 import { UnsupportedForeignCurrencyError } from "../ai/currency.ts";
 import { parseQuickEntry, type QuickEntryContext, quickEntryRequest } from "../ai/quick_entry_parser.ts";
 import type { AppEnv } from "../app.ts";
+import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import type { Db } from "../db/index.ts";
 import { accounts, categories, categoryGroups, payeeCategories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
@@ -47,7 +48,7 @@ operation(aiRouter, "POST", "/parse", "parse_expense",
       .where(eq(accounts.archived, false)).all(),
     categories: db.select({ id: categories.id, name: categories.name, isIncome: categoryGroups.isIncome }).from(categories)
       .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-      .where(eq(categories.hidden, false)).all(),
+      .where(and(eq(categories.hidden, false), ne(categories.groupId, canonicalCreditCardPaymentsGroupId()))).all(),
     payees: payeeMemory(db),
   };
   try {

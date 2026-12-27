@@ -3,7 +3,9 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { PlanPreview, PreviewInput } from "@/api/planning";
-import { type Call, authStatus, bootstrap, mockServer, plan, renderPage, stubMatchMedia } from "@/test/harness";
+import { SessionSync } from "@/hooks/useSession";
+import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { type Call, authStatus, bootstrap, deferred, mockServer, plan, renderPage, stubMatchMedia } from "@/test/harness";
 import { BudgetPage } from "./BudgetPage";
 
 beforeEach(() => stubMatchMedia());
@@ -111,7 +113,8 @@ test("switching categories closes a pending target draft before it can apply to 
   fireEvent.click(await screen.findByRole("button", { name: "Create target" }));
   expect(screen.getByRole("region", { name: "Edit target" })).toBeTruthy();
   fireEvent.click(await category("Dining out"));
-  expect(await screen.findByRole("complementary", { name: "Dining out details" })).toBeTruthy();
+  const details = await screen.findByRole("complementary", { name: "Dining out details" });
+  expect(within(details).getByText("Carried over").nextSibling?.textContent).toBe("₹0");
   expect(screen.queryByRole("region", { name: "Edit target" })).toBeNull();
 });
 
@@ -135,6 +138,27 @@ test("a target that starts later says so, and editing it keeps its start", async
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(sent()).toHaveLength(2));
   expect(sent()[1]).not.toHaveProperty("startMonth");
+});
+
+test("a temporary target names what follows it, and Save and Remove touch only its months", async () => {
+  const usual = { kind: "monthly", behavior: "set_aside", amountCents: 20_000_00, dueDay: null };
+  const target = { ...usual, amountCents: 48_000_00, startMonth: "2026-11", endMonth: "2027-02" };
+  const budget = { ...plan, groups: plan.groups.map(g => ({ ...g, categories: g.categories.map(c => c.categoryName === "Rent" ? { ...c, target, laterTargets: [{ ...usual, startMonth: "2027-03" }] } : c) })) };
+  const calls = serve({ "GET /api/v1/bootstrap": { ...bootstrap, budget }, "PUT /api/v1/budget/targets/c-rent": budget, "DELETE /api/v1/budget/targets/c-rent": budget });
+  renderPage("/budget", <BudgetPage />);
+  fireEvent.click(await screen.findByText("Rent", { selector: "[data-slot=plan-category-name]" }));
+  const edit = async () => fireEvent.click(within(await screen.findByRole("region", { name: "Target" })).getByRole("button", { name: "Edit" }));
+  const { textContent } = await screen.findByRole("region", { name: "Target" });
+  expect(textContent).toContain("From March 2027: Set aside ₹20,000 each month");
+  expect(textContent).not.toContain("Ends after");
+  await edit();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find(c => c.method === "PUT")?.body).toMatchObject({ target }));
+  await edit();
+  fireEvent.change(screen.getByRole("combobox", { name: "Starts" }), { target: { value: "2027-05" } });
+  expect((screen.getByRole("combobox", { name: "Last month" }) as HTMLSelectElement).value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(calls.find(c => c.method === "DELETE")?.path).toMatch(/c-rent\?month=[-\d]+&startMonth=2026-11&endMonth=2027-02$/));
 });
 
 test("the selected month can change without retaining a stale assignment editor", async () => {
@@ -413,4 +437,61 @@ test("the group editor saves one type and clears the other flag", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.find(c => c.method === "PATCH")?.body)
     .toEqual({ name: "Bills", isIncome: false, isInvesting: true }));
+});
+
+const assignFood = async (value: string) => {
+  fireEvent.click((await screen.findAllByRole("button", { name: /Edit assigned amount for Dining out/ }))[0]!);
+  const input = screen.getByRole("textbox", { name: "Assigned to Dining out" });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyDown(input, { key: "Enter" });
+};
+const undoKey = () => fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+const assigned = (calls: Call[]) => calls.filter(c => c.method === "POST").map(c => (c.body as { assignedCents: number }).assignedCents);
+
+test("undo puts back the old assignment once", async () => {
+  const calls = serve({ "POST /api/v1/budget/assign": plan });
+  renderPage("/budget", <BudgetPage />);
+  await assignFood("6000");
+  await screen.findByText("Assigned ₹6,000 to Dining out");
+  undoKey();
+  await screen.findByText("Undid: Assigned ₹6,000 to Dining out");
+  undoKey();
+  // A later save, so a second undo would have been sent before it.
+  await assignFood("7000");
+  await screen.findByText("Assigned ₹7,000 to Dining out");
+  expect(assigned(calls)).toEqual([6_000_00, 5_000_00, 7_000_00]);
+});
+
+test("the next person to sign in cannot undo the last one's edit", async () => {
+  let status = authStatus;
+  const calls = serve({ "GET /api/v1/auth/status": () => status, "POST /api/v1/budget/assign": plan });
+  renderPage("/budget", <><SessionSync /><BudgetPage /></>);
+  await assignFood("6000");
+  await screen.findByText("Assigned ₹6,000 to Dining out");
+  status = { ...authStatus, owner: { username: "sam", name: "Sam" } };
+  window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  await waitFor(() => expect(screen.queryByText("Assigned ₹6,000 to Dining out")).toBeNull());
+  undoKey();
+  await assignFood("7000");
+  await screen.findByText("Assigned ₹7,000 to Dining out");
+  expect(assigned(calls)).toEqual([6_000_00, 7_000_00]);
+});
+
+test("assigning in another month leaves this month's figures alone", async () => {
+  const refresh = deferred<typeof bootstrap>();
+  let reads = 0;
+  const next = { ...plan, month: "2027-01", readyToAssign: 1_100_00 };
+  serve({
+    "GET /api/v1/bootstrap": () => ++reads === 1 ? bootstrap : refresh.promise,
+    "GET /api/v1/budget/plan": next, "POST /api/v1/budget/assign": next,
+  });
+  renderPage("/budget", <BudgetPage />);
+  const ready = () => document.querySelector("[data-slot=ready-to-assign]")?.textContent;
+  await screen.findByText("Dining out", { selector: "[data-slot=plan-category-name]" });
+  fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+  await waitFor(() => expect(ready()).toContain("₹1,100"));
+  await assignFood("6000");
+  await screen.findByText("Assigned ₹6,000 to Dining out");
+  fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+  await waitFor(() => expect(ready()).toContain("₹12,500"));
 });
