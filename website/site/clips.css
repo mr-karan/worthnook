@@ -23,6 +23,7 @@
 .reports { --h: 548; }
 .household { --h: 361; }
 .agent { --h: 429; }
+.wall { --src: 966; --x: 0; --y: 0; --w: 966; --h: 432; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
 .phone { --src: 390; --x: 0; --y: 0; --w: 390; --h: 844; border-radius: 8% / 3.7%; box-shadow: 0 0 0 1px var(--line); }
 
 .pause { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--edge); border-radius: 50%; }
@@ -43,5 +44,6 @@
   .reports { --h: 536; }
   .household { --h: 449; }
   .agent { --h: 544; }
+  .wall { --x: 0; --y: 0; --w: 390; --h: 584; }
   .phone { --x: 0; --y: 0; --w: 390; --h: 844; }
 }

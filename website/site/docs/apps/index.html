@@ -9,7 +9,7 @@
     <link rel="canonical" href="https://worthnook.app/docs/apps/">
     <link rel="alternate" type="text/markdown" href="/docs/apps.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/clips.css?v=1">
+    <link rel="stylesheet" href="/clips.css?v=2">
     <link rel="stylesheet" href="/docs.css?v=a7c810dd">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
@@ -34,7 +34,7 @@
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
-<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-the-example">Start from the example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
+<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-an-example">Start from an example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
     </details>
     <div class="page">
@@ -45,7 +45,7 @@
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
-<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-the-example">Start from the example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
+<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-an-example">Start from an example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
@@ -80,9 +80,21 @@
 </table>
 <p><strong>Read and change</strong> includes reading. Payees and reports are read-only. A change in one area moves figures in others: a new transaction also changes balances, your plan and reports.</p>
 <p>Every app can read the currency, the timezone and the budget month, and can tell that something changed. No app can reach sign-in, people, tokens, backups, the assistant or the server's settings.</p>
-<h2 id="start-from-the-example">Start from the example</h2>
-<p><a href="https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a> puts your bills in a calendar file. It reads bills and nothing else. Copy its folder and change it.</p>
-<p>It makes its types from your server, so your editor knows every request:</p>
+<h2 id="start-from-an-example">Start from an example</h2>
+<p>Each is a small folder. Copy one and change it.</p>
+<table>
+<thead>
+<tr><th>Example</th><th>What it does</th><th>Access</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md">Left to spend</a></td><td>A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase</td><td>Plan: read</td></tr>
+<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/round-up/README.md">Round-up</a></td><td>Rounds up each new purchase and moves the difference to a savings category</td><td>Transactions: read. Plan: read and change</td></tr>
+<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/weekly-note/README.md">Weekly note</a></td><td>Sends what you spent in the last seven days to your phone</td><td>Reports: read</td></tr>
+<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a></td><td>Puts your bills in a calendar file</td><td>Bills: read</td></tr>
+</tbody>
+</table>
+<p><a href="https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md"><img src="https://worthnook.app/media/apps.webp" alt="Left to spend, with what is left for groceries, eating out, transport and fuel" /></a></p>
+<p>The first three are one file each with nothing to install. Bill calendar uses TypeScript and makes its types from your server, so your editor knows every request:</p>
 <div class="copyable"><pre><code class="language-sh">bunx openapi-typescript https://budget.example.com/api/v1/openapi.json -o worthnook.d.ts
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>In that file <code>x-app-access</code> says which areas a request needs. A request without it is closed to apps.</p>

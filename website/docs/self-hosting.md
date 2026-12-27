@@ -81,7 +81,7 @@ location / {
 
 Both replace the `X-Forwarded-*` headers a visitor sends. If your proxy doesn't, leave out `WORTHNOOK_TRUST_PROXY`, or a visitor can get around the login limit. A proxy in a container must join Worthnook's Docker network and use `worthnook:8787`.
 
-A proxy that rewrites the app's scripts, styles or icons blocks updates because the app checks their checksums. You can add to `index.html`.
+A proxy that rewrites the app's scripts, styles or icons blocks updates because the app checks their checksums. It may add to `index.html`, such as an analytics script.
 
 ## Back up
 

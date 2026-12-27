@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Three more example apps: a page for a screen at home that shows what each category has left, a script that rounds up each purchase into savings, and a weekly note of what you spent. The [apps guide](https://worthnook.app/docs/apps/) lists them with the access each one needs.
+
 ### Fixed
 
 - Figures stay on screen if a refresh fails. If the server answers with an error, the page says the figures may be out of date and offers **Try again**.
