@@ -1,39 +1,49 @@
 import { useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { bootstrapQuery } from "@/api/ledger";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { parseUndoRefusal, UndoRefusalLinks } from "@/undo/UndoRefusal";
 import { SettingsField } from "./SettingsField";
 
 export function useAccessPanel<T>(userId: string, path: string) {
+  const client = useQueryClient();
   const query = useQuery({
     queryKey: ["access", userId, path],
     queryFn: ({ signal }) => api.get<T>(path, signal),
     retry: false,
   });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   // Keep one-time secrets out of both query and mutation caches.
   async function run(action: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       await action();
       await query.refetch();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save. Try again.");
+      setError(err);
     } finally {
       setBusy(false);
     }
   }
+  const refusal = error ? parseUndoRefusal(error, client.getQueryData(bootstrapQuery.queryKey)) : null;
+  const errorMessage = error instanceof Error ? error.message : error ? "Could not save. Try again." : "";
   const feedback = <>
     {query.isPending && <p role="status">Loading…</p>}
     {query.isLoadingError && <FieldError role="alert">{query.error.message} <Button variant="link" onClick={() => void query.refetch()}>Retry</Button></FieldError>}
-    {error && <FieldError role="alert">{error}</FieldError>}
+    {refusal ? (
+      <FieldError role="alert" className="flex flex-col gap-1">
+        <span>{refusal.summary}</span>
+        <UndoRefusalLinks refusal={refusal} />
+      </FieldError>
+    ) : errorMessage ? <FieldError role="alert">{errorMessage}</FieldError> : null}
   </>;
   return { data: query.data, busy, run, feedback };
 }

@@ -1,0 +1,635 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { Toaster } from "@/components/ui/toast";
+import { useSession } from "@/hooks/useSession";
+import { setActiveCurrencyMetadata } from "@/lib/money";
+import { OverviewPage } from "@/pages/OverviewPage";
+import { SettingsPage } from "@/pages/SettingsPage";
+import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
+import { UndoProvider, useUndo } from "@/undo/UndoProvider";
+import { ImportPage } from "./ImportPage";
+import type { ImportChoicesPayload, ImportPreviewReport } from "./types";
+
+const ownerStatus = {
+  ...authStatus,
+  authenticated: true,
+  owner: { username: "owner", name: "Owner" },
+  user: { id: "u-owner", username: "owner", name: "Owner", role: "owner" as const },
+};
+
+const memberStatus = {
+  ...ownerStatus,
+  user: { id: "u-member", username: "member", name: "Member", role: "member" as const },
+};
+
+const demoStatus = {
+  ...ownerStatus,
+  demo: { username: "demo", password: "x" },
+};
+
+const loginOffStatus = {
+  ...ownerStatus,
+  authenticated: false,
+};
+
+function makeReport(overrides: Partial<ImportPreviewReport> = {}): ImportPreviewReport {
+  return {
+    accounts: [],
+    refused: [],
+    skipped: [],
+    deleted: [],
+    likelyDuplicates: { count: 0, totalCents: 0, rows: [] },
+    count: 1,
+    transfers: 0,
+    columns: [{ name: "Date", samples: ["2026-12-05"] }, { name: "Amount", samples: ["-310"] }],
+    total: 1,
+    samples: [{
+      row: 2,
+      account: "HDFC Savings",
+      date: "2026-12-05",
+      amountCents: -310_00,
+      cleared: true,
+      payeeName: "Cafe",
+      notes: "Tea",
+      category: null,
+      transferAccount: null,
+    }],
+    sourceAccounts: ["HDFC Savings"],
+    sourceCategories: [],
+    fingerprint: "a".repeat(64) + "." + "b".repeat(64),
+    ...overrides,
+  };
+}
+
+function parseSentChoices(init: RequestInit): ImportChoicesPayload {
+  const form = init.body as FormData;
+  return JSON.parse(String(form.get("choices"))) as ImportChoicesPayload;
+}
+
+function uploadFile(content: string, name = "statement.csv") {
+  const input = screen.getByLabelText("CSV file");
+  const file = new File([content], name, { type: "text/csv" });
+  Object.defineProperty(file, "arrayBuffer", {
+    value: () => Promise.resolve(new TextEncoder().encode(content).buffer),
+  });
+  fireEvent.change(input, { target: { files: [file] } });
+  return file;
+}
+
+beforeEach(() => stubMatchMedia());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+test("ambiguous dates ask before previewing, and Step 1 shows formatted dates as words", async () => {
+  const sent: ImportChoicesPayload[] = [];
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      sent.push(parseSentChoices(init));
+      return makeReport({
+        samples: [{
+          row: 2, account: "statement", date: "2026-12-01", amountCents: -500_00,
+          cleared: true, payeeName: "Shop", notes: null, category: null, transferAccount: null,
+        }],
+        sourceAccounts: ["statement"],
+      });
+    },
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Payee,Amount\n01/12/26,Shop,-500.00\n05/06/26,Cafe,-120.00\n");
+
+  expect(await screen.findByText("Choose how dates are written")).toBeTruthy();
+  expect(screen.getByLabelText(/Day first — 1 Dec 2026/)).toBeTruthy();
+  expect(screen.getByLabelText(/Month first — 12 Jan 2026/)).toBeTruthy();
+  expect(sent).toHaveLength(0);
+  expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByLabelText(/Day first — 1 Dec 2026/));
+  expect(await screen.findByText("1 Dec 2026")).toBeTruthy();
+  expect(sent.at(-1)?.csv.dateOrder).toBe("DMY");
+  expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+test("matching account is suggested as Add to with no balance choice pre-selected, skips Step 3 when clean, and prevents double submit", async () => {
+  const saveDeferred = deferred<{ changeId: number; count: number; backupAt: number }>();
+  let importCalls = 0;
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const lastChoices = parseSentChoices(init);
+      const acc = lastChoices.accounts.find(a => a.name === "HDFC Savings");
+      const balance = acc?.action === "add" ? acc.balance : undefined;
+      return makeReport({
+        accounts: acc?.action === "add" ? [{
+          id: "a-hdfc", name: "HDFC Savings", kind: "savings",
+          beforeCents: 40_000_00,
+          afterCents: balance === "keep" ? 40_000_00 : 39_690_00,
+          oldOpeningBalanceCents: 0,
+          openingBalanceCents: balance === "keep" ? 310_00 : 0,
+          clearedBalanceCents: balance === "keep" ? 40_000_00 : 39_690_00,
+        }] : [],
+        refused: acc?.action === "add" && !balance ? [{ row: 2, code: "balance_mode_needed", reason: "Choose whether to keep today's balance or add on top." }] : [],
+        fingerprint: acc?.action === "add" && balance ? "a".repeat(64) + "." + "b".repeat(64) : null,
+      });
+    },
+    "POST /api/v1/auth/import": () => {
+      importCalls++;
+      return saveDeferred.promise;
+    },
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-05,HDFC Savings,Cafe,-310.00\n");
+
+  const nextToAccounts = await screen.findByRole("button", { name: "Continue to accounts" });
+  await waitFor(() => expect((nextToAccounts as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(nextToAccounts);
+
+  await screen.findByRole("heading", { name: "Match accounts" });
+  expect((screen.getByLabelText("Add to existing") as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByText("Matches existing")).toBeTruthy();
+
+  const keepRadio = screen.getByLabelText(/Keep today’s balance/) as HTMLInputElement;
+  const addRadio = screen.getByLabelText(/Add on top/) as HTMLInputElement;
+  expect(keepRadio.checked).toBe(false);
+  expect(addRadio.checked).toBe(false);
+  expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(keepRadio);
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  // Step 3 was skipped straight to Step 4 Preview.
+  await screen.findByRole("heading", { name: "Preview" });
+  expect(screen.getByText("A backup is made first.")).toBeTruthy();
+
+  const importBtn = screen.getByRole("button", { name: "Import 1 entry" });
+  fireEvent.click(importBtn);
+  fireEvent.click(importBtn);
+
+  expect(importCalls).toBe(1);
+  expect(screen.getByText(/Making a backup first.*slow disk/)).toBeTruthy();
+
+  saveDeferred.resolve({ changeId: 9, count: 1, backupAt: Date.UTC(2026, 11, 27, 10, 0) });
+  await screen.findByRole("heading", { name: "Import complete" });
+  expect(screen.getByRole("link", { name: "View entries" }).getAttribute("href")).toContain("/transactions");
+  expect(screen.getByRole("button", { name: "Undo import" })).toBeTruthy();
+});
+
+test("categories match existing by case/spaces, ask when two share a name, and never suggest a card payment envelope", async () => {
+  const richBootstrap = structuredClone(bootstrap);
+  richBootstrap.categoryGroups.push(
+    { id: "g-personal", name: "Personal", isIncome: false, isInvesting: false, sortOrder: 1 },
+    { id: "g-cards", name: "Credit card payments", isIncome: false, isInvesting: false, sortOrder: 2 },
+  );
+  richBootstrap.categories.push(
+    { id: "c-sub-1", groupId: "g-bills", name: "Subscriptions", color: null, icon: null, hidden: false, sortOrder: 2 },
+    { id: "c-sub-2", groupId: "g-personal", name: "Subscriptions", color: null, icon: null, hidden: false, sortOrder: 0 },
+    { id: "c-card-pay", groupId: "g-cards", name: "Amex", color: null, icon: null, hidden: false, sortOrder: 0 },
+  );
+
+  const sentChoices: ImportChoicesPayload[] = [];
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": richBootstrap,
+    "GET /api/v1/accounts": { accounts: richBootstrap.accounts },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const choices = parseSentChoices(init);
+      sentChoices.push(choices);
+      const salaryChoice = choices.categories.find(c => c.name === "Salary");
+      const refused = salaryChoice?.income === undefined && !salaryChoice?.categoryId
+        ? [{
+            row: 5, code: "inflow_category_kind" as const, reason: "Choose whether Salary is income or refunds.",
+            entry: { row: 5, account: "Checking", date: "2026-12-05", amountCents: 50_000_00, cleared: true, payeeName: "Employer", notes: null, category: "Salary", transferAccount: null },
+          }]
+        : [];
+      return makeReport({
+        sourceAccounts: ["Checking"],
+        sourceCategories: [" dining out ", "Subscriptions", "Amex", "Salary"],
+        refused,
+        fingerprint: refused.length === 0 ? "a".repeat(64) + "." + "b".repeat(64) : null,
+      });
+    },
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Category,Amount\n2026-12-05,Checking,Cafe, dining out ,-310\n2026-12-05,Checking,App,Subscriptions,-200\n2026-12-05,Checking,Fee,Amex,-100\n2026-12-05,Checking,Employer,Salary,50000\n");
+
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to accounts" }));
+  await screen.findByRole("heading", { name: "Match accounts" });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  await screen.findByRole("heading", { name: "Decisions" });
+
+  // Case/space-insensitive match pre-selected existing "Dining out" (c-food).
+  const diningSelect = screen.getByLabelText("dining out") as HTMLSelectElement;
+  expect(diningSelect.value).toBe("cat:c-food");
+
+  // Duplicate existing name "Subscriptions" is NOT pre-selected and asks the user.
+  const subSelect = screen.getByLabelText("Subscriptions") as HTMLSelectElement;
+  expect(subSelect.value).toBe("");
+  expect(screen.getByText(/2 categories are named “Subscriptions”/)).toBeTruthy();
+
+  // Card payment category "Amex" is NEVER suggested or listed in options.
+  const amexSelect = screen.getByLabelText("Amex") as HTMLSelectElement;
+  expect(amexSelect.value).toBe("new_expense");
+  expect(within(amexSelect).queryByRole("option", { name: /Amex/ })).toBeNull();
+
+  // Inflow-only category "Salary" asks Income vs Refunds.
+  const salarySelect = screen.getByLabelText("Salary") as HTMLSelectElement;
+  expect(salarySelect.value).toBe("");
+  expect((screen.getByRole("button", { name: "Continue to preview" }) as HTMLButtonElement).disabled).toBe(true);
+
+  // Resolve both required choices.
+  fireEvent.change(subSelect, { target: { value: "cat:c-sub-1" } });
+  fireEvent.change(salarySelect, { target: { value: "new_income" } });
+
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to preview" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(sentChoices.at(-1)?.categories).toContainEqual({ name: " dining out ", categoryId: "c-food" });
+  expect(sentChoices.at(-1)?.categories).toContainEqual({ name: "Subscriptions", categoryId: "c-sub-1" });
+  expect(sentChoices.at(-1)?.categories).toContainEqual({ name: "Salary", income: true });
+});
+
+test("Step 3 handles inflows without category (grouped + per-row), possible transfers, bad rows, duplicates, and deleted rows", async () => {
+  const richBootstrap = structuredClone(bootstrap);
+  richBootstrap.categoryGroups.push({ id: "g-inc", name: "Income", isIncome: true, isInvesting: false, sortOrder: 1 });
+  richBootstrap.categories.push({ id: "c-sal", groupId: "g-inc", name: "Salary", color: null, icon: null, hidden: false, sortOrder: 0 });
+
+  const sentChoices: ImportChoicesPayload[] = [];
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": richBootstrap,
+    "GET /api/v1/accounts": { accounts: richBootstrap.accounts },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const choices = parseSentChoices(init);
+      sentChoices.push(choices);
+      const decidedInflows = new Set(choices.inflows.map(i => i.row));
+      const paired = choices.pairs.some(([a, b]) => (a === 4 && b === 5) || (a === 5 && b === 4));
+      const leftOutBad = choices.leaveOut.includes(6);
+      const keptDup = choices.keepDuplicates.includes(7);
+      const restoredDel = choices.restoreDeleted.includes(8);
+
+      const refused = [
+        ...(!decidedInflows.has(2) ? [{
+          row: 2, code: "inflow_needs_category" as const, reason: "Choose income or refund and its category.",
+          entry: { row: 2, account: "Checking", date: "2026-12-01", amountCents: 50_000_00, cleared: true, payeeName: "Employer", notes: "Dec", category: null, transferAccount: null },
+        }] : []),
+        ...(!decidedInflows.has(3) ? [{
+          row: 3, code: "inflow_needs_category" as const, reason: "Choose income or refund and its category.",
+          entry: { row: 3, account: "Checking", date: "2026-12-15", amountCents: 5_000_00, cleared: true, payeeName: "Employer", notes: "Bonus", category: null, transferAccount: null },
+        }] : []),
+        ...(!paired ? [
+          {
+            row: 4, code: "possible_transfer" as const, reason: "Choose the matching transfer row or mark this as a separate entry.",
+            entry: { row: 4, account: "Checking", date: "2026-12-02", amountCents: -1_000_00, cleared: true, payeeName: "Transfer", notes: null, category: null, transferAccount: null },
+          },
+          {
+            row: 5, code: "possible_transfer" as const, reason: "Choose the matching transfer row or mark this as a separate entry.",
+            entry: { row: 5, account: "Wallet", date: "2026-12-02", amountCents: 1_000_00, cleared: true, payeeName: "Transfer", notes: null, category: null, transferAccount: null },
+          },
+        ] : []),
+        ...(!leftOutBad ? [{ row: 6, code: "bad_row" as const, reason: "Use a real date in YMD order." }] : []),
+      ];
+
+      const dupRow = {
+        id: "dup-1", accountId: "a-new", matchId: "existing-1",
+        row: 7, account: "Checking", date: "2026-12-03", amountCents: -310_00, cleared: true, payeeName: "Cafe", notes: null, category: null, transferAccount: null,
+      };
+      const delRow = {
+        id: "del-1", accountId: "a-new",
+        row: 8, account: "Checking", date: "2026-12-04", amountCents: -250_00, cleared: true, payeeName: "Bookshop", notes: null, category: null, transferAccount: null,
+      };
+
+      return makeReport({
+        sourceAccounts: ["Checking", "Wallet"],
+        count: 4 + (keptDup ? 1 : 0) + (restoredDel ? 1 : 0),
+        transfers: paired ? 1 : 0,
+        refused,
+        likelyDuplicates: keptDup ? { count: 0, totalCents: 0, rows: [] } : { count: 1, totalCents: 310_00, rows: [dupRow] },
+        deleted: restoredDel ? [] : [delRow],
+        skipped: [
+          ...(leftOutBad ? [{ row: 6, reason: "Left out by you." }] : []),
+          ...(!keptDup ? [{ row: 7, reason: "Likely duplicate." }] : []),
+          ...(!restoredDel ? [{ row: 8, reason: "Deleted since the last import." }] : []),
+        ],
+        fingerprint: refused.length === 0 ? "a".repeat(64) + "." + "b".repeat(64) : null,
+      });
+    },
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-01,Checking,Employer,50000\n2026-12-15,Checking,Employer,5000\n");
+
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to accounts" }));
+  await screen.findByRole("heading", { name: "Match accounts" });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  await screen.findByRole("heading", { name: "Decisions" });
+
+  // 1. Inflows without category: grouped by payee "Employer" (2 entries) -> apply to group, then override one row.
+  const employerSection = screen.getByRole("region", { name: "Employer" });
+  fireEvent.change(within(employerSection).getByLabelText("Inflow kind"), { target: { value: "income" } });
+  fireEvent.click(within(employerSection).getByRole("button", { name: /Change individual rows/ }));
+  const row3Kind = within(employerSection).getAllByLabelText("Inflow kind")[2]!;
+  fireEvent.change(row3Kind, { target: { value: "refund" } });
+
+  // 2. Possible transfer: pair it.
+  fireEvent.click(screen.getByLabelText("Pair as transfer"));
+
+  // 3. Bad row: leaving out is never automatic, person must check it.
+  const leaveOutCheck = screen.getByRole("checkbox", { name: "Leave out row 6" });
+  expect(leaveOutCheck.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(leaveOutCheck);
+
+  // 4. Keep likely duplicate and bring back deleted entry.
+  fireEvent.click(screen.getByRole("checkbox", { name: /3 Dec 2026 · Cafe/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /4 Dec 2026 · Bookshop/ }));
+
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to preview" }) as HTMLButtonElement).disabled).toBe(false));
+  const latest = sentChoices.at(-1)!;
+  expect(latest.inflows).toEqual([
+    { row: 2, category: "Salary", kind: "income" },
+    { row: 3, category: "Rent", kind: "refund" },
+  ]);
+  expect(latest.pairs).toEqual([[4, 5]]);
+  expect(latest.leaveOut).toEqual([6]);
+  expect(latest.keepDuplicates).toEqual([7]);
+  expect(latest.restoreDeleted).toEqual([8]);
+});
+
+test("changed ledger renews preview and lost connection during import asks to check again", async () => {
+  let importAttempt = 0;
+  let dropped = false;
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => {
+      if (dropped) {
+        return makeReport({
+          sourceAccounts: ["Checking"],
+          count: 0,
+          skipped: [{ row: 2, reason: "Already imported." }],
+        });
+      }
+      return makeReport({ sourceAccounts: ["Checking"], count: 1 });
+    },
+    "POST /api/v1/auth/import": () => {
+      importAttempt++;
+      if (importAttempt === 1) {
+        return Response.json({ error: "The file, choices or ledger changed. Preview again.", code: "preview_changed" }, { status: 409 });
+      }
+      dropped = true;
+      throw new TypeError("Failed to fetch");
+    },
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-05,Checking,Cafe,-310\n");
+
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to accounts" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: "Preview" });
+
+  // First attempt: 409 preview_changed -> renews preview and announces it.
+  fireEvent.click(screen.getByRole("button", { name: "Import 1 entry" }));
+  expect(await screen.findByText(/The ledger changed since this preview/)).toBeTruthy();
+
+  // Second attempt: network failure -> says connection dropped, offers Check again.
+  fireEvent.click(screen.getByRole("button", { name: "Import 1 entry" }));
+  expect(await screen.findByText("The connection dropped during the import.")).toBeTruthy();
+  expect(screen.getByText(/We can't tell whether the entries were saved/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(await screen.findByText(/all 1 entries were already imported/i)).toBeTruthy();
+});
+
+test("undo refused shows counts in words and links to entries, bills and accounts on import result and general undo", async () => {
+  const undoErrorBody = {
+    error: "Undo would leave 2 entries and 1 bill with missing data.",
+    code: "projection_invalid",
+    counts: { transactions: 2, recurrences: 1, accounts: 1 },
+    blockers: [
+      { table: "transactions", id: "txn-1" },
+      { table: "transactions", id: "txn-2" },
+      { table: "recurrences", id: "bill-1" },
+      { table: "accounts", id: "a-hdfc" },
+    ],
+  };
+
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => makeReport({ sourceAccounts: ["Checking"], count: 1 }),
+    "POST /api/v1/auth/import": () => ({ changeId: 42, count: 1, backupAt: Date.UTC(2026, 11, 27, 10, 0) }),
+    "POST /api/v1/changes/undo": () => Response.json(undoErrorBody, { status: 422 }),
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-05,Checking,Cafe,-310\n");
+
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to accounts" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Import 1 entry" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Undo import" }));
+
+  expect(await screen.findByText(/2 entries, 1 bill, and 1 account added since/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Entry 1" }).getAttribute("href")).toBe("/transactions?transaction=txn-1&range=all");
+  expect(screen.getByRole("link", { name: "Entry 2" }).getAttribute("href")).toBe("/transactions?transaction=txn-2&range=all");
+  expect(screen.getByRole("link", { name: "Bill" }).getAttribute("href")).toBe("/bills");
+  expect(screen.getByRole("link", { name: "HDFC Savings" }).getAttribute("href")).toBe("/accounts");
+  cleanup();
+
+  // Also verify general undo in UndoProvider shows the same words and links.
+  function TriggerUndo() {
+    const { session } = useSession();
+    const { trackChange } = useUndo();
+    if (session.kind !== "signedIn") return null;
+    return <button type="button" onClick={() => trackChange({ changeId: 42, label: "Tagged 2 entries" })}>Track</button>;
+  }
+  renderPage("/", <TriggerUndo />);
+  fireEvent.click(await screen.findByRole("button", { name: "Track" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+  expect(await screen.findByText(/2 entries, 1 bill, and 1 account added since/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Entry 1" }).getAttribute("href")).toBe("/transactions?transaction=txn-1&range=all");
+  expect(screen.getByRole("link", { name: "Bill" }).getAttribute("href")).toBe("/bills");
+});
+
+test("member, demo, and login-off access rules on Settings, empty Overview, and ImportPage", async () => {
+  for (const status of [memberStatus, demoStatus]) {
+    mockServer({
+      "GET /api/v1/auth/status": status,
+      "GET /api/v1/bootstrap": { ...bootstrap, accounts: [] },
+      "GET /api/v1/overview": {},
+    });
+    renderPage("/settings", <SettingsPage />);
+    await screen.findByRole("heading", { name: "Ledger" });
+    expect(screen.queryByRole("heading", { name: "Import" })).toBeNull();
+    cleanup();
+
+    renderPage("/overview", <OverviewPage />);
+    await screen.findByRole("button", { name: "Add account" });
+    expect(screen.queryByRole("link", { name: "Import CSV" })).toBeNull();
+    cleanup();
+
+    renderPage("/import", <ImportPage />);
+    expect(await screen.findByText(status === demoStatus ? "Import is off in the demo." : "Only the household owner can import a CSV.")).toBeTruthy();
+    cleanup();
+  }
+
+  // Owner with login turned off sees a sign-in prompt on both Settings and /import.
+  mockServer({ "GET /api/v1/auth/status": loginOffStatus });
+  renderPage("/settings", <SettingsPage />);
+  await screen.findByRole("heading", { name: "Import" });
+  expect(screen.getByText(/refuses imports while login is turned off/)).toBeTruthy();
+  cleanup();
+
+  renderPage("/import", <ImportPage />);
+  expect(await screen.findByText("Sign in as the household owner to import a CSV.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+});
+
+test("leaving the page after choosing a file asks for confirmation", async () => {
+  setActiveCurrencyMetadata("INR", 2);
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => makeReport({ sourceAccounts: ["Checking"] }),
+  });
+
+  const router = createMemoryRouter([
+    { path: "/import", element: <ImportPage /> },
+    { path: "/settings", element: <h1>Settings destination</h1> },
+  ], { initialEntries: ["/import"] });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+
+  render(
+    <QueryClientProvider client={client}>
+      <Toaster>
+        <UndoProvider>
+          <RouterProvider router={router} />
+        </UndoProvider>
+      </Toaster>
+    </QueryClientProvider>,
+  );
+
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-05,Checking,Cafe,-310\n");
+  await screen.findByText("5 Dec 2026");
+
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+  expect(await screen.findByText("Leave import?")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+  expect(screen.queryByText("Leave import?")).toBeNull();
+
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+  expect(await screen.findByRole("heading", { name: "Settings destination" })).toBeTruthy();
+});
+
+test("server error codes (backup failed, too many columns, too many lines) show clear next steps, and long lists cap at 5 with Show all", async () => {
+  let mode: "columns" | "lines" | "backup" = "columns";
+  const manyBad = Array.from({ length: 12 }, (_, i) => ({
+    row: i + 2,
+    code: "bad_row" as const,
+    reason: "Use a real date in YMD order.",
+  }));
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => {
+      if (mode === "columns") return Response.json({ error: "Use at most 200 columns.", code: "too_many_columns" }, { status: 422 });
+      if (mode === "lines") return Response.json({ error: "The file has too many lines.", code: "too_many_entries" }, { status: 413 });
+      return makeReport({ sourceAccounts: ["Checking"], refused: manyBad, count: 1 });
+    },
+    "POST /api/v1/auth/import": () => Response.json({ error: "Nothing imported. The backup failed. Disk full.", code: "backup_failed" }, { status: 503 }),
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Amount\n2026-12-05,Checking,-10\n");
+  expect(await screen.findByText("This file has more than 200 columns.")).toBeTruthy();
+
+  mode = "lines";
+  uploadFile("Date,Account,Amount\n2026-12-05,Checking,-10\n");
+  expect(await screen.findByText("This file has too many lines.")).toBeTruthy();
+
+  mode = "backup";
+  uploadFile("Date,Account,Amount\n2026-12-05,Checking,-10\n");
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to accounts" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: "Decisions" });
+
+  // Only the first 5 bad row chips render until "Show all 12" is clicked.
+  expect(screen.getByText("Row 6")).toBeTruthy();
+  expect(screen.queryByText("Row 7")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
+  expect(screen.getByText("Row 13")).toBeTruthy();
+});
+
+test("backup_failed during import says nothing was saved and why", async () => {
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => makeReport({ sourceAccounts: ["Checking"], count: 1 }),
+    "POST /api/v1/auth/import": () => Response.json({ error: "Nothing imported. The backup failed. Disk full.", code: "backup_failed" }, { status: 503 }),
+  });
+
+  renderPage("/import", <ImportPage />);
+  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  uploadFile("Date,Account,Amount\n2026-12-05,Checking,-10\n");
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to accounts" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Import 1 entry" }));
+  expect(await screen.findByText("Nothing was saved because the backup failed.")).toBeTruthy();
+  expect(screen.getByText(/Disk full/)).toBeTruthy();
+});
+
+test("AppsPanel single-change undo refusal also shows counts and links", async () => {
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/tokens/apps": {
+      apps: [{ id: "app-1", name: "Helper", access: { transactions: "change" }, paused: false, expiresAt: null, lastUsedAt: null, changesLeft: 1 }],
+    },
+    "GET /api/v1/tokens/apps/app-1/changes": {
+      changes: [{ id: 10, at: Date.UTC(2026, 6, 1), operation: "create_transaction", undone: false, rows: [{ name: "Cafe", before: null, after: { amountCents: -500 } }] }],
+    },
+    "POST /api/v1/changes/undo": () => Response.json({
+      error: "Someone changed or deleted 1 entry since then.",
+      code: "change_superseded",
+      counts: { transactions: 1 },
+      blockers: [{ table: "transactions", id: "txn-9" }],
+    }, { status: 409 }),
+  });
+
+  renderPage("/settings", <SettingsPage />, "/settings#apps");
+  fireEvent.click(await screen.findByRole("button", { name: "What it changed" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Undo Create transaction/ }));
+  expect(await screen.findByText(/Someone changed or deleted 1 entry since then/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Entry" }).getAttribute("href")).toBe("/transactions?transaction=txn-9&range=all");
+});
