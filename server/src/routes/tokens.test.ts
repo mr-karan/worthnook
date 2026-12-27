@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { test, expect } from "vitest";
 import { createSession, hashToken } from "../auth/sessions.ts";
+import { issueToken } from "../auth/tokens.ts";
 import { apiTokens, users } from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
 
@@ -55,6 +56,18 @@ test.each(["read-only", "full"])("%s API token lifecycle and administration boun
   db.update(apiTokens).set({ expiresAt: null }).where(eq(apiTokens.id, id)).run();
   expect((await send(app, "DELETE", item, undefined, owner)).status).toBe(200);
   expect((await call("GET", "/api/v1/accounts")).status).toBe(401);
+});
+
+test("a token with an access level from a newer version is refused, even on an open server", async () => {
+  for (const requireAuth of [true, false]) {
+    const { app, db } = testApp({ requireAuth });
+    const { token } = issueToken(db, { name: "Newer", scope: "full" });
+    db.run(sql`PRAGMA ignore_check_constraints = ON`);
+    db.run(sql`UPDATE api_tokens SET scope = 'add-expenses'`);
+    for (const [method, url, body] of [["GET", "/api/v1/accounts"], ["POST", "/api/v1/accounts", { name: "Cash" }], ["POST", "/api/v1/mcp", {}], ["POST", "/api/v1/mcp/read-only", {}]] as const) {
+      expect((await send(app, method, url, body, bearer(token))).status, `${method} ${url}`).toBe(401);
+    }
+  }
 });
 
 test("token management requires an owner session even on an open server", async () => {
