@@ -21,6 +21,7 @@ Security fixes target the latest release. Development on the default branch is b
 - Give each integration its own API token, `read-only` or `full`. Choose read-only unless it must write. Worthnook shows a token once. API tokens cannot reach sign-in, people or token administration.
 - Pause or revoke a token in **Settings → Agents**. A paused token returns 403 and a revoked one returns 401. Restoring a backup pauses every restored token.
 - [MCP](server/MCP.md) exposes ledger operations to the client you connect. `/api/v1/mcp/read-only` accepts read-only tokens and never writes. `/api/v1/mcp` can change or delete financial data, so turn on confirmation prompts in clients that support them. Tool results mark ledger text as untrusted data.
+- Notifications go through the push service of each browser's maker, encrypted for one device. That service sees when a message is sent and its size, not its text. Worthnook only sends to the known services of Google, Apple, Mozilla and Microsoft. The key that signs the messages is in the database and its backups.
 - `GET /api/v1/events` tells signed-in clients that the ledger changed. It carries the operation name and no amounts, names or IDs.
 - Configuring a model sends relevant ledger context to that provider for expense drafts and Ask. Agents receive the results of the tools they call. Keep private ledger content out of diagnostic logs.
 

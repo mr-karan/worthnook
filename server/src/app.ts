@@ -119,7 +119,7 @@ export function createApp(ctx: AppContext) {
   app.use("/api/v1/auth/setup", rateLimit({ max: 10, windowMs: 60_000, bucket: "setup", trustProxy }));
   app.use("/api/v1/auth/login", rateLimit({ max: 10, windowMs: 60_000, bucket: "login", trustProxy }));
   app.use("/api/v1/auth/password", rateLimit({ max: 10, windowMs: 60_000, bucket: "password", trustProxy }));
-  for (const path of ["passkeys/login/*", "passkeys/register/*", "recovery/*", "invites/*", "server/assistant/test", "server/alerts/test"]) {
+  for (const path of ["passkeys/login/*", "passkeys/register/*", "recovery/*", "invites/*", "server/assistant/test", "server/alerts/test", "push/test"]) {
     app.use("/api/v1/auth/" + path, rateLimit({ max: 20, windowMs: 60_000, bucket: path, trustProxy }));
   }
   // Mounted after the session gate so an unauthenticated caller cannot spend the owner's model budget.

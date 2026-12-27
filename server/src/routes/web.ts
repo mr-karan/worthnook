@@ -60,10 +60,13 @@ webRouter.get("/app/", (c) => {
   c.header("Cache-Control", "no-cache, must-revalidate");
   return c.html(spaIndex());
 });
-webRouter.get("/app/registerSW.js", (c) => {
-  c.header("Content-Type", "text/javascript");
-  return noCacheFile(c, "registerSW.js");
-});
+// sw.js loads push.js, so an old copy would outlive an update.
+for (const file of ["registerSW.js", "push.js"]) {
+  webRouter.get("/app/" + file, (c) => {
+    c.header("Content-Type", "text/javascript");
+    return noCacheFile(c, file);
+  });
+}
 webRouter.get("/app/manifest.webmanifest", (c) => {
   c.header("Content-Type", "application/manifest+json");
   return noCacheFile(c, "manifest.webmanifest");

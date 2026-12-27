@@ -5,6 +5,7 @@ import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { LEDGER } from "@/api/ledger";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { TopBar } from "./TopBar";
+import { KeepNotified } from "./KeepNotified";
 import { KeepCopy, OfflineBar } from "./Offline";
 import { MobileBottomBar, MobileTopBar } from "./MobileNav";
 import { SideRail } from "./SideRail";
@@ -191,6 +192,7 @@ function SignedInShell() {
       onPointerOver={warmLink} onPointerDown={warmLink} onFocus={warmLink}>
       <WarmPages />
       <KeepCopy />
+      <KeepNotified />
       <SkipLink />
       {isDesktop
         ? <SideRail onOpenAddAccount={shellActions.openAddAccount} onShortcuts={() => setShortcutsOpen(true)}>{actions}</SideRail>

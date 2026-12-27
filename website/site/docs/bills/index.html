@@ -57,7 +57,7 @@
 <figure data-clip="bills"><div class="shot bills"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/bills-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/bills-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/bills-dark.webp"><img src="/media/bills.webp" alt="" loading="lazy"></picture></div><figcaption>Mark paid lowers what is left to pay</figcaption></figure>
 <p>If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. <strong>Recurring charges</strong> lists prices that moved more than 5% and charges that stopped.</p>
 <h2 id="get-alerts-on-your-phone">Get alerts on your phone</h2>
-<p>Worthnook can message you on Telegram when:</p>
+<p>Worthnook can notify you when:</p>
 <ul>
 <li>A bill or card payment is coming up or late. <strong>Remind days before</strong> on each bill sets how early.</li>
 <li>An account will run short in the next 14 days.</li>
@@ -65,9 +65,16 @@
 </ul>
 <p>It checks every hour from 9am to 9pm and sends each alert once.</p>
 <ol>
+<li>Open Worthnook over HTTPS on the phone. On an iPhone or iPad, tap <strong>Share</strong>, choose <strong>Add to Home Screen</strong> and open Worthnook from there.</li>
+<li>In <strong>Settings</strong>, open <strong>Alerts</strong>. Under <strong>Notifications on this device</strong>, choose <strong>Turn on</strong> and allow notifications. A test arrives.</li>
+</ol>
+<p>Tap a notification to open the page that deals with it. The number on the app's icon shows how many alerts are open, on devices that support it. Each person turns notifications on for each of their own devices. Signing out stops them on that device, and so does not opening Worthnook there for 30 days.</p>
+<p>Your browser's maker delivers the notifications, so the server needs internet access. Each message is encrypted and only your device can read it. Names and amounts can show on the lock screen. To hide them, change the notification previews in the phone's settings.</p>
+<h3 id="use-telegram-as-well">Use Telegram as well</h3>
+<ol>
 <li>In Telegram, message <strong>@BotFather</strong>, send <code>/newbot</code> and copy the token.</li>
 <li>Send your new bot any message, so that it can write back.</li>
-<li>In <strong>Settings</strong>, open <strong>Alerts</strong>. Turn on <strong>Send alerts</strong>, paste the token and choose <strong>Save and test</strong>. A test message arrives in Telegram.</li>
+<li>In <strong>Settings</strong>, open <strong>Alerts</strong>. Under <strong>Telegram</strong>, turn on <strong>Send alerts</strong>, paste the token and choose <strong>Save and test</strong>. A test message arrives in Telegram.</li>
 </ol>
 <p>Leave <strong>Chat ID</strong> empty to use the chat that last wrote to the bot. Enter one yourself for a group. Telegram can read these messages, which include names and amounts.</p>
 <h2 id="check-cash-flow">Check cash flow</h2>
