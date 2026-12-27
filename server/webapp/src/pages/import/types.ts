@@ -52,7 +52,7 @@ export interface CsvOptionsPayload {
 
 export type AccountChoicePayload =
   | { name: string; action: "skip" }
-  | { name: string; action: "new"; kind: AccountKind; openingBalanceCents: number; balanceCents?: number }
+  | { name: string; action: "new"; kind: AccountKind; openingBalanceCents?: number; balanceCents?: number }
   | { name: string; action: "add"; accountId: string; balance?: "keep" | "add" };
 
 export interface CategoryChoicePayload {
@@ -68,8 +68,10 @@ export interface InflowChoicePayload {
   kind: "income" | "refund";
 }
 
-export interface ImportChoicesPayload {
-  csv: CsvOptionsPayload;
+/** A CSV needs to be told how it is written. An Actual export only says which currency the person expects. */
+export type ImportChoicesPayload = ImportDecisions & ({ csv: CsvOptionsPayload } | { currency: string });
+
+export interface ImportDecisions {
   accounts: AccountChoicePayload[];
   categories: CategoryChoicePayload[];
   inflows: InflowChoicePayload[];
@@ -137,12 +139,37 @@ export interface ImportPreviewReport {
   moneyInCents: number;
   moneyOutCents: number;
   transfers: number;
-  columns: { name: string; samples: string[] }[];
+  columns?: { name: string; samples: string[] }[];
   total: number;
   samples: ImportEntry[];
   sourceAccounts: string[];
   sourceCategories: string[];
   fingerprint: string | null;
+  /** Only for an Actual export. */
+  fileAccounts?: { name: string; closed: boolean; openingBalanceCents: number; count: number; balanceCents: number }[];
+  incomeCategories?: string[];
+  offBudget?: { name: string; count: number }[];
+  schedules?: number;
+  rules?: number;
+  withoutPlan?: "tracking" | "none" | "ledger_in_use" | "month_start" | null;
+  comparison?: PlanComparison | null;
+  /** The month that gets a planned amount of 0 the file does not have, if that changes a figure. */
+  addedMonth?: string | null;
+}
+
+/** Ready to Assign in both apps for one month. The causes add up to the difference. */
+export interface PlanComparison {
+  month: string;
+  readyCents: number;
+  actualReadyCents: number;
+  cardDebtCents: number;
+  categoriesCents: number;
+  withoutCategoryCents: number;
+  heldCents: number;
+  laterMonthsCents: number;
+  leftOutCents: number;
+  unexplainedCents: number;
+  categories: { name: string; actualCents: number; cents: number }[];
 }
 
 export interface ImportSavedResult {

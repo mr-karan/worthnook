@@ -5,6 +5,7 @@
 ### Added
 
 - Import entries from a CSV file in **Settings → Ledger → Import** (or from an empty ledger). Worthnook detects the file format, asks when dates or accounts need a choice, previews every balance before saving, backs up first, and saves the whole import as one change. **Settings** lists past imports, so you can undo one later. See the [import guide](https://worthnook.app/docs/import/).
+- Import a whole budget from Actual: choose the zip it exports on the same page. Accounts, category groups, entries, transfers, splits and assigned amounts come in as one change. The preview puts Actual's To Budget next to Ready to Assign and says what makes them differ.
 
 ### Changed
 

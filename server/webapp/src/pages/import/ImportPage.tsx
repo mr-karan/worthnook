@@ -23,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
+import type { AccountKind } from "@/lib/types";
 import { isCardPaymentGroup } from "@/pages/transactions/filters";
 import {
   defaultAccountName,
@@ -105,7 +106,21 @@ function buildColumnMapping(columns: DetectedColumns): { mapping: CsvColumnMappi
   return { mapping, duplicateError: null };
 }
 
-const fileSettings = (choices: string | null) => choices && JSON.stringify((JSON.parse(choices) as ImportChoicesPayload).csv);
+function fileSettings(choices: string | null) {
+  if (!choices) return null;
+  const parsed = JSON.parse(choices) as ImportChoicesPayload;
+  return JSON.stringify("csv" in parsed ? parsed.csv : parsed.currency);
+}
+
+/** Actual exports a zip, and a zip starts with these two letters. */
+const isZip = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b;
+
+/** Actual doesn't say what kind an account is, so its name gives the first suggestion. */
+function guessKind(name: string): AccountKind {
+  if (/\b(card|credit|visa|amex|mastercard)\b/i.test(name)) return "credit_card";
+  if (/\bsavings?\b/i.test(name)) return "savings";
+  return /\b(cash|wallet)\b/i.test(name) ? "cash" : "checking";
+}
 
 function LeaveGuard({ dirty }: { dirty: boolean }) {
   const blocker = useBlocker(dirty);
@@ -143,6 +158,7 @@ export function ImportPage() {
   const [step, setStep] = useState<Step>(1);
   const [file, setFile] = useState<File | null>(null);
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  const [isBudget, setIsBudget] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [format, setFormat] = useState<FileFormatState>(EMPTY_FORMAT);
   const [headers, setHeaders] = useState<{ name: string; samples: string[] }[]>([]);
@@ -249,7 +265,7 @@ export function ImportPage() {
         } else {
           next[name] = {
             action: "new",
-            kind: "checking",
+            kind: isBudget ? guessKind(name) : "checking",
             openingText: "",
             accountId: openAccounts[0]?.id ?? "",
           };
@@ -257,10 +273,11 @@ export function ImportPage() {
       }
       return changed ? next : prev;
     });
-  }, [sourceAccounts, openAccounts]);
+  }, [sourceAccounts, openAccounts, isBudget]);
 
   // Sync default category decisions when sourceCategories or existingCategories update.
   const sourceCategories = preview?.sourceCategories ?? [];
+  const incomeCategories = preview?.incomeCategories;
   useEffect(() => {
     if (sourceCategories.length === 0) return;
     setCategoryDecisions(prev => {
@@ -274,6 +291,8 @@ export function ImportPage() {
           next[name] = { mode: "existing", categoryId: matches[0]!.id };
         } else if (matches.length > 1) {
           next[name] = { mode: "undecided" };
+        } else if (incomeCategories?.includes(name)) {
+          next[name] = { mode: "new_income" };
         } else if (inflowOnlyCategories.has(name)) {
           next[name] = { mode: "undecided" };
         } else {
@@ -282,7 +301,7 @@ export function ImportPage() {
       }
       return changed ? next : prev;
     });
-  }, [sourceCategories, existingCategories, inflowOnlyCategories]);
+  }, [sourceCategories, incomeCategories, existingCategories, inflowOnlyCategories]);
 
   // Upgrade a newly-discovered inflow-only category from default new_expense to undecided if the user hasn't picked yet.
   useEffect(() => {
@@ -383,7 +402,7 @@ export function ImportPage() {
   }, [sourceAccounts, accountDrafts]);
 
   const buildChoicesPayload = useCallback((): ImportChoicesPayload | null => {
-    if (!format.dateOrder && columnMapping) return null;
+    if (!isBudget && !format.dateOrder && columnMapping) return null;
     const accountsPayload: AccountChoicePayload[] = [];
     for (const name of sourceAccounts) {
       const draft = accountDrafts[name];
@@ -391,6 +410,10 @@ export function ImportPage() {
       if (draft.action === "skip") {
         accountsPayload.push({ name, action: "skip" });
       } else if (draft.action === "new") {
+        if (isBudget) {
+          accountsPayload.push({ name, action: "new", kind: draft.kind });
+          continue;
+        }
         const opening = parseOpeningBalance(draft.openingText);
         if (opening.cents === null) continue;
         accountsPayload.push({ name, action: "new", kind: draft.kind, openingBalanceCents: opening.cents });
@@ -423,6 +446,17 @@ export function ImportPage() {
       inflowsPayload.push({ row: rowNum, kind: dec.kind, ...(categoryId ? { categoryId } : { category: dec.newCategoryName.trim() }) });
     }
 
+    const decisions = {
+      accounts: accountsPayload,
+      categories,
+      inflows: inflowsPayload,
+      keepDuplicates,
+      restoreDeleted,
+      pairs,
+      ordinary,
+      leaveOut,
+    };
+    if (isBudget) return { currency: currencyCode, ...decisions };
     return {
       csv: {
         encoding: format.encoding,
@@ -435,16 +469,10 @@ export function ImportPage() {
         flipSign: format.flipSign,
         currency: currencyCode,
       },
-      accounts: accountsPayload,
-      categories,
-      inflows: inflowsPayload,
-      keepDuplicates,
-      restoreDeleted,
-      pairs,
-      ordinary,
-      leaveOut,
+      ...decisions,
     };
   }, [
+    isBudget,
     format,
     columnMapping,
     currencyCode,
@@ -467,6 +495,7 @@ export function ImportPage() {
     return payload ? JSON.stringify(payload) : null;
   }, [buildChoicesPayload]);
 
+  const route = isBudget ? "/api/v1/auth/import/actual" : "/api/v1/auth/import";
   const runPreview = useCallback(async (currentFile: File, choices: string) => {
     previewAbort.current?.abort();
     const controller = new AbortController();
@@ -477,7 +506,7 @@ export function ImportPage() {
       const body = new FormData();
       body.set("file", currentFile);
       body.set("choices", choices);
-      const report = await api.postForm<ImportPreviewReport>("/api/v1/auth/import/preview", body, controller.signal);
+      const report = await api.postForm<ImportPreviewReport>(`${route}/preview`, body, controller.signal);
       if (controller.signal.aborted) return null;
       setPreview(report);
       setPreviewedKey(choices);
@@ -489,7 +518,7 @@ export function ImportPage() {
     } finally {
       if (previewAbort.current === controller) setPreviewBusy(false);
     }
-  }, [currencyCode]);
+  }, [currencyCode, route]);
 
   // Automatically preview whenever file or choices change (and date order is settled).
   useEffect(() => {
@@ -543,6 +572,15 @@ export function ImportPage() {
       return;
     }
     const buf = new Uint8Array(await picked.arrayBuffer());
+    const budget = isZip(buf);
+    setIsBudget(budget);
+    if (budget) {
+      setFileError(null);
+      setFile(picked);
+      setBytes(null);
+      setHeaders([]);
+      return;
+    }
     const detected = detectCsv(buf, picked.name, minorDigits);
     setFileError(null);
     setFile(picked);
@@ -637,9 +675,7 @@ export function ImportPage() {
   const canContinueStep1 = Boolean(
     file &&
     !fileError &&
-    columnMapping &&
-    !duplicateColumnError &&
-    format.dateOrder !== null &&
+    (isBudget || (columnMapping && !duplicateColumnError && format.dateOrder !== null)) &&
     preview &&
     !fatalRefused &&
     preview.sourceAccounts.length > 0 &&
@@ -656,7 +692,7 @@ export function ImportPage() {
       const draft = accountDrafts[name];
       if (!draft) return false;
       if (draft.action === "skip") return true;
-      if (draft.action === "new") return parseOpeningBalance(draft.openingText).cents !== null;
+      if (draft.action === "new") return isBudget || parseOpeningBalance(draft.openingText).cents !== null;
       return draft.accountId !== "" && (draft.balance === "keep" || draft.balance === "add");
     }),
   );
@@ -691,7 +727,7 @@ export function ImportPage() {
       body.set("file", file);
       body.set("choices", choicesKey);
       body.set("fingerprint", preview.fingerprint);
-      const saved = await api.postForm<ImportSavedResult>("/api/v1/auth/import", body);
+      const saved = await api.postForm<ImportSavedResult>(route, body);
       setSavedResult(saved);
       setSavedAccounts(preview.accounts.map(a => ({ ...a, name: accountNames.get(a.id) ?? a.name })));
       setStep("done");
@@ -747,6 +783,7 @@ export function ImportPage() {
     resetDecisionState();
     setFile(null);
     setBytes(null);
+    setIsBudget(false);
     setFileError(null);
     setHeaders([]);
     setColumns({ ...EMPTY_COLUMNS, fixedAccount: defaultAccountName("") });
@@ -790,7 +827,7 @@ export function ImportPage() {
         <Card className="max-w-240">
           <CardContent className="flex flex-col items-start gap-3 pt-6">
             <Alert variant="warning">
-              <AlertTitle>Sign in as the household owner to import a CSV.</AlertTitle>
+              <AlertTitle>Sign in as the household owner to import.</AlertTitle>
               <AlertDescription>
                 Login is turned off on this server, so the server refuses imports until you sign in as the owner.
               </AlertDescription>
@@ -810,7 +847,7 @@ export function ImportPage() {
         <PageHeader title="Import" />
         <Card className="max-w-240">
           <CardContent className="flex flex-col items-start gap-3 pt-6">
-            <p>Only the household owner can import a CSV.</p>
+            <p>Only the household owner can import.</p>
             <Link to="/overview" className={buttonVariants({ variant: "outline", size: "sm" })}>Back to Overview</Link>
           </CardContent>
         </Card>
@@ -836,7 +873,7 @@ export function ImportPage() {
     <>
       <LeaveGuard dirty={dirty} />
       <PageHeader
-        title="Import CSV"
+        title="Import"
         actions={<Link to="/settings#ledger" className={buttonVariants({ variant: "ghost", size: "sm" })}>Settings</Link>}
       />
       <div className="flex max-w-240 flex-col gap-4">
@@ -861,6 +898,7 @@ export function ImportPage() {
             headingRef={headingRef}
             file={file}
             fileError={fileError}
+            isBudget={isBudget}
             onFile={picked => void handleFile(picked)}
             currencyCode={currencyCode}
             currencyLocked={currencyLocked}

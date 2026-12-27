@@ -68,13 +68,14 @@ function makeReport(overrides: Partial<ImportPreviewReport> = {}): ImportPreview
   };
 }
 
-function parseSentChoices(init: RequestInit): ImportChoicesPayload {
+type CsvChoices = Extract<ImportChoicesPayload, { csv: unknown }>;
+function parseSentChoices(init: RequestInit): CsvChoices {
   const form = init.body as FormData;
-  return JSON.parse(String(form.get("choices"))) as ImportChoicesPayload;
+  return JSON.parse(String(form.get("choices"))) as CsvChoices;
 }
 
 function uploadFile(content: string, name = "statement.csv") {
-  const input = screen.getByLabelText("CSV file");
+  const input = screen.getByLabelText("File to import");
   const file = new File([content], name, { type: "text/csv" });
   Object.defineProperty(file, "arrayBuffer", {
     value: () => Promise.resolve(new TextEncoder().encode(content).buffer),
@@ -105,7 +106,7 @@ beforeEach(() => stubMatchMedia());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 test("ambiguous dates ask before previewing, and Step 1 shows formatted dates as words", async () => {
-  const sent: ImportChoicesPayload[] = [];
+  const sent: CsvChoices[] = [];
   mockServer({
     "GET /api/v1/auth/status": ownerStatus,
     "GET /api/v1/bootstrap": bootstrap,
@@ -123,7 +124,7 @@ test("ambiguous dates ask before previewing, and Step 1 shows formatted dates as
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Payee,Amount\n01/12/26,Shop,-500.00\n05/06/26,Cafe,-120.00\n");
 
   expect(await screen.findByText("Choose how dates are written")).toBeTruthy();
@@ -171,7 +172,7 @@ test("matching account is suggested as Add to with no balance choice pre-selecte
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Amount\n2026-12-05,HDFC Savings,Cafe,-310.00\n");
 
   const nextToAccounts = await screen.findByRole("button", { name: "Continue to accounts" });
@@ -221,7 +222,7 @@ test("categories match existing by case/spaces, ask when two share a name, and n
     { id: "c-card-pay", groupId: "g-cards", name: "Amex", color: null, icon: null, hidden: false, sortOrder: 0 },
   );
 
-  const sentChoices: ImportChoicesPayload[] = [];
+  const sentChoices: CsvChoices[] = [];
   mockServer({
     "GET /api/v1/auth/status": ownerStatus,
     "GET /api/v1/bootstrap": richBootstrap,
@@ -246,7 +247,7 @@ test("categories match existing by case/spaces, ask when two share a name, and n
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Category,Amount\n2026-12-05,Checking,Cafe, dining out ,-310\n2026-12-05,Checking,App,Subscriptions,-200\n2026-12-05,Checking,Fee,Amex,-100\n2026-12-05,Checking,Employer,Salary,50000\n");
 
   await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
@@ -290,7 +291,7 @@ test("Step 3 handles inflows without category (grouped + per-row), possible tran
   richBootstrap.categoryGroups.push({ id: "g-inc", name: "Income", isIncome: true, isInvesting: false, sortOrder: 1 });
   richBootstrap.categories.push({ id: "c-sal", groupId: "g-inc", name: "Salary", color: null, icon: null, hidden: false, sortOrder: 0 });
 
-  const sentChoices: ImportChoicesPayload[] = [];
+  const sentChoices: CsvChoices[] = [];
   mockServer({
     "GET /api/v1/auth/status": ownerStatus,
     "GET /api/v1/bootstrap": richBootstrap,
@@ -353,7 +354,7 @@ test("Step 3 handles inflows without category (grouped + per-row), possible tran
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Amount\n2026-12-01,Checking,Employer,50000\n2026-12-15,Checking,Employer,5000\n");
 
   await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
@@ -427,7 +428,7 @@ test("changed ledger renews preview and lost connection during import asks to ch
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Amount\n2026-12-05,Checking,Cafe,-310\n");
 
   await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
@@ -471,7 +472,7 @@ test("undo refused shows counts in words and links to entries, bills and account
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Amount\n2026-12-05,Checking,Cafe,-310\n");
 
   await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
@@ -516,11 +517,11 @@ test("member, demo, and login-off access rules on Settings, empty Overview, and 
 
     renderPage("/overview", <OverviewPage />);
     await screen.findByRole("button", { name: "Add account" });
-    expect(screen.queryByRole("link", { name: "Import CSV" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Import" })).toBeNull();
     cleanup();
 
     renderImport();
-    expect(await screen.findByText(status === demoStatus ? "Import is off in the demo." : "Only the household owner can import a CSV.")).toBeTruthy();
+    expect(await screen.findByText(status === demoStatus ? "Import is off in the demo." : "Only the household owner can import.")).toBeTruthy();
     cleanup();
   }
 
@@ -528,11 +529,11 @@ test("member, demo, and login-off access rules on Settings, empty Overview, and 
   mockServer({ "GET /api/v1/auth/status": loginOffStatus });
   renderPage("/settings", <SettingsPage />);
   await screen.findByRole("heading", { name: "Import" });
-  expect(screen.getByText("Sign in as the owner to import a CSV.")).toBeTruthy();
+  expect(screen.getByText("Sign in as the owner to import.")).toBeTruthy();
   cleanup();
 
   renderImport();
-  expect(await screen.findByText("Sign in as the household owner to import a CSV.")).toBeTruthy();
+  expect(await screen.findByText("Sign in as the household owner to import.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
 });
 
@@ -546,7 +547,7 @@ test("leaving the page after choosing a file asks for confirmation", async () =>
 
   renderImport();
 
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Amount\n2026-12-05,Checking,Cafe,-310\n");
   await screen.findByText("5 Dec 2026");
 
@@ -580,7 +581,7 @@ test("server error codes (backup failed, too many columns, too many lines) show 
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Amount\n2026-12-05,Checking,-10\n");
   expect(await screen.findByText("This file has more than 200 columns.")).toBeTruthy();
 
@@ -612,7 +613,7 @@ test("backup_failed during import says nothing was saved and why", async () => {
   });
 
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Amount\n2026-12-05,Checking,-10\n");
   await waitFor(() => expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(false));
   await press("Continue to accounts");
@@ -656,7 +657,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
     "GET /api/v1/auth/status": ownerStatus,
     "GET /api/v1/bootstrap": bootstrap,
     "GET /api/v1/auth/import": () => ({ imports: [
-      ...(undone ? [] : [{ id: 42, at: Date.UTC(2026, 11, 27, 10), count: 7 }]), { id: 40, at: Date.UTC(2026, 10, 2, 10), count: 1 },
+      ...(undone ? [] : [{ id: 42, at: Date.UTC(2026, 11, 27, 10), operation: "import_actual", count: 7 }]), { id: 40, at: Date.UTC(2026, 10, 2, 10), operation: "import_csv", count: 1 },
     ] }),
     "POST /api/v1/changes/undo": (_call: Call, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)));
@@ -670,12 +671,12 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
   });
   renderPage("/settings", <SettingsPage />);
   const list = within(await screen.findByRole("region", { name: "Past imports" }));
-  expect(list.getByText("7 entries")).toBeTruthy();
-  expect(list.getByText("1 entry")).toBeTruthy();
+  expect(list.getByText("7 entries from Actual")).toBeTruthy();
+  expect(list.getByText("1 entry from a CSV")).toBeTruthy();
   const buttons = () => list.getAllByRole("button", { name: /^Undo the import of/ });
 
   fireEvent.click(buttons()[0]!);
-  expect(await list.findByText("Someone changed or deleted 2 entries since then. Undo those changes first.")).toBeTruthy();
+  expect(await list.findByText("Someone changed 2 entries since then. Undo those changes first.")).toBeTruthy();
   expect(list.getByRole("link", { name: /2026 · Rent · -₹28,000\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=t-1&range=all");
   expect(list.getByRole("link", { name: /2026 · No payee · -₹60\.00$/ })).toBeTruthy();
   expect(list.queryByText(/newer import/)).toBeNull();
@@ -691,7 +692,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
 
 test("an account imported before and archived since can be brought back in place", async () => {
   let archived = true;
-  const sent: ImportChoicesPayload[] = [];
+  const sent: CsvChoices[] = [];
   const old = () => ({ ...bootstrap.accounts[0]!, id: "a-old", name: "Old bank", archived });
   mockServer({
     "GET /api/v1/auth/status": ownerStatus,
@@ -711,7 +712,7 @@ test("an account imported before and archived since can be brought back in place
     },
   });
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Account,Payee,Amount\n2026-12-13,Joint,Cafe,-310\n");
   await press("Continue to accounts");
   expect(await screen.findByText("Old bank was made by an earlier import of this account, and is archived now.")).toBeTruthy();
@@ -722,7 +723,7 @@ test("an account imported before and archived since can be brought back in place
 });
 
 test("typing sends the file once, another column is read afresh, and another account asks about its rows again", async () => {
-  const sent: ImportChoicesPayload[] = [];
+  const sent: CsvChoices[] = [];
   mockServer({
     "GET /api/v1/auth/status": ownerStatus,
     "GET /api/v1/bootstrap": bootstrap,
@@ -739,7 +740,7 @@ test("typing sends the file once, another column is read afresh, and another acc
     },
   });
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Seen,Payee,Amount\n2026-12-13,12/13/2026,Cafe,310\n", "Wallet.csv");
   expect(await screen.findByText("Every amount in this file is money in")).toBeTruthy();
 
@@ -756,6 +757,82 @@ test("typing sends the file once, another column is read afresh, and another acc
 
   fireEvent.click(screen.getByLabelText("Add to existing"));
   await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull());
+});
+
+test("an Actual export needs no columns, asks what each account is, and explains where the plan differs", async () => {
+  const sent: any[] = [];
+  let saved: any;
+  const file = { sourceAccounts: ["Bank", "Visa card", "Old savings"], sourceCategories: ["Food", "Salary"], incomeCategories: ["Salary"],
+    fileAccounts: [
+      { name: "Bank", closed: false, openingBalanceCents: 0, count: 3, balanceCents: 900_00 },
+      { name: "Visa card", closed: false, openingBalanceCents: 0, count: 1, balanceCents: -100_00 },
+      { name: "Old savings", closed: true, openingBalanceCents: 0, count: 2, balanceCents: 0 },
+    ], offBudget: [{ name: "House", count: 1 }, { name: "Pension", count: 2 }], schedules: 1, rules: 4, columns: undefined };
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: [] },
+    "POST /api/v1/auth/import/actual/preview": (_call: Call, init: RequestInit) => {
+      const choices = JSON.parse(String((init.body as FormData).get("choices")));
+      sent.push(choices);
+      const ready = choices.accounts.length === 3;
+      return makeReport({ ...file, count: 6, total: 6, withoutPlan: null,
+        refused: ready ? [] : [{ row: 1, code: "account_needed", reason: "Choose an account." }], fingerprint: ready ? "f" : null,
+        accounts: ready ? file.fileAccounts.map(a => ({ id: a.name, name: a.name, kind: "checking" as const, beforeCents: 0, afterCents: a.balanceCents,
+          oldOpeningBalanceCents: 0, openingBalanceCents: 0, clearedBalanceCents: a.balanceCents, addedCents: a.balanceCents })) : [],
+        addedMonth: ready ? "2026-09" : null, comparison: ready ? { month: "2026-12", readyCents: 505_00, actualReadyCents: 480_00, cardDebtCents: 100_00, categoriesCents: -80_00,
+          withoutCategoryCents: 0, heldCents: 0, laterMonthsCents: 0, leftOutCents: 0, unexplainedCents: 5_00, categories: [{ name: "Food", actualCents: 10_00, cents: 90_00 }] } : null });
+    },
+    "POST /api/v1/auth/import/actual": (_call: Call, init: RequestInit) => {
+      saved = JSON.parse(String((init.body as FormData).get("choices")));
+      return { changeId: 5, count: 6, backupAt: Date.UTC(2026, 11, 27) };
+    },
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("PK\u0003\u0004", "budget.zip");
+
+  const stays = within(await screen.findByRole("region", { name: "What stays in Actual" }));
+  expect(stays.getByText(/^The off-budget accounts House and Pension\./)).toBeTruthy();
+  expect(stays.getByText("1 schedule and 4 rules.")).toBeTruthy();
+  expect(screen.queryByText("Columns")).toBeNull();
+  expect(screen.queryByText("How the file is written")).toBeNull();
+  expect(sent[0]).toEqual({ currency: "INR", accounts: [], categories: [], inflows: [], keepDuplicates: [], restoreDeleted: [], pairs: [], ordinary: [], leaveOut: [] });
+
+  await press("Continue to accounts");
+  const card = within(screen.getByRole("region", { name: "Visa card" }));
+  expect((card.getByLabelText("Account type") as HTMLSelectElement).value).toBe("credit_card");
+  expect(card.queryByLabelText(/Balance before first entry/)).toBeNull();
+  expect(card.getByText("-₹100.00")).toBeTruthy();
+  expect(screen.getByText("Closed in Actual")).toBeTruthy();
+  await press("Continue");
+  await press("Continue to preview");
+
+  const plan = within(await screen.findByRole("region", { name: "Your plan in December 2026" }));
+  expect(plan.getAllByRole("definition").map(d => d.textContent)).toEqual(["₹480.00", "₹505.00", "+₹100.00", "-₹80.00", "+₹5.00", "+₹25.00"]);
+  // Whatever the causes don't cover is said, never hidden.
+  expect(plan.getByText("Difference not explained.")).toBeTruthy();
+  expect(plan.getByText(/adds an assigned amount of ₹0\.00 in September 2026/)).toBeTruthy();
+  expect(plan.getByText("₹10.00 in Actual, ₹90.00 here")).toBeTruthy();
+  await press("Import 6 entries");
+  await screen.findByRole("heading", { name: "Import complete" });
+  expect(saved.accounts).toEqual([{ name: "Bank", action: "new", kind: "checking" }, { name: "Visa card", action: "new", kind: "credit_card" },
+    { name: "Old savings", action: "new", kind: "savings" }]);
+  expect(saved.categories).toEqual([{ name: "Salary", income: true }]);
+});
+
+test("a zip that is not from Actual says what to do", async () => {
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: [] },
+    "POST /api/v1/auth/import/actual/preview": () => Response.json({ error: "This is not an export from Actual.", code: "not_actual" }, { status: 422 }),
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("PK\u0003\u0004", "sheet.xlsx");
+  expect(await screen.findByText("This is not an export from Actual.")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Continue to accounts" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 test("a preview that answers late, for an account chosen before, leaves nothing behind", async () => {
@@ -776,7 +853,7 @@ test("a preview that answers late, for an account chosen before, leaves nothing 
     },
   });
   renderImport();
-  await screen.findByRole("heading", { name: "Choose a CSV file" });
+  await screen.findByRole("heading", { name: "Choose a file" });
   uploadFile("Date,Payee,Amount\n2026-12-13,Cafe,-310\n", "Wallet.csv");
   await press("Continue to accounts");
   await screen.findByText("3. Decisions");

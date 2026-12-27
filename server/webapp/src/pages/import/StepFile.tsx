@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { fmtExact } from "@/lib/money";
 import { cn } from "cn";
+import { StaysInActual } from "./BudgetFile";
 import { type DetectedColumns, formatEntryDate, parseDateInOrder } from "./detect";
 import type { DescribedImportError } from "./errors";
 import type {
@@ -62,6 +63,7 @@ export function StepFile({
   headingRef,
   file,
   fileError,
+  isBudget,
   onFile,
   currencyCode,
   currencyLocked,
@@ -83,6 +85,8 @@ export function StepFile({
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   file: File | null;
   fileError: string | null;
+  /** An Actual export knows its own columns, dates and amounts. */
+  isBudget: boolean;
   onFile: (file: File) => void;
   currencyCode: string;
   currencyLocked: boolean;
@@ -146,10 +150,10 @@ export function StepFile({
         <CardHeader>
           <CardTitle>
             <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
-              Choose a CSV file
+              Choose a file
             </h2>
           </CardTitle>
-          <CardDescription>Up to 16 MB and 25,000 entries in {currencyCode}.</CardDescription>
+          <CardDescription>A CSV, or a budget exported from Actual. Up to 16 MB and 25,000 entries in {currencyCode}.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           <div
@@ -170,8 +174,8 @@ export function StepFile({
               ref={inputRef}
               id="csv-file-input"
               type="file"
-              accept=".csv,text/csv,text/plain"
-              aria-label="CSV file"
+              accept=".csv,.zip,text/csv,text/plain,application/zip"
+              aria-label="File to import"
               className="sr-only"
               tabIndex={-1}
               onChange={event => {
@@ -188,7 +192,7 @@ export function StepFile({
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">
-                <p className="text-sm text-muted-foreground">Drop a CSV file here, or choose one from your device.</p>
+                <p className="text-sm text-muted-foreground">Drop a file here, or choose one from your device.</p>
                 <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
                   Choose file
                 </Button>
@@ -204,15 +208,15 @@ export function StepFile({
 
           {file && !fileError && (
             <>
-              {(columns.date === undefined || !(columns.amountMode === "single" ? columns.amount !== undefined : columns.out !== undefined && columns.in !== undefined)) && (
+              {!isBudget && (columns.date === undefined || !(columns.amountMode === "single" ? columns.amount !== undefined : columns.out !== undefined && columns.in !== undefined)) && (
                 <Alert variant="warning"><AlertTitle>Choose the date and amount columns below.</AlertTitle></Alert>
               )}
 
-              {columns.date !== undefined && format.dateOrder === null && !format.dateOrderAmbiguous && (
+              {!isBudget && columns.date !== undefined && format.dateOrder === null && !format.dateOrderAmbiguous && (
                 <Alert variant="warning"><AlertTitle>The date column has no dates in it. Choose another column below.</AlertTitle></Alert>
               )}
 
-              {format.dateOrderAmbiguous && (
+              {!isBudget && format.dateOrderAmbiguous && (
                 <Alert variant={format.dateOrder ? "default" : "warning"}>
                   <AlertTitle>Choose how dates are written</AlertTitle>
                   <AlertDescription className="flex flex-col gap-3 pt-1">
@@ -263,9 +267,9 @@ export function StepFile({
 
               {fatalRefused.length > 0 && (
                 <Alert variant="destructive">
-                  <AlertTitle>Could not read this file with these settings.</AlertTitle>
+                  <AlertTitle>{isBudget ? "There is nothing to import." : "Could not read this file with these settings."}</AlertTitle>
                   <AlertDescription>
-                    {fatalRefused.map(issue => `Row ${issue.row}: ${issue.reason}`).join(" ")}
+                    {fatalRefused.map(issue => isBudget ? issue.reason : `Row ${issue.row}: ${issue.reason}`).join(" ")}
                   </AlertDescription>
                 </Alert>
               )}
@@ -279,7 +283,7 @@ export function StepFile({
                       {preview.samples.length === 1 ? "The first entry" : `The first ${preview.samples.length} entries`}, as they will be saved
                     </h3>
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      {preview.total.toLocaleString()} {preview.total === 1 ? "row" : "rows"} in the file, {fmtExact(preview.moneyOutCents)} out and {fmtExact(preview.moneyInCents)} in
+                      {preview.total.toLocaleString()} {isBudget ? preview.total === 1 ? "entry" : "entries" : preview.total === 1 ? "row" : "rows"} in the file, {fmtExact(preview.moneyOutCents)} out and {fmtExact(preview.moneyInCents)} in
                     </span>
                   </div>
                   <ul className="divide-y rounded-xl border bg-card">
@@ -303,7 +307,9 @@ export function StepFile({
                 </section>
               )}
 
-              {preview && preview.samples.length > 0 && preview.moneyInCents > 0 && preview.moneyOutCents === 0 && (
+              {isBudget && preview && <StaysInActual preview={preview} />}
+
+              {!isBudget && preview && preview.samples.length > 0 && preview.moneyInCents > 0 && preview.moneyOutCents === 0 && (
                 <Alert variant="warning">
                   <AlertTitle>Every amount in this file is money in</AlertTitle>
                   <AlertDescription>If these are purchases, turn on Flip signs below.</AlertDescription>
@@ -312,7 +318,7 @@ export function StepFile({
 
               {badRowCount > 0 && (
                 <p role="status" className="text-sm text-muted-foreground">
-                  {badRowCount.toLocaleString()} {badRowCount === 1 ? "row" : "rows"} could not be read. Change the settings below, or leave {badRowCount === 1 ? "it" : "them"} out later.
+                  {badRowCount.toLocaleString()} {badRowCount === 1 ? "row" : "rows"} could not be read. {isBudget ? "Leave" : "Change the settings below, or leave"} {badRowCount === 1 ? "it" : "them"} out later.
                 </p>
               )}
               {headers.length > 0 && (
@@ -493,7 +499,7 @@ export function StepFile({
                 </section>
               )}
 
-              <details open={settingsOpen || fatalRefused.length > 0} onToggle={event => setSettingsOpen(event.currentTarget.open)} className="border-t pt-4 text-sm">
+              {!isBudget && <details open={settingsOpen || fatalRefused.length > 0} onToggle={event => setSettingsOpen(event.currentTarget.open)} className="border-t pt-4 text-sm">
                 <summary className="focus-ring cursor-pointer rounded-sm font-semibold">How the file is written</summary>
                 <div className="flex flex-col gap-4 pt-4">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -599,7 +605,7 @@ export function StepFile({
                   </FieldContent>
                 </Field>
                 </div>
-              </details>
+              </details>}
             </>
           )}
         </CardContent>

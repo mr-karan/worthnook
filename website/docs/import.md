@@ -1,10 +1,10 @@
-# Import a CSV
+# Import a CSV or an Actual budget
 
-Bring past entries in from your bank or another budget app without typing them by hand. In **Settings**, open **Ledger** and choose **Import CSV**. On an empty ledger, you can also start from the first screen.
+Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from [Actual](https://actualbudget.org) also brings its accounts, category groups, transfers and assigned amounts. In **Settings**, open **Ledger** and choose **Import**. On an empty ledger, you can also start from the first screen.
 
 Only the household owner signed in on the web app can import. This also applies when login is turned off on your server: sign in first. Import is off in the demo.
 
-## What a file needs
+## What a CSV needs
 
 - A CSV file up to 16 MB, with at most 25,000 entries and 200 columns. Split a longer history into smaller files and import them one at a time.
 - Every amount in your ledger's currency. Nothing is converted. On an empty ledger, choose your currency before you start.
@@ -15,7 +15,7 @@ Only the household owner signed in on the web app can import. This also applies 
 
 ## Check the file and choices
 
-1. **File.** Drop or choose your CSV. Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open **How the file is written** for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.
+1. **File.** Drop or choose your file. For a CSV, Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open **How the file is written** for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.
 2. **Accounts.** For each account in the file, choose **New account** (with its type and the balance before the first entry), **Add to existing**, or **Skip**. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose **Keep today’s balance** (for older history, adjusting the starting balance) or **Add on top** (for missing entries).
 3. **Decisions.** Shown only when something needs a choice, with matching rows grouped together:
    - **Categories.** An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A category with only money in asks whether it is income or refunds.
@@ -25,11 +25,34 @@ Only the household owner signed in on the web app can import. This also applies 
    - **Likely duplicates and deleted entries.** Left out unless you choose to keep them or bring them back.
 4. **Preview and save.** Check each account's balance before and after, how many entries come in, and what is left out and why. Choose **Import** to save. Worthnook makes a backup first, then saves everything as one change. A large file can take several seconds on a slow disk. If the ledger changes while you review the preview, the preview renews before anything is saved.
 
+## Move from Actual
+
+In Actual, open **Settings**, choose **Export data**, and give Worthnook the zip file as it is. Exports from versions 25.12 and 26.12 were compared with Actual's own figures: account balances, cleared balances, activity by category and month, and assigned amounts are the same to the cent.
+
+- **Accounts.** Actual doesn't say which accounts are credit cards, so check each account's type. Opening balances come over and always count as cleared. Closed accounts come in archived.
+- **Assigned amounts.** They come in only when your ledger has no accounts or amounts yet, your month starts on the 1st, and the budget isn't a tracking budget. Otherwise only the entries come in.
+- **Transfers** stay transfers. If the two sides have different dates, both take the date the money left. If the amounts differ, you decide.
+- **Splits** become one entry for each part. If the parts don't add up to the total, the rest comes in as an entry without a category.
+- **Off-budget accounts** stay out. Money moved there comes in as an ordinary entry, in the category it has in Actual.
+
+The preview puts Actual's **To Budget** next to **Ready to Assign** and gives an amount for each cause of the difference:
+
+- Actual takes money owed on cards out of To Budget. Here it stays in Ready to Assign until you assign it to the card's payment category.
+- Overspending starts the next month at zero here, and Ready to Assign covers it. In Actual you can carry it over.
+- Actual leaves entries without a category out of To Budget.
+- Money held for next month stays in Ready to Assign here.
+
+If your entries start before your first assigned amount, the import adds an assigned amount of 0 in the month of the first entry. Without it, what those months left in a category would be lost. The preview mentions it, and undo takes it back.
+
+Schedules, rules, goals and notes on categories stay in Actual.
+
 ## Import a newer file later
 
 You can export a wider date range later and import it into the same account. Rows already imported are recognised and skipped, so only new entries come in.
 
 The same file imported into a different account is not recognised as already imported, because two accounts can really have identical entries.
+
+A newer export of the same Actual budget works the same way: entries already imported are recognised by Actual's own IDs. If you changed one in Actual since, the change doesn't come over.
 
 - An entry you already typed by hand with the same account, date and amount is listed as a likely duplicate and left out unless you keep it.
 - An entry you deleted by hand after an earlier import is listed as **Deleted since the last import** and left out unless you bring it back.
@@ -44,4 +67,4 @@ Before every import, Worthnook saves a backup in `backups/imports` on the server
 
 ## What doesn’t come over
 
-Only entries, accounts, categories and payee category memories come over from a CSV. Plan amounts, targets, bills, schedules, tags, attachments, closed accounts and hidden categories are not imported.
+Only entries, accounts, categories and payee category memories come over from a CSV. From a CSV, plan amounts, targets, bills, schedules, tags, attachments, closed accounts and hidden categories are not imported.
