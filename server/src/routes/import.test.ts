@@ -1,10 +1,7 @@
 import { Database } from "bun:sqlite";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { addApp } from "../auth/apps.ts";
 import { issueExpenseToken } from "../auth/expense_tokens.ts";
 import { createSession } from "../auth/sessions.ts";
@@ -12,12 +9,11 @@ import { issueToken } from "../auth/tokens.ts";
 import * as backup from "../backup/online_backup.ts";
 import { restoreGeneration } from "../backup/restore.ts";
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
-import { configureSqliteConnection } from "../db/index.ts";
 import * as schema from "../db/schema.ts";
-import { seedSettings } from "../db/test_database.ts";
 import { periodFlows } from "../repos/overview.ts";
 import { onLedgerChange } from "../repos/command.ts";
 import { send, testApp } from "../test_support.ts";
+import { importLedger } from "../imports/test_support.ts";
 
 const base = "/api/v1/auth/import";
 const columns = { date: 0, amount: 1, account: 2, payee: 3, category: 4, note: 5 };
@@ -27,63 +23,9 @@ const choices = { csv, accounts: [bank] };
 const header = "Date,Amount,Account,Payee,Category,Note\n";
 const coffee = "2025-02-01,-3.10,Bank,Cafe,Food,Tea\n";
 const file = header + coffee;
-const cleanup: (() => void)[] = [];
-afterEach(() => {
-  vi.restoreAllMocks();
-  for (const close of cleanup.splice(0)) close();
-});
-
 function setup(demo = false, currency = "INR") {
-  const dir = mkdtempSync(".csv-test-");
-  const dbPath = join(dir, "test.db"), scheduled = join(dir, "backups");
-  const sqlite = new Database(dbPath);
-  cleanup.push(() => { sqlite.close(); rmSync(dir, { recursive: true }); });
-  configureSqliteConnection(sqlite);
-  const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: "./drizzle" });
-  seedSettings(db, currency);
-  const { app } = testApp({ dbPath, requireAuth: true, backup: { dir: scheduled, intervalHours: 0, keep: 1 },
-    demo: demo ? { username: "demo", password: "test" } : undefined }, db);
-  for (const role of ["owner", "member"] as const) db.insert(schema.users).values({ id: role, username: role, name: role, role }).run();
-  const session = createSession(db, "owner").token;
-  const owner = { cookie: "worthnook_session=" + session };
-  const call = (path: string, body: unknown, method = "POST") => send(app, method, "/api/v1/" + path, body, owner);
-  const upload = async (data: string, options: object, fingerprint?: string) => {
-    const body = new FormData();
-    body.set("file", new File([data], "data.csv"));
-    body.set("choices", JSON.stringify(options));
-    if (fingerprint !== undefined) body.set("fingerprint", fingerprint);
-    const result = await app.request(base + (fingerprint === undefined ? "/preview" : ""), { method: "POST", headers: owner, body });
-    return { status: result.status, body: await result.json() as any };
-  };
-  async function save(data = file, options: object = choices) {
-    const preview = await upload(data, options);
-    expect(preview.status).toBe(200);
-    expect(preview.body.refused).toEqual([]);
-    expect(preview.body.fingerprint).toBeTruthy();
-    const result = await upload(data, options, preview.body.fingerprint);
-    expect(result.status, result.body.error).toBe(200);
-    return { ...result.body, preview: preview.body };
-  }
-  const dump = () => ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions",
-    "recurrences", "payee_categories", "bootstrap_receipts", "saved_reports"].map(name => db.all(sql.raw("SELECT * FROM " + name)));
-  const list = async () => (await send(app, "GET", base, undefined, owner)).body.imports as { id: number; count: number }[];
-  const hour = 3_600_000;
-  /** Moves the ledger and its history an hour back, so the next step comes later. Returns `rows` moved the same way. */
-  const later = (rows: unknown[][]) => {
-    const back = (row: any) => row && Object.fromEntries(Object.entries(row).map(([field, value]) =>
-      [field, /^(created|updated)(_a|A)t$/.test(field) ? Number(value) - hour : value]));
-    for (const { name, field } of db.all<{ name: string; field: string }>(sql`SELECT m.name, c.name AS field FROM sqlite_master m, pragma_table_info(m.name) c
-      WHERE m.type = 'table' AND c.name IN ('created_at', 'updated_at')`)) db.run(sql.raw(`UPDATE "${name}" SET ${field} = ${field} - ${hour}`));
-    for (const { id, rows } of db.select().from(schema.changes).all()) {
-      db.update(schema.changes).set({ rows: rows.map(r => ({ ...r, before: back(r.before), after: back(r.after) })) }).where(eq(schema.changes.id, id)).run();
-    }
-    return rows.map(table => table.map(back));
-  };
-  const entries = () => db.select().from(schema.transactions).all();
-  const history = () => db.select().from(schema.changes).all();
-  const undo = (id: number) => call("changes/undo", { id });
-  return { app, db, dir, dbPath, scheduled, session, owner, call, upload, save, dump, entries, history, undo, list, later };
+  const ledger = importLedger({ demo, currency });
+  return { ...ledger, save: (data = file, options: object = choices) => ledger.save(data, options) };
 }
 
 test("preview has no persistent effects, import sends one event, text stays text and undo restores every table", async () => {
@@ -341,7 +283,7 @@ test("the list has only imports that are not undone, and undo works after the en
   const later = entries().at(-1)!.id;
   const second = await save(file + "2025-02-04,-2,Bank,Store,Food,\n",
     { csv, accounts: [{ name: "Bank", action: "add", accountId: entries()[0]!.accountId, balance: "add" }] });
-  expect(await list()).toEqual([{ id: second.changeId, at: expect.any(Number), count: 1 }, { id: first.changeId, at: expect.any(Number), count: 1 }]);
+  expect(await list()).toEqual([{ id: second.changeId, at: expect.any(Number), operation: "import_csv", count: 1 }, { id: first.changeId, at: expect.any(Number), operation: "import_csv", count: 1 }]);
 
   const { body: { id: undoId } } = await undo(second.changeId);
   expect(await list()).toMatchObject([{ id: first.changeId }]);

@@ -30,7 +30,9 @@ export function superseded(rows: (RowChange & { deleted: boolean })[], first: Re
     return { table, id: String(row.id ?? row.categoryId ?? row.normalizedPayee), ...(month && { month: String(month) }), ...(deleted && { deleted }),
       ...(table === "transactions" && { date: row.date as string, payeeName: row.payeeName as string | null, amountCents: row.amountCents as number }) };
   }));
-  return new DomainError(`Someone changed or deleted ${what} since then. Undo those changes first.`,
+  const gone = rows.filter(row => row.deleted).length;
+  const did = !gone ? "changed" : gone === rows.length ? "deleted" : "changed or deleted";
+  return new DomainError(`Someone ${did} ${what} since then. Undo those changes first.`,
     409, "change_superseded", { ...details, row: first });
 }
 

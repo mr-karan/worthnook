@@ -1,3 +1,4 @@
+import { IMPORT_PREVIEWS, IMPORTS } from "../imports/kinds.ts";
 import { type AppAccess, appAccess } from "./apps.ts";
 
 export type Area = keyof AppAccess;
@@ -56,7 +57,7 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   [{ reports: "read", accounts: "read", bills: "read", plan: "read" }, ["spending_room"]],
 
   // Sign-in, people, devices, tokens and the server itself.
-  [null, ["preview_import", "import_csv", "list_imports", "health", "auth_status", "setup_owner", "login", "logout", "change_password", "get_user", "recovery_login",
+  [null, [...IMPORT_PREVIEWS, ...IMPORTS, "list_imports", "health", "auth_status", "setup_owner", "login", "logout", "change_password", "get_user", "recovery_login",
     "regenerate_recovery_codes", "passkey_login_options", "passkey_login", "passkey_registration_options", "create_passkey",
     "list_passkeys", "rename_passkey", "delete_passkey", "list_members", "remove_member", "create_invite", "revoke_invite",
     "check_invite", "accept_invite", "get_server_settings", "update_assistant", "test_assistant", "update_alerts",

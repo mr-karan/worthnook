@@ -123,7 +123,7 @@ function addTo(map: Map<string, MonthMap>, key: string, month: string, cents: nu
 }
 
 /** Adds up every row through `endDate` in one unsorted scan. GROUP BY would sort them first, for groups of about one row. */
-function monthlyFlows(db: Db, endDate: string, startDay: number, cards: ReadonlySet<string>) {
+function monthlyFlows(db: DbOrTx, endDate: string, startDay: number, cards: ReadonlySet<string>) {
   const activity = new Map<string, MonthMap>();
   const cashSpend = new Map<string, MonthMap>();
   const cardSpend = new Map<string, Map<string, Map<string, CardSpend>>>();
@@ -167,7 +167,7 @@ function monthlyFlows(db: Db, endDate: string, startDay: number, cards: Readonly
 
 type PlanAccountRow = Pick<typeof accounts.$inferSelect, "id" | "name" | "kind" | "archived" | "sortOrder" | "openingBalanceCents">;
 
-function planAccountRows(db: Db): PlanAccountRow[] {
+function planAccountRows(db: DbOrTx): PlanAccountRow[] {
   return db
     .select({
       id: accounts.id,
@@ -181,7 +181,7 @@ function planAccountRows(db: Db): PlanAccountRow[] {
     .all();
 }
 
-export function loadPlanInputs(db: Db, month: string, today: string, openBills?: Occurrence[]) {
+export function loadPlanInputs(db: DbOrTx, month: string, today: string, openBills?: Occurrence[]) {
   const accountRows = planAccountRows(db);
   const cardRows = accountRows.filter((r) => r.kind === "credit_card");
   const budgetCashRows = accountRows.filter((r) => r.kind !== "credit_card");
@@ -257,7 +257,7 @@ export function loadPlanInputs(db: Db, month: string, today: string, openBills?:
     targetsByCat, paymentCategories, months, assigned, ...flows } as const;
 }
 
-export function computeBudgetPlan(db: Db, month: string, today: string, openBills?: Occurrence[], overrides?: ReadonlyMap<string, number>) {
+export function computeBudgetPlan(db: DbOrTx, month: string, today: string, openBills?: Occurrence[], overrides?: ReadonlyMap<string, number>) {
   return projectPlan(loadPlanInputs(db, month, today, openBills), overrides);
 }
 
