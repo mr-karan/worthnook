@@ -11,7 +11,8 @@ export async function addPasskey(currentPassword?: string) {
   const base = "/api/v1/auth/passkeys/register";
   const { options, challengeId } = await api.post<Ceremony<PublicKeyCredentialCreationOptionsJSON>>(
     base + "/options", { currentPassword });
-  const response = await startRegistration({ optionsJSON: options });
+  // Some password managers only let a passkey lock an offline copy if that is asked for when it is made.
+  const response = await startRegistration({ optionsJSON: { ...options, extensions: { ...options.extensions, prf: {} } } });
   await api.post(base + "/verify", { response, challengeId, currentPassword });
 }
 

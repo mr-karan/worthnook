@@ -3,12 +3,13 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
+import { momentText } from "@/lib/dates";
 import { numberError, plainInput, ServerCard, ServerForm, type ServerSettings, useServerForm } from "./serverSettings";
 import { SettingsField } from "./SettingsField";
 
 const EVERY: Record<number, string> = { 0: "Never", 6: "Every 6 hours", 12: "Every 12 hours", 24: "Every day", 168: "Every week" };
 const lastBackup = (at: number | null) =>
-  at === null ? "No backup yet." : `Last backup: ${new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`;
+  at === null ? "No backup yet." : `Last backup: ${momentText(at)}.`;
 
 export function BackupsPanel({ userId }: { userId: string }) {
   return <ServerCard userId={userId} id="backups" title="Backups"

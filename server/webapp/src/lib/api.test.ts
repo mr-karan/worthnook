@@ -5,8 +5,9 @@ import { afterEach, expect, test, vi } from "vitest";
 import { mockServer } from "@/test/harness";
 import { ApiError, UNAUTHORIZED_EVENT, api, formErrors } from "./api";
 import { queryClient } from "./query";
+import { isReachable, setReachable } from "./reach";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 test("a refused session ends it everywhere, but a wrong password stays a form error", async () => {
   const denied = () => Response.json({ error: "Wrong password." }, { status: 401 });
@@ -27,6 +28,43 @@ test("a write whose reply is lost says it may have been saved, and is not sent a
   const send = vi.fn(() => api.post("/api/v1/transactions"));
   await expect(new MutationObserver(queryClient, { mutationFn: send }).mutate()).rejects.toThrow("Could not confirm the change.");
   expect(send).toHaveBeenCalledOnce();
+});
+
+test("a read gives up after 20 seconds, whether the server is silent or stops halfway", async () => {
+  vi.useFakeTimers();
+  // iPhones before iOS 17.4 have no AbortSignal.any.
+  vi.stubGlobal("AbortSignal", { ...AbortSignal, any: undefined, timeout: undefined });
+  const aborted = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason as Error)));
+  const silent = (_: string, init: RequestInit) => aborted(init.signal!);
+  const halfway = (status: number) => async (_: string, init: RequestInit) => new Response(new ReadableStream({
+    start(body) {
+      body.enqueue(new TextEncoder().encode('{"error":'));
+      aborted(init.signal!).catch((reason: unknown) => body.error(reason));
+    },
+  }), { status });
+  for (const server of [silent, halfway(200), halfway(500)]) {
+    mockServer({ "GET /api/v1/bootstrap": () => ({}) });
+    await api.get("/api/v1/bootstrap");
+    expect(isReachable()).toBe(true);
+    vi.stubGlobal("fetch", server);
+    const failed = vi.fn();
+    void api.get("/api/v1/bootstrap").catch(failed);
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(failed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(failed).toHaveBeenCalledWith(new ApiError("Could not reach the server. Try again.", 0));
+    expect(isReachable()).toBe(false);
+  }
+});
+
+test("leaving a page stops its read, and does not mean the server is gone", async () => {
+  vi.stubGlobal("fetch", (_: string, init: RequestInit) => new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason as Error))));
+  setReachable(true);
+  const page = new AbortController();
+  const read = api.get("/api/v1/bootstrap", page.signal);
+  page.abort();
+  await expect(read).rejects.toMatchObject({ name: "AbortError" });
+  expect(isReachable()).toBe(true);
 });
 
 test("a problem with a field the form does not show still reaches the person", () => {

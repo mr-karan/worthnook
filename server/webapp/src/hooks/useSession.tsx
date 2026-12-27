@@ -61,6 +61,12 @@ export function SessionSync() {
     window.addEventListener(UNAUTHORIZED_EVENT, ended);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, ended);
   }, [client]);
+  // A copy of the figures outlives the page, so it goes when the person does. An unreachable server says nothing about that.
+  const username = data?.loggedIn ? data.user?.username ?? data.owner?.username : undefined;
+  useEffect(() => {
+    if (!data || typeof caches === "undefined") return;
+    void caches.has("worthnook-offline").then(async (on) => { if (on) await (await import("@/lib/offlineCopy")).forgetUnless(username); }).catch(() => undefined);
+  }, [data, username]);
   useEffect(() => {
     if (!data?.loggedIn || typeof EventSource === "undefined") return;
     let stream: EventSource | undefined;
