@@ -84,17 +84,18 @@ const actualBudget: Source<z.output<typeof actualChoices>> = {
     return tx => {
       const { currencyCode, minorDigits, salaryDay, timezone } = readSettings(tx);
       if (choices.currency !== currencyCode) throw new DomainError(`Only ${currencyCode} can be imported.`, 422, "currency_mismatch");
+      const skip = new Set(choices.accounts.filter(a => a.action === "skip").map(a => a.name));
       const { entries, refused, skipped, total, known, offBudget, schedules, rules } =
-        actualSource(file, { currency: currencyCode, digits: minorDigits, latest: latestTransactionDate(), leaveOut: choices.leaveOut });
+        actualSource(file, { currency: currencyCode, digits: minorDigits, latest: latestTransactionDate(), leaveOut: choices.leaveOut, skip });
       // Two plans mixed together give figures nobody can explain, and Actual's months always start on the 1st.
-      const withoutPlan = !known.plan ? "tracking" : !known.plan.assigned.length ? "none" : currencyLocked(tx) ? "ledger_in_use" : salaryDay !== 1 ? "month_start" : null;
+      const withoutPlan = !known.plan ? "tracking" : !known.plan.assigned.some(a => a.cents) ? "none" : currencyLocked(tx) ? "ledger_in_use" : salaryDay !== 1 ? "month_start" : null;
       const { place, ...result } = writeImport(tx, entries, choices, known, !withoutPlan);
       refused.push(...result.refused);
       skipped.push(...result.skipped);
       const today = todayInTimezone(timezone);
       const comparison = withoutPlan || refused.length ? null
-        : comparePlans(tx, entries, known, result.accounts.filter(a => a.kind === "credit_card"), place,
-          new Set(choices.accounts.filter(a => a.action === "skip").map(a => a.name)), today.slice(0, 7), today);
+        : comparePlans(tx, entries, known, result.accounts.filter(a => a.kind === "credit_card"), place, skip,
+          today.slice(0, 7), today);
       return { ...result, refused, skipped, total, ...summary(entries, choices), sourceAccounts: [...known.accounts.keys()],
         incomeCategories: [...known.categories.values()].filter(c => c.group.isIncome).map(c => c.name), offBudget, schedules, rules, withoutPlan, comparison,
         fileAccounts: [...known.accounts].map(([name, { archived, openingBalanceCents }]) => ({ name, closed: archived, openingBalanceCents,

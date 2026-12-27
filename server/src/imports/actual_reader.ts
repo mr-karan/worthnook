@@ -8,6 +8,8 @@ import { writeSync } from "node:fs";
 import { crc32, inflateRawSync } from "node:zlib";
 
 const MB = 1024 * 1024, unpacked = 64 * MB;
+// A full 25,000 entries come to about 6 MB.
+const mostText = 24 * MB;
 
 function stop(error: "not_actual" | "too_large" | "too_many_entries" | "unknown_version" | "damaged"): never {
   writeSync(1, JSON.stringify({ error }));
@@ -77,9 +79,14 @@ function read(db: Database) {
     if (stored.some(c => c.hidden) || columns.some(({ name }) => !stored.some(c => c.name === name))) stop("unknown_version");
     if (db.query(`SELECT 1 FROM ${table} WHERE ${columns.map(c => `typeof(${c.name}) NOT IN (${allowed[c.type]})`).join(" OR ")} LIMIT 1`).get()) stop("damaged");
   }
-  const rows = (sql: string, limit: number) => {
-    const found = db.query(`${sql} LIMIT ${limit + 1}`).all();
-    if (found.length > limit) stop("too_many_entries");
+  let size = 0;
+  // Counted row by row, so a small file that repeats a long text stops here and not when the memory is full.
+  const rows = <T = unknown>(sql: string, limit: number) => {
+    const found: T[] = [];
+    for (const row of db.query<T, []>(`${sql} LIMIT ${limit + 1}`).iterate()) {
+      if (found.push(row) > limit) stop("too_many_entries");
+      if ((size += JSON.stringify(row).length) > mostText) stop("too_large");
+    }
     return found;
   };
   const id = (column: string) => `substr(${column}, 1, 100)`, name = (column: string) => `substr(trim(${column}), 1, 201)`;
@@ -88,7 +95,16 @@ function read(db: Database) {
   // The same rows as Actual's own view of the live entries.
   const live = `FROM transactions t LEFT JOIN transactions p ON p.id = t.parent_id AND t.isChild = 1
     WHERE ifnull(t.tombstone, 0) = 0 AND t.date IS NOT NULL AND t.acct IS NOT NULL AND (ifnull(t.isChild, 0) = 0 OR p.tombstone = 0)`;
+  const entries = rows<{ id: string }>(`SELECT ${id("t.id")} AS id, ifnull(t.isParent, 0) AS isParent, iif(t.isChild = 1, ${id("t.parent_id")}, NULL) AS parentId,
+      ${id("t.acct")} AS accountId, ${id("t.category")} AS categoryId, ifnull(t.amount, 0) AS amount, t.date AS date,
+      substr(t.notes, 1, 2001) AS notes, ifnull(t.starting_balance_flag, 0) AS isOpening, ${id("t.transferred_id")} AS otherId,
+      ifnull(t.cleared, 0) AS cleared, ${name("y.name")} AS payee, ${id("y.transfer_acct")} AS payeeAccountId
+    ${live.replace("WHERE", "LEFT JOIN payee_mapping m ON m.id = t.description LEFT JOIN payees y ON y.id = ifnull(m.targetId, t.description) WHERE")}
+    ORDER BY t.date, t.sort_order DESC, t.id`, 50_000);
+  // Actual's own tables can't repeat an ID. A file that does would count an entry twice.
+  if (new Set(entries.map(e => e.id)).size !== entries.length) stop("damaged");
   return {
+    entries,
     budgetType: preference("budgetType"),
     currency: preference("flags.currency") === "true" ? preference("defaultCurrencyCode") : null,
     accounts: rows(`SELECT ${id("id")} AS id, ${name("name")} AS name, ifnull(offbudget, 0) AS offBudget, ifnull(closed, 0) AS closed
@@ -98,12 +114,6 @@ function read(db: Database) {
     categories: rows(`SELECT ${id("id")} AS id, ${name("name")} AS name, ${id("cat_group")} AS groupId, ifnull(hidden, 0) AS hidden
       FROM categories WHERE ifnull(tombstone, 0) = 0 ORDER BY sort_order, id`, 5000),
     merged: rows(`SELECT ${id("id")} AS id, ${id("transferId")} AS target FROM category_mapping WHERE id <> transferId`, 5000),
-    entries: rows(`SELECT ${id("t.id")} AS id, ifnull(t.isParent, 0) AS isParent, iif(t.isChild = 1, ${id("t.parent_id")}, NULL) AS parentId,
-        ${id("t.acct")} AS accountId, ${id("t.category")} AS categoryId, ifnull(t.amount, 0) AS amount, t.date AS date,
-        substr(t.notes, 1, 2001) AS notes, ifnull(t.starting_balance_flag, 0) AS isOpening, ${id("t.transferred_id")} AS otherId,
-        ifnull(t.cleared, 0) AS cleared, ${name("y.name")} AS payee, ${id("y.transfer_acct")} AS payeeAccountId
-      ${live.replace("WHERE", "LEFT JOIN payee_mapping m ON m.id = t.description LEFT JOIN payees y ON y.id = ifnull(m.targetId, t.description) WHERE")}
-      ORDER BY t.date, t.sort_order DESC, t.id`, 50_000),
     assigned: rows(`SELECT month, ${id("category")} AS categoryId, ifnull(amount, 0) AS amount, ifnull(carryover, 0) AS carries
       FROM zero_budgets WHERE category IS NOT NULL AND (ifnull(amount, 0) <> 0 OR ifnull(carryover, 0) <> 0) ORDER BY month, category`, 100_000),
     held: rows(`SELECT ${id("id")} AS month, buffered AS amount FROM zero_budget_months WHERE ifnull(buffered, 0) <> 0`, 5000),

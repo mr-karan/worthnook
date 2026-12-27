@@ -127,7 +127,7 @@ function selectEntries(tx: DbOrTx, rows: Pending[], choices: Choices, skipped: I
     skipped.push({ row: e.row, reason: "Likely duplicate." });
     return false;
   });
-  return { entries, already, alreadyImported, deleted, likelyDuplicates: { count: duplicates.length, totalCents, rows: duplicates } };
+  return { entries, alreadyImported, deleted, likelyDuplicates: { count: duplicates.length, totalCents, rows: duplicates } };
 }
 
 function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[], known?: Known) {
@@ -151,6 +151,13 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
       made.add(id);
     } };
   }
+  /** A budget file knows which categories are income. For a CSV a person says so. */
+  const kindOf = (name: string) => known?.categories.get(name)?.group.isIncome ?? mapping.get(name)?.income;
+  for (const [name, { categoryId, income }] of mapping) {
+    const own = known?.categories.get(name)?.group.isIncome, found = existing.get(categoryId ?? "");
+    if (own === undefined || ((income ?? own) === own && (!categoryId || (found?.income === own && found.group !== cardGroup)))) continue;
+    refused.push({ row: 1, code: "invalid_category", reason: `${name} is ${own ? "an income" : "a spending"} category in this budget. Choose one of the same kind.` });
+  }
   function categoryFor(entry: Entry) {
     function refuse(code: RefusedCode, reason: string) {
       refused.push({ row: entry.row, code, reason, entry });
@@ -163,7 +170,7 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
     }
     const choice = inflow ? undefined : mapping.get(name!);
     const categoryId = inflow?.categoryId ?? choice?.categoryId;
-    const told = choice?.income ?? known?.categories.get(name!)?.group.isIncome;
+    const told = kindOf(name!);
     if (!inflow && !spent.has(name!) && !choice?.categoryId && told === undefined) {
       return refuse("inflow_category_kind", `Choose whether ${name} is income or refunds.`);
     }
@@ -172,7 +179,7 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
     const id = categoryId ?? fresh.id;
     const found = existing.get(id);
     if (found && found.group !== cardGroup &&
-        ((choice?.categoryId && choice.income === undefined) || found.income === income)) return id;
+        ((choice?.categoryId && told === undefined) || found.income === income)) return id;
     if (categoryId || found) return refuse("invalid_category", "Choose a matching category outside the card payment group.");
     fresh.save();
     return id;
@@ -181,7 +188,7 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
   function place(name: string) {
     const mapped = mapping.get(name)?.categoryId;
     if (mapped && existing.has(mapped)) return mapped;
-    const own = make(name, mapping.get(name)?.income ?? known!.categories.get(name)!.group.isIncome);
+    const own = make(name, kindOf(name)!);
     if (!existing.has(own.id)) own.save();
     return own.id;
   }
@@ -245,9 +252,9 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
       rows.push({ ...e, accountId: id, id: stableId("import:entry:" + content + ":" + occurrence) });
     }
   }
-  const { entries, already, alreadyImported, deleted, likelyDuplicates } = selectEntries(tx, rows, choices, skipped);
+  const { entries, alreadyImported, deleted, likelyDuplicates } = selectEntries(tx, rows, choices, skipped);
   const { totals, undecided, count, transfers, place } =
-    writeEntries(tx, entries, known ? { ...choices, ...knownTransfers(known, rows, already, choices, refused) } : choices, refused, known);
+    writeEntries(tx, entries, known ? { ...choices, ...knownTransfers(known, entries, choices, refused) } : choices, refused, known);
   const updated = [];
   for (const [id, choice] of plans) {
     const old = before.get(id);
@@ -290,18 +297,17 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
 }
 
 /** The file knows its transfers, so nothing is guessed from amounts. One whose other side stays out is an ordinary entry. */
-function knownTransfers(known: Known, rows: Pending[], already: Set<string>, choices: Choices, refused: Issue[]) {
-  const here = new Map(rows.map(e => [e.row, e]));
+function knownTransfers(known: Known, entries: Pending[], choices: Choices, refused: Issue[]) {
+  const here = new Set(entries.map(e => e.row));
   const decided = new Set([...choices.ordinary, ...choices.pairs.flat()]);
-  const pairs = known.pairs.filter(([a, b]) => !decided.has(a) && !decided.has(b) && here.has(a) && here.has(b)
-    && already.has(here.get(a)!.id) === already.has(here.get(b)!.id));
+  const pairs = known.pairs.filter(([a, b]) => !decided.has(a) && !decided.has(b) && here.has(a) && here.has(b));
   for (const e of known.unclear) {
-    if (!decided.has(e.row) && here.has(e.row) && !already.has(here.get(e.row)!.id)) {
+    if (!decided.has(e.row) && here.has(e.row)) {
       refused.push({ row: e.row, code: "possible_transfer", reason: "The two sides of this transfer don't match. Choose the matching row or mark this as a separate entry.", entry: e });
     }
   }
   const linked = new Set([...pairs, ...choices.pairs].flat());
-  return { pairs: [...pairs, ...choices.pairs], ordinary: rows.map(e => e.row).filter(row => !linked.has(row)) };
+  return { pairs: [...pairs, ...choices.pairs], ordinary: entries.map(e => e.row).filter(row => !linked.has(row)) };
 }
 
 function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[], known?: Known) {
