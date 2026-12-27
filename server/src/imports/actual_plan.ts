@@ -60,12 +60,16 @@ export function comparePlans(tx: DbOrTx, imported: Entry[], known: Known, cards:
   const same = actualMonth(entries, kept, known, month);
   const plan = computeBudgetPlan(tx, month, today);
   const cells = new Map(plan.groups.flatMap(g => g.categories.map(c => [c.categoryId, c])));
-  const envelopes = cards.map(card => cells.get(canonicalCreditCardPaymentCategoryId(card.id))?.availableCents ?? 0);
+  const payments = new Set(cards.map(card => canonicalCreditCardPaymentCategoryId(card.id)));
+  const envelopes = [...payments].map(id => cells.get(id)?.availableCents ?? 0);
   const names = new Set(cards.map(card => card.name));
   const debt = -sum([...known.accounts].filter(([name]) => names.has(name)).map(([, a]) => a.openingBalanceCents))
     - sum(entries.filter(e => names.has(e.account) && e.date.slice(0, 7) <= month).map(e => e.amountCents));
   // Two categories of the file can go to the same one here.
-  const categories = [...Map.groupBy(actual.available.keys(), idOf)].map(([id, names]) => ({ name: names.join(", "),
+  const sources = Map.groupBy(actual.available.keys(), idOf);
+  // A refund can also go to a category the file does not have.
+  for (const id of cells.keys()) if (!sources.has(id) && !payments.has(id)) sources.set(id, []);
+  const categories = [...sources].map(([id, names]) => ({ name: names.join(", ") || cells.get(id)!.categoryName,
     actualCents: sum(names.map(name => actual.available.get(name)!)), sameCents: sum(names.map(name => same.available.get(name)!)),
     cents: cells.get(id)?.availableCents ?? 0 }));
   const causes = {

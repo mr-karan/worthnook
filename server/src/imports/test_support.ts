@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
@@ -20,7 +21,7 @@ afterEach(() => {
 
 /** A ledger on disk with an owner signed in, and ways to upload a file to one of the import routes. */
 export function importLedger({ demo = false, currency = "INR", path = "", name = "data.csv" } = {}) {
-  const dir = mkdtempSync(".csv-test-");
+  const dir = mkdtempSync(join(tmpdir(), "worthnook-import-"));
   const dbPath = join(dir, "test.db"), scheduled = join(dir, "backups");
   const sqlite = new Database(dbPath);
   cleanup.push(() => { sqlite.close(); rmSync(dir, { recursive: true }); });

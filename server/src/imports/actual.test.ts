@@ -1,11 +1,13 @@
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { withBalances } from "../accounts/balances.ts";
 import * as schema from "../db/schema.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
+import { recordCommand } from "../repos/command.ts";
 import { readActual } from "./actual.ts";
 import figures from "./fixtures/actual.json" with { type: "json" };
 import { importLedger } from "./test_support.ts";
@@ -168,6 +170,14 @@ test("a file that is not a sound export is refused", async () => {
   });
 }, 20_000);
 
+/** Copies a table without its key, so rows can repeat. */
+const twice = (table: string, more: string) => edited("late", db => {
+  for (const { name } of db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'view'").all()) db.run(`DROP VIEW ${name}`);
+  db.run(`CREATE TABLE copy AS SELECT * FROM ${table} UNION ALL ${more}`);
+  db.run(`DROP TABLE ${table}`);
+  db.run(`ALTER TABLE copy RENAME TO ${table}`);
+});
+
 test("a value of the wrong type or size is refused, never converted", async () => {
   await refusals({
     "text as an amount": [statement("UPDATE transactions SET amount = 'abc'"), "damaged"],
@@ -178,6 +188,8 @@ test("a value of the wrong type or size is refused, never converted", async () =
     "bytes as a note": [statement("UPDATE transactions SET notes = x'ff'"), "damaged"],
     "bytes as a name": [statement("UPDATE accounts SET name = x'41'"), "damaged"],
     "text as an assigned amount": [statement("UPDATE zero_budgets SET amount = '5 euros'"), "damaged"],
+    "an entry that is there twice": [twice("transactions", "SELECT * FROM transactions WHERE amount = -9000"), "damaged"],
+    "a payee that is there twice": [twice("payees", "SELECT * FROM payees"), "damaged"],
     "a month that does not exist": [statement("UPDATE zero_budgets SET month = 202613"), "damaged"],
   });
 }, 20_000);
@@ -208,6 +220,25 @@ test("a file cannot fill the memory", async () => {
     "too much text": [statement(`INSERT INTO transactions (id, acct, date, amount, tombstone, notes)
       ${many(20_000, "SELECT 't' || i, (SELECT id FROM accounts), 20260901, -1, 0, printf('%.*c', 1500, 'x') FROM n")}`), "budget_too_large"],
   });
+}, 20_000);
+
+test("a small file that repeats a long text is stopped before it fills the memory", async () => {
+  // 200 payees with one ID turn 250 entries with a long note into 50,000.
+  const file = edited("late", db => {
+    for (const { name } of db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'view'").all()) db.run(`DROP VIEW ${name}`);
+    db.run("DROP TABLE payees");
+    db.run("CREATE TABLE payees (id TEXT, name TEXT, transfer_acct TEXT)");
+    db.run("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) INSERT INTO payees SELECT 'p', 'x', NULL FROM n");
+    db.run(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 249) INSERT INTO transactions (id, acct, date, amount, tombstone, description, notes)
+      SELECT 't' || i, (SELECT id FROM accounts), 20260901, -1, 0, 'p', replace(printf('%.*c', 2000, 'x'), 'x', char(1)) FROM n`);
+  });
+  expect(file.length).toBeLessThan(100_000);
+  await expect(readActual(file)).rejects.toMatchObject({ code: "budget_too_large" });
+  // The reader stops by itself, also where the system does not limit its memory. It took 1.3 GB before it counted.
+  const child = Bun.spawn([process.execPath, `${import.meta.dirname}/actual_reader.ts`], { env: {}, stdin: file, stdout: "pipe", timeout: 15_000 });
+  expect(await new Response(child.stdout).text()).toBe('{"error":"too_large"}');
+  await child.exited;
+  expect(child.resourceUsage()!.maxRSS).toBeLessThan(700 * 1024 * 1024);
 }, 20_000);
 
 test("a query that would take hours is stopped, and the process is gone", async () => {
@@ -375,4 +406,88 @@ test("an account with only an opening balance comes in, once a person has chosen
   expect(body.refused).toMatchObject([{ code: "account_needed" }]);
   await ledger.save(file, await decide(ledger, file));
   expect(ledger.db.select().from(schema.accounts).all().map(a => [a.name, a.openingBalanceCents])).toContainEqual(["Quiet", 4200]);
+});
+
+const mine = (ledger: Ledger, name: string, isIncome: boolean) => {
+  const id = crypto.randomUUID();
+  ledger.db.insert(schema.categoryGroups).values({ id: "group:" + name, name: "Mine " + name, isIncome }).run();
+  ledger.db.insert(schema.categories).values({ id, groupId: "group:" + name, name }).run();
+  return id;
+};
+
+test("a category goes only to one of its own kind, so no planned amount lands on income", async () => {
+  const ledger = setup(), file = fixture("late"), pay = mine(ledger, "Pay", true), fun = mine(ledger, "Play", false);
+  const refused = async (categories: object[]) => (await ledger.upload(file, await decide(ledger, file, { categories }))).body.refused.map((r: any) => r.code);
+  expect(new Set(await refused([{ name: "Food", categoryId: pay }]))).toEqual(new Set(["invalid_category"]));
+  expect(new Set(await refused([{ name: "Salary", categoryId: fun }]))).toEqual(new Set(["invalid_category"]));
+  expect(new Set(await refused([{ name: "Salary", income: false }]))).toEqual(new Set(["invalid_category"]));
+  expect(await refused([{ name: "Food", categoryId: fun }, { name: "Salary", categoryId: pay }])).toEqual([]);
+});
+
+test("a refund to a category the file does not have is part of the comparison", async () => {
+  const ledger = setup(), file = fixture("inflows"), choices = await decide(ledger, file);
+  const inflows = choices.inflows.map((i: any) => ({ ...i, kind: "refund", category: "Brand new" }));
+  expect(inflows.length).toBeGreaterThan(0);
+  const { comparison } = (await ledger.upload(file, { ...choices, inflows })).body;
+  expect(comparison.unexplainedCents).toBe(0);
+  expect(comparison.categories).toMatchObject([{ name: "Brand new", actualCents: 0 }]);
+  expect(comparison.readyCents - comparison.actualReadyCents).toBe(parts(comparison));
+});
+
+test("a transfer without a match that was deleted here does not come up again", async () => {
+  const ledger = setup();
+  const file = edited("cards", db => { db.run("UPDATE transactions SET amount = amount + 5 WHERE id = (SELECT id FROM transactions WHERE amount > 0 AND transferred_id IS NOT NULL AND tombstone = 0 LIMIT 1)"); });
+  const choices = await decide(ledger, file);
+  const { refused } = (await ledger.upload(file, choices)).body, ordinary = refused.map((r: any) => r.row);
+  const inflows = [{ row: refused.find((r: any) => r.entry.amountCents > 0).row, kind: "refund", category: "Food" }];
+  await ledger.save(file, { ...choices, ordinary, inflows });
+  const out = refused.find((r: any) => r.entry.amountCents < 0).entry;
+  const gone = ledger.entries().filter(e => e.amountCents === out.amountCents && e.date === out.date && !e.transferGroupId && !e.categoryId);
+  expect(gone).toHaveLength(1);
+  recordCommand(ledger.db, tx => { tx.delete(schema.transactions).where(eq(schema.transactions.id, gone[0]!.id)).run(); });
+  const { body } = await ledger.upload(file, choices);
+  expect(body.deleted.map((e: any) => e.row)).toEqual([out.row]);
+  expect(body.refused).toEqual([]);
+});
+
+test("a side of a transfer that comes in alone keeps its own date", async () => {
+  const ledger = setup();
+  const file = (day: number) => edited("cards", db => {
+    db.run("UPDATE transactions SET date = ? WHERE id = (SELECT id FROM transactions WHERE amount < 0 AND transferred_id IS NOT NULL AND tombstone = 0 LIMIT 1)", [day]);
+  });
+  const bad = file(20260931), choices = await decide(ledger, bad);
+  const refused = (await ledger.upload(bad, choices)).body.refused.map((r: any) => r.row);
+  expect(refused).toHaveLength(2);
+  const out = (await readActual(bad)).entries.findIndex(e => e.date === 20260931) + 1;
+  expect((await ledger.upload(bad, { ...choices, leaveOut: [out] })).body.refused.map((r: any) => r.code)).toEqual(["inflow_needs_category"]);
+
+  const early = file(20260802), rows = (await readActual(early)).entries, leg = rows.find(e => e.date === 20260802)!, into = rows.find(e => e.id === leg.otherId)!;
+  const from = (await readActual(early)).accounts.find(a => a.id === leg.accountId)!.name;
+  const { body } = await ledger.upload(early, { ...choices, accounts: choices.accounts.map((a: any) => a.name === from ? { name: from, action: "skip" } : a) });
+  const day = String(into.date);
+  expect(body.refused.find((r: any) => r.row === rows.indexOf(into) + 1).entry.date).toBe(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`);
+});
+
+test("what a split leaves over has no category, even if its row still names one", async () => {
+  const ledger = setup();
+  const file = edited("awkward", db => {
+    db.run("UPDATE transactions SET amount = amount - 700, category = (SELECT id FROM categories WHERE name = 'Food' AND tombstone = 0) WHERE isParent = 1 AND tombstone = 0");
+  });
+  const { preview } = await ledger.save(file, await decide(ledger, file));
+  expect(ledger.entries().filter(e => e.amountCents === -700)).toMatchObject([{ categoryId: null }]);
+  expect(preview.comparison.unexplainedCents).toBe(0);
+});
+
+test("a plan with only carry-over switches holds no amounts, and a date from year 1 that is left out does no harm", async () => {
+  const ledger = setup();
+  const file = edited("late", db => {
+    db.run("UPDATE zero_budgets SET amount = 0, carryover = 1");
+  });
+  expect((await ledger.upload(file, await decide(ledger, file))).body).toMatchObject({ withoutPlan: "none", comparison: null });
+  for (const day of [5, 10101, 20269901, -20260101]) {
+    const odd = edited("late", db => { db.run("UPDATE transactions SET date = ? WHERE amount = -9000", [day]); });
+    const choices = await decide(ledger, odd), { refused } = (await ledger.upload(odd, choices)).body;
+    const { status, body } = await ledger.upload(odd, { ...choices, leaveOut: refused.map((r: any) => r.row) });
+    expect([day, status, body.comparison?.unexplainedCents]).toEqual([day, 200, 0]);
+  }
 });

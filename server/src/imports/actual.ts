@@ -34,7 +34,6 @@ const problems: Record<string, ConstructorParameters<typeof DomainError>> = {
 };
 const seconds = 20;
 const memoryKB = 512 * 1024;
-// A full 25,000 entries come to about 6 MB.
 const mostBytes = 24 * 1024 * 1024;
 
 /**
@@ -81,8 +80,10 @@ function unique<T extends { name: string }>(items: T[], longer: (item: T) => str
   });
 }
 
+const ymd = (day: number) => String(day).replace(/^(\d{4})(\d\d)/, "$1-$2-");
+
 /** Turns Actual's rows into entries, and says what the file knows and a CSV would not: transfers, groups, opening balances and the plan. */
-export function actualSource(file: ActualRows, { currency, digits, latest, leaveOut }: { currency: string; digits: number; latest: string; leaveOut: number[] }) {
+export function actualSource(file: ActualRows, { currency, digits, latest, leaveOut, skip }: { currency: string; digits: number; latest: string; leaveOut: number[]; skip: Set<string> }) {
   if (file.currency && file.currency !== currency) throw new DomainError(`This budget is in ${file.currency}. Only ${currency} can be imported.`, 422, "currency_mismatch");
   const scale = 10 ** (digits - fileDigits(file.currency));
   const money = (amount: number) => {
@@ -123,12 +124,13 @@ export function actualSource(file: ActualRows, { currency, digits, latest, leave
     const account = onBudget.get(e.accountId)!.name;
     const pair = other && e.amount && !other.isOpening;
     const same = pair && other.amount === -e.amount && other.otherId === e.id && other.accountId !== e.accountId;
-    // Worthnook gives both sides of a transfer one date, the day the money left.
-    const day = String(same && e.amount > 0 ? other.date : e.date);
-    const date = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`;
+    // Worthnook gives both sides of a transfer one date, the day the money left. A side that comes in alone keeps its own.
+    const shared = ymd(same && e.amount > 0 ? other.date : e.date);
+    const date = other && (left.has(other.row) || skip.has(onBudget.get(other.accountId)!.name)) ? ymd(e.date) : shared;
     const payeeName = (e.payeeAccountId === null ? e.payee : accountNames.get(e.payeeAccountId) ?? e.payee) || (other && onBudget.get(other.accountId)!.name) || null;
-    const category = (!pair && categoryOf(e.categoryId)?.name) || null, amountCents = money(e.amount);
-    all.push({ row: e.row, account, date, amountCents, category });
+    // Actual gives what a split leaves over no category, whatever its row still says.
+    const category = (!pair && !e.isParent && categoryOf(e.categoryId)?.name) || null, amountCents = money(e.amount);
+    all.push({ row: e.row, account, date: shared, amountCents, category });
     if (same && e.amount < 0) pairs.push([e.row, other.row]);
     if (left.has(e.row)) {
       skipped.push({ row: e.row, reason: "Left out by you." });
@@ -144,7 +146,7 @@ export function actualSource(file: ActualRows, { currency, digits, latest, leave
       if (pair && !same) unclear.push(entry);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      refused.push({ row: e.row, code: "bad_row", reason: error.message, text: [account, day, payeeName?.slice(0, 60)].filter(Boolean).join(", ") });
+      refused.push({ row: e.row, code: "bad_row", reason: error.message, text: [account, date, payeeName?.slice(0, 60)].filter(Boolean).join(", ") });
     }
   }
   if (!live.length) refused.push({ row: 1, code: "no_rows", reason: "This budget has no entries." });
