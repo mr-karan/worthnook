@@ -6,7 +6,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 
 ## One ledger
 
-- The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally.
+- The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally. The one copy on a device is `offlineCopy.ts`: read-only, off by default and encrypted so that only the person's passkey opens it. Never store readable figures.
 - The first completed setup atomically claims the household owner; owners can invite household members sharing the same ledger. Store only SHA-256 hashes of random 32-byte session and API tokens. Use the HttpOnly `worthnook_session` cookie with same-origin checks for web writes and scoped Bearer tokens for MCP and API clients.
 - Parse request bodies and query strings with strict Zod objects. Reject unknown keys with 400.
 

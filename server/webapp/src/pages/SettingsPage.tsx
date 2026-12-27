@@ -24,6 +24,7 @@ import { AppearancePanel } from "./settings/AppearancePanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
+import { OfflinePanel } from "./settings/OfflinePanel";
 import { SecurityPanel } from "./settings/SecurityPanel";
 import { SettingsField } from "./settings/SettingsField";
 import { TagsPanel } from "./settings/TagsPanel";
@@ -46,6 +47,7 @@ export function SettingsPage() {
     { id: "security", label: "Security", content: <>
       <AccountPanel />
       {user && <SecurityPanel userId={user.id} hasPassword={data?.hasPassword !== false} />}
+      {user && !data?.demo && <OfflinePanel userId={user.id} username={user.username} />}
     </> },
   ];
   const current = sections.find(section => "#" + section.id === hash)

@@ -1,5 +1,7 @@
 // Same-origin /api/v1/* transport. Auth is the HttpOnly session cookie, so script never holds a credential.
 
+import { setReachable } from "./reach";
+
 export const UNAUTHORIZED_EVENT = "worthnook:unauthorized";
 
 export class ApiError extends Error {
@@ -96,16 +98,21 @@ async function errorFrom(res: Response): Promise<ApiError> {
   return new ApiError(detail || `Request failed (${res.status})`, res.status, body);
 }
 
+// A phone that lost its way home gets no refusal, only silence.
+const READ_TIMEOUT_MS = 20_000;
+
 /** A network error can also mean the reply was lost after a successful write. */
 export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const method = init.method ?? "GET";
   const headers = new Headers(init.headers);
   if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const signal = method === "GET" ? AbortSignal.any([AbortSignal.timeout(READ_TIMEOUT_MS), ...(init.signal ? [init.signal] : [])]) : init.signal;
   let res: Response;
   try {
-    res = await fetch(path, { cache: "no-cache", ...init, headers, credentials: "same-origin" });
+    res = await fetch(path, { cache: "no-cache", ...init, signal, headers, credentials: "same-origin" });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
+    setReachable(false);
     throw new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not confirm the change. Check before trying again.", 0);
   }
   // Auth calls answer 401 as a form error, so only other paths end the session.
@@ -113,7 +120,12 @@ export async function send(path: string, init: RequestInit = {}): Promise<Respon
     window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
     throw new ApiError("Your session ended. Log in again.", 401);
   }
-  if (!res.ok) throw await errorFrom(res);
+  if (!res.ok) {
+    const error = await errorFrom(res);
+    setReachable(res.status < 502 || error.details !== null);
+    throw error;
+  }
+  setReachable(true);
   return res;
 }
 
