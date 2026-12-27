@@ -34,6 +34,8 @@ export const csvOptions = z.strictObject({
 type Options = z.output<typeof csvOptions>;
 type Format = Options & { digits: number; latest: string; amountPattern: RegExp };
 const limit = 25_000;
+const maxColumns = 200;
+const maxValueChars = 64;
 const unclosed = "Unclosed quote.";
 const months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
@@ -64,6 +66,7 @@ function* records(text: string, delimiter: string) {
         }
         fields.push(text.slice(start, i));
       }
+      if (fields.length > maxColumns) throw new DomainError(`Use at most ${maxColumns} columns.`, 422, "too_many_columns", { row });
       if (text[i] === delimiter) { i++; continue; }
       if (i < text.length && text[i] !== "\r" && text[i] !== "\n") {
         reason = "Unexpected text after a closing quote.";
@@ -78,12 +81,12 @@ function* records(text: string, delimiter: string) {
   }
 }
 
-/** Only the ledger's own currency sign or code may stand next to an amount. */
+/** Only the ledger's own currency sign or code may stand next to an amount. No two parts match the same spaces, so a padded cell takes linear time. */
 function amountPattern(currency: string) {
   const sign = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
     .formatToParts(0).find(part => part.type === "currency")!.value;
-  const mark = `(?:${RegExp.escape(sign)}|${currency})?`;
-  return new RegExp(`^(\\()?([+-])?\\s*${mark}\\s*([+-])?(.+?)\\s*${mark}(\\))?\\s*(dr|cr)?$`, "i");
+  const mark = `(?:(?:${RegExp.escape(sign)}|${currency})\\s*)?`;
+  return new RegExp(`^(\\()?([+-])?\\s*${mark}([+-])?(\\d[\\d.,'\\s]*)${mark}(\\))?(dr|cr)?$`, "i");
 }
 
 function amount(value: string, { decimal, grouping, digits, amountPattern }: Format) {
@@ -91,7 +94,7 @@ function amount(value: string, { decimal, grouping, digits, amountPattern }: For
   const signs = [open, before, after, side].filter(Boolean);
   if (signs.length > 1 || Boolean(open) !== Boolean(close)) throw new Error("Use one sign: a minus, brackets, or Dr and Cr.");
   const negative = ["(", "-", "dr"].includes(signs[0]?.toLowerCase() ?? "");
-  const parts = number.split(decimal);
+  const parts = number.trimEnd().split(decimal);
   const [whole = "", fraction = ""] = parts;
   const groups = grouping ? whole.split(grouping) : [whole];
   const grouped = groups.join(",");
@@ -133,15 +136,20 @@ function entry(row: number, fields: string[], o: Format): Entry {
     if (i !== undefined && fields[i]!.length > NAME_MAX_CHARS) throw new Error(`Names can have at most ${NAME_MAX_CHARS} characters.`);
     return get(i);
   };
+  const short = (i: number | undefined) => {
+    const value = get(i);
+    if (value.length > maxValueChars) throw new Error(`Dates and amounts can have at most ${maxValueChars} characters.`);
+    return value;
+  };
   const account = c.fixedAccount ?? name(c.account);
   if (!account) throw new Error("Missing account.");
   if (c.currency !== undefined && get(c.currency) !== o.currency) throw new Error(`Currency must be ${o.currency}.`);
-  const date = parseDate(get(c.date), o.dateOrder, o.latest);
+  const date = parseDate(short(c.date), o.dateOrder, o.latest);
   let cents: number;
-  if (c.amount !== undefined) cents = amount(get(c.amount), o);
+  if (c.amount !== undefined) cents = amount(short(c.amount), o);
   else {
-    const out = get(c.out) ? amount(get(c.out), o) : 0;
-    const into = get(c.in) ? amount(get(c.in), o) : 0;
+    const out = get(c.out) ? amount(short(c.out), o) : 0;
+    const into = get(c.in) ? amount(short(c.in), o) : 0;
     if (out < 0 || into < 0 || (out && into) || (!get(c.out) && !get(c.in))) throw new Error("Use one non-negative amount in money in or money out.");
     cents = into - out;
   }
@@ -167,9 +175,10 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
   let columns: { name: string; samples: string[] }[] = [];
   let record = 0, total = 0;
   for (const { row, fields, reason } of records(text, options.delimiter)) {
-    if (++record < options.headerRow) continue;
+    if (++record > options.headerRow + limit * 2) throw new DomainError("The file has too many lines.", 413, "too_many_entries", { row });
+    if (record < options.headerRow) continue;
     if (record === options.headerRow || (record === 1 && !options.headerRow)) {
-      columns = fields.map((name, i) => ({ name: options.headerRow ? name : String(i + 1), samples: [] }));
+      columns = fields.map((name, i) => ({ name: options.headerRow ? name.slice(0, NAME_MAX_CHARS) : String(i + 1), samples: [] }));
       if (record === options.headerRow) {
         if (reason) refused.push({ row, reason });
         continue;
@@ -187,7 +196,7 @@ export function readCsv(bytes: Uint8Array, options: Options, digits: number, lat
       if (reason) throw new Error(reason);
       if (fields.length !== columns.length) throw new Error(`Expected ${columns.length} columns, found ${fields.length}.`);
       if (fields.some(s => s.includes("\0"))) throw new Error("Unexpected null character.");
-      if (total <= 5) fields.forEach((value, i) => columns[i]!.samples.push(value));
+      if (total <= 5) fields.forEach((value, i) => columns[i]!.samples.push(value.slice(0, NAME_MAX_CHARS)));
       if (!options.columns) continue;
       if (Object.values(options.columns).some(i => typeof i === "number" && i >= fields.length)) throw new Error("A chosen column is missing.");
       entries.push(entry(row, fields, format));

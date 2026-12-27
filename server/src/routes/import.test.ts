@@ -445,3 +445,8 @@ test("a newer export for an account imported before says to add to it", async ()
   const { body } = await upload(file + "2025-02-03,-1,Bank,Cafe,Food,\n", choices);
   expect(body).toMatchObject({ fingerprint: null, refused: [{ reason: expect.stringMatching(/Bank was imported before. Add to it/) }] });
 });
+
+test("with login turned off nobody can import", async () => {
+  const { app } = testApp({ requireAuth: false });
+  for (const path of [base, base + "/preview"]) expect((await app.request(path, { method: "POST", body: "x" })).status).toBe(401);
+});

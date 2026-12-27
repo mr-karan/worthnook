@@ -73,3 +73,15 @@ test("blank lines and spare separators are ignored, and only chosen rows are lef
   const open = readCsv(Buffer.from('d;a\n"2025-01-31;1\n2025-01-31;2'), csvOptions.parse({ currency: "INR", columns, delimiter: ";" }), 2, "2026-12-31", [2]);
   expect(open).toMatchObject({ refused: [{ row: 2 }], skipped: [] });
 });
+
+test("padded cells, endless columns and empty lines are refused quickly", () => {
+  const spaces = " ".repeat(100_000), start = performance.now();
+  for (const line of [`2025-01-31;1${spaces}x`, `2025-01-31;-${spaces}x`, `2025-01-31${spaces}x;1`, `2025-01-31 1${spaces}:;1`]) {
+    expect(read("d;a\n" + line).refused).toMatchObject([{ row: 2, reason: expect.stringContaining("64") }]);
+  }
+  expect(read(`d;a\n2025-01-31;1${spaces}`).entries).toHaveLength(1);
+  expect(() => read("d;a\n" + ";".repeat(1_000_000))).toThrow("200 columns");
+  expect(() => read("d;a\n" + "\n".repeat(1_000_000))).toThrow("too many lines");
+  expect(read(`d;${"x".repeat(100_000)}\n2025-01-31;${"1".repeat(100_000)}`).columns[1]).toEqual({ name: "x".repeat(200), samples: ["1".repeat(200)] });
+  expect(performance.now() - start).toBeLessThan(1000);
+});
