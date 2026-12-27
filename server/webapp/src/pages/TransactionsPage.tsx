@@ -105,7 +105,7 @@ export function TransactionsPage() {
       if (searchInput.trim()) next.set("q", searchInput);
       else next.delete("q");
       setSearchParams(next, { replace: true });
-    }, 250);
+    }, 150);
     return () => clearTimeout(timer);
   }, [searchInput, search, searchParams, setSearchParams]);
 
