@@ -6,7 +6,7 @@ Updating does not change the database's structure. To go back to 0.10.0, start t
 
 - Themes: 0.10.0 ignores the theme you chose and shows its own look, in the light or dark you chose.
 - Notifications: 0.10.0 sends none to phones and computers, and keeps the list of devices. Signing out there still ends them on that device. If you restore a backup there, the list stays in it. This version clears it, so that a restored copy does not notify people.
-- Offline figures: 0.10.0 cannot open the encrypted copy in a browser, and does not delete it when you sign out. To delete it, turn **Offline figures** off before you go back.
+- Offline figures: 0.10.0 cannot open the encrypted copy in a browser, and does not delete it when you sign out. To delete it, turn **Offline figures** off before you go back. It cannot send expenses that are waiting on a device either, so send those first.
 
 ### Added
 
