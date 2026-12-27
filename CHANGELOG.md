@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.0] - 2026-12-27
 
-Updating from 0.9.0 adds one empty table, for access that only adds expenses, and one empty column in the change history. It changes no entries. To go back to 0.9.0, start the old version on the same database. It refuses these tokens, and keeps the expenses they added.
+Updating from 0.9.0 adds one empty table, for access that only adds expenses, and one empty column in the change history. It changes no entries. To go back to 0.9.0, start the old version on the same database. It refuses these tokens, and keeps the expenses they added. If you restore a backup there, it does not pause these tokens, so pause or revoke them after you update again.
 
 ### Added
 
