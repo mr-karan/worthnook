@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+Updating from 0.8.0 adds one empty table, for saved reports. To go back to 0.8.0 or 0.7.0, start the old version again. You do not need to restore a backup. The old version ignores saved reports and keeps them. In the old version, `GET /changes` (`list_changes`) fails on a page that includes a change to a saved report. The app does not use it.
+
 ### Added
 
+- **Saved reports** total a trip or a project. Filter Activity, choose **Save as report** and give it a name. In **Reports**, **Saved** shows what you spent, less refunds, by category, day or month, and merchant. Choose a figure to see its transactions. Without an end date, the report keeps growing.
+- If you delete a category or account that a report uses, the report names it and shows no total until you edit its filters.
+- In Activity, a custom period can have only a start or only an end.
+- Over HTTP and MCP, agents can list, read, create, change and delete saved reports.
 - In Activity, the **Except category** filter leaves out the categories you choose.
 - Activity's account filter now lists archived accounts, after the others.
 - Over HTTP and MCP, a transaction search accepts `totals=spending`. It returns the total spent, less refunds, split by category, payee and day or month, and the largest purchases.
