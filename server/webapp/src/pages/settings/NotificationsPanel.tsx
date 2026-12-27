@@ -35,7 +35,10 @@ export function NotificationsPanel() {
             <p className="min-w-0 flex-1">On.</p>
             <Button variant="outline" disabled={busy} onClick={() => void change(turnPushOff, false)}>Turn off</Button>
           </div>
-          : <Button className="self-start" disabled={busy} onClick={() => void change(turnPushOn, true)}>Turn on</Button>}
+          : <>
+            <p>Names and amounts can show on the lock screen.</p>
+            <Button className="self-start" disabled={busy} onClick={() => void change(turnPushOn, true)}>Turn on</Button>
+          </>}
     {error && <FieldError role="alert">{error}</FieldError>}
   </AccessPanel>;
 }

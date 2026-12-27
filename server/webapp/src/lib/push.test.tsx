@@ -32,6 +32,7 @@ test("one tap turns notifications on and sends a test, and another turns them of
   const { pushManager, clearAppBadge } = stubPush();
   const { calls } = server();
   renderPage("/", <NotificationsPanel />);
+  await screen.findByText("Names and amounts can show on the lock screen.");
   fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
   await screen.findByRole("button", { name: "Turn off" });
   expect(made(calls)).toEqual(["GET push", "PUT push", "POST push/test"]);
