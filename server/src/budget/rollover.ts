@@ -41,7 +41,7 @@ export interface RolloverResult {
 const at = (map: Map<string, MonthMap> | undefined, key: string, month: string) =>
   map?.get(key)?.get(month) ?? 0;
 
-/** The rounding remainder goes to the largest spender so the parts add up. */
+/** The rounding remainder goes to the largest spender, or the lowest card id of several, so the parts add up the same way each time. */
 function allocate(cents: number, cards: Map<string, CardSpend>, gross: number): Map<string, number> {
   const shares = new Map<string, number>();
   if (cents === 0 || gross === 0) return shares;
@@ -51,7 +51,8 @@ function allocate(cents: number, cards: Map<string, CardSpend>, gross: number): 
     const share = Math.floor((cents * spend.grossCents) / gross);
     shares.set(card, share);
     given += share;
-    if (largest === null || spend.grossCents > (cards.get(largest)?.grossCents ?? 0)) largest = card;
+    const lead = largest === null ? 1 : spend.grossCents - cards.get(largest)!.grossCents;
+    if (lead > 0 || (lead === 0 && card < largest!)) largest = card;
   }
   if (largest !== null) shares.set(largest, (shares.get(largest) ?? 0) + cents - given);
   return shares;

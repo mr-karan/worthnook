@@ -49,6 +49,17 @@ test("credit overspending is split across cards by their spend, and the parts ad
   expect(icici).toBe(133);
 });
 
+test.each([[["hdfc", "icici"]], [["icici", "hdfc"]]])("cards that spent the same share a remainder the same way in any order (%s)", (order) => {
+  const rolled = rollEnvelopes(input({
+    paymentCategories: new Map([["pay-icici", "icici"], ["pay-hdfc", "hdfc"]]),
+    activity: new Map([["food", monthMap({ "2026-07": -200 })]]),
+    assigned: new Map([["food", monthMap({ "2026-07": 199 })]]),
+    cardSpend: new Map([["food", new Map([["2026-07", new Map(order.map(card => [card, { grossCents: 100, netCents: 100 }]))]])]]),
+  }));
+  expect(rolled.envelopes.get("pay-hdfc")?.availableCents).toBe(99);
+  expect(rolled.envelopes.get("pay-icici")?.availableCents).toBe(100);
+});
+
 test("paying a card beyond its envelope is cash overspending on that envelope", () => {
   const rolled = rollEnvelopes(input({
     categoryIds: [],
