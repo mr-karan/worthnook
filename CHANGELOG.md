@@ -22,7 +22,7 @@ Updating from 0.8.0 adds one empty table, for saved reports, and one column, for
 
 ### Fixed
 
-- Average spending and average assigned, in **Auto-Assign** and **Plan payday**, now start after the last empty month. Before, importing old transactions counted the empty months in between and made every average too low. If you have one whole month without transactions, these averages now ignore everything before it.
+- Average spending and average assigned, in **Auto-Assign** and **Plan payday**, now start after the last empty month. Before, importing old transactions counted the empty months in between and made every average too low. If a month in between has no spending and nothing assigned, these averages now ignore everything before it.
 
 ## [0.8.0] - 2026-12-27
 
