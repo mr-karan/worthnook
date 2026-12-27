@@ -9,6 +9,7 @@ import { readOwner, type User } from "../auth/owner.ts";
 import { planAndBills } from "../bills/summary.ts";
 import { accounts, bootstrapReceipts, categories, categoryGroups, settings as ledgerSettings } from "../db/schema.ts";
 import { householdToday, readSettings, SETTINGS_ID } from "../ledger/settings.ts";
+import { ownerConfig } from "../server_settings.ts";
 import { monthContaining } from "../month.ts";
 import { searchTransactions } from "../transactions/search.ts";
 import { monthField } from "./_fields.ts";
@@ -34,7 +35,7 @@ export const bootstrapRouter = new Hono<AppEnv>();
 /** Everything a client paints on launch, in one round trip. */
 operation(bootstrapRouter, "GET", "/", "bootstrap",
   "Get the budget, bills, accounts, categories and recent transactions in one request.", query, (c, input) =>
-    c.json(bootstrap(c.get("db"), c.get("config").ai.enabled, c.get("session")?.user, input.month)));
+    c.json(bootstrap(c.get("db"), ownerConfig(c.get("db"), c.get("config")).ai.enabled, c.get("session")?.user, input.month)));
 
 function bootstrap(db: Db, aiEnabled: boolean, user?: User, requested?: string) {
   const settings = readSettings(db);

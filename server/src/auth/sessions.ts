@@ -237,7 +237,7 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
     if (admin) {
       const session = c.get("session");
       if (!session) return unauthorized();
-      const ownerOnly = tokenAdmin || path.startsWith("/api/v1/auth/invites") ||
+      const ownerOnly = tokenAdmin || path.startsWith("/api/v1/auth/invites") || path.startsWith("/api/v1/auth/server") ||
         (c.req.method === "DELETE" && path.startsWith("/api/v1/auth/members/"));
       if (ownerOnly && session.user.role !== "owner") return forbidden();
     }

@@ -21,15 +21,10 @@ Worthnook can message you on Telegram when:
 It checks every hour from 9am to 9pm and sends each alert once.
 
 1. In Telegram, message **@BotFather**, send `/newbot` and copy the token.
-2. Send your new bot any message. Then open `https://api.telegram.org/bot<token>/getUpdates` and copy the number after `"chat":{"id":`.
-3. Add both to the `.env` file next to `docker-compose.yml`, then run `docker compose up -d --wait`.
+2. Send your new bot any message, so that it can write back.
+3. In **Settings**, open **Alerts**. Turn on **Send alerts**, paste the token and choose **Save and test**. A test message arrives in Telegram.
 
-```sh
-WORTHNOOK_TELEGRAM_BOT_TOKEN=123456:your-token
-WORTHNOOK_TELEGRAM_CHAT_ID=123456789
-```
-
-`docker compose logs worthnook` shows `alerts_ready` once the bot can reach you. Telegram can read these messages, which include names and amounts.
+Leave **Chat ID** empty to use the chat that last wrote to the bot. Enter one yourself for a group. Telegram can read these messages, which include names and amounts.
 
 ## Check cash flow
 

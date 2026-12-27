@@ -1,9 +1,11 @@
-import { eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 
 import { currencyMinorDigits } from "../config.ts";
 import type { AppConfig } from "../config.ts";
 import type { DbOrTx } from "../repos/command.ts";
-import { settings } from "../db/schema.ts";
+import { accounts, budgets, categoryTargets, changes, recurrences, settings, transactions } from "../db/schema.ts";
+import { DomainError } from "../errors.ts";
+import type { RowChange } from "./journal.ts";
 import { todayInTimezone } from "../time.ts";
 
 export const SETTINGS_ID = "household";
@@ -15,18 +17,37 @@ export interface LedgerSettings {
   timezone: string;
 }
 
-/** First boot stores the env's currency and timezone; later boots refuse a different currency, because every stored integer relies on its scale. */
+/** First boot stores the server's currency and timezone. After that both change only in the app. */
 export function ensureLedgerSettings(db: DbOrTx, config: Pick<AppConfig, "defaultCurrency" | "timezone">): void {
-  const existing = db.select().from(settings).where(eq(settings.id, SETTINGS_ID)).get();
-  if (!existing) {
-    db.insert(settings).values({ id: SETTINGS_ID, currencyCode: config.defaultCurrency, timezone: config.timezone })
-      .onConflictDoNothing().run();
-    return;
+  db.insert(settings).values({ id: SETTINGS_ID, currencyCode: config.defaultCurrency, timezone: config.timezone })
+    .onConflictDoNothing().run();
+}
+
+const AMOUNTS = { accounts, transactions, budgets, category_targets: categoryTargets, recurrences };
+
+/** Stored amounts are whole minor units, so they only mean something in the currency they were entered in. */
+export function currencyLocked(db: DbOrTx): boolean {
+  return Object.values(AMOUNTS).some(table => db.select({ one: sql`1` }).from(table).limit(1).get());
+}
+
+/** Also catches an undo that would bring an old currency back under newer amounts. */
+export function refuseCurrencyChange(tx: DbOrTx, rows: RowChange[]) {
+  if (!rows.some(({ table, before, after }) => table === "settings" && before && after && before.currencyCode !== after.currencyCode)) return;
+  const added = (name: string) => rows.filter(row => row.table === name && !row.before).length;
+  if (Object.entries(AMOUNTS).some(([name, table]) => tx.select({ n: count() }).from(table).get()!.n > added(name))) {
+    throw new DomainError("The currency can't change once the ledger holds accounts or amounts.", 409, "currency_locked");
   }
-  if (existing.currencyCode !== config.defaultCurrency) {
-    throw new Error(
-      `ledger currency is locked to ${existing.currencyCode}; refusing WORTHNOOK_DEFAULT_CURRENCY=${config.defaultCurrency}`,
-    );
+}
+
+/** Undoing a change from before the currency moved would bring its amounts back under the wrong one. */
+export function refuseOldCurrency(db: DbOrTx, change: { id: number; rows: RowChange[] }) {
+  if (!change.rows.some(row => Object.hasOwn(AMOUNTS, row.table))) return;
+  const [moved] = db.all<{ currency: string }>(sql`SELECT row.value ->> '$.before.currencyCode' AS currency
+    FROM ${changes}, json_each(${changes.rows}) AS row
+    WHERE ${changes.id} > ${change.id} AND row.value ->> '$.table' = 'settings'
+      AND row.value ->> '$.before.currencyCode' <> row.value ->> '$.after.currencyCode' ORDER BY ${changes.id} LIMIT 1`);
+  if (moved && moved.currency !== readSettings(db).currencyCode) {
+    throw new DomainError(`This change was made in ${moved.currency}. The ledger now uses ${readSettings(db).currencyCode}.`, 409, "currency_locked");
   }
 }
 

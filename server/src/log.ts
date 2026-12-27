@@ -1,4 +1,4 @@
-// Every line is scanned for the live value of any secret-looking env var and redacts it, whatever the field name.
+// Every line is scanned for the live value of any secret-looking env var, and for keys saved in the app, and redacts it, whatever the field name.
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -24,9 +24,16 @@ function secretEnvValues(): string[] {
   return values;
 }
 
+const savedSecrets = new Set<string>();
+
+/** Keeps a key an owner saved in the app out of every later line. */
+export function redactFromLogs(secret: string | null | undefined): void {
+  if (secret && secret.length >= 6) savedSecrets.add(secret);
+}
+
 function redact(text: string): string {
   let safe = text;
-  for (const secret of secretEnvValues()) {
+  for (const secret of [...secretEnvValues(), ...savedSecrets]) {
     safe = safe.split(secret).join("[redacted]");
   }
   return safe;

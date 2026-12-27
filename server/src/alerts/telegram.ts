@@ -5,6 +5,7 @@ import type { Db } from "../db/index.ts";
 import { sentAlerts } from "../db/schema.ts";
 import { readSettings } from "../ledger/settings.ts";
 import { log } from "../log.ts";
+import { ownerConfig } from "../server_settings.ts";
 import { currentAlerts } from "./alerts.ts";
 
 const HOUR_MS = 60 * 60_000;
@@ -19,6 +20,18 @@ async function telegram({ botToken, chatId }: Telegram, method: string, body: ob
     body: JSON.stringify({ chat_id: chatId, ...body }), signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
   if (!response?.ok) throw new Error(response ? `Telegram answered ${response.status}` : "Could not reach Telegram");
+  return response.json() as Promise<{ result?: unknown }>;
+}
+
+export const sendTestMessage = (to: Telegram) =>
+  telegram(to, "sendMessage", { text: "Worthnook will message you here when something needs attention." });
+
+/** The person who last wrote to the bot, so nobody has to look up a chat number. */
+export async function findChat(botToken: string): Promise<string | null> {
+  const { result } = await telegram({ botToken, chatId: "" }, "getUpdates");
+  const updates = Array.isArray(result) ? result as { message?: { chat?: { id?: number } } }[] : [];
+  const id = updates.findLast(update => update.message?.chat?.id !== undefined)?.message?.chat?.id;
+  return id === undefined ? null : String(id);
 }
 
 /** Sends each alert once, and again only if it goes away and comes back. */
@@ -42,16 +55,18 @@ export async function sendNewAlerts(db: Db, config: Pick<AppConfig, "telegram" |
 }
 
 export async function startAlerts(db: Db, config: AppConfig): Promise<void> {
-  if (!config.telegram) return log.info("alerts_disabled");
-  const run = () => sendNewAlerts(db, config).catch((error: unknown) =>
+  // Read each time, because an owner can change the bot in the app.
+  const run = () => sendNewAlerts(db, ownerConfig(db, config)).catch((error: unknown) =>
     log.error("alerts_failed", { err: error instanceof Error ? error.message : String(error) }));
   setInterval(run, HOUR_MS).unref();
+  const { telegram: bot } = ownerConfig(db, config);
+  if (!bot) return log.info("alerts_disabled");
   try {
     // Prove the bot can reach the chat now, not on the day a bill is missed.
-    await telegram(config.telegram, "getChat");
+    await telegram(bot, "getChat");
     log.info("alerts_ready");
   } catch (error) {
-    log.error("alerts_failed", { err: error instanceof Error ? error.message : String(error), advice: "Check WORTHNOOK_TELEGRAM_BOT_TOKEN and WORTHNOOK_TELEGRAM_CHAT_ID, and send the bot a message first." });
+    log.error("alerts_failed", { err: error instanceof Error ? error.message : String(error), advice: "Check the bot token and chat ID in Settings, under Alerts, and send the bot a message first." });
     return;
   }
   await run();

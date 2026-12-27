@@ -220,15 +220,13 @@
             <button class="copy" type="button" hidden>Copy</button>
           </div>
           <h3>Or run these commands</h3>
-          <p>Change INR and Asia/Kolkata to your currency and time zone. You can’t change the currency later.</p>
           <div class="command">
             <pre><code>mkdir worthnook &amp;&amp; cd worthnook
 curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
-printf 'WORTHNOOK_DEFAULT_CURRENCY=INR\nWORTHNOOK_TIMEZONE=Asia/Kolkata\n' &gt; .env
 docker compose up -d --wait</code></pre>
             <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <p>Then open <a href="http://localhost:8787">localhost:8787</a> and create your login.</p>
+          <p>Then open <a href="http://localhost:8787">localhost:8787</a>, create your login and choose your currency.</p>
         </div>
       </section>
     </main>

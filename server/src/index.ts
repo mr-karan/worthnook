@@ -14,6 +14,7 @@ import { validateProjectedState } from "./db/integrity.ts";
 import { migrateAndLog } from "./db/migrate.ts";
 import { ensureLedgerSettings } from "./ledger/settings.ts";
 import { log } from "./log.ts";
+import { ownerConfig } from "./server_settings.ts";
 
 const config = loadConfig();
 const db = getDb(config.dbPath);
@@ -38,7 +39,19 @@ if (readOwner(db) === null) {
   log.warn("setup_required", { advice: "Open /app/ to create the owner login. Keep the instance private until setup is complete." });
 }
 
-const app = createApp({ db, config });
+let rescheduling: Promise<void> = Promise.resolve();
+let backups = await scheduleBackups();
+const app = createApp({
+  db,
+  config,
+  // One at a time: a new schedule waits for a backup still being written.
+  onBackupsChanged: () => {
+    rescheduling = rescheduling.then(async () => {
+      await backups?.stop();
+      backups = await scheduleBackups();
+    });
+  },
+});
 
 Bun.serve({
   fetch: (request, server) => app.fetch(request, { server }),
@@ -50,19 +63,22 @@ Bun.serve({
 
 log.info("startup", {
   listeningOn: `http://${config.host}:${config.port}`,
-  ...summarizeConfig(config),
+  ...summarizeConfig(ownerConfig(db, config)),
 });
 
-const backups = config.backup
-  ? await startBackupScheduler({ dbPath: config.dbPath, schedule: config.backup })
-  : null;
-if (!backups) log.info("backup_scheduler_disabled");
-
 void startAlerts(db, config);
+
+async function scheduleBackups() {
+  const schedule = ownerConfig(db, config).backup;
+  if (schedule.intervalHours > 0) return startBackupScheduler({ dbPath: config.dbPath, schedule });
+  log.info("backup_scheduler_disabled");
+  return null;
+}
 
 // A killed backup leaves its lock file behind and every later run refuses to start.
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   log.info("shutdown", { signal });
+  await rescheduling;
   await backups?.stop();
   process.exit(0);
 }

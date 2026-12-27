@@ -9,6 +9,7 @@ import type { AppConfig } from "../config.ts";
 import type { Db } from "../db/index.ts";
 import { accounts, categories } from "../db/schema.ts";
 import { householdToday, type LedgerSettings, readSettings } from "../ledger/settings.ts";
+import { outputLimit } from "../llm/client.ts";
 import { log } from "../log.ts";
 import { monthContaining } from "../month.ts";
 import { incomeExpense, resolveRange, spendingBreakdown, spendingTrends } from "../reports/insights.ts";
@@ -35,8 +36,12 @@ export type AskEvent =
   | { type: "error"; message: string };
 
 export function askModel(config: AppConfig): LanguageModel {
-  return createOpenAICompatible({ name: "worthnook", baseURL: config.modelBaseUrl, apiKey: config.modelApiKey })
-    .chatModel(config.askModelId);
+  return createOpenAICompatible({
+    name: "worthnook",
+    baseURL: config.modelBaseUrl,
+    apiKey: config.modelApiKey,
+    transformRequestBody: ({ max_tokens, ...body }) => ({ ...body, ...outputLimit(config.modelBaseUrl, max_tokens) }),
+  }).chatModel(config.askModelId);
 }
 
 const month = z.string().refine(isBudgetMonth, "YYYY-MM").optional().describe("Budget month as YYYY-MM; omitted means the current month");
@@ -195,6 +200,7 @@ export async function* runAsk(opts: {
       abortSignal: opts.abortSignal,
       timeout: { stepMs: opts.config.modelTimeoutMs },
       maxRetries: 1,
+      maxOutputTokens: opts.config.answerTokens,
     });
     for await (const part of result.fullStream) {
       if (part.type === "tool-call") {
@@ -207,6 +213,9 @@ export async function* runAsk(opts: {
         log.warn("ask_tool_error", { tool: part.toolName, error: String(part.error).slice(0, 200) });
       } else if (part.type === "error") {
         throw part.error;
+      } else if (part.type === "finish" && part.finishReason === "length") {
+        yield { type: "error", message: `The answer stopped at the limit of ${opts.config.answerTokens} tokens. An owner can raise it in Settings.` };
+        return;
       }
     }
     yield { type: "done", tools };

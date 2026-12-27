@@ -1,10 +1,10 @@
-# Set currency in .env before first start. Run docker compose up -d --wait.
+# Run docker compose up -d --wait, then open http://localhost:8787 to set it up.
 services:
   worthnook:
     build:
       context: .
       dockerfile: server/Dockerfile
-    image: ghcr.io/mr-karan/worthnook:0.7.0
+    image: ghcr.io/mr-karan/worthnook:0.8.0
     container_name: worthnook
     restart: unless-stopped
     cap_drop: [ALL]

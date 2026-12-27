@@ -8,7 +8,7 @@ import type { AppEnv } from "../app.ts";
 import { changes } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { describeRow, restoreRows, type RowChange } from "../ledger/journal.ts";
-import { householdToday, salaryDay } from "../ledger/settings.ts";
+import { householdToday, refuseOldCurrency, salaryDay } from "../ledger/settings.ts";
 import { monthContaining } from "../month.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
 import { checkCommand, ledgerOperation, recordCommand } from "../repos/command.ts";
@@ -112,7 +112,10 @@ export function mountChanges(app: Hono<AppEnv>) {
       const db = c.get("db");
       const change = db.select().from(changes).where(eq(changes.id, id)).get();
       if (!change) throw new DomainError("Change not found", 404, "change_not_found");
-      ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { undoes: change.id } }, () => recordCommand(db, tx => restoreRows(tx, change.rows)));
+      ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { undoes: change.id } }, () => recordCommand(db, tx => {
+        refuseOldCurrency(tx, change);
+        restoreRows(tx, change.rows);
+      }));
       const undo = db.select().from(changes).orderBy(desc(changes.id)).limit(1).get()!;
       return c.json({ id: undo.id, undoes: change.id, ...summary(undo.rows) });
     });

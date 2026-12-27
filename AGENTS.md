@@ -45,6 +45,13 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 
 - Edit the palette in `server/webapp/src/index.css`. The web app is a responsive installable PWA for desktop and mobile browsers.
 
+## Server settings
+
+- A setting belongs in the app's **Settings** unless a wrong value could stop the server from starting or lock an owner out. Those stay environment variables.
+- Read the assistant, alert and backup settings through `ownerConfig()` (`server/src/server_settings.ts`), which puts what an owner saved over the environment. The demo ignores saved values.
+- Never send the server's AI key to a saved address. Keep saved keys out of responses, logs, the change history and MCP.
+- The currency can change only while the ledger holds no accounts or amounts. `refuseCurrencyChange` and `refuseOldCurrency` also stop an undo from breaking that.
+
 ## Out of scope
 
 Sync engines, CRDTs, multi-tenant separate ledgers, OAuth servers, bank SMS Shortcuts capture, PDF/CSV/XLSX statement extraction, multi-stage rules engines, tags, investment tracking (holdings, prices or returns), and a separate CLI.

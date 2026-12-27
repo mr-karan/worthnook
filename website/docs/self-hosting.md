@@ -8,18 +8,15 @@ Install Worthnook on this machine and set up my budget with me. Follow https://w
 
 ## Install with Compose
 
-Change `INR` and `Asia/Kolkata` to your currency and time zone. **You can't change the currency later.** If you try, the server refuses to start.
-
 ```sh
 mkdir worthnook && cd worthnook
 curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
-printf 'WORTHNOOK_DEFAULT_CURRENCY=INR\nWORTHNOOK_TIMEZONE=Asia/Kolkata\n' > .env
 docker compose up -d --wait
 ```
 
-Open `http://localhost:8787` and create your login. The first person to finish setup owns the server. Then [set up your first budget](index.md).
+Open `http://localhost:8787` and create your login. The first person to finish setup owns the server. Choose your currency there, because **you can't change it after you add an account**. Then [set up your first budget](index.md).
 
-If port 8787 is taken, add `WORTHNOOK_HOST_PORT=8790` to `.env` and run the last command again.
+If port 8787 is taken, add `WORTHNOOK_HOST_PORT=8790` to a file named `.env` beside `docker-compose.yml` and run the last command again.
 
 ## Install with docker run
 
@@ -27,8 +24,6 @@ If port 8787 is taken, add `WORTHNOOK_HOST_PORT=8790` to `.env` and run the last
 docker run -d --name worthnook --restart unless-stopped \
   -p 127.0.0.1:8787:8787 \
   -v worthnook-data:/data \
-  -e WORTHNOOK_DEFAULT_CURRENCY=INR \
-  -e WORTHNOOK_TIMEZONE=Asia/Kolkata \
   ghcr.io/mr-karan/worthnook:{{version}}
 ```
 
@@ -88,7 +83,7 @@ Both replace the `X-Forwarded-*` headers a visitor sends. If your proxy doesn't,
 
 ## Back up
 
-The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted.
+The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted, and they include any keys you saved in the app.
 
 ```sh
 docker compose exec worthnook bun run db:backup -- --output-dir /data/backups
@@ -117,7 +112,7 @@ With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthno
 
 The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in **Settings**, under **Agents**.
 
-To restore on a new machine, install Worthnook there with the same currency. Copy `worthnook-backups` beside `docker-compose.yml`, run these commands, then restore as above.
+To restore on a new machine, install Worthnook there. Copy `worthnook-backups` beside `docker-compose.yml`, run these commands, then restore as above.
 
 ```sh
 docker compose cp ./worthnook-backups/. worthnook:/data/backups
@@ -162,46 +157,70 @@ This resets the owner. For anyone else, add their username after `user:passwd`.
 
 ## Settings
 
-Put these in `.env` beside `docker-compose.yml`, then run `docker compose up -d --wait`.
+You choose the currency when you create your login. An owner changes the rest in the app, under **Settings**:
+
+| Page | What you can set |
+| --- | --- |
+| **Ledger** | Time zone, the day the month starts, and how often to back up. The currency too, until you add an account. |
+| **Assistant** | The provider's address and key, the models, and limits. **Save and test** checks that both models answer. |
+| **Alerts** | The Telegram bot that sends [alerts](bills.md#get-alerts-on-your-phone) |
+
+The assistant sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions.
+
+Keys you save in the app are stored in the ledger file, so they are in your backups too. The server's own AI key is never sent to an address entered in the app.
+
+### Settings on the server
+
+A few settings decide how the server starts and who can reach it, so the app can't change them. Put them in `.env` beside `docker-compose.yml`, then run `docker compose up -d --wait`.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `WORTHNOOK_DEFAULT_CURRENCY` | `INR` | Three-letter currency code. Locks on first start. |
-| `WORTHNOOK_TIMEZONE` | `Asia/Kolkata` | Sets the first time zone. Change it later in the app's **Settings**. The default is `UTC` with `docker run`. |
 | `WORTHNOOK_HOST_PORT` | `8787` | Port on this machine. Compose only. |
 | `WORTHNOOK_PUBLIC_URL` | none | The address people open, such as `https://budget.example.com` |
 | `WORTHNOOK_TRUST_PROXY` | `false` | Reads visitor addresses from `X-Forwarded-*` headers |
-| `WORTHNOOK_MODEL_API_KEY` | none | Turns on built-in AI |
-| `WORTHNOOK_MODEL_BASE_URL` | `https://openrouter.ai/api/v1` | Any OpenAI-compatible API |
-| `WORTHNOOK_MODEL_ID` | `anthropic/claude-haiku-5.5` | Required if you change the API address |
-| `WORTHNOOK_PARSE_MODEL` | the model ID above | Model that turns a typed line into a draft |
-| `WORTHNOOK_ASK_MODEL` | the model ID above | Model that answers questions |
-| `WORTHNOOK_TELEGRAM_BOT_TOKEN` | none | Bot that sends [alerts](bills.md#get-alerts-on-your-phone) |
-| `WORTHNOOK_TELEGRAM_CHAT_ID` | none | Chat that receives them |
 
-Built-in AI sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions in **Assistant**.
-
-The Compose file doesn't pass on the settings below. Put them in `docker-compose.override.yml`, which an update leaves alone.
+The Compose file doesn't pass on the ones below. Put them in `docker-compose.override.yml`, which an update leaves alone.
 
 ```yaml
 services:
   worthnook:
     environment:
-      WORTHNOOK_BACKUP_KEEP: 30
+      WORTHNOOK_LOG_LEVEL: debug
 ```
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `WORTHNOOK_BACKUP_DIR` | `/data/backups` | Where backups go |
+| `WORTHNOOK_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `WORTHNOOK_REQUIRE_AUTH` | `true` | `false` lets anyone who can reach the server read and change the ledger |
+| `WORTHNOOK_DEMO_MODE` | `false` | Shows a shared login on a public demo. Needs `WORTHNOOK_DEMO_USERNAME` and `WORTHNOOK_DEMO_PASSWORD`. |
+
+### Set the app's settings from the server
+
+To configure a server without opening the app, give these a value. The app shows them, and what an owner saves there wins.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `WORTHNOOK_DEFAULT_CURRENCY` | `INR` | Currency before setup |
+| `WORTHNOOK_TIMEZONE` | `Asia/Kolkata` | Time zone before setup. The default is `UTC` with `docker run`. |
+| `WORTHNOOK_MODEL_API_KEY` | none | Turns on the assistant |
+| `WORTHNOOK_MODEL_BASE_URL` | `https://openrouter.ai/api/v1` | Any OpenAI-compatible API |
+| `WORTHNOOK_MODEL_ID` | `anthropic/claude-haiku-5.5` | Required if you change the API address |
+| `WORTHNOOK_PARSE_MODEL` | the model ID above | Model that turns a typed line into a draft |
+| `WORTHNOOK_ASK_MODEL` | the model ID above | Model that answers questions |
+| `WORTHNOOK_TELEGRAM_BOT_TOKEN` | none | Bot that sends alerts |
+| `WORTHNOOK_TELEGRAM_CHAT_ID` | none | Chat that receives them |
+
+These also need `docker-compose.override.yml`:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `WORTHNOOK_BACKUP_INTERVAL_HOURS` | `24` | Hours between backups, up to `168`. `0` turns them off. |
 | `WORTHNOOK_BACKUP_KEEP` | `14` | Number of backups to keep |
-| `WORTHNOOK_BACKUP_DIR` | `/data/backups` | Where backups go |
-| `WORTHNOOK_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
-| `WORTHNOOK_REQUIRE_AUTH` | `true` | `false` lets anyone who can reach the server read and change the ledger |
 | `WORTHNOOK_MODEL_TIMEOUT_MS` | `60000` | How long to wait for the model, up to `300000` |
-| `WORTHNOOK_MODEL_PARSER_REASONING_EFFORT` | `none` | `none`, `low`, `medium`, `high`, `xhigh` or `max`. GPT-5.6 models only. |
+| `WORTHNOOK_MODEL_PARSER_REASONING_EFFORT` | `none` | `none`, `low`, `medium`, `high`, `xhigh` or `max` |
 | `WORTHNOOK_AI_RATE_PER_MIN` | `30` | AI requests a minute from one address. `0` removes the limit. |
 | `WORTHNOOK_AI_MAX_CONCURRENT` | `4` | AI requests at once. `0` removes the limit. |
 | `WORTHNOOK_ALLOW_AMBIENT_MODEL_KEYS` | `false` | Also accepts `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_BASE_URL` and `OPENAI_BASE_URL` |
-| `WORTHNOOK_DEMO_MODE` | `false` | Shows a shared login on a public demo. Needs `WORTHNOOK_DEMO_USERNAME` and `WORTHNOOK_DEMO_PASSWORD`. |
 
 The image sets `WORTHNOOK_HOST` to `0.0.0.0`, `WORTHNOOK_PORT` to `8787` and `WORTHNOOK_DATA_DIR` to `/data`. The ledger is `/data/worthnook.db` unless you set `WORTHNOOK_DB_PATH`. Leave these alone in Docker. To run without Docker, start from the [environment template](https://github.com/mr-karan/worthnook/blob/main/server/.env.example).

@@ -42,7 +42,7 @@ export async function chatJson<T = unknown>(
     body: JSON.stringify(buildRequest(config, {
       model: config.modelId,
       // OpenRouter reserves the full output window against the balance when unset, so small replies 402.
-      max_tokens: 2048,
+      ...outputLimit(config.modelBaseUrl, 2048),
       response_format: responseFormat,
       messages,
     })),
@@ -59,7 +59,7 @@ export async function chatJson<T = unknown>(
       const r = await request({ type: "json_schema", json_schema: { name: schema.name, schema: schema.schema, strict: true } }, signal);
       return r.status === 400 ? request({ type: "json_object" }, signal) : r;
     },
-    httpError: async (r) => new LlmHttpError(r.status, `LLM ${r.status}: ${(await r.text()).slice(0, 200)}`),
+    httpError: async (r) => new LlmHttpError(r.status, `LLM ${r.status}: ${providerMessage(await r.text()).slice(0, 200)}`),
     read: async (r, note) => {
       const json = (await r.json()) as {
         choices?: { message?: { content?: string } }[];
@@ -69,6 +69,11 @@ export async function chatJson<T = unknown>(
       return parseJsonObject<T>(json.choices?.[0]?.message?.content ?? "");
     },
   });
+}
+
+/** OpenAI's newer models refuse `max_tokens`; other providers may know only that name. */
+export function outputLimit(baseUrl: string, tokens: number): Record<string, number> {
+  return /(^|\.)api\.openai\.com$/.test(new URL(baseUrl).hostname) ? { max_completion_tokens: tokens } : { max_tokens: tokens };
 }
 
 function isOpenRouter(url: URL): boolean {
@@ -107,6 +112,16 @@ function parseJsonObject<T>(raw: string): T {
   } catch (cause) {
     // Refuse malformed JSON such as an Indian-comma 6,275; a hand repair could log a wrong amount.
     throw new Error(`LLM returned malformed JSON: ${text.slice(0, 200)}`, { cause });
+  }
+}
+
+/** The sentence inside the usual {"error":{"message"}} body, or the body as it came. */
+function providerMessage(body: string): string {
+  try {
+    const message: unknown = JSON.parse(body).error?.message;
+    return typeof message === "string" ? message : body;
+  } catch {
+    return body;
   }
 }
 

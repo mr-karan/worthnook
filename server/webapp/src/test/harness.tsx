@@ -79,7 +79,7 @@ export function renderPage(path: string, element: ReactNode, route = path) {
 
 export const authStatus: AuthStatus = {
   setupRequired: false, loggedIn: true, owner: { username: "karan", name: "Karan" },
-  currencyCode: "INR", minorDigits: 2, salaryDay: 1, timezone: "Asia/Kolkata", aiEnabled: true,
+  currencyCode: "INR", minorDigits: 2, salaryDay: 1, timezone: "Asia/Kolkata", currencyLocked: true, aiEnabled: true,
 };
 
 export const plan: BudgetPlan = {

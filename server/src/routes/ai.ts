@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { askModel, askRequest, runAsk } from "../ai/ask.ts";
 import { UnsupportedForeignCurrencyError } from "../ai/currency.ts";
 import { parseQuickEntry, type QuickEntryContext, quickEntryRequest } from "../ai/quick_entry_parser.ts";
+import { ownerConfig } from "../server_settings.ts";
 import type { AppEnv } from "../app.ts";
 import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import type { Db } from "../db/index.ts";
@@ -53,7 +54,7 @@ operation(aiRouter, "POST", "/parse", "parse_expense",
     ...payeeMemory(db),
   };
   try {
-    const config = c.get("config");
+    const config = ownerConfig(db, c.get("config"));
     return c.json(await parseQuickEntry({ ...config, modelId: config.parseModelId }, context));
   } catch (error) {
     if (error instanceof UnsupportedForeignCurrencyError) {
@@ -66,7 +67,7 @@ operation(aiRouter, "POST", "/parse", "parse_expense",
 /** Read-only Q&A over the ledger as server-sent events: `tool`, `delta`, then one `done` or `error`. */
 operation(aiRouter, "POST", "/ask", "ask",
   "Stream a read-only answer using the configured model.", askRequest, async (c, { messages }) => {
-  const config = c.get("config");
+  const config = ownerConfig(c.get("db"), c.get("config"));
   const events = runAsk({
     db: c.get("db"),
     config,

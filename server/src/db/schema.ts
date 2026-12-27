@@ -256,6 +256,13 @@ export const changes = sqliteTable("changes", {
   rows: text("rows", { mode: "json" }).$type<RowChange[]>().notNull(),
 });
 
+// What an owner set in the app for the assistant, alerts and backups, over the server's own configuration.
+// Not a ledger table: it holds keys, which the change history must never record.
+export const serverSettings = sqliteTable("server_settings", {
+  name: text("name").primaryKey(),
+  value: text("value", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+});
+
 // Alerts already sent and still true.
 export const sentAlerts = sqliteTable("sent_alerts", {
   id: text("id").primaryKey(),

@@ -57,6 +57,13 @@
       "when": 1798281522211,
       "tag": "0007_target_months",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798356515107,
+      "tag": "0008_server_settings",
+      "breakpoints": true
     }
   ]
 }
