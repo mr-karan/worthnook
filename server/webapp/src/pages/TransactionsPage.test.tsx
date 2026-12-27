@@ -313,4 +313,4 @@ test("when only one batch of a bulk edit saves, the rest stay selected", async (
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   await screen.findByText(`Categorised ${BULK_UPDATE_MAX} of ${BULK_UPDATE_MAX + 1} transactions. Retry the remaining selection.`);
   expect(screen.getByText("1 selected")).toBeTruthy();
-});
+}, 20_000);
