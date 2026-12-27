@@ -5,8 +5,10 @@ import { accounts, categories, savedReports, transactions } from "../db/schema.t
 import { DomainError } from "../errors.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import type { Db } from "../db/index.ts";
-import { nameField, ymdField } from "../routes/_fields.ts";
+import { nameField, tagField, ymdField } from "../routes/_fields.ts";
+import { nowMs } from "../time.ts";
 import { searchTransactions, type SpendingTotals } from "../transactions/search.ts";
+import { sameTag, tagSpelling } from "../transactions/tags.ts";
 
 const ids = z.array(z.string().min(1).max(128)).min(1).max(200);
 
@@ -19,17 +21,19 @@ export const reportFilters = z.strictObject({
   categoryId: ids.optional(),
   excludeCategoryId: ids.optional(),
   filterPayee: z.array(nameField).min(1).max(200).optional().describe("Exact payee names"),
+  tag: z.array(tagField).min(1).max(200).optional(),
+  excludeTag: z.array(tagField).min(1).max(200).optional(),
   uncategorised: z.literal(true).optional(),
 }).refine(({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate, "startDate must be on or before endDate");
 export type ReportFilters = z.output<typeof reportFilters>;
 
 type SavedReport = typeof savedReports.$inferSelect;
 /** A filter value that matches nothing the ledger still has. `name` is null when the change history no longer knows it. */
-export interface GoneFilter { filter: "accountId" | "categoryId" | "excludeCategoryId" | "filterPayee"; value: string; name: string | null }
+export interface GoneFilter { filter: "accountId" | "categoryId" | "excludeCategoryId" | "filterPayee" | "tag" | "excludeTag"; value: string; name: string | null }
 
 const REFERENCES = [["accountId", accounts], ["categoryId", categories], ["excludeCategoryId", categories]] as const;
 
-/** Accounts and categories that were deleted, and payees no transaction names. */
+/** Accounts and categories that were deleted, and payees and tags no transaction has. */
 export function goneFilters(db: DbOrTx, filters: ReportFilters): GoneFilter[] {
   const gone: GoneFilter[] = [];
   for (const [filter, table] of REFERENCES) {
@@ -41,6 +45,12 @@ export function goneFilters(db: DbOrTx, filters: ReportFilters): GoneFilter[] {
   if (filters.filterPayee) {
     const found = new Set(db.selectDistinct({ name: transactions.payeeName }).from(transactions).where(inArray(transactions.payeeName, filters.filterPayee)).all().map(row => row.name));
     for (const value of filters.filterPayee) if (!found.has(value)) gone.push({ filter: "filterPayee", value, name: value });
+  }
+  if (filters.tag || filters.excludeTag) {
+    const { has } = tagSpelling(db);
+    for (const filter of ["tag", "excludeTag"] as const) {
+      for (const value of filters[filter] ?? []) if (!has(value)) gone.push({ filter, value, name: value });
+    }
   }
   return gone;
 }
@@ -56,7 +66,7 @@ function deletedName(db: DbOrTx, table: string, id: string): string | null {
 /** Refuse what no transaction could match, so a filter that is gone later was once real. */
 export function requireReportFilters(db: DbOrTx, filters: ReportFilters) {
   const gone = goneFilters(db, filters);
-  if (gone.length) throw new DomainError("A report cannot use an account, category or payee that is not in the ledger.", 400, "report_filter_gone", { gone });
+  if (gone.length) throw new DomainError("A report cannot use an account, category, payee or tag that is not in the ledger.", 400, "report_filter_gone", { gone });
 }
 
 export function requireReport(db: DbOrTx, id: string): SavedReport {
@@ -78,10 +88,22 @@ export function requireFreeName(db: DbOrTx, name: string, id?: string) {
 export function readReport(db: Db, report: SavedReport): { report: SavedReport; gone: GoneFilter[]; totals: SpendingTotals | null } {
   const gone = goneFilters(db, report.filters);
   if (gone.length) return { report, gone, totals: null };
-  const { accountId, categoryId, excludeCategoryId, filterPayee, uncategorised, ...rest } = report.filters;
+  const { accountId, categoryId, excludeCategoryId, filterPayee, tag, excludeTag, uncategorised, ...rest } = report.filters;
   const { totals } = searchTransactions(db, {
-    ...rest, accountIds: accountId, categoryIds: categoryId, excludeCategoryIds: excludeCategoryId, filterPayeeNames: filterPayee,
+    ...rest, accountIds: accountId, categoryIds: categoryId, excludeCategoryIds: excludeCategoryId, filterPayeeNames: filterPayee, tags: tag, excludeTags: excludeTag,
     ...(uncategorised && { uncategorised: "true" }), totals: "spending", limit: "1",
   });
   return { report, gone, totals: totals as SpendingTotals };
+}
+
+/** Follow a renamed tag in every report that filters by it. */
+export function renameTagInReports(tx: DbOrTx, from: string, to: string) {
+  for (const report of tx.select().from(savedReports).all()) {
+    const filters = { ...report.filters };
+    for (const filter of ["tag", "excludeTag"] as const) {
+      const names = filters[filter]?.map(name => sameTag(name, from) ? to : name);
+      if (names) filters[filter] = names.filter((name, i) => names.findIndex(other => sameTag(other, name)) === i);
+    }
+    if (JSON.stringify(filters) !== JSON.stringify(report.filters)) tx.update(savedReports).set({ filters, updatedAt: nowMs() }).where(eq(savedReports.id, report.id)).run();
+  }
 }

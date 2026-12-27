@@ -204,6 +204,8 @@ export const transactions = sqliteTable("transactions", {
   transferAccountId: text("transfer_account_id"),
   transferGroupId: text("transfer_group_id"),
   recurrenceId: text("recurrence_id"),
+  // Sorted names. No tag entity: a tag exists while a transaction has it, spelled the same on every one.
+  tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
   createdAt: integer("created_at").notNull().default(now),
   updatedAt: integer("updated_at").notNull().default(now),
 }, (t) => [
@@ -213,6 +215,7 @@ export const transactions = sqliteTable("transactions", {
   index("idx_tx_category_date").on(t.categoryId, t.date),
   index("idx_tx_unlinked_charge").on(t.accountId, t.payeeName, t.date, t.createdAt).where(sql`recurrence_id IS NULL`),
   index("idx_tx_transfer_group").on(t.transferGroupId).where(sql`transfer_group_id IS NOT NULL`),
+  index("idx_tx_tags").on(t.tags).where(sql`tags <> '[]'`),
   index("idx_tx_recurrence").on(t.recurrenceId).where(sql`recurrence_id IS NOT NULL`),
   check("transactions_origin_valid", sql`${t.origin} IN ${inList(TRANSACTION_ORIGINS)}`),
 ]);

@@ -43,7 +43,8 @@ test("bodies parse strictly, dates must be real, and an illegal projection is a 
   const { app, db } = makeApp();
   for (const body of [
     { ...expense, origin: "sms" },
-    { ...expense, tags: [] },
+    { ...expense, labels: [] },
+    { ...expense, tags: ["a".repeat(51)] },
     { ...expense, date: "2026-02-30" },
     { ...expense, date: "2099-01-01" },
     { ...expense, amountCents: 1.5 },

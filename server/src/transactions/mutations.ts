@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
 import type { NewTransaction, Transaction } from "../db/schema.ts";
@@ -9,11 +9,12 @@ import { recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { autoConvertIfUnambiguousInCommand } from "./card_payments.ts";
 import { learnPayeeCategory } from "./payee_memory.ts";
+import { retag, tagSpelling } from "./tags.ts";
 import { findSibling, propagateEdit } from "./transfers.ts";
 
 /** Every field `PATCH /transactions/{id}` accepts. */
 export type TransactionPatch = Partial<Pick<Transaction,
-  "accountId" | "categoryId" | "payeeName" | "amountCents" | "date" | "occurredAt" | "notes" | "cleared">>;
+  "accountId" | "categoryId" | "payeeName" | "amountCents" | "date" | "occurredAt" | "notes" | "cleared" | "tags">>;
 
 export class TransactionNotFoundError extends DomainError {
   constructor(id: string) {
@@ -30,6 +31,7 @@ export function patchTransaction(db: Db, id: string, patch: TransactionPatch): T
       throw new DomainError("Payee name cannot be empty", 400, "invalid_payee");
     }
     const next: Transaction = { ...existing, ...patch, updatedAt: nowMs() };
+    if (patch.tags) next.tags = tagSpelling(tx, [id]).set(patch.tags);
     if (existing.recurrenceId && Math.sign(next.amountCents) !== Math.sign(existing.amountCents)) {
       throw new DomainError("A bill payment cannot change direction. Log a refund separately.", 409, "payment_direction");
     }
@@ -52,10 +54,19 @@ export function patchTransaction(db: Db, id: string, patch: TransactionPatch): T
   }, { transactionIds: [id] });
 }
 
+/** Adds and removes tags on each transaction in one command. */
+export function tagTransactions(db: DbOrTx, ids: string[], { add = [], remove = [] }: { add?: string[]; remove?: string[] }): number {
+  return recordCommand(db, (tx) => {
+    const { set, spell } = tagSpelling(tx);
+    const added = set(add), dropped = new Set(remove.map(spell));
+    return retag(tx, inArray(transactions.id, ids), (tags) => set([...tags.filter((tag) => !dropped.has(tag)), ...added]));
+  });
+}
+
 /** One command for the insert, payee memory and card-payment conversion, so a failed POST books nothing. */
 export function createTransaction(db: DbOrTx, row: NewTransaction): Transaction {
   return recordCommand(db, (tx) => {
-    const inserted = tx.insert(transactions).values(row).returning().get();
+    const inserted = tx.insert(transactions).values(row.tags?.length ? { ...row, tags: tagSpelling(tx).set(row.tags) } : row).returning().get();
     if (inserted.transferGroupId) return inserted;
     if (inserted.categoryId !== null) {
       learnPayeeCategory(tx, inserted.payeeName, inserted.categoryId);

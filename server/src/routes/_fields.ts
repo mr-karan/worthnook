@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
 import { DomainError } from "../errors.ts";
-import { NAME_MAX_CHARS, TEXT_MAX_CHARS } from "../limits.ts";
+import { NAME_MAX_CHARS, TAG_MAX_CHARS, TAGS_MAX, TEXT_MAX_CHARS } from "../limits.ts";
 import { dayDiff, EARLIEST_TRANSACTION_DATE, isBudgetMonth, isValidYmd, latestTransactionDate } from "../time.ts";
 
 /** Reject malformed JSON without mistaking it for an omitted optional body. */
@@ -41,6 +41,9 @@ export function list(values: string | string[] | undefined) {
 }
 
 export const nameField = z.string().trim().min(1).max(NAME_MAX_CHARS);
+/** One spelling: composed letters and single spaces. Upper and lower case are matched against the ledger's tags on save. */
+export const tagField = z.string().normalize("NFC").trim().overwrite(value => value.replace(/\s+/gu, " ")).min(1).max(TAG_MAX_CHARS);
+export const tagsField = z.array(tagField).max(TAGS_MAX);
 export const textField = z.string().max(TEXT_MAX_CHARS);
 export const moneyField = z.number().int().safe();
 

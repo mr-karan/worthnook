@@ -10,7 +10,7 @@ import { send, testApp } from "../test_support.ts";
 
 type App = ReturnType<typeof testApp>["app"];
 type Step = { tool: string; args: { id?: string; body?: any; [key: string]: unknown } };
-interface Row { id: string; account: string; kind: string; category: string | null; payee: string | null; cents: number; date: string; group: string | null; other: string | null; otherKind: string | null; income: number | null; investing: number | null; cleared: number }
+interface Row { id: string; account: string; kind: string; category: string | null; payee: string | null; cents: number; date: string; group: string | null; other: string | null; otherKind: string | null; income: number | null; investing: number | null; cleared: number; tags: string[] }
 
 const TODAY = "2026-12-15", MONTHS = ["2026-11", "2026-12", "2027-01"];
 const TABLES = ["settings", "accounts", "category_groups", "categories", "category_targets", "budgets", "transactions", "recurrences", "payee_categories", "bootstrap_receipts", "saved_reports"];
@@ -45,7 +45,11 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     { kind: "weekly", behavior: "set_aside", amountCents: cents(), weekday: 1 },
     { kind: "by_date", amountCents: cents(), dueDate: "2027-06-30", repeatMonths: null },
   ]) });
+  // The same few tags in any case, so a write often names one the ledger spells differently.
+  const tag = () => { const word = r.pick(["Goa", "Home", "Work"]); return r.pick([word, word.toUpperCase(), word.toLowerCase()]); };
+  const tags = () => [tag(), tag()].slice(0, r.int(0, 2));
   const reportFilters = () => ({
+    ...(r.maybe(0.2) && { tag: [tag()] }), ...(r.maybe(0.1) && { excludeTag: [tag()] }),
     ...(r.maybe(0.6) && { categoryId: [...new Set([category(), category()])] }), ...(r.maybe(0.3) && { excludeCategoryId: [category()] }),
     ...(r.maybe(0.3) && { accountId: [account()] }), ...(r.maybe(0.2) && { filterPayee: [name()] }), ...(r.maybe(0.3) && { startDate: day() }),
   });
@@ -53,6 +57,8 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     create_saved_report: () => ({ body: { name: name() + r.int(1, 9), filters: reportFilters() } }),
     update_saved_report: () => ({ id: report(), body: r.maybe(0.5) ? { name: name() } : { filters: reportFilters() } }),
     delete_saved_report: () => ({ id: report() }),
+    rename_tag: () => ({ body: { tag: tag(), name: tag() } }),
+    delete_tag: () => ({ tag: tag() }),
     update_settings: () => ({ body: { salaryDay: r.int(1, 28) } }),
     create_account: () => ({ body: { name: name(), kind: r.pick(["checking", "credit_card", "cash"]), openingBalanceCents: cents() } }),
     update_account: () => ({ id: account(), body: { name: name(), archived: r.maybe(0.3), ...(r.maybe(0.3) && { kind: r.pick(["checking", "credit_card"]) }) } }),
@@ -64,10 +70,10 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     create_category: () => ({ body: { groupId: group(), name: name() } }),
     update_category: () => ({ id: category(), body: { name: name(), hidden: r.maybe(0.5), ...(r.maybe(0.3) && { groupId: group() }) } }),
     delete_category: () => ({ id: category() }),
-    create_transaction: () => ({ body: { accountId: account(), date: day(), amountCents: r.maybe(0.3) ? cents() * 2 : -cents(), payeeName: name(), cleared: r.maybe(0.7),
+    create_transaction: () => ({ body: { accountId: account(), date: day(), amountCents: r.maybe(0.3) ? cents() * 2 : -cents(), payeeName: name(), cleared: r.maybe(0.7), ...(r.maybe(0.5) && { tags: tags() }),
       ...(r.maybe(0.3) ? { transferAccountId: account() } : { categoryId: r.maybe(0.15) ? null : category() }) } }),
-    update_transaction: () => ({ id: transaction(), body: r.pick<object>([{ amountCents: -cents() }, { amountCents: cents() }, { categoryId: category() }, { date: day() }, { notes: name() }, { accountId: account() }]) }),
-    bulk_update_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction(), transaction()])], patch: { categoryId: category() } } }),
+    update_transaction: () => ({ id: transaction(), body: r.pick<object>([{ amountCents: -cents() }, { amountCents: cents() }, { categoryId: category() }, { date: day() }, { notes: name() }, { accountId: account() }, { tags: tags() }]) }),
+    bulk_update_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction(), transaction()])], patch: r.pick<object>([{ categoryId: category() }, { addTags: [tag()], removeTags: [tag()] }]) } }),
     delete_transaction: () => ({ id: transaction() }),
     convert_to_transfer: () => ({ id: transaction(), body: { counterpartAccountId: account() } }),
     assign_budget: () => ({ body: { month: month(), categoryId: category(), assignedCents: cents() } }),
@@ -96,10 +102,10 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   return { tool, args };
 }
 
-const storedRows = (db: Db) => db.all<Row>(sql`SELECT t.id, t.account_id AS account, a.kind, t.category_id AS category, t.payee_name AS payee, t.amount_cents AS cents, t.date,
-  t.transfer_group_id AS "group", t.transfer_account_id AS other, o.kind AS otherKind, g.is_income AS income, g.is_investing AS investing, t.cleared
+const storedRows = (db: Db) => db.all<Omit<Row, "tags"> & { tags: string }>(sql`SELECT t.id, t.account_id AS account, a.kind, t.category_id AS category, t.payee_name AS payee, t.amount_cents AS cents, t.date,
+  t.transfer_group_id AS "group", t.transfer_account_id AS other, o.kind AS otherKind, g.is_income AS income, g.is_investing AS investing, t.cleared, t.tags
   FROM transactions t JOIN accounts a ON a.id = t.account_id LEFT JOIN accounts o ON o.id = t.transfer_account_id
-  LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN category_groups g ON g.id = c.group_id`);
+  LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN category_groups g ON g.id = c.group_id`).map((row): Row => ({ ...row, tags: JSON.parse(row.tags) }));
 
 /** What the household owns after these steps: a purchase lowers it, a transfer cannot. Null when a step may link two stored rows. */
 function expectedWorth(db: Db, steps: Step[]): number | null {
@@ -256,14 +262,20 @@ async function checkReports(app: App, rows: Row[], startDay: number, metric: "gr
   }
 
   const known = { categoryId: (await get("categories")).categories, accountId: (await get("accounts")).accounts };
+  const tagged = (row: Row, names: string[]) => row.tags.some(own => names.some(name => name.toLowerCase() === own.toLowerCase()));
+  const spellings = [...new Set(rows.flatMap(row => row.tags))];
+  expect(new Set(spellings.map(name => name.toLowerCase())).size, "one spelling per tag").toBe(spellings.length);
+  expect((await get("tags")).tags, "tag counts").toEqual(spellings.sort((a, b) => a.localeCompare(b, "en")).map(name => ({ name, count: rows.filter(row => row.tags.includes(name)).length })));
   const missing = (list: { id: string }[], ids: string[] = []) => ids.filter(id => !list.some(row => row.id === id)).length;
   for (const report of (await get("reports/saved")).reports) {
-    const { categoryId, excludeCategoryId, accountId, filterPayee, startDate: from } = report.filters;
+    const { categoryId, excludeCategoryId, accountId, filterPayee, tag, excludeTag, startDate: from } = report.filters;
     const gone = missing(known.categoryId, categoryId) + missing(known.categoryId, excludeCategoryId) + missing(known.accountId, accountId)
-      + (filterPayee ?? []).filter((payee: string) => !rows.some(row => row.payee === payee)).length;
+      + (filterPayee ?? []).filter((payee: string) => !rows.some(row => row.payee === payee)).length
+      + [...tag ?? [], ...excludeTag ?? []].filter((name: string) => !rows.some(row => tagged(row, [name]))).length;
     expect(report.gone, "gone filters").toHaveLength(gone);
     const matching = rows.filter(row => (!categoryId || categoryId.includes(row.category)) && !excludeCategoryId?.includes(row.category)
-      && (!accountId || accountId.includes(row.account)) && (!filterPayee || filterPayee.includes(row.payee)) && (!from || row.date >= from));
+      && (!accountId || accountId.includes(row.account)) && (!filterPayee || filterPayee.includes(row.payee)) && (!from || row.date >= from)
+      && (!tag || tagged(row, tag)) && (!excludeTag || !tagged(row, excludeTag)));
     expect(report.spendingCents, "saved report " + JSON.stringify(report.filters)).toBe(gone ? null : flows(matching).spendingCents);
     expect((await get("reports/saved/" + report.id)).totals?.spendingCents ?? null, "a report and the list").toBe(report.spendingCents);
   }
@@ -279,11 +291,11 @@ async function checkReports(app: App, rows: Row[], startDay: number, metric: "gr
 
 afterEach(() => { vi.useRealTimers(); });
 
-const SEEDS = process.env.FUZZ_RUNS ? Array.from({ length: Number(process.env.FUZZ_RUNS) }, (_, i) => i + 1) : [1, 2, 3, 4, 5, 6, 7, 8];
+const SEEDS = Array.from({ length: Number(process.env.FUZZ_RUNS ?? 12) }, (_, i) => i + 1);
 const STEPS = Number(process.env.FUZZ_STEPS ?? 40);
 // Weighted so a run holds enough rows for its figures to mean something.
 const COMMON = ["create_transaction", "create_transaction", "create_transaction", "create_transaction", "create_transaction", "create_transaction",
-  "update_transaction", "update_transaction", "update_transaction", "assign_budget", "assign_budget", "assign_budget", "move_budget"];
+  "update_transaction", "update_transaction", "update_transaction", "assign_budget", "assign_budget", "assign_budget", "move_budget", "create_saved_report", "update_saved_report"];
 
 test("after any ledger write the money adds up, a preview leaves no trace, a refusal saves nothing and undo is exact", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });

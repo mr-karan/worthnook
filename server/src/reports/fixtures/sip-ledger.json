@@ -292,6 +292,7 @@
         "transferAccountId": null,
         "transferGroupId": null,
         "recurrenceId": null,
+        "tags": [],
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -309,6 +310,7 @@
         "transferAccountId": null,
         "transferGroupId": null,
         "recurrenceId": null,
+        "tags": [],
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -326,6 +328,7 @@
         "transferAccountId": null,
         "transferGroupId": null,
         "recurrenceId": null,
+        "tags": [],
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -343,6 +346,7 @@
         "transferAccountId": null,
         "transferGroupId": null,
         "recurrenceId": null,
+        "tags": [],
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -360,6 +364,7 @@
         "transferAccountId": null,
         "transferGroupId": null,
         "recurrenceId": null,
+        "tags": [],
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       }

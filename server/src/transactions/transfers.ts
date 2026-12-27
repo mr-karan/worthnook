@@ -5,6 +5,7 @@ import { transactions } from "../db/schema.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { newId, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
+import { tagSpelling } from "./tags.ts";
 
 /** Links two stored opposite rows as one transfer; both ids survive. The negative leg is canonical for the date; notes merge. */
 export function linkTransferPair(tx: DbOrTx, first: Transaction, second: Transaction): { first: Transaction; second: Transaction } {
@@ -93,6 +94,7 @@ export function createTransferPair(
       ...primary,
       categoryId: null,
       transferGroupId: groupId,
+      tags: primary.tags?.length ? tagSpelling(tx).set(primary.tags) : [],
     };
 
     const mirror: NewTransaction = synthesiseTransferLeg(primaryRow, {
