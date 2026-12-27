@@ -25,7 +25,7 @@ const month = monthField.optional().describe("Month to report totals for. Defaul
 const previewBody = z.strictObject({ month, steps });
 const makeBody = z.strictObject({ requestId: z.uuid().describe("New UUID. Reuse it only to retry the same change."), month, steps });
 const undoBody = z.strictObject({ id: z.number().int().positive() });
-const listQuery = z.strictObject({
+export const listQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   before: z.coerce.number().int().optional().describe("Return changes older than this ID"),
 });
@@ -38,6 +38,11 @@ function summary(rows: RowChange[], shown = 5) {
   const rowCounts: Record<string, number> = {};
   for (const { table } of rows) rowCounts[table] = (rowCounts[table] ?? 0) + 1;
   return { rowCounts, rows: rows.slice(0, shown).map(describeRow) };
+}
+
+/** One saved change as a list shows it. */
+export function listed({ requestId: _, requestHash: __, accessId, rows, ...change }: typeof changes.$inferSelect) {
+  return { ...change, ...(accessId && { accessId }), ...summary(rows) };
 }
 
 export function mountChanges(app: Hono<AppEnv>) {
@@ -107,8 +112,7 @@ export function mountChanges(app: Hono<AppEnv>) {
   operation(app, "GET", "/api/v1/changes", "list_changes",
     "List saved changes, newest first, with who made each, how many rows it touched and the first five before and after.", listQuery, (c, { limit, before }) => c.json({
       changes: c.get("db").select().from(changes).where(before === undefined ? undefined : lt(changes.id, before))
-        .orderBy(desc(changes.id)).limit(limit).all()
-        .map(({ requestId: _, requestHash: __, accessId, rows, ...change }) => ({ ...change, ...(accessId && { accessId }), ...summary(rows) })),
+        .orderBy(desc(changes.id)).limit(limit).all().map(listed),
     }));
 
   operation(app, "POST", "/api/v1/changes/undo", "undo_change",

@@ -53,7 +53,8 @@ export function operation<P extends string, S extends z.ZodType | null>(
       : await readJson(c, options.optionalBody);
     const input = schema?.parse(raw) as z.output<S>;
     if (method === "GET") return handle(c, input);
-    return ledgerOperation.run({ name, actor: () => actorName(c) }, () => handle(c, input));
+    const app = c.get("app");
+    return ledgerOperation.run({ name, actor: () => actorName(c), ...(app && { change: { accessId: app.id } }) }, () => handle(c, input));
   };
   definitions.set(handler, { name, description, schema, handle, ...options });
   router.on(method, path, handler);
