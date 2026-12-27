@@ -7,16 +7,10 @@ import { isOrdinaryFlow } from "../transactions/predicates.ts";
 
 // FIFO over on-budget cash; card purchases spend no cash but paying the card does, so a cash to card transfer is an outflow.
 
-export interface AgeOfMoney {
-  days: number | null;
-}
-
-// Rows dated after `today` are ignored so a scheduled or misdated row cannot skew it. Null when no outflow was fully covered.
-export function computeAgeOfMoney(db: Db, today: string): AgeOfMoney {
-  return { days: ageOfMoneyAt(db, [today]).get(today) ?? null };
-}
-
-/** Age of money as of each date from one FIFO pass: the queue is causal, so a later date only adds rows. */
+/**
+ * Age of money as of each date from one FIFO pass: the queue is causal, so a later date only adds rows.
+ * Rows dated after the last date are ignored. Null when no outflow was fully covered.
+ */
 export function ageOfMoneyAt(db: Db, asOfDates: readonly string[]): Map<string, number | null> {
   const pending = [...new Set(asOfDates)].sort();
   const result = new Map<string, number | null>();

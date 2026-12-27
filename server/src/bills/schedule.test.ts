@@ -61,6 +61,7 @@ test("an unlinked row with the bill's account, payee and amount settles the olde
   row(db, { id: "paid", date: "2026-03-08", payeeName: "  act   FIBERNET " });
   row(db, { id: "other-account", date: "2026-03-09", accountId: "card" });
   row(db, { id: "refund", date: "2026-03-09", amountCents: 1_085_00 });
+  row(db, { id: "transfer", date: "2026-03-07", transferGroupId: "move", transferAccountId: "card" });
   row(db, { id: "linked", date: "2026-03-09" });
   db.insert(schema.recurrences).values({ id: "other", name: "Other", accountId: "bank", amountCents: -1, cadence: "yearly", nextDueDate: "2027-01-01" }).run();
   db.update(schema.transactions).set({ recurrenceId: "other" }).where(eq(schema.transactions.id, "linked")).run();
@@ -86,6 +87,16 @@ test("a payment matching two identical subscriptions settles neither", () => {
   const ledger = billLedger(db, "2026-03-31", "2026-03-31");
   expect(ledger.matches.size).toBe(0);
   expect(ledger.open.map((o) => o.bill.id)).toEqual(["a", "b"]);
+});
+
+test("two payments inside one cycle settle neither, however late they are", () => {
+  const db = ledgerDb();
+  db.insert(schema.recurrences).values({
+    id: "act", name: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00, cadence: "monthly", nextDueDate: "2026-01-10", anchorDay: 10,
+  }).run();
+  row(db, { id: "first", date: "2026-02-20" });
+  row(db, { id: "second", date: "2026-03-05" });
+  expect(billLedger(db, "2026-03-05", "2026-03-05").matches.size).toBe(0);
 });
 
 test.each([

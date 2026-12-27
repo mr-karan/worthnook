@@ -27,6 +27,8 @@ test("the published HTTP contract covers every mounted product route", async () 
   expect(post.requestBody.content["application/json"].schema.required).toEqual(["accountId", "amountCents", "date"]);
   expect(post.responses["201"]).toBeTruthy();
   expect(body.paths["/api/v1/budget/assign"].post.operationId).toBe("assign_budget");
+  expect(post.requestBody.required).toBe(true);
+  expect(body.paths["/api/v1/bills/{id}/mark-paid"].post.requestBody.required).toBe(false);
 });
 
 async function connect(app: ReturnType<typeof createApp>, suffix = "") {
@@ -289,10 +291,13 @@ test("stateful MCP subscriptions deliver committed changes, stop on unsubscribe 
     await send(app, "POST", "/api/v1/accounts", { name: "Bank" }, owner);
     await vi.waitFor(() => expect(updated).toEqual([uri]));
     expect(logs).toEqual(["Ledger updated."]);
+    const { body: { accounts: [bank] } } = await send(app, "GET", "/api/v1/accounts", undefined, owner);
+    await send(app, "POST", "/api/v1/transactions", { accountId: bank.id, amountCents: -100, date: "2026-09-01" }, owner);
+    await vi.waitFor(() => expect(updated.splice(0)).toEqual([uri, uri]));
     await client.unsubscribeResource({ uri });
     await client.subscribeResource({ uri: "worthnook://bootstrap" });
     await send(app, "POST", "/api/v1/accounts", { name: "Cash" }, owner);
-    await vi.waitFor(() => expect(updated).toEqual([uri, "worthnook://bootstrap"]));
+    await vi.waitFor(() => expect(updated).toEqual(["worthnook://bootstrap"]));
     await transport.terminateSession();
     expect((await app.request(path, { headers })).status).toBe(404);
   } finally { await client.close(); }
