@@ -1,4 +1,4 @@
-import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, infiniteQueryOptions, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api, ApiError } from "@/lib/api";
@@ -64,16 +64,17 @@ export function transactionSearchPath(range: DateRange, filters: string, query?:
   return `/api/v1/transactions/search?${p}`;
 }
 
-/** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
-export function useTransactionPages(range: DateRange, filters: string, query?: string, metric?: string, enabled = true) {
-  const search = query?.trim() || undefined;
-  const result = useInfiniteQuery({
+export const transactionPagesQuery = (range: DateRange, filters: string, search?: string, metric?: string) =>
+  infiniteQueryOptions({
     queryKey: [LEDGER, "transaction-search", range, filters, search, metric],
-    enabled,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => api.get<TransactionSearchResponse>(transactionSearchPath(range, filters, search, metric, pageParam), signal),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+
+/** Loads one cursor page at a time; `totals` from the first page already cover every matching row. */
+export function useTransactionPages(range: DateRange, filters: string, query?: string, metric?: string, enabled = true) {
+  const result = useInfiniteQuery({ ...transactionPagesQuery(range, filters, query?.trim() || undefined, metric), enabled });
   const transactions = useMemo(() => result.data?.pages.flatMap((page) => page.transactions) ?? [], [result.data]);
   return { ...result, transactions, totals: result.data?.pages[0]?.totals };
 }
@@ -152,12 +153,13 @@ export function useDeleteTransaction() {
 export interface AccountActivity { accountId: string; entries: number; spentCents: number }
 
 /** Each account's spending in the window, from the server's own flow buckets. */
-export function useAccountActivity(range: DateRange | undefined) {
-  const params = range ? new URLSearchParams({ startDate: range.startDate, endDate: range.endDate, limit: "1", totals: "accounts" }) : null;
-  return useQuery({
+export const accountActivityQuery = (range: DateRange) =>
+  queryOptions({
     queryKey: [LEDGER, "account-activity", range],
-    enabled: params !== null,
-    queryFn: ({ signal }) => api.get<{ totals: AccountActivity[] }>(`/api/v1/transactions/search?${params}`, signal),
+    queryFn: ({ signal }) => api.get<{ totals: AccountActivity[] }>(
+      `/api/v1/transactions/search?${new URLSearchParams({ ...range, limit: "1", totals: "accounts" })}`, signal),
     select: (d) => d.totals,
   });
-}
+
+export const useAccountActivity = (range: DateRange | undefined) =>
+  useQuery({ ...accountActivityQuery(range ?? { startDate: "", endDate: "" }), enabled: range !== undefined });
