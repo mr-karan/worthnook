@@ -3,11 +3,15 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vitest";
 
-const tokens = ["../index.css", "../original.css"].map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
+import { LOOKS } from "@/lib/look";
+
+const file = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const shared = file("../index.css");
+const sheet = (look: string) => file(look === "original" ? "../original.css" : `../../public/looks/${look}.css`);
 
 type Rgb = readonly [number, number, number];
 
-function themeBlock(selector: string): string {
+function themeBlock(tokens: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = tokens.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\n\\}`));
   if (!match) throw new Error(`Missing token block ${selector}`);
@@ -72,6 +76,9 @@ const PAIRS: Pair[] = [
   ...on(["primary"], 4.5, ["primary-foreground"]),
   ...on(["muted"], 4.5, ["muted-foreground", "money-in", "money-out"]),
   ...on(["accent"], 7, ["accent-foreground"]),
+  ...on(["money-in-soft"], 4.5, ["funded"]),
+  ...on(["panel"], 7, ["panel-foreground"]),
+  ...on(["panel"], 4.5, ["panel-muted"]),
   ...on(["secondary"], 7, ["secondary-foreground"]),
   ...on(["popover"], 7, ["popover-foreground"]),
   ...on(["sidebar", "sidebar-accent"], 7, ["sidebar-foreground"]),
@@ -85,7 +92,6 @@ const PAIRS: Pair[] = [
   ...on(["sidebar", "sidebar-accent"], 3, ["sidebar-ring"]),
   // Surfaces only have to be told apart.
   ...on(["card"], 1.12, ["money-in-soft", "warning-soft", "money-out-soft"]),
-  ["sidebar", "background", 1.02],
   ["sidebar-accent", "sidebar", 1.05],
 ];
 
@@ -104,11 +110,12 @@ const APART: Pair[] = [
 // The weight badgeVariants tints a chip with its own ink.
 const CHIP_TINT = 0.1;
 
-test.each([
-  ["light", ":root"],
-  ["dark", '[data-theme="dark"]'],
-])("%s theme keeps text, marks and surfaces readable and apart", (_theme, selector) => {
-  const block = themeBlock(selector);
+const names = (block: string) => [...block.matchAll(/^    --([\w-]+):/gm)].map((match) => match[1]!);
+
+test.each(LOOKS.flatMap((look) => ["light", "dark"].map((shade) => [look, shade] as const)))("%s, %s: text, marks and surfaces are readable and apart", (look, shade) => {
+  const light = themeBlock(sheet(look), `[data-look="${look}"]`);
+  // The dark block comes first, because it wins over the light one.
+  const block = shade === "dark" ? themeBlock(sheet(look), `[data-look="${look}"][data-theme="dark"]`) + light : light;
   for (const [ink, surface, minimum] of PAIRS) {
     expect.soft(contrast(oklch(block, ink), oklch(block, surface)), `${ink} on ${surface}`).toBeGreaterThanOrEqual(minimum);
   }
@@ -119,6 +126,48 @@ test.each([
     const ink = oklch(block, token);
     expect.soft(contrast(ink, mix(ink, oklch(block, "card"), CHIP_TINT)), `${token} chip`).toBeGreaterThanOrEqual(4.5);
   }
-  expect(themeBlock("@utility focus-ring")).toContain("outline-color: var(--ring)");
-  expect.soft(contrast(oklch(themeBlock(".bg-panel, .lead") + block, "ring"), oklch(themeBlock(".bg-panel, .lead") + block, "panel")), "ring on panel").toBeGreaterThanOrEqual(3);
+  // The rail stands apart by its colour, or by a line that can be seen.
+  const rail = oklch(block, "sidebar");
+  expect.soft(contrast(rail, oklch(block, "background")) >= 1.02 || contrast(oklch(block, "sidebar-border"), rail) >= 3, "rail edge").toBe(true);
+  const panel = themeBlock(shared, ".bg-panel, .lead") + block;
+  expect.soft(contrast(oklch(panel, "ring"), oklch(panel, "panel")), "ring on panel").toBeGreaterThanOrEqual(3);
+});
+
+test("the focus ring uses the ring colour", () => {
+  expect(themeBlock(shared, "@utility focus-ring")).toContain("outline-color: var(--ring)");
+});
+
+test.each(LOOKS)("%s sets every token, so nothing is left over from another look", (look) => {
+  const original = sheet("original");
+  const set = new Set(names(themeBlock(sheet(look), `[data-look="${look}"]`)));
+  expect(names(themeBlock(original, '[data-look="original"]')).filter((name) => !set.has(name))).toEqual([]);
+  const dark = new Set(names(themeBlock(sheet(look), `[data-look="${look}"][data-theme="dark"]`)));
+  expect(names(themeBlock(original, '[data-look="original"][data-theme="dark"]')).filter((name) => !dark.has(name))).toEqual([]);
+});
+
+test.each(LOOKS)("%s keeps a touch target at 44 pixels or more", (look) => {
+  const [, rem] = themeBlock(sheet(look), `[data-look="${look}"]`).match(/--touch: ([\d.]+)rem;/)!;
+  expect(Number(rem) * 16).toBeGreaterThanOrEqual(44);
+});
+
+test.each(LOOKS)("%s colours the browser bar like the page", (look) => {
+  const light = themeBlock(sheet(look), `[data-look="${look}"]`);
+  const dark = themeBlock(sheet(look), `[data-look="${look}"][data-theme="dark"]`);
+  for (const block of [light, dark]) {
+    const hex = block.match(/--browser-bar: #([0-9a-f]{6});/)![1]!;
+    const bar = [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+    const page = oklch(block, "background").map((part) => part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055);
+    for (const part of [0, 1, 2]) expect(Math.abs(bar[part]! - page[part]!)).toBeLessThan(0.02);
+  }
+});
+
+test("Plain's reversed group rows keep every ink readable", () => {
+  const plain = sheet("plain");
+  for (const [tokens, row] of [['[data-look="plain"]', '& [data-slot="plan-group"]'], ['[data-look="plain"][data-theme="dark"]', '&[data-theme="dark"] [data-slot="plan-group"]']] as const) {
+    const inks = plain.slice(plain.indexOf(row + " {\n")).split("}")[0]!;
+    const band = oklch(themeBlock(plain, tokens), "foreground");
+    for (const [ink, minimum] of [["money-in", 4.5], ["money-out", 4.5], ["muted-foreground", 4.5], ["ring", 3]] as const) {
+      expect.soft(contrast(oklch(inks, ink), band), `${ink} in ${tokens}`).toBeGreaterThanOrEqual(minimum);
+    }
+  }
 });

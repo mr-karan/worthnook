@@ -9,17 +9,26 @@
     <meta name="theme-color" content="#0b1111" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Worthnook" />
     <meta name="description" content="Plan payday, preview a purchase and check what’s left for bills and savings." />
-    <!-- Resolve the theme before first paint: the person's saved choice, or
-         the operating system's scheme until they make one. -->
+    <!-- Resolve the look and the shade before first paint: the person's saved
+         choices, or Original in the operating system's shade until they make one.
+         src/lib/look.ts writes these keys. -->
     <script>
       (function () {
-        var saved = null;
+        var saved = null, look = null, bar = null;
         try {
           saved = localStorage.getItem("worthnook_theme");
+          look = localStorage.getItem("worthnook_look");
+          bar = localStorage.getItem("worthnook_bar");
         } catch (e) {}
         var theme = saved === "dark" || saved === "light" ? saved
           : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", theme);
+        var root = document.documentElement;
+        root.setAttribute("data-theme", theme);
+        if (!/^(ledger|soft|plain)$/.test(look)) look = null;
+        root.setAttribute("data-look", look || "original");
+        // Written, not inserted, so the first paint waits for it. If it is missing, the page is drawn as Original.
+        if (look) document.write('<link rel="stylesheet" data-look-sheet="' + look + '" href="/app/looks/' + look + '.css" onerror="document.documentElement.dataset.look=\'original\';this.remove()">');
+        if (bar && (look || saved)) document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) { meta.content = bar; });
       })();
     </script>
     <title>Worthnook</title>

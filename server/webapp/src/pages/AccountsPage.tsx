@@ -253,7 +253,7 @@ function AccountsList(props: RegisterProps) {
                   <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-4 py-3">
                     <div className="flex items-start justify-between gap-1">
                       <AccountLabel account={a} />
-                      <Button variant="ghost" size="sm" className="ms-auto h-11" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
+                      <Button variant="ghost" size="sm" className="ms-auto h-(--touch)" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
                       <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
                         <Settings2 aria-hidden="true" />
                       </Button>
@@ -261,11 +261,11 @@ function AccountsList(props: RegisterProps) {
                     <dl className="grid grid-cols-2 gap-3">
                       <div className="flex flex-col">
                         <dt className="text-sm text-muted-foreground">Spent this month</dt>
-                        <dd className="flex min-h-11 items-center text-base"><SpendFigure account={a} range={range} activity={activity} format={columns.spending} /></dd>
+                        <dd className="flex min-h-(--touch) items-center text-base"><SpendFigure account={a} range={range} activity={activity} format={columns.spending} /></dd>
                       </div>
                       <div className="flex flex-col text-right">
                         <dt className="text-sm text-muted-foreground">Balance</dt>
-                        <dd data-slot="account-balance" className={cn("flex min-h-11 items-center justify-end text-base tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</dd>
+                        <dd data-slot="account-balance" className={cn("flex min-h-(--touch) items-center justify-end text-base tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</dd>
                       </div>
                     </dl>
                   </li>

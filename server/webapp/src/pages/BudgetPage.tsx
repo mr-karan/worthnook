@@ -324,7 +324,7 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
             ? <Button variant="secondary" size="sm" className="bg-panel-foreground text-panel hover:bg-panel-muted @max-md/page:px-2" onClick={() => onReview({ kind: "payday" })}>Plan payday <ArrowRight className="@max-md/page:hidden" aria-hidden="true" /></Button>
             : <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>}
           {!unstarted && <details className="col-span-full max-w-full text-sm open:w-full open:rounded-lg open:bg-background open:p-3 open:text-foreground">
-            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 @max-md/page:min-h-11 @max-md/page:leading-[44px]">How it adds up</summary>
+            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 @max-md/page:min-h-(--touch) @max-md/page:leading-[44px]">How it adds up</summary>
             <BalanceEquation size="inline" label="How Ready to Assign adds up"
               terms={[
                 { label: "Bank and cash", cents: parts.cashCents },

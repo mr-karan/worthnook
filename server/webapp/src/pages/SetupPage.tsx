@@ -91,7 +91,7 @@ function Onboarding({ codes, currencyFailed }: { codes: string[]; currencyFailed
     <RecoveryCodes codes={codes} />
     {currencyFailed && <FieldError role="alert">Could not set the currency. Choose it in Settings before you add an account.</FieldError>}
     {added ? <p role="status">Passkey added.</p> : supportsPasskeys() ?
-      <Button type="button" className="h-auto min-h-11 whitespace-normal" variant="outline" disabled={pending} onClick={enroll}>
+      <Button type="button" className="h-auto min-h-(--touch) whitespace-normal" variant="outline" disabled={pending} onClick={enroll}>
         Add a Passkey (Touch ID / Face ID)
       </Button> : <p>You can add a passkey in Settings on a supported device.</p>}
     {error && <FieldError role="alert">{error}</FieldError>}

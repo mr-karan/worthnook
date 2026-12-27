@@ -11,7 +11,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-    /* Utilities read these names; original.css sets the values. */
+    /* Utilities read these names; original.css and public/looks/ set the values. */
     --font-sans: var(--face-text);
     --font-heading: var(--face-title);
     --text-xs: var(--size-xs);
@@ -126,7 +126,7 @@
 
 /* A page title and a sheet title: Bricolage at display weight, the landing page's voice. */
 @utility display-title {
-    font-family: var(--font-heading);
+    font-family: var(--face-title);
     font-weight: var(--title-weight);
     letter-spacing: var(--title-tracking);
     line-height: 1;
@@ -134,7 +134,7 @@
 }
 
 @utility sheet-title {
-    font-family: var(--font-heading);
+    font-family: var(--face-title);
     font-size: var(--sheet-title-size);
     line-height: 1.2;
     font-weight: var(--sheet-title-weight);
@@ -148,6 +148,10 @@
     letter-spacing: var(--eyebrow-tracking);
     text-transform: var(--eyebrow-case);
     color: var(--color-muted-foreground);
+}
+
+@utility caps {
+    text-transform: var(--eyebrow-case);
 }
 
 @utility column-head {
@@ -210,6 +214,14 @@
     /* Set while the phone bottom bar is mounted so fixed overlays outside the shell (toast viewport) clear it. */
     :root[data-bottom-bar] {
         --bottom-inset: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    }
+
+    /* Set for the moment a look or shade changes, so the page does not fade from one to the other. */
+    [data-switching],
+    [data-switching] *,
+    [data-switching] ::before,
+    [data-switching] ::after {
+        transition: none !important;
     }
 
     /* Reduced motion removes movement; durations stay above zero so libraries that

@@ -177,7 +177,7 @@ function AssistantBody({ onClose }: { onClose: () => void }) {
           <div className="shrink-0 border-t p-3">
             <PromptInput onSubmit={submit}>
               <PromptInputTextarea ref={promptRef} aria-label="Message the assistant" placeholder="Ask about your spending, plan or bills"
-                value={draft} onChange={(event) => setDraft(event.target.value)} className="min-h-11 py-3 text-sm md:text-sm" />
+                value={draft} onChange={(event) => setDraft(event.target.value)} className="min-h-(--touch) py-3 text-sm md:text-sm" />
               <PromptInputFooter className="pt-0">
                 <span className="text-xs text-muted-foreground max-lg:invisible"><Kbd>⌘J</Kbd> to close</span>
                 {busy ? (
