@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.13.0] - 2026-12-27
+
+Updating does not change the database's structure. To go back to 0.12.1, start the old version again. You do not need to restore a backup. Undo an import before you go back if you don't want to keep it, because 0.12.1 has no import page.
 
 ### Added
 
