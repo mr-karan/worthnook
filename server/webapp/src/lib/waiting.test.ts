@@ -41,7 +41,7 @@ async function turnedOn() {
 
 /** Saves what it is sent, once for each ID. `answers` are what it does instead, in turn. */
 function server(...answers: ("lost" | "down" | "refuse")[]) {
-  const saved = new Map<string, unknown>();
+  const saved = new Map<string, NewTransaction>();
   let posts = 0;
   mockServer({ "POST /api/v1/transactions": ({ body }: { body: NewTransaction }) => {
     posts += 1;
@@ -52,7 +52,7 @@ function server(...answers: ("lost" | "down" | "refuse")[]) {
     saved.set(body.id, body);
     if (answer === "lost") throw new TypeError("Failed to fetch");
     return { transaction: body };
-  } });
+  }, ...Object.fromEntries([lunch.id, taxi.id].map((id) => [`GET /api/v1/transactions/${id}`, () => ({ transaction: { tags: [], ...saved.get(id) } })])) });
   return { saved, posts: () => posts };
 }
 
@@ -97,6 +97,31 @@ test("a lost answer or a server that is still down never loses an expense or sav
   expect(both).toEqual([2, 0]);
   expect([...saved.values()]).toEqual([lunch, taxi]);
   expect(await app.waitingIds()).toEqual([]);
+});
+
+test("an expense changed after its first try was saved stays, and says so", async () => {
+  const app = await turnedOn();
+  const { saved } = server();
+  saved.set(lunch.id, { ...lunch, amountCents: -300_00 });
+  await app.keepExpense(lunch);
+  const client = new QueryClient();
+  expect(await app.sendWaiting(client)).toBe(0);
+  expect(app.now().open).toEqual([{ ...lunch, problem: "Already saved with other details. Correct it in Activity, then delete it here." }]);
+  expect(await app.waitingIds()).toEqual([lunch.id]);
+  saved.set(lunch.id, lunch);
+  expect(await app.sendWaiting(client, true)).toBe(1);
+  expect(await app.waitingIds()).toEqual([]);
+});
+
+test("an expense deleted in another tab is not sent by this one", async () => {
+  const app = await turnedOn();
+  await app.keepExpense(lunch);
+  await app.keepExpense(taxi);
+  await app.deleteWaiting(lunch.id);
+  const { saved } = server();
+  expect(await app.sendWaiting(new QueryClient())).toBe(1);
+  expect([...saved.keys()]).toEqual([taxi.id]);
+  expect(app.now()).toMatchObject({ ids: [], open: [] });
 });
 
 test("a refused expense stays with the reason, and does not hold up the next", async () => {

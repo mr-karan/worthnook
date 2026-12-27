@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { invalidateLedger } from "@/api/ledger";
-import { postTransaction, type NewTransaction } from "@/api/transactions";
+import { createTransaction, SAVED_DIFFERENTLY, type NewTransaction } from "@/api/transactions";
 import { ApiError } from "./api";
 
 /*
@@ -53,9 +53,11 @@ export async function unlockWaiting() {
   set({ ...state, ids: found.map(({ id }) => id), open: found.map((expense) => ({ ...state.open.find(({ id }) => id === expense.id), ...expense })) });
 }
 
+const forget = (id: string) => set({ ...state, ids: state.ids.filter((other) => other !== id), open: state.open.filter((other) => other.id !== id) });
+
 export async function dropWaiting(id: string) {
   await (await vault()).deleteWaiting(id);
-  set({ ...state, ids: state.ids.filter((other) => other !== id), open: state.open.filter((other) => other.id !== id) });
+  forget(id);
 }
 
 let sending = false;
@@ -72,17 +74,21 @@ export async function sendWaiting(client: QueryClient, again = false): Promise<n
       if (!next) break;
       const { problem: _, ...expense } = next;
       tried.add(expense.id);
+      // Another tab may have sent or deleted it.
+      if (!(await (await vault()).waitingIds()).includes(expense.id)) {
+        forget(expense.id);
+        continue;
+      }
       try {
-        await postTransaction(expense);
+        await createTransaction(expense);
       } catch (error) {
         const refused = error instanceof ApiError ? error : new ApiError("Could not send this. Try again.", 500);
         // No answer, or signed out. It goes when that changes.
         if (refused.status === 0 || refused.status === 401 || (refused.status >= 502 && !refused.details)) break;
-        // An earlier try reached the server and its answer was lost.
-        if (refused.details?.code !== "transaction_id_conflict") {
-          set({ ...state, open: state.open.map((other) => other.id === expense.id ? { ...other, problem: refused.message } : other) });
-          continue;
-        }
+        const problem = refused.details?.code === SAVED_DIFFERENTLY
+          ? "Already saved with other details. Correct it in Activity, then delete it here." : refused.message;
+        set({ ...state, open: state.open.map((other) => other.id === expense.id ? { ...other, problem } : other) });
+        continue;
       }
       await dropWaiting(expense.id);
       sent += 1;

@@ -33,6 +33,8 @@ The copy renews itself while you use the app. When the server can't be reached, 
 
 You can also log an expense. It waits on the device, encrypted, and is sent once the server can be reached and Worthnook is open. Your figures don't include it until then. If you closed the app in between, open it, choose **Send** and confirm with your passkey. Choose **expenses waiting** to see or delete them. Income, transfers, edits, bills and the plan still need the server.
 
+A waiting expense is only on that device, and the browser can delete it. Safari does so when you don't open a site for seven days, unless it is on the Home Screen. Install the app first, and open it again soon.
+
 - Only the passkey opens the copy. Some security keys and older devices can't do this, and Worthnook says so when you turn it on.
 - Signing out on the device deletes the figures. So does ending its session from another device, but only once the device reaches the server again. Expenses that are still waiting stay locked until you sign in again.
 - To delete the copy yourself, choose **Turn off and delete**.

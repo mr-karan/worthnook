@@ -119,10 +119,13 @@ export type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents
 
 // A phone with no way home gets no answer at all. Sending again is safe, because the ID stays the same.
 const CREATE_TIMEOUT_MS = 20_000;
-export const postTransaction = (body: NewTransaction, timeout = CREATE_TIMEOUT_MS) =>
+const postTransaction = (body: NewTransaction, timeout = CREATE_TIMEOUT_MS) =>
   api.post<{ transaction: Transaction }>("/api/v1/transactions", body, timeout);
 
-async function createTransaction(body: NewTransaction, timeout?: number) {
+export const SAVED_DIFFERENTLY = "saved_differently";
+
+/** Resolves only when the server holds this transaction as it is here, from this try or an earlier one. */
+export async function createTransaction(body: NewTransaction, timeout?: number) {
   try {
     return await postTransaction(body, timeout);
   } catch (error) {
@@ -131,7 +134,7 @@ async function createTransaction(body: NewTransaction, timeout?: number) {
     const { transaction } = await api.get<{ transaction: Transaction }>(`/api/v1/transactions/${body.id}`);
     const { tags = [], ...fields } = body;
     if (Object.entries(fields).some(([key, value]) => transaction[key as keyof typeof fields] !== value) || !sameTags(tags, transaction.tags)) {
-      throw new Error("An earlier version was already saved. Check Activity before editing it.");
+      throw new ApiError("An earlier version was already saved. Check Activity before editing it.", 409, { code: SAVED_DIFFERENTLY });
     }
     return { transaction };
   }
