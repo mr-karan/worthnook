@@ -322,7 +322,38 @@ test("average spending covers at most the last 12 months", () => {
   addTxn(db, { id: "first", accountId: "cash", categoryId: "food", amountCents: -120_00, date: "2025-02-01" });
   addTxn(db, { id: "last", accountId: "cash", categoryId: "food", amountCents: -240_00, date: "2026-01-31" });
   addTxn(db, { id: "now", accountId: "cash", categoryId: "food", amountCents: -9_999_00, date: "2026-02-01" });
+  // Something every month, or the history would start after the gap.
+  addCategory(db, "rent", "g1");
+  for (let i = 1; i <= 12; i++) addTxn(db, { id: `rent-${i}`, accountId: "cash", categoryId: "rent", amountCents: -100, date: `2025-${String(i).padStart(2, "0")}-10` });
 
   applyAutoAssign(db, { month: "2026-02", today: TEST_TODAY, strategy: "average_spent" });
   expect(findCat(computeBudgetPlan(db, "2026-02", TEST_TODAY), "food")!.assignedCents).toBe(30_00);
+});
+
+test("averages start after the last empty month, so an old import does not dilute them", () => {
+  const db = makeDb();
+  addAccount(db, "cash", { openingBalanceCents: 5_000_00 });
+  addAccount(db, "old");
+  addGroup(db, "g1");
+  for (const id of ["food", "loan", "house"]) addCategory(db, id, "g1");
+  // The old project ends in January, February is empty and the household starts in March.
+  for (const date of ["2025-11-10", "2025-12-10", "2026-01-31"]) {
+    addTxn(db, { id: `house-${date}`, accountId: "old", categoryId: "house", amountCents: -9_000_00, date });
+    addTxn(db, { id: `loan-${date}`, accountId: "old", categoryId: "loan", amountCents: -700_00, date });
+  }
+  for (const month of ["2026-03", "2026-04", "2026-05"]) {
+    addTxn(db, { id: `food-${month}`, accountId: "cash", categoryId: "food", amountCents: -100_00, date: `${month}-05` });
+    addTxn(db, { id: `loan-${month}`, accountId: "cash", categoryId: "loan", amountCents: -80_00, date: `${month}-05` });
+    assignBudget(db, { categoryId: "food", month, assignedCents: 120_00 });
+  }
+  const average = (month: string, strategy: "average_spent" | "average_assigned") => {
+    applyAutoAssign(db, { month, today: TEST_TODAY, strategy });
+    const plan = computeBudgetPlan(db, month, TEST_TODAY);
+    return ["food", "loan", "house"].map((id) => findCat(plan, id)!.assignedCents);
+  };
+  expect(average("2026-06", "average_spent")).toEqual([100_00, 80_00, 0]);
+  expect(average("2026-06", "average_assigned")).toEqual([120_00, 0, 0]);
+  applyAutoAssign(db, { month: "2026-06", today: TEST_TODAY, strategy: "reset_assigned" });
+  // Planning past an empty June still uses March to May, and counts June as a month without spending.
+  expect(average("2026-07", "average_spent")).toEqual([75_00, 60_00, 0]);
 });

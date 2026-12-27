@@ -23,18 +23,27 @@ interface History {
   averageSpent: Map<string, number>;
 }
 
-/** Averages divide by months since the first assignment or on-budget transaction (max 12), so a new household is not diluted by empty months. */
+/**
+ * Averages divide by the months since the household's current run of records began (max 12). A month with no assignment
+ * and no spending ends the run, so neither a new household nor an old import with a gap after it is diluted by empty months.
+ */
 export function planHistory({ month, assigned, activity }: Pick<ReturnType<typeof loadPlanInputs>, "month" | "assigned" | "activity">): History {
   const lastMonth = addMonths(month, -1);
-  const from = addMonths(month, -HISTORY_MONTHS);
-  let firstMonth = month;
+  const earliest = addMonths(month, -HISTORY_MONTHS);
+  const recorded = new Set<string>();
+  for (const source of [assigned, activity]) {
+    for (const byMonth of source.values()) for (const [m, cents] of byMonth) if (cents !== 0) recorded.add(m);
+  }
+  let firstMonth = lastMonth;
+  // Quiet months just before this one still count as months without spending.
+  while (firstMonth > earliest && !recorded.has(firstMonth)) firstMonth = addMonths(firstMonth, -1);
+  while (firstMonth > earliest && recorded.has(addMonths(firstMonth, -1))) firstMonth = addMonths(firstMonth, -1);
   const read = (source: typeof assigned) => {
     const last = new Map<string, number>();
     const sums = new Map<string, number>();
     for (const [id, byMonth] of source) {
       for (const [m, cents] of byMonth) {
-        if (m < from || m >= month) continue;
-        if (m < firstMonth) firstMonth = m;
+        if (m < firstMonth || m >= month) continue;
         if (m === lastMonth) last.set(id, cents);
         sums.set(id, (sums.get(id) ?? 0) + cents);
       }
