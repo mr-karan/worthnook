@@ -7,10 +7,10 @@ import { z, ZodError, ZodRealError } from "zod";
 import type { AppEnv } from "../app.ts";
 import { changes } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { describeRow, restoreRows, type RowChange } from "../ledger/journal.ts";
-import { householdToday, refuseOldCurrency, salaryDay } from "../ledger/settings.ts";
+import { describeRow, type RowChange } from "../ledger/journal.ts";
+import { householdToday, salaryDay } from "../ledger/settings.ts";
+import { undoChange } from "../ledger/undo.ts";
 import { monthContaining } from "../month.ts";
-import { respell } from "../transactions/tags.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
 import { checkCommand, ledgerOperation, recordCommand } from "../repos/command.ts";
 import { monthField } from "./_fields.ts";
@@ -43,7 +43,7 @@ function summary(rows: RowChange[], shown = 5) {
 export function mountChanges(app: Hono<AppEnv>) {
   let writes: Map<string, Operation> | undefined;
   const writable = () => writes ??= new Map(operations(app).filter(op => op.method !== "GET" &&
-    !/^\/api\/v1\/(ai|auth|tokens|changes)\b/.test(op.path) && !/^\/api\/v1\/budget\/(preview|compare)$/.test(op.path)).map(op => [op.name, op]));
+    !/^\/api\/v1\/(ai|auth|tokens|changes|expenses)\b/.test(op.path) && !/^\/api\/v1\/budget\/(preview|compare)$/.test(op.path)).map(op => [op.name, op]));
 
   function run(c: Context<AppEnv>, input: z.output<typeof previewBody>) {
     const db = c.get("db");
@@ -108,7 +108,7 @@ export function mountChanges(app: Hono<AppEnv>) {
     "List saved changes, newest first, with who made each, how many rows it touched and the first five before and after.", listQuery, (c, { limit, before }) => c.json({
       changes: c.get("db").select().from(changes).where(before === undefined ? undefined : lt(changes.id, before))
         .orderBy(desc(changes.id)).limit(limit).all()
-        .map(({ requestId: _, requestHash: __, rows, ...change }) => ({ ...change, ...summary(rows) })),
+        .map(({ requestId: _, requestHash: __, accessId, rows, ...change }) => ({ ...change, ...(accessId && { accessId }), ...summary(rows) })),
     }));
 
   operation(app, "POST", "/api/v1/changes/undo", "undo_change",
@@ -117,10 +117,7 @@ export function mountChanges(app: Hono<AppEnv>) {
       const change = db.select().from(changes).where(eq(changes.id, id)).get();
       if (!change) throw new DomainError("Change not found", 404, "change_not_found");
       ledgerOperation.run({ ...ledgerOperation.getStore()!, change: { undoes: change.id } }, () => recordCommand(db, tx => {
-        refuseOldCurrency(tx, change);
-        restoreRows(tx, change.rows);
-        const tagged = change.rows.flatMap(({ table, before }) => table === "transactions" && before?.tags && before.tags !== "[]" ? [String(before.id)] : []);
-        if (tagged.length) respell(tx, tagged);
+        undoChange(tx, change);
       }));
       const undo = db.select().from(changes).orderBy(desc(changes.id)).limit(1).get()!;
       return c.json({ id: undo.id, undoes: change.id, ...summary(undo.rows) });

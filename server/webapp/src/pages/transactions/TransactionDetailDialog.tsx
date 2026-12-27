@@ -3,7 +3,7 @@ import { ChevronDown, CircleAlert, Trash2 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { usePayees } from "@/api/payees";
-import { useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
+import { useAddedBy, useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
 import { useBootstrap } from "@/api/ledger";
 import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import { draftTags, tagDraft } from "@/lib/tags";
@@ -75,8 +75,13 @@ const ORIGIN_COPY: Record<Transaction["origin"], string> = {
 
 function SourceDetails({ transaction }: { transaction: Transaction }) {
   const timeZone = useHouseholdTimeZone();
+  const [open, setOpen] = useState(false);
+  const manual = transaction.origin === "manual";
+  const addedBy = useAddedBy(transaction.id, open && manual);
+  const source = !manual || addedBy.data === null ? ORIGIN_COPY[transaction.origin]
+    : addedBy.data ? `Added by ${addedBy.data}.` : addedBy.isError ? "Could not load this." : "Loading…";
   return (
-    <Collapsible data-slot="txn-facts" className="text-sm">
+    <Collapsible data-slot="txn-facts" className="text-sm" open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         render={<Button variant="ghost" size="sm" className="group/details -ml-2.5 text-muted-foreground" />}
       >
@@ -85,7 +90,7 @@ function SourceDetails({ transaction }: { transaction: Transaction }) {
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-3 pt-2">
         <dl className="flex flex-col gap-2">
-          <DetailFact label="Source">{ORIGIN_COPY[transaction.origin]}</DetailFact>
+          <DetailFact label="Source">{source}</DetailFact>
           {transaction.occurredAt != null ? (
             <DetailFact label="Time">{timestampLabel(transaction.occurredAt, timeZone)}</DetailFact>
           ) : null}

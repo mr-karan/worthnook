@@ -82,6 +82,14 @@ test("saving keeps a tag still being typed, ignores one already there in another
   await waitFor(() => expect(bodies(calls, "PATCH", path).at(-1)).toEqual({ tags: ["Goa"] }));
 });
 
+test.each([["Chat", "Added by Chat."], [null, "Logged by you."]])("the details name the agent that added a transaction (%s)", async (addedBy, text) => {
+  serve({ "GET /api/v1/transactions/t-1": { transaction: rows[0], addedBy } });
+  activity();
+  fireEvent.click(await screen.findByRole("button", { name: "Transaction details for Swiggy" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Details" }));
+  expect(await screen.findByText(text)).toBeTruthy();
+});
+
 test("a refreshed transaction keeps its saved tags while another is half typed", async () => {
   const calls = serve();
   let refresh = () => {};

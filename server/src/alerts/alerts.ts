@@ -1,6 +1,6 @@
 import { planAndBills } from "../bills/summary.ts";
 import type { Db } from "../db/index.ts";
-import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
+import { householdToday, moneyFormat, readSettings, salaryDay } from "../ledger/settings.ts";
 import { monthContaining } from "../month.ts";
 import { cashFlow } from "../repos/cash_flow.ts";
 import { addDays } from "../time.ts";
@@ -14,9 +14,7 @@ const LOOK_AHEAD_DAYS = 14;
 export function currentAlerts(db: Db): Alert[] {
   const today = householdToday(db);
   const month = monthContaining(today, salaryDay(db));
-  const { currencyCode, minorDigits } = readSettings(db);
-  const format = new Intl.NumberFormat(currencyCode === "INR" ? "en-IN" : "en", { style: "currency", currency: currencyCode, trailingZeroDisplay: "stripIfInteger" });
-  const money = (cents: number) => format.format(cents / 10 ** minorDigits);
+  const money = moneyFormat(readSettings(db));
   const day = (ymd: string) => ymd === today ? "today" : "on " + new Date(ymd + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   const { budget, bills } = planAndBills(db, month, today);
   const alerts: Alert[] = [];

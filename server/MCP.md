@@ -33,8 +33,9 @@ Store the token in your secret manager if you need it again. Remove the temporar
 | --- | --- | --- |
 | `read-only` | `/api/v1/mcp/read-only` | Local reads including previews and comparisons |
 | `full` | `/api/v1/mcp` | Ledger reads and writes, plus model calls when configured |
+| Add expenses | `/api/v1/mcp/add` | Three tools: `expense_choices`, `add_expense` and `undo_expense` |
 
-For review, change both `--scope` on the token command and the endpoint in `URL`. Both connections use Bearer authentication and work with built-in AI off. Neither grants owner administration.
+For review, change both `--scope` on the token command and the endpoint in `URL`. Create access to add expenses in the app. All connections use Bearer authentication and work with built-in AI off. None grants owner administration.
 
 The host command needs access to the running container. It writes only the token and a newline to stdout. If no owner exists, it exits 1 and explains setup on stderr. Tokens issued this way have no fixed expiry.
 
@@ -47,11 +48,32 @@ Owners can manage tokens in **Settings → Agents** or use these requests with a
 | `PATCH /api/v1/tokens/{id}` | Send `{"paused":true}` to pause, `{"paused":false}` to resume, or `{"name":"Laptop"}` to rename. |
 | `DELETE /api/v1/tokens/{id}` | Revoke the token permanently. |
 
+Access to add expenses has its own requests under `/api/v1/tokens/expenses`. To create one, send the household member's `userId`, `accountIds` with the usual account first, and `maxAmountCents`. `PATCH` also takes `accountIds` and `maxAmountCents`. `POST /api/v1/tokens/expenses/{id}/undo` takes back everything it added in one change, and lists in `kept` what somebody has changed since.
+
 A paused token returns 403 with `token_paused`. Expired or revoked tokens return 401. Restoring a backup pauses restored tokens.
+
+## Only add expenses
+
+These tokens start with `wnk_add_`. They reach the three tools below and the same three HTTP requests. Everything else returns 403, including any route a later version adds.
+
+| Tool | HTTP request | Use |
+| --- | --- | --- |
+| `expense_choices` | `GET /api/v1/expenses/choices` | Get today's date, the currency, and the accounts, spending categories and tags it may use. |
+| `add_expense` | `POST /api/v1/expenses` | Send `amountCents` as a positive number and `payee`. `account`, `category`, `date`, `note` and `tags` are optional. |
+| `undo_expense` | `DELETE /api/v1/expenses/{id}` | Take back an expense this token added in the last 7 days. |
+
+- Accounts and categories go by name or ID. A name that is unknown or used twice returns 400 with the choices.
+- Without `account` it uses the token's usual one. Without `category` it uses the one remembered for the payee, or none.
+- The date can be today or up to 60 days back. Refunds, transfers and income need full access.
+- The same request within 10 minutes returns the first expense with `repeated: true`.
+- If an expense of the same amount is already logged within a day of that date, it returns 409 with `already_logged` and the date. Ask the person, then send it again with `another: true`.
+- After 30 tries in a day, refused ones included, it returns 429 with `daily_limit`.
+
+`list_changes` shows each expense under the token's name, with its `accessId`.
 
 ## Use a skill
 
-Call `read_skill` with `{"name":"bootstrap_household"}` before setting up a budget. Each skill returns the same Markdown through this tool, the named MCP prompt and `worthnook://skills/<name>`. Both endpoints offer these skills.
+Call `read_skill` with `{"name":"bootstrap_household"}` before setting up a budget. Each skill returns the same Markdown through this tool, the named MCP prompt and `worthnook://skills/<name>`. The read-only and full endpoints offer these skills.
 
 | Skill | When to use it |
 | --- | --- |
@@ -149,7 +171,7 @@ With full access, ask for confirmation before calling `apply_plan`. Pass only th
 
 For a browser or script, use [GET /api/v1/events](README.md#follow-ledger-changes). This stream is separate from MCP.
 
-Both MCP endpoints accept individual JSON-RPC POST requests without a session header. For live updates, use Streamable HTTP with a stateful client.
+The read-only and full endpoints accept individual JSON-RPC POST requests without a session header. For live updates, use Streamable HTTP with a stateful client.
 
 1. POST `initialize` with `Accept: application/json, text/event-stream` and `Content-Type: application/json`. Save the response’s `Mcp-Session-Id`.
 2. Send `notifications/initialized`. Include the same Bearer credential, session ID and negotiated `MCP-Protocol-Version` on subsequent requests to that endpoint.

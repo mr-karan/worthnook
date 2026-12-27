@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
 import { AccessPanel, AccessRow, shortDate, useAccessPanel } from "./AccessPanel";
+import { type ExpenseToken, ExpenseFields, ExpenseRow, expensesPath, readExpenseFields } from "./ExpenseAccess";
 import { SettingsField } from "./SettingsField";
 
 type Token = {
   id: string; name: string; scope: "read-only" | "full"; paused: boolean;
   expiresAt: number | null; lastUsedAt: number | null;
 };
-type Issued = Token & { token: string; config: { mcpServers: { worthnook: { url: string } } } };
+type Issued = { id: string; token: string; config: { mcpServers: { worthnook: { url: string } } } };
 const path = "/api/v1/tokens";
 
 function Reveal({ issued, close }: { issued: Issued; close: () => void }) {
@@ -42,9 +43,14 @@ function Reveal({ issued, close }: { issued: Issued; close: () => void }) {
 }
 
 export function AgentsPanel({ userId }: { userId: string }) {
-  const { data, busy, run, feedback } = useAccessPanel<{ tokens: Token[] }>(userId, path);
+  const panel = useAccessPanel<{ tokens: Token[] }>(userId, path);
+  const { data, run, feedback } = panel;
+  const expenses = useAccessPanel<{ tokens: ExpenseToken[] }>(userId, expensesPath);
   const [open, setOpen] = useState(false);
+  const [scope, setScope] = useState("read-only");
   const [issued, setIssued] = useState<Issued>();
+  const busy = panel.busy || expenses.busy;
+  const revoked = (id: string) => { if (issued?.id === id) setIssued(undefined); };
   return <AccessPanel title="Agents" description="Give each agent its own token so you can stop its access separately.">
     {issued && <Reveal issued={issued} close={() => setIssued(undefined)} />}
     {data?.tokens.map(token => {
@@ -62,27 +68,34 @@ export function AgentsPanel({ userId }: { userId: string }) {
           <Button variant="destructive" size="sm" disabled={busy} onClick={() => {
             if (window.confirm(`Revoke access for ${token.name}? This cannot be undone.`)) void run(async () => {
               await api.del(url);
-              if (issued?.id === token.id) setIssued(undefined);
+              revoked(token.id);
             });
           }}>Revoke</Button>
         </div>
       </AccessRow>;
     })}
+    {expenses.data?.tokens.map(token => <ExpenseRow key={token.id} userId={userId} token={token} panel={expenses} onRevoked={() => revoked(token.id)} />)}
     {!issued && (open ? <form className="flex flex-col gap-4" onSubmit={event => {
         event.preventDefault();
         const input = new FormData(event.currentTarget);
         const expiry = String(input.get("expiry"));
-        void run(async () => {
-          setIssued(await api.post<Issued>(path, {
-            name: input.get("name"), scope: input.get("scope"), expiresAt: expiry ? new Date(expiry).getTime() : null,
-          }));
+        const common = { name: input.get("name"), expiresAt: expiry ? new Date(expiry).getTime() : null };
+        const adds = scope === "expenses";
+        void (adds ? expenses : panel).run(async () => {
+          setIssued(await api.post<Issued>(adds ? expensesPath : path, adds
+            ? { ...common, userId: input.get("userId"), ...readExpenseFields(input) } : { ...common, scope }));
           setOpen(false);
         });
       }}>
         <SettingsField id="token-name" label="Agent name"><Input required id="token-name" name="name" placeholder="Claude Code" /></SettingsField>
         <SettingsField id="token-scope" label="Access">
-          <NativeSelect id="token-scope" className="w-full" name="scope"><option value="read-only">Read-only · Can look and suggest</option><option value="full">Full · Can change the ledger</option></NativeSelect>
+          <NativeSelect id="token-scope" className="w-full" value={scope} onChange={event => setScope(event.target.value)}>
+            <option value="read-only">Read-only · Can look and suggest</option>
+            <option value="expenses">Add expenses · Logs purchases, sees no balances</option>
+            <option value="full">Full · Can change the ledger</option>
+          </NativeSelect>
         </SettingsField>
+        {scope === "expenses" && <ExpenseFields userId={userId} />}
         <details>
           <summary className="focus-ring font-medium">Set an expiry</summary>
           <SettingsField id="token-expiry" label="Expiry (local time)">
@@ -95,5 +108,6 @@ export function AgentsPanel({ userId }: { userId: string }) {
         </div>
       </form> : <Button className="self-start" disabled={busy} onClick={() => setOpen(true)}>Add agent</Button>)}
     {feedback}
+    {panel.data && expenses.feedback}
   </AccessPanel>;
 }

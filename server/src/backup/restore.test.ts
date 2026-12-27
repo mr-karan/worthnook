@@ -141,18 +141,22 @@ async function backUp(root: string, source: string): Promise<string> {
 
 // Whole-ledger copies and checksums can pass the 5 s default under a busy full-suite run.
 describe("restore", { timeout: 20_000 }, () => {
-  test("pauses every restored API token without changing the source", async () => {
+  test("pauses every restored token without changing the source", async () => {
     const root = await workspace();
     const source = join(root, "live.db");
     const live = seedLedger(source);
     try {
       live.run("INSERT INTO api_tokens(id,name,token_hash,prefix,scope) VALUES ('1','test','dummy','wnk_','full')");
+      live.run("INSERT INTO users(id,name,username,role) VALUES ('u','Asha','asha','owner')");
+      live.run("INSERT INTO expense_tokens(id,user_id,name,token_hash,prefix,account_ids,max_amount_cents,created_at) VALUES ('1','u','test','dummy','wnk_add_','[]',1,0)");
       const to = join(root, "copy.db");
       await restoreGeneration({ from: await backUp(root, source), to, force: false });
       const copy = new Database(to, { readonly: true });
       try {
-        expect(copy.query("SELECT paused FROM api_tokens").get()).toEqual({ paused: 1 });
-        expect(live.query("SELECT paused FROM api_tokens").get()).toEqual({ paused: 0 });
+        for (const table of ["api_tokens", "expense_tokens"]) {
+          expect(copy.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 1 });
+          expect(live.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 0 });
+        }
       } finally { copy.close(); }
     } finally { live.close(); }
   });

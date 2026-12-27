@@ -62,6 +62,12 @@ export function readSettings(db: DbOrTx): LedgerSettings {
   };
 }
 
+/** Writes minor units as a person would read them, such as ₹1,20,000. */
+export function moneyFormat({ currencyCode, minorDigits }: { currencyCode: string; minorDigits: number }): (cents: number) => string {
+  const format = new Intl.NumberFormat(currencyCode === "INR" ? "en-IN" : "en", { style: "currency", currency: currencyCode, trailingZeroDisplay: "stripIfInteger" });
+  return cents => format.format(cents / 10 ** minorDigits);
+}
+
 export function salaryDay(db: DbOrTx): number {
   return db.select({ salaryDay: settings.salaryDay }).from(settings)
     .where(eq(settings.id, SETTINGS_ID)).get()?.salaryDay ?? 1;

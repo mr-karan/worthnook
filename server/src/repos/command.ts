@@ -8,6 +8,7 @@ import { type TransactionScope, validateProjectedState } from "../db/integrity.t
 import { DomainError } from "../errors.ts";
 import { refuseCurrencyChange } from "../ledger/settings.ts";
 import { readJournal, type RowChange, startJournal } from "../ledger/journal.ts";
+import { nowMs } from "../time.ts";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -17,7 +18,7 @@ type CommandContext = { tx: DbOrTx; scope?: TransactionScope };
 interface LedgerOperation {
   name: string;
   actor: () => string | null;
-  change?: { requestId: string; requestHash: string } | { undoes: number };
+  change?: { requestId?: string; requestHash?: string; undoes?: number; accessId?: string };
 }
 export const ledgerOperation = new AsyncLocalStorage<LedgerOperation>();
 type Listener = (operation?: string) => void;
@@ -142,7 +143,7 @@ export function recordChange<T>(db: DbOrTx, callback: (tx: DbOrTx) => T, scope?:
       const rows = checkCommand(tx, context.scope);
       const operation = ledgerOperation.getStore();
       if (rows.length) {
-        changeId = tx.insert(changes).values({ ...operation?.change, actor: operation?.actor(), operation: operation?.name, rows })
+        changeId = tx.insert(changes).values({ ...operation?.change, at: nowMs(), actor: operation?.actor(), operation: operation?.name, rows })
           .returning({ id: changes.id }).get().id;
       }
       return value;

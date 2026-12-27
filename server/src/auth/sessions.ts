@@ -9,6 +9,7 @@ import type { DbOrTx } from "../repos/command.ts";
 import { apiTokens, sessions, users } from "../db/schema.ts";
 import { DomainError, jsonError } from "../errors.ts";
 import { newId } from "../repos/command.ts";
+import { expenseTokenMay, isExpenseToken, resolveExpenseToken } from "./expense_tokens.ts";
 import { hashToken, resolveToken } from "./tokens.ts";
 import { publicOrigin } from "./origin.ts";
 import { userFields, type User } from "./owner.ts";
@@ -76,7 +77,7 @@ export function active(db: DbOrTx, id: string) {
 /** Who is writing, by the name shown in Settings. */
 export function actorName(c: Context<AppEnv>) {
   const id = c.get("sessionId");
-  return c.get("session")?.user.name ?? (id && c.get("db").select({ name: apiTokens.name }).from(apiTokens).where(eq(apiTokens.id, id)).get()?.name) ?? null;
+  return c.get("expenseToken")?.name ?? c.get("session")?.user.name ?? (id && c.get("db").select({ name: apiTokens.name }).from(apiTokens).where(eq(apiTokens.id, id)).get()?.name) ?? null;
 }
 
 export function assertLive(db: DbOrTx, session: LiveSession) {
@@ -202,6 +203,15 @@ export function sessionAuth(requireAuth: boolean): MiddlewareHandler<AppEnv> {
     // Existing session secrets are 43 characters and can start with wnk_ by chance.
     if (credential?.token.startsWith("wnk_") && credential.token.length > 43) {
       if (credential.via !== "bearer") return unauthorized();
+      if (isExpenseToken(credential.token)) {
+        const token = resolveExpenseToken(c.get("db"), credential.token);
+        if (!token) return unauthorized();
+        if (token.paused) return jsonError(c, 403, "token_paused", "This token is paused.");
+        if (!expenseTokenMay(c.req.method, path)) return jsonError(c, 403, "expenses_only", "This token can only add expenses.");
+        c.set("expenseToken", token);
+        c.set("sessionId", token.id);
+        return next();
+      }
       const token = resolveToken(c.get("db"), credential.token);
       if (!token) return unauthorized();
       if (token.paused) return jsonError(c, 403, "token_paused", "This token is paused.");

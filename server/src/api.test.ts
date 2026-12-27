@@ -19,7 +19,7 @@ test("the published HTTP contract covers every mounted product route", async () 
   expect(status).toBe(200);
   expect(body.openapi).toBe("3.1.0");
   const operations = app.routes.filter(r => r.path.startsWith("/api/v1/") && r.method !== "ALL" &&
-    !r.path.includes("*") && !["/api/v1/mcp", "/api/v1/mcp/read-only", "/api/v1/openapi.json"].includes(r.path));
+    !r.path.includes("*") && !["/api/v1/mcp", "/api/v1/mcp/read-only", "/api/v1/mcp/add", "/api/v1/openapi.json"].includes(r.path));
   for (const { method, path } of operations) {
     expect(body.paths[path.replace(/:(\w+)/g, "{$1}")]?.[method.toLowerCase()]?.operationId, method + " " + path).toBeTruthy();
   }
@@ -67,7 +67,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     const { tools } = await client.listTools();
     const spec = (await send(app, "GET", "/api/v1/openapi.json")).body;
     const expected = Object.entries<Record<string, { operationId: string }>>(spec.paths)
-      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.includes("/ai/") && !path.endsWith("/health") && !path.endsWith("/events"))
+      .filter(([path]) => !path.includes("/auth/") && !path.startsWith("/api/v1/tokens") && !path.startsWith("/api/v1/expenses") && !path.includes("/ai/") && !path.endsWith("/health") && !path.endsWith("/events"))
       .flatMap(([, methods]) => Object.values(methods).map(op => op.operationId));
     expect(tools.map(tool => tool.name).sort()).toEqual([...expected, "read_skill"].sort());
     const resultSchema = spec.paths["/api/v1/budget/snapshot"].get.responses["200"].content["application/json"].schema;

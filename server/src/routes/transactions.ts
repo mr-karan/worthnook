@@ -7,6 +7,7 @@ import { accounts, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { newId, recordChange, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
+import { accessThatAdded } from "../transactions/agent_expenses.ts";
 import { cardPaymentHint, convertToTransfer } from "../transactions/card_payments.ts";
 import {
   createTransaction,
@@ -103,7 +104,7 @@ operation(transactionsRouter, "GET", "/:id", "get_transaction",
   const id = c.req.param("id");
   const row = db.select().from(transactions).where(eq(transactions.id, id)).get();
   if (!row) throw new TransactionNotFoundError(id);
-  return c.json({ transaction: row, cardPayment: cardPaymentHint(db, row) });
+  return c.json({ transaction: row, cardPayment: cardPaymentHint(db, row), addedBy: accessThatAdded(db, id) });
 });
 
 operation(transactionsRouter, "POST", "/", "create_transaction",

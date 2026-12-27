@@ -135,6 +135,7 @@ const settings = {
   "GET /api/v1/auth/members": { members: [{ ...user, passkeyCount: 1, hasPassword: true }], invites: [] },
   "GET /api/v1/auth/passkeys": { passkeys: [{ id: "p", name: "Phone", createdAt: 0, lastUsedAt: null }] },
   "GET /api/v1/tokens": { tokens: [] },
+  "GET /api/v1/tokens/expenses": { tokens: [] },
 };
 
 test("a member can rename their passkey and regenerate codes without owner controls", async () => {
@@ -234,6 +235,61 @@ test.each(["read-only", "full"])("create a %s MCP token, copy the matching confi
   await screen.findByText("Active");
   await click("Revoke");
   await waitFor(() => expect(screen.queryByText("Desktop")).toBeNull());
+});
+
+test("an agent that only adds expenses is created for a person with its accounts and limit, then edited, undone and revoked", async () => {
+  const account = { kind: "checking", archived: false, balanceCents: 0 };
+  let tokens: Record<string, unknown>[] = [];
+  const calls = mockServer({
+    ...settings,
+    "GET /api/v1/auth/members": { members: [user, { ...user, id: "r", username: "ravi", name: "Ravi", role: "member" }], invites: [] },
+    "GET /api/v1/accounts": { accounts: [{ ...account, id: "bank", name: "Bank" }, { ...account, id: "card", name: "Card" }, { ...account, id: "old", name: "Old", archived: true }] },
+    "GET /api/v1/tokens/expenses": () => ({ tokens }),
+    "POST /api/v1/tokens/expenses": ({ body }: Call) => {
+      tokens = [{ ...body as object, id: "e", person: "Ravi", paused: false, lastUsedAt: null, addedToday: 3 }];
+      return { id: "e", token: "secret", config: { mcpServers: { worthnook: { url: "https://home.example/api/v1/mcp/add" } } } };
+    },
+    "PATCH /api/v1/tokens/expenses/e": ({ body }: Call) => { tokens = [{ ...tokens[0], ...body as object }]; return tokens[0]; },
+    "POST /api/v1/tokens/expenses/e/undo": { undone: 2, kept: [{ id: "t" }], changeId: 9 },
+    "POST /api/v1/changes/undo": {},
+    "DELETE /api/v1/tokens/expenses/e": () => { tokens = []; return {}; },
+  });
+  const sent = (method: string, path = "") => calls.filter(call => call.method === method && call.path === "/api/v1/tokens/expenses" + path).map(call => call.body);
+  renderPage("/settings", <SettingsPage />, "/settings#agents");
+  await click("Add agent");
+  fill("Agent name", "Chat");
+  fill("Access", "expenses");
+  await screen.findByRole("option", { name: "Ravi" });
+  fill("For", "r");
+  fill("Largest expense (₹)", "20,000");
+  await click("Create token");
+  await screen.findByText("Choose at least one account.");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Bank" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Card" }));
+  expect(screen.queryByRole("checkbox", { name: "Old" })).toBeNull();
+  fill("Usual account", "card");
+  await click("Create token");
+  await screen.findByText(/Adds expenses for Ravi · up to ₹20,000(\.00)? each · Never used · 3 added today/);
+  expect(sent("POST")).toEqual([{ name: "Chat", userId: "r", expiresAt: null, accountIds: ["card", "bank"], maxAmountCents: 20_000_00 }]);
+  await click("Hide token");
+
+  await click("Pause");
+  await screen.findByText("Paused");
+  await click("Edit");
+  expect((screen.getByLabelText("Usual account") as HTMLSelectElement).value).toBe("card");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Card" }));
+  fill("Largest expense (₹)", "500");
+  await click("Save");
+  await screen.findByText(/up to ₹500/);
+  expect(sent("PATCH", "/e")).toEqual([{ paused: true }, { name: "Chat", accountIds: ["bank"], maxAmountCents: 500_00 }]);
+
+  await click("Undo everything it added");
+  await screen.findByText("1 expense stayed because somebody changed it.");
+  await screen.findByText("2 expenses added by Chat removed");
+  await click("Undo");
+  await waitFor(() => expect(calls.find(call => call.path === "/api/v1/changes/undo")?.body).toEqual({ id: 9 }));
+  await click("Revoke");
+  await waitFor(() => expect(screen.queryByText("Chat")).toBeNull());
 });
 
 test("a recovery session can reset a forgotten password without the old password", async () => {
