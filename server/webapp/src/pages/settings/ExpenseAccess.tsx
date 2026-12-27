@@ -3,7 +3,6 @@ import { useId, useState } from "react";
 
 import { useAccounts } from "@/api/accounts";
 import { invalidateLedger } from "@/api/ledger";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,7 @@ import { api } from "@/lib/api";
 import { currencySymbol, fmtExact, formatMajorUnits, parseMajorUnits } from "@/lib/money";
 import type { HouseholdUser } from "@/lib/types";
 import { useUndo } from "@/undo/UndoProvider";
-import { AccessRow, shortDate, useAccessPanel } from "./AccessPanel";
+import { AccessRow, tokenState, useAccessPanel } from "./AccessPanel";
 import { SettingsField } from "./SettingsField";
 
 export type ExpenseToken = {
@@ -77,11 +76,8 @@ export function ExpenseRow({ userId, token, panel, onRevoked }: {
   const [editing, setEditing] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
   const url = expensesPath + "/" + token.id;
-  const expired = token.expiresAt !== null && token.expiresAt <= Date.now();
-  const status = expired ? "Expired" : token.paused ? "Paused" : "Active";
-  const details = [`Adds expenses for ${token.person}`, `up to ${fmtExact(token.maxAmountCents)} each`,
-    token.expiresAt ? (expired ? "Expired " : "Expires ") + shortDate(token.expiresAt) : null,
-    token.lastUsedAt ? "Last used " + shortDate(token.lastUsedAt) : "Never used", `${token.addedToday} added today`];
+  const { expired, badge, when } = tokenState(token);
+  const details = [`Adds expenses for ${token.person}`, `up to ${fmtExact(token.maxAmountCents)} each`, ...when, `${token.addedToday} added today`];
 
   if (editing) {
     return <form aria-label={`Edit ${token.name}`} className="flex flex-col gap-4 border-be pbe-3" onSubmit={event => {
@@ -98,7 +94,7 @@ export function ExpenseRow({ userId, token, panel, onRevoked }: {
     </form>;
   }
   return <>
-    <AccessRow title={<>{token.name} <Badge variant={status === "Active" ? "positive" : "secondary"}>{status}</Badge></>} detail={details.filter(Boolean).join(" · ")}>
+    <AccessRow title={<>{token.name} {badge}</>} detail={details.join(" · ")}>
       <div className="flex flex-wrap gap-2">
         {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
         <Button variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>Edit</Button>

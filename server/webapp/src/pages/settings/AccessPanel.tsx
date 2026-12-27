@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { SettingsField } from "./SettingsField";
 
 export function useAccessPanel<T>(userId: string, path: string) {
   const query = useQuery({
@@ -56,3 +59,29 @@ export function AccessRow({ title, detail, children }: { title: ReactNode; detai
 }
 
 export const shortDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" });
+
+/** Whether a token still works, as a badge, and when it ends and was last used. */
+export function tokenState(token: { paused: boolean; expiresAt: number | null; lastUsedAt: number | null }) {
+  const expired = token.expiresAt !== null && token.expiresAt <= Date.now();
+  const status = expired ? "Expired" : token.paused ? "Paused" : "Active";
+  return {
+    expired,
+    badge: <Badge variant={status === "Active" ? "positive" : "secondary"}>{status}</Badge>,
+    when: [...(token.expiresAt ? [(expired ? "Expired " : "Expires ") + shortDate(token.expiresAt)] : []),
+      token.lastUsedAt ? "Last used " + shortDate(token.lastUsedAt) : "Never used"],
+  };
+}
+
+export function ExpiryField({ id }: { id: string }) {
+  return <details>
+    <summary className="focus-ring font-medium">Set an expiry</summary>
+    <SettingsField id={id} label="Expiry (local time)">
+      <Input id={id} name="expiry" type="datetime-local" className="dark:scheme-dark" />
+    </SettingsField>
+  </details>;
+}
+
+export function readExpiry(input: FormData) {
+  const expiry = String(input.get("expiry"));
+  return expiry ? new Date(expiry).getTime() : null;
+}

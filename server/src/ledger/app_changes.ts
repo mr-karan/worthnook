@@ -5,7 +5,7 @@ import type { TransactionScope } from "../db/integrity.ts";
 import { changes } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { type DbOrTx, ledgerOperation, recordChange, recordTogether } from "../repos/command.ts";
-import type { RowChange } from "./journal.ts";
+import { describeRow, type RowChange } from "./journal.ts";
 import { currencyMoves } from "./settings.ts";
 import { undoChange } from "./undo.ts";
 
@@ -30,6 +30,16 @@ function scopeOf(rows: RowChange[]): TransactionScope | undefined {
   };
 }
 
+/** How many of its changes each app has that are not undone, by app ID. */
+export function changesLeft(db: DbOrTx) {
+  const undone = undoneChanges(db);
+  const left = new Map<string, number>();
+  for (const { id, accessId } of db.select({ id: changes.id, accessId: changes.accessId }).from(changes).where(isNotNull(changes.accessId)).all()) {
+    if (!undone.has(id)) left.set(accessId!, (left.get(accessId!) ?? 0) + 1);
+  }
+  return left;
+}
+
 /** What an app changed, newest first, and whether each is undone now. */
 export function appChanges(db: DbOrTx, appId: string, { limit, before }: { limit: number; before?: number }) {
   const undone = undoneChanges(db);
@@ -41,7 +51,7 @@ export function appChanges(db: DbOrTx, appId: string, { limit, before }: { limit
 export function undoApp(db: Db, appId: string) {
   return recordTogether(db, tx => {
     const already = undoneChanges(tx);
-    const kept: Array<{ id: number; at: number; operation: string | null; code: string; reason: string }> = [];
+    const kept: Array<{ id: number; at: number; operation: string | null; code: string; reason: string; rows: ReturnType<typeof describeRow>[] }> = [];
     let undone = 0;
     const ids = tx.select({ id: changes.id }).from(changes).where(eq(changes.accessId, appId)).orderBy(desc(changes.id)).all()
       .flatMap(({ id }) => already.has(id) ? [] : [id]);
@@ -56,7 +66,8 @@ export function undoApp(db: Db, appId: string) {
         if (!(error instanceof DomainError)) throw error;
         kept.push({ id, at: change.at, operation: change.operation, code: error.code,
           // That check names rows by ID, for whoever wrote them. Here the only cause is what came after.
-          reason: error.code === "projection_invalid" ? "Something added later depends on it." : error.message });
+          reason: error.code === "projection_invalid" ? "Something added later depends on it." : error.message,
+          rows: change.rows.slice(0, 5).map(describeRow) });
       }
     }
     return { undone, kept };

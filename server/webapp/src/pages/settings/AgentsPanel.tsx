@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { CopyButton } from "@/components/RecoveryCodes";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
-import { AccessPanel, AccessRow, shortDate, useAccessPanel } from "./AccessPanel";
+import { AccessPanel, AccessRow, ExpiryField, readExpiry, tokenState, useAccessPanel } from "./AccessPanel";
 import { type ExpenseToken, ExpenseFields, ExpenseRow, expensesPath, readExpenseFields } from "./ExpenseAccess";
 import { SettingsField } from "./SettingsField";
 
@@ -54,14 +53,10 @@ export function AgentsPanel({ userId }: { userId: string }) {
   return <AccessPanel title="Agents" description="Give each agent its own token so you can stop its access separately.">
     {issued && <Reveal issued={issued} close={() => setIssued(undefined)} />}
     {data?.tokens.map(token => {
-      const expired = token.expiresAt !== null && token.expiresAt <= Date.now();
-      const status = expired ? "Expired" : token.paused ? "Paused" : "Active";
+      const { expired, badge, when } = tokenState(token);
       const url = path + "/" + token.id;
-      const details = [token.scope === "full" ? "Full access" : "Read-only",
-        token.expiresAt ? (expired ? "Expired " : "Expires ") + shortDate(token.expiresAt) : null,
-        token.lastUsedAt ? "Last used " + shortDate(token.lastUsedAt) : "Never used"];
-      return <AccessRow key={token.id} title={<>{token.name} <Badge variant={status === "Active" ? "positive" : "secondary"}>{status}</Badge></>}
-        detail={details.filter(Boolean).join(" · ")}>
+      return <AccessRow key={token.id} title={<>{token.name} {badge}</>}
+        detail={[token.scope === "full" ? "Full access" : "Read-only", ...when].join(" · ")}>
         <div className="flex flex-wrap gap-2">
           {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() =>
             void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
@@ -78,8 +73,7 @@ export function AgentsPanel({ userId }: { userId: string }) {
     {!issued && (open ? <form className="flex flex-col gap-4" onSubmit={event => {
         event.preventDefault();
         const input = new FormData(event.currentTarget);
-        const expiry = String(input.get("expiry"));
-        const common = { name: input.get("name"), expiresAt: expiry ? new Date(expiry).getTime() : null };
+        const common = { name: input.get("name"), expiresAt: readExpiry(input) };
         const adds = scope === "expenses";
         void (adds ? expenses : panel).run(async () => {
           setIssued(await api.post<Issued>(adds ? expensesPath : path, adds
@@ -96,12 +90,7 @@ export function AgentsPanel({ userId }: { userId: string }) {
           </NativeSelect>
         </SettingsField>
         {scope === "expenses" && <ExpenseFields userId={userId} />}
-        <details>
-          <summary className="focus-ring font-medium">Set an expiry</summary>
-          <SettingsField id="token-expiry" label="Expiry (local time)">
-            <Input id="token-expiry" name="expiry" type="datetime-local" className="dark:scheme-dark" />
-          </SettingsField>
-        </details>
+        <ExpiryField id="token-expiry" />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>Create token</Button>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

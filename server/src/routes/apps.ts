@@ -6,7 +6,7 @@ import type { AppEnv } from "../app.ts";
 import { addApp, appAccess, appFields } from "../auth/apps.ts";
 import { apps } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { appChanges, undoApp } from "../ledger/app_changes.ts";
+import { appChanges, changesLeft, undoApp } from "../ledger/app_changes.ts";
 import { createdJson, nameField } from "./_fields.ts";
 import { listed, listQuery } from "./changes.ts";
 import { operation } from "./operation.ts";
@@ -15,8 +15,11 @@ import { operation } from "./operation.ts";
 export const appsRouter = new Hono<AppEnv>();
 const missing = () => new DomainError("App not found.", 404, "app_not_found");
 
-operation(appsRouter, "GET", "/", "list_apps", "List the apps and what each may read and change, without credentials.", null, c =>
-  c.json({ apps: c.get("db").select(appFields).from(apps).orderBy(apps.createdAt).all() }));
+operation(appsRouter, "GET", "/", "list_apps", "List the apps, what each may read and change, and how many of its changes are not undone. Without credentials.", null, c => {
+  const db = c.get("db");
+  const left = changesLeft(db);
+  return c.json({ apps: db.select(appFields).from(apps).orderBy(apps.createdAt).all().map(app => ({ ...app, changesLeft: left.get(app.id) ?? 0 })) });
+});
 
 operation(appsRouter, "POST", "/", "add_app", "Add an app with access to the areas you choose. Store the returned token now.",
   z.strictObject({

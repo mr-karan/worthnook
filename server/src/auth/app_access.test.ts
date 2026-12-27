@@ -130,6 +130,7 @@ const MARKS: Record<string, { areas: Area[]; text?: string[] }> = {
   "report": { areas: ["reports"], text: ["report-", "Reportname"] },
   "transaction amount": { areas: ["transactions"] },
   "account balance": { areas: ["accounts"] },
+  "all bank and cash money": { areas: ["accounts"] },
   "category amount": { areas: ["plan"] },
   "bill amount": { areas: ["bills"] },
 };
@@ -137,10 +138,12 @@ const MARKS: Record<string, { areas: Area[]; text?: string[] }> = {
 /** The amounts of each kind in the ledger as it was made, balances and what each category has left included. */
 async function amounts({ app, db }: ReturnType<typeof ledger>) {
   const cents = (values: number[]) => new Set(values.filter(Boolean).map(Math.abs));
-  const plan = (await send(app, "GET", "/api/v1/budget/plan")).body.groups.flatMap((group: any) => group.categories);
+  const { groups, readyToAssignParts } = (await send(app, "GET", "/api/v1/budget/plan")).body;
+  const plan = groups.flatMap((group: any) => group.categories);
   const shown = (await send(app, "GET", "/api/v1/accounts")).body.accounts;
   const of = {
     "account balance": cents(shown.flatMap((row: any) => [row.openingBalanceCents, row.balanceCents])),
+    "all bank and cash money": cents([readyToAssignParts.cashCents]),
     "category amount": cents([...plan.flatMap((row: any) => [row.assignedCents, row.availableCents]), ...db.select().from(categoryTargets).all().map(row => row.amountCents)]),
     "bill amount": cents(db.select().from(recurrences).all().map(row => row.amountCents)),
     "transaction amount": cents(db.select().from(transactions).all().map(row => row.amountCents)),
@@ -198,9 +201,10 @@ const SHOWS: Record<string, string[]> = {
   ...each(["list_bills", "create_bill", "update_bill", "mark_bill_paid"], ["account name", "category name"]),
   ...each(["search_transactions", "overview", "read_saved_report"], ["category name"]),
   recurring_report: ["account name"],
-  // The category for a card's bill has the card's name. The plan also says what the bills in a category still need.
+  // The category for a card's bill has the card's name. The plan also says what the bills in a category still need, and what
+  // it divides: all bank and cash money, which is the balance if there is one account.
   list_categories: ["account name"],
-  ...each(["budget_plan", "assign_budget", "move_budget", "set_target", "set_targets", "clear_target", "auto_assign"], ["account name", "bill amount"]),
+  ...each(["budget_plan", "assign_budget", "move_budget", "set_target", "set_targets", "clear_target", "auto_assign"], ["account name", "bill amount", "all bank and cash money"]),
   ...each(["preview_plan", "compare_plans", "apply_plan"], ["bill amount"]),
   // Reports add up spending by day, category and payee. The total of one transaction is its amount.
   period_report: ["category id", "category name", "payee name", "payee of a bill and its payments", "transaction amount"],
