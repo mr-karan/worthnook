@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Import a CSV · Worthnook docs</title>
+    <meta name="description" content="Bring past entries in from your bank or another budget app without typing them by hand. In Settings, open Ledger and choose Import CSV. On an empty ledger, you can also start from the first screen.">
+    <link rel="canonical" href="https://worthnook.app/docs/import/">
+    <link rel="alternate" type="text/markdown" href="/docs/import.md">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/clips.css?v=2">
+    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <script src="/app.js?v=7" defer></script>
+    <script src="/clips.js?v=1" defer></script>
+    <script src="/docs.js?v=a598f445" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Worthnook</a>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/mr-karan/worthnook">GitHub</a>
+      <button id="theme" hidden type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
+      </button>
+    </header>
+    <details class="menu">
+      <summary>All docs pages</summary>
+      <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/import/" aria-current="page">Import a CSV</a><ul><li><a href="#what-a-file-needs">What a file needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/">Build an app</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+    </details>
+    <div class="page">
+      <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/import/" aria-current="page">Import a CSV</a><ul><li><a href="#what-a-file-needs">What a file needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/">Build an app</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+      <main id="main">
+        <article id="start">
+<h1 id="import-a-csv">Import a CSV</h1>
+<p>Bring past entries in from your bank or another budget app without typing them by hand. In <strong>Settings</strong>, open <strong>Ledger</strong> and choose <strong>Import CSV</strong>. On an empty ledger, you can also start from the first screen.</p>
+<p>Only the household owner signed in on the web app can import. Import is off in the demo, and the server refuses imports while login is turned off.</p>
+<h2 id="what-a-file-needs">What a file needs</h2>
+<ul>
+<li>A CSV file up to 16 MB, with at most 25,000 entries and 200 columns. Split a longer history into smaller files and import them one at a time.</li>
+<li>Every amount in your ledger's currency. Nothing is converted. On an empty ledger, choose your currency before you start.</li>
+<li>A date column, and either one signed amount column or separate money-out and money-in columns.</li>
+<li>Optional columns: account, payee, category, note, cleared status, currency and transfer account. Without an account column, every row goes into one account.</li>
+<li>Names up to 200 characters, notes up to 2,000, and dates or amounts up to 64.</li>
+</ul>
+<h2 id="check-the-file-and-choices">Check the file and choices</h2>
+<ol>
+<li><strong>File.</strong> Drop or choose your CSV. Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping, and shows all of them so you can fix anything that looks wrong. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.</li>
+<li><strong>Accounts.</strong> For each account in the file, choose <strong>New account</strong> (with its type and the balance before the first entry), <strong>Add to existing</strong>, or <strong>Skip</strong>. An existing account with the same name is suggested automatically. When adding to an existing account, choose <strong>Keep today’s balance</strong> (for older history, adjusting the starting balance) or <strong>Add on top</strong> (for missing entries).</li>
+<li><strong>Decisions.</strong> Shown only when something needs a choice, with matching rows grouped together:
+<ul>
+<li><strong>Categories.</strong> An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A category with only money in asks whether it is income or refunds.</li>
+<li><strong>Money in without a category.</strong> Mark as income or refund and choose a category for all rows at once, by payee, or one row at a time.</li>
+<li><strong>Possible transfers.</strong> Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries.</li>
+<li><strong>Rows that can’t be read.</strong> Shown with their row number and reason. Leaving them out is always your choice.</li>
+<li><strong>Likely duplicates and deleted entries.</strong> Left out unless you choose to keep them or bring them back.</li>
+</ul>
+</li>
+<li><strong>Preview and save.</strong> Check each account's balance before and after, how many entries come in, and what is left out and why. Choose <strong>Import</strong> to save. Worthnook makes a backup first, then saves everything as one change. If the ledger changes while you review the preview, the preview renews before anything is saved.</li>
+</ol>
+<h2 id="import-a-newer-file-later">Import a newer file later</h2>
+<p>You can export a wider date range later and import it into the same account. Rows already imported are recognised and skipped, so only new entries come in.</p>
+<p>The same file imported into a different account is not recognised as already imported, because two accounts can really have identical entries.</p>
+<ul>
+<li>An entry you already typed by hand with the same account, date and amount is listed as a likely duplicate and left out unless you keep it.</li>
+<li>An entry you deleted by hand after an earlier import is listed as <strong>Deleted since the last import</strong> and left out unless you bring it back.</li>
+</ul>
+<h2 id="undo-and-backups">Undo and backups</h2>
+<p>One import is saved as one change. Choose <strong>Undo import</strong> right after saving to put accounts, categories and balances back as they were.</p>
+<p>If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way.</p>
+<p>Before every import, Worthnook saves a backup in <code>backups/imports</code> on the server, even when scheduled backups are off. It keeps the newest three import backups apart from your scheduled backups.</p>
+<h2 id="what-doesnt-come-over">What doesn’t come over</h2>
+<p>Only entries, accounts, categories and payee category memories come over from a CSV. Plan amounts, targets, bills, schedules, tags, attachments, closed accounts and hidden categories are not imported.</p>
+        </article>
+        <p class="after"><a href="/docs/bills/">Next: Bills and cash flow</a><a href="/docs/import.md">This page as Markdown</a></p>
+      </main>
+    </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
+  </body>
+</html>

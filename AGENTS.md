@@ -57,4 +57,4 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 
 ## Out of scope
 
-Sync engines, CRDTs, multi-tenant separate ledgers, OAuth servers, bank SMS Shortcuts capture, PDF/CSV/XLSX statement extraction, multi-stage rules engines, investment tracking (holdings, prices or returns), and a separate CLI.
+Sync engines, CRDTs, multi-tenant separate ledgers, OAuth servers, bank SMS Shortcuts capture, PDF and XLSX statement extraction, multi-stage rules engines, investment tracking (holdings, prices or returns), and a separate CLI.

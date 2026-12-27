@@ -16,6 +16,7 @@ With ₹30,000, you might assign ₹18,000 to Rent, ₹8,000 to Groceries and �
 - [Plan payday](plan.md#plan-payday)
 - [Try a purchase](plan.md#try-a-purchase)
 - [Log a refund or card payment](log.md)
+- [Import a CSV](import.md)
 - [Match a bank statement](log.md#match-your-bank-statement)
 - [Pay a bill](bills.md)
 - [Check cash flow](bills.md#check-cash-flow)
