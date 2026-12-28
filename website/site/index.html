@@ -21,7 +21,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/clips.css?v=2">
-    <link rel="stylesheet" href="/styles.css?v=12">
+    <link rel="stylesheet" href="/styles.css?v=13">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
   </head>
@@ -41,7 +41,10 @@
     <main id="main">
       <section class="hero" aria-labelledby="title" data-clip="hero">
         <h1 id="title">The budget app you host yourself</h1>
-        <p>Give every rupee a job, log what you spend, and always see what is left. Let your AI agent help and undo what it gets wrong, or build your own apps on it. It is open source, and it works with AI off.</p>
+        <div class="lead">
+          <p>Give every rupee a job, log what you spend, and always see what is left. Let your AI agent help and undo what it gets wrong, or build your own apps on it. It is open source, and it works with AI off.</p>
+          <p>It is a YNAB alternative for people who plan money by category and log purchases themselves, or let an agent do it. You can <a href="/docs/import/">bring a budget from Actual or entries from a CSV file</a>. It doesn’t connect to your bank.</p>
+        </div>
         <div class="actions">
           <a class="button" href="https://demo.worthnook.app/app/login">Try the demo</a>
           <a class="button plain" href="#install">Install</a>
@@ -251,7 +254,7 @@ curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docke
 docker compose up -d --wait</code></pre>
             <button class="copy" type="button" hidden>Copy</button>
           </div>
-          <p>Then open <a href="http://localhost:8787">localhost:8787</a>, create your login and choose your currency.</p>
+          <p>Then open <a href="http://localhost:8787">localhost:8787</a>, create your login and choose your currency. From there you can <a href="/docs/import/">import a budget from Actual or a CSV file</a>.</p>
         </div>
       </section>
     </main>

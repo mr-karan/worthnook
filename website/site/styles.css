@@ -50,7 +50,7 @@ header a, footer a { display: inline-flex; align-items: center; min-block-size: 
 
 .hero { display: grid; gap: 1.5rem; padding-block-start: clamp(1.75rem, 3.5vw, 3rem); }
 .caption { display: flex; align-items: center; gap: 1rem; }
-.hero > p { max-inline-size: 42rem; font-size: 1.1875rem; }
+.lead { display: grid; gap: 0.75rem; max-inline-size: 42rem; font-size: 1.1875rem; }
 .actions { display: grid; grid-template-columns: repeat(2, 9.5rem); gap: 0.75rem; }
 .button { display: grid; place-items: center; block-size: 3rem; border: 1px solid var(--accent); border-radius: 0.75rem; background: var(--accent); color: var(--on-accent); font-weight: 560; }
 .plain { background: none; border-color: var(--edge); color: var(--ink); }
@@ -97,7 +97,7 @@ footer { flex-wrap: wrap; column-gap: 1.75rem; row-gap: 0; margin-block-start: v
 @media (width < 40rem) {
   header, header nav { gap: 1.25rem; }
   .hero { gap: 1.125rem; }
-  .hero > p { font-size: 1.0625rem; }
+  .lead { font-size: 1.0625rem; }
   .actions { grid-template-columns: 1fr 1fr; }
   .hero-shot { margin-block-start: 0.5rem; }
   .phones { grid-template-columns: 1fr; }
