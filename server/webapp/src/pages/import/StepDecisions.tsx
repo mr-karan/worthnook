@@ -53,6 +53,7 @@ export function StepDecisions({
   duplicatesRef,
   sourceCategories,
   existingCategories,
+  matchesFor,
   categoryDecisions,
   inflowOnlyCategories,
   mixedCategories,
@@ -84,6 +85,7 @@ export function StepDecisions({
   duplicatesRef: React.RefObject<HTMLElement | null>;
   sourceCategories: string[];
   existingCategories: ExistingCategoryOption[];
+  matchesFor: (name: string) => ExistingCategoryOption[];
   categoryDecisions: Record<string, CategoryDecision>;
   inflowOnlyCategories: Map<string, number>;
   mixedCategories: Map<string, MixedCategory>;
@@ -210,7 +212,7 @@ export function StepDecisions({
                 const decision = categoryDecisions[name] ?? { mode: "undecided" };
                 const mixed = mixedCategories.get(name);
                 const inflowCount = mixed ? undefined : inflowOnlyCategories.get(name);
-                const matches = existingCategories.filter(c => normalizeName(c.name) === normalizeName(name));
+                const matches = matchesFor(name);
                 const ambiguousExisting = matches.length > 1;
                 const value = decision.mode === "existing"
                   ? `cat:${decision.categoryId}`
@@ -237,7 +239,7 @@ export function StepDecisions({
                       )}
                       {ambiguousExisting && decision.mode === "undecided" && (
                         <p className="text-xs text-destructive">
-                          {matches.length} categories are named “{name}”. Choose which one to use, or make a new one.
+                          {matches.length} categories are named “{matches[0]!.name}”. Choose which one to use, or make a new one.
                         </p>
                       )}
                       {(mixed || inflowCount !== undefined) && decision.mode === "undecided" && !ambiguousExisting && (

@@ -58,7 +58,8 @@ function summary(entries: Entry[], choices: Decisions) {
   return { samples: entries.slice(0, 5),
     moneyInCents: sum(entries.map(e => Math.max(e.amountCents, 0))), moneyOutCents: sum(entries.map(e => Math.max(-e.amountCents, 0))),
     sourceAccounts: [...new Set(entries.map(e => e.account))],
-    sourceCategories: [...new Set(entries.flatMap(e => e.category && !left.has(e.account) ? [e.category] : []))] };
+    sourceCategories: [...new Set(entries.flatMap(e => e.category && !left.has(e.account) ? [e.category] : []))],
+    categoryGroups: Object.fromEntries(entries.flatMap(e => e.grouped && !left.has(e.account) ? [[e.category!, e.grouped]] : [])) };
 }
 
 const csvChoices = z.strictObject({ csv: csvOptions, ...decisions });

@@ -10,7 +10,8 @@ Only the household owner signed in on the web app can import. This also applies 
 - Every amount in your ledger's currency. Nothing is converted. On an empty ledger, choose your currency before you start.
 - A date column, and either one signed amount column or separate money-out and money-in columns.
 - Plus or minus signs, brackets or Dr/Cr inside the amount to tell money out from money in. A file with unsigned amounts and a separate Dr/Cr column isn’t supported yet.
-- Optional columns: account, payee, category, note, cleared status, currency and transfer account. Without an account column, every row goes into one account.
+- Optional columns: account, payee, category, category group, note, cleared status, currency and transfer account. Without an account column, every row goes into one account.
+- A cleared column with Yes/No, True/False, 1/0, or Cleared, Uncleared and Reconciled. Reconciled counts as cleared. Without this column, every entry counts as cleared.
 - Names up to 200 characters, notes up to 2,000, and dates or amounts up to 64.
 
 ## Check the file and choices
@@ -20,7 +21,7 @@ Only the household owner signed in on the web app can import. This also applies 
 3. **Decisions.** Shown only when something needs a choice, with matching rows grouped together:
    - **Categories.** An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A new category with money in asks whether it is income, or spending with refunds. If money also went out, Worthnook shows both totals and suggests the likelier answer when the file makes one clear.
    - **Money in without a category.** Mark as income or refund and choose a category for all rows at once, by payee, or one row at a time.
-   - **Possible transfers.** Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries.
+   - **Possible transfers.** Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries. If both sides name each other in the payee, as in “Transfer : Savings”, and neither has a category, they are paired for you.
    - **Rows that can’t be read.** Shown with their row number, their text and the reason. Leaving them out is always your choice.
    - **Likely duplicates and deleted entries.** Left out unless you choose to keep them or bring them back.
 4. **Preview and save.** Check each account's balance before and after, how many entries come in, and what is left out and why. Choose **Import** to save. Worthnook makes a backup first, then saves everything as one change. A large file can take several seconds on a slow disk. If the ledger changes while you review the preview, the preview renews before anything is saved.
@@ -45,6 +46,15 @@ The preview puts Actual's **To Budget** next to **Ready to Assign** and gives an
 If your entries start before your first assigned amount, the import adds an assigned amount of 0 in the month of the first entry. Without it, what those months left in a category would be lost. The preview mentions it, and undo takes it back.
 
 Schedules, rules, goals and notes on categories stay in Actual.
+
+## Bring entries from YNAB
+
+YNAB's export holds two files. Choose the one whose name ends in **Register**. This was tried with made-up files in YNAB's format, not yet with a real export, so check the balances in the preview.
+
+- Category groups, transfers, splits and cleared status come over. A split becomes one entry for each part.
+- Choose **Skip** for a tracking account. Money you sent there stays an entry in its category.
+- Starting balances and balance adjustments come in as ordinary entries, so a starting balance under Ready to Assign counts as income in its month.
+- Assigned amounts and targets don't come over.
 
 ## Import a newer file later
 

@@ -9,11 +9,12 @@ const column = z.int().nonnegative();
 const columns = z.strictObject({
   date: column, amount: column.optional(), out: column.optional(), in: column.optional(),
   account: column.optional(), fixedAccount: z.string().trim().min(1).max(NAME_MAX_CHARS).optional(),
-  payee: column.optional(), category: column.optional(), note: column.optional(), cleared: column.optional(),
+  payee: column.optional(), category: column.optional(), categoryGroup: column.optional(), note: column.optional(), cleared: column.optional(),
   currency: column.optional(), transferAccount: column.optional(),
 }).refine(c => (c.amount !== undefined && c.in === undefined && c.out === undefined) ||
   (c.amount === undefined && c.in !== undefined && c.out !== undefined), "Choose one amount or both money out and money in")
   .refine(c => (c.account === undefined) !== (c.fixedAccount === undefined), "Choose one account or an account column")
+  .refine(c => c.categoryGroup === undefined || c.category !== undefined, "Choose the category column too")
   .refine(c => {
     const indexes = Object.values(c).filter(value => typeof value === "number");
     return new Set(indexes).size === indexes.length;
@@ -155,12 +156,15 @@ function entry(row: number, fields: string[], o: Format): Entry {
     cents = into - out;
   }
   const flag = get(c.cleared).toLowerCase();
-  if (!["", "0", "1", "y", "n", "yes", "no", "true", "false", "cleared", "uncleared"].includes(flag)) throw new Error("Unrecognised cleared value.");
+  if (!["", "0", "1", "y", "n", "yes", "no", "true", "false", "cleared", "uncleared", "reconciled"].includes(flag)) throw new Error("Unrecognised cleared value.");
   const notes = c.note === undefined ? null : fields[c.note] || null;
   if (notes && notes.length > TEXT_MAX_CHARS) throw new Error(`Notes can have at most ${TEXT_MAX_CHARS} characters.`);
+  const category = name(c.category) || null, group = name(c.categoryGroup);
+  const grouped = category && group ? { group, name: category } : undefined;
+  if (grouped && group.length + category!.length + 2 > NAME_MAX_CHARS) throw new Error(`A category and its group can have at most ${NAME_MAX_CHARS - 2} characters together.`);
   return { row, account, date, amountCents: o.flipSign ? -cents : cents, payeeName: name(c.payee) || null,
-    category: name(c.category) || null, notes, transferAccount: name(c.transferAccount) || null,
-    cleared: c.cleared === undefined || ["1", "y", "yes", "true", "cleared"].includes(flag) };
+    category: grouped ? `${group}: ${category}` : category, ...(grouped && { grouped }), notes, transferAccount: name(c.transferAccount) || null,
+    cleared: c.cleared === undefined || ["1", "y", "yes", "true", "cleared", "reconciled"].includes(flag) };
 }
 
 export function readCsv(bytes: Uint8Array, options: Options, digits: number, latest: string, leaveOut: number[] = []) {

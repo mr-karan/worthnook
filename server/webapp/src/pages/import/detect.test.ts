@@ -104,6 +104,15 @@ test("app export with an account column, transfer column, and ISO dates", () => 
   });
 });
 
+test("a YNAB register maps its group, category and cleared columns", () => {
+  const csv = '"Account","Flag","Date","Payee","Category Group/Category","Category Group","Category","Memo","Outflow","Inflow","Cleared"\r\n'
+    + '"Visa","","12/24/2026","Grocer","Food: Groceries","Food","Groceries","","$1,080.00","$0.00","Uncleared"\r\n'
+    + '"Checking","","10/01/2026","Employer","Inflow: Ready to Assign","Inflow","Ready to Assign","","$0.00","$5,000.00","Reconciled"\r\n';
+  expect(detectCsv(utf8("\ufeff" + csv), "register.csv", 2)).toMatchObject({ dateOrder: "MDY", decimal: ".", grouping: ",",
+    columns: { account: 0, date: 2, payee: 3, categoryGroup: 5, category: 6, note: 7, out: 8, in: 9, cleared: 10 } });
+  expect(detectCsv(utf8("Date,Amount,Category Group\n2026-12-24,5,Food\n"), "x.csv", 2).columns.categoryGroup).toBeUndefined();
+});
+
 test("dates that can be read both as DMY and MDY are marked ambiguous and never guessed", () => {
   const csv = [
     "Date,Narration,Withdrawal Amt.,Deposit Amt.",

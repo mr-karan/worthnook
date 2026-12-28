@@ -64,6 +64,7 @@ function makeReport(overrides: Partial<ImportPreviewReport> = {}): ImportPreview
     sourceAccounts: ["HDFC Savings"],
     sourceCategories: [],
     mixedCategories: [],
+    categoryGroups: {},
     fingerprint: "a".repeat(64) + "." + "b".repeat(64),
     ...overrides,
   };
@@ -332,6 +333,30 @@ test("a category with money in and out comes first with the likelier answer, and
   expect(sent.at(-1)?.categories).toEqual([
     { name: "Groceries", income: false }, { name: "Ready to Assign", income: true }, { name: "Work trips", income: false },
   ]);
+});
+
+test("a category with a group goes to the same group in the ledger, or to the only category of that name", async () => {
+  const ledger = structuredClone(bootstrap);
+  ledger.categoryGroups.push(...["Food", "Travel"].map((name, i) => ({ id: "g-" + name, name, isIncome: false, isInvesting: false, sortOrder: i + 1 })));
+  const category = (id: string, groupId: string, name: string) => ({ id, groupId, name, color: null, icon: null, hidden: false, sortOrder: 0 });
+  ledger.categories.push(category("c-food-other", "g-Food", "Other"), category("c-hotel", "g-Travel", "Hotel"));
+  const grouped = { "food: Other": { group: "food", name: "Other" }, "Personal: Other": { group: "Personal", name: "Other" }, "Trips: Hotel": { group: "Trips", name: "Hotel" } };
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": ledger,
+    "GET /api/v1/accounts": { accounts: ledger.accounts },
+    "POST /api/v1/auth/import/preview": () => makeReport({ sourceAccounts: ["Checking"], sourceCategories: Object.keys(grouped), categoryGroups: grouped }),
+  });
+
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("Date,Account,Category Group,Category,Amount\n2026-12-05,Checking,food,Other,-9\n");
+  await press("Continue to accounts");
+  await screen.findByRole("heading", { name: "Match accounts" });
+  await press("Continue");
+  await screen.findByRole("heading", { name: "Decisions" });
+  expect(Object.keys(grouped).map(name => (screen.getByLabelText(name) as HTMLSelectElement).value))
+    .toEqual(["cat:c-food-other", "new_expense", "cat:c-hotel"]);
 });
 
 test("Step 3 handles inflows without category (grouped + per-row), possible transfers, bad rows, duplicates, and deleted rows", async () => {

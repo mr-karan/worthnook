@@ -102,7 +102,7 @@ export interface BudgetPlan {
   underfundedCents: number;
 }
 
-const CCPAY_GROUP_NAME = "Credit card payments";
+export const CCPAY_GROUP_NAME = "Credit card payments";
 // Sorts the payments group after the user's own groups.
 const CCPAY_GROUP_SORT_ORDER = 1_000_000;
 
