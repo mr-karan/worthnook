@@ -324,6 +324,7 @@ test("a category with money in and out comes first with the likelier answer, and
   const selects = screen.getAllByRole("combobox") as HTMLSelectElement[];
   expect(selects.slice(0, 4).map(s => s.value)).toEqual(["", "new_income", "new_refund", "new_expense"]);
   expect(screen.getByText("₹60,000.00 in (12) · ₹12.34 out (1)")).toBeTruthy();
+  expect(selects[2]!.selectedOptions[0]!.textContent).toBe("Make new expense category");
   expect((screen.getByRole("button", { name: "Continue to preview" }) as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.change(screen.getByLabelText("Work trips"), { target: { value: "new_refund" } });

@@ -263,7 +263,7 @@ export function StepDecisions({
                         {mixed || inflowCount !== undefined || decision.mode === "new_income" || decision.mode === "new_refund" ? (
                           <>
                             <NativeSelectOption value="new_income">Make new income category</NativeSelectOption>
-                            <NativeSelectOption value="new_refund">Make new expense category (refunds)</NativeSelectOption>
+                            <NativeSelectOption value="new_refund">Make new expense category{mixed ? "" : " (refunds)"}</NativeSelectOption>
                           </>
                         ) : (
                           <NativeSelectOption value="new_expense">Make new category</NativeSelectOption>
