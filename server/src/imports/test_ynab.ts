@@ -44,7 +44,7 @@ export function ynabYear({ adjustment = false } = {}) {
   const kinds: Record<string, AccountKind> = { Checking: "checking", Savings: "savings", Visa: "credit_card", Cash: "cash" };
   const sum = (wanted: (row: typeof rows[number]) => boolean) => rows.filter(wanted).reduce((total, r) => total + r[6], 0);
   return { file, accounts: Object.entries(kinds).map(([name, kind]) => ({ name, action: "new", kind })),
-    csv: { currency: "USD", dateOrder: "MDY", grouping: ",", columns: { account: 0, date: 2, payee: 3, category: 6, note: 7, out: 8, in: 9 } },
+    csv: { currency: "USD", dateOrder: "MDY", grouping: ",", columns: { account: 0, date: 2, payee: 3, categoryGroup: 5, category: 6, note: 7, out: 8, in: 9, cleared: 10 } },
     balance: (account: string) => sum(r => r[0] === account),
     uncleared: (account: string) => sum(r => r[0] === account && status(r[1]) === "Uncleared"),
     /** What came in under Ready to Assign, starting balances included. */

@@ -3,6 +3,9 @@ import { TEXT_MAX_CHARS } from "../limits.ts";
 import { transferNotes } from "../transactions/transfers.ts";
 import type { Issue, Pending } from "./write.ts";
 
+/** YNAB names the other account in the payee of both sides. */
+export const TRANSFER_PAYEE = /^Transfer : (.+)$/;
+
 /** Only an explicit destination or a confirmed pair can turn two entries into a transfer. */
 export function transfers(entries: Pending[], pairs: [number, number][], ordinary: number[], refused: Issue[]) {
   const byRow = new Map(entries.map(e => [e.row, e]));
@@ -29,6 +32,19 @@ export function transfers(entries: Pending[], pairs: [number, number][], ordinar
       !a.amountCents || a.amountCents !== -b.amountCents || separate.has(a.row) || separate.has(b.row)) {
       refused.push({ row: a.row, code: "invalid_transfer_pair", reason: "Pair opposite amounts once, on the same date in different accounts." });
     } else link(a, b);
+  }
+  // Two sides that name each other are one transfer. With a category on either, it may be spending, so a person decides.
+  const names = new Set(entries.map(e => e.account));
+  const named = Map.groupBy(entries.filter(e => e.amountCents && !e.category && !e.transferAccount && !linked.has(e.row) && !separate.has(e.row)), e => {
+    const other = TRANSFER_PAYEE.exec(e.payeeName ?? "")?.[1];
+    return other && names.has(other) && other !== e.account ? JSON.stringify([e.date, e.amountCents, e.account, other]) : "";
+  });
+  named.delete("");
+  for (const [key, outs] of named) {
+    const [date, cents, from, to] = JSON.parse(key) as [string, number, string, string];
+    const ins = cents < 0 ? named.get(JSON.stringify([date, -cents, to, from])) : undefined;
+    // Equal transfers on one day are interchangeable.
+    if (ins?.length === outs.length) outs.forEach((out, i) => link(out, ins[i]!));
   }
   const remaining = entries.filter(e => !linked.has(e.row) && !separate.has(e.row));
   const key = (e: Pending, reverse = false) => JSON.stringify([e.date, reverse ? -e.amountCents : e.amountCents,

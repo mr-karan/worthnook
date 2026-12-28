@@ -6,16 +6,18 @@ import { canonicalCreditCardPaymentsGroupId, stableId } from "../canonical_ids.t
 import { ACCOUNT_KINDS, accounts, budgets, categories, categoryGroups, changes, payeeCategories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { undoneChanges } from "../ledger/undo.ts";
-import { computeBudgetPlan, saveCardEnvelope } from "../repos/budget.ts";
+import { CCPAY_GROUP_NAME, computeBudgetPlan, saveCardEnvelope } from "../repos/budget.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { nameField, moneyField } from "../routes/_fields.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
 import { IMPORTS } from "./kinds.ts";
-import { transfers } from "./transfers.ts";
+import { TRANSFER_PAYEE, transfers } from "./transfers.ts";
 
 export interface Entry {
   row: number; account: string; date: string; amountCents: number; cleared: boolean;
   payeeName: string | null; notes: string | null; category: string | null; transferAccount: string | null;
+  /** The category as the file names it. `category` then has its group in front, so the same name in two groups stays two categories. */
+  grouped?: { group: string; name: string };
   /** The entry's own ID in the app it comes from. Without one, its content identifies it. */
   sourceId?: string;
 }
@@ -146,23 +148,36 @@ function mixedCategories(entries: Entry[]) {
       : c.inCents <= c.outCents && c.inCount <= c.outCount ? false : null }));
 }
 
-function categoryWriter(tx: DbOrTx, choices: Choices, refused: Issue[], known?: Known) {
+const plain = (name: string) => name.trim().toLowerCase();
+
+function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[], known?: Known) {
   const mapping = new Map(choices.categories.map(c => [c.name, c]));
   const inflows = new Map(choices.inflows.map(i => [i.row, i]));
   const existing = new Map(tx.select({ id: categories.id, group: categories.groupId, income: categoryGroups.isIncome })
     .from(categories).innerJoin(categoryGroups, eq(categories.groupId, categoryGroups.id)).all().map(c => [c.id, c]));
   const made = new Set<string>();
   const cardGroup = canonicalCreditCardPaymentsGroupId();
+  const files = new Map(entries.flatMap(e => e.grouped ? [[e.category!, e.grouped] as const] : []));
+  const ledgerGroups = files.size ? tx.select().from(categoryGroups).all().filter(g => g.id !== cardGroup) : [];
+  /** The group a CSV names. One with spending in it can't hold income too, and the card payment group is the app's own. */
+  function groupOf(name: string, income: boolean) {
+    const group = files.get(name)?.group;
+    if (!group || plain(group) === plain(CCPAY_GROUP_NAME)) return;
+    if (income && files.entries().some(([other, f]) => f.group === group && !kindOf(other))) return;
+    return ledgerGroups.find(g => g.isIncome === income && plain(g.name) === plain(group))
+      ?? { id: stableId("import:group:" + income + ":" + group), name: group, isIncome: income, sortOrder: 0 };
+  }
   function make(name: string, income: boolean) {
     const source = known?.categories.get(name);
-    const group = source?.group.isIncome === income ? source.group
-      : { id: stableId("import:group:" + income), name: income ? "Imported income" : "Imported expenses", isIncome: income, sortOrder: 0 };
-    const id = source?.group === group ? source.id : stableId("import:category:" + group.id + ":" + name);
+    const group = source?.group.isIncome === income ? source.group : groupOf(name, income)
+      ?? { id: stableId("import:group:" + income), name: income ? "Imported income" : "Imported expenses", isIncome: income, sortOrder: 0 };
+    const ownName = files.get(name)?.name ?? name;
+    const id = source?.group === group ? source.id : stableId("import:category:" + group.id + ":" + ownName);
     return { id, save() {
       if (made.has(id)) return;
       const { id: groupId, name: groupName, isIncome, sortOrder } = group;
       tx.insert(categoryGroups).values({ id: groupId, name: groupName, isIncome, sortOrder }).onConflictDoNothing().run();
-      tx.insert(categories).values({ id, groupId, name, ...(source && { hidden: source.hidden, sortOrder: source.sortOrder }) }).run();
+      tx.insert(categories).values({ id, groupId, name: ownName, ...(source && { hidden: source.hidden, sortOrder: source.sortOrder }) }).run();
       made.add(id);
     } };
   }
@@ -261,7 +276,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
         rows.push({ ...e, accountId: id, id: stableId("import:entry:" + e.sourceId) });
         continue;
       }
-      const content = JSON.stringify([id, e.date, e.amountCents, e.payeeName, e.notes, e.category, e.transferAccount]);
+      const content = JSON.stringify([id, e.date, e.amountCents, e.payeeName, e.notes, e.grouped?.name ?? e.category, e.transferAccount]);
       const occurrence = (seen.get(content) ?? 0) + 1;
       seen.set(content, occurrence);
       rows.push({ ...e, accountId: id, id: stableId("import:entry:" + content + ":" + occurrence) });
@@ -327,7 +342,7 @@ function knownTransfers(known: Known, entries: Pending[], choices: Choices, refu
 
 function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[], known?: Known) {
   const links = transfers(entries, choices.pairs, choices.ordinary, refused);
-  const { categoryFor, place } = categoryWriter(tx, choices, refused, known);
+  const { categoryFor, place } = categoryWriter(tx, entries, choices, refused, known);
   const unresolved = new Set(refused.map(issue => issue.row));
   let count = 0;
   const memories = new Map<string, { date: string; categoryId: string }>();
@@ -347,7 +362,7 @@ function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused:
       continue;
     }
     count++;
-    insert.run({ ...e, categoryId, transferAccountId: null, transferGroupId: null, ...link, ...(link && known && { payeeName: null }) });
+    insert.run({ ...e, categoryId, transferAccountId: null, transferGroupId: null, ...link, ...(link && (known || TRANSFER_PAYEE.test(e.payeeName ?? "")) && { payeeName: null }) });
     add(totals, e);
     const key = normalizePayeeKey(e.payeeName);
     if (key && categoryId && (memories.get(key)?.date ?? "") <= e.date) memories.set(key, { date: e.date, categoryId });

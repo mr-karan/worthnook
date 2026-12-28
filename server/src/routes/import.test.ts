@@ -507,20 +507,75 @@ test("one entry the other way never decides whether a category is income", async
   expect(periodFlows(db, "2025-02-01", "2025-02-28").flows).toMatchObject({ incomeCents: 88766, spendingCents: 200 });
 });
 
+const ynabKinds = [{ name: "Inflow: Ready to Assign", income: true }, { name: "Food: Groceries", income: false }];
+
 test.each([false, true])("a made-up YNAB year asks about Ready to Assign, with a downward adjustment: %s", async adjustment => {
   const { upload, save, db } = setup(false, "USD");
   const year = ynabYear({ adjustment });
-  let choices: object = { csv: year.csv, accounts: year.accounts };
-  const first = (await upload(year.file, choices)).body;
-  const sides = Object.values(Object.groupBy(first.refused.filter((r: any) => r.code === "possible_transfer").map((r: any) => r.entry),
-    (e: any) => e.date + Math.abs(e.amountCents))) as { row: number }[][];
-  choices = { ...choices, pairs: sides.map(pair => pair.map(e => e.row)) };
+  const choices = { csv: year.csv, accounts: year.accounts };
   const { refused, mixedCategories } = (await upload(year.file, choices)).body;
   expect(new Set(refused.map((r: any) => r.code))).toEqual(new Set(["inflow_category_kind"]));
-  expect(new Set(refused.map((r: any) => r.entry.category))).toEqual(new Set(["Ready to Assign", "Groceries"]));
-  expect(mixedCategories.map((c: any) => [c.name, c.income])).toEqual([...adjustment ? [["Ready to Assign", true]] : [], ["Groceries", false]]);
-  await save(year.file, { ...choices, categories: [{ name: "Ready to Assign", income: true }, { name: "Groceries", income: false }] });
+  expect(new Set(refused.map((r: any) => r.entry.category))).toEqual(new Set(ynabKinds.map(c => c.name)));
+  expect(mixedCategories.map((c: any) => [c.name, c.income]))
+    .toEqual([...adjustment ? [["Inflow: Ready to Assign", true]] : [], ["Food: Groceries", false]]);
+  await save(year.file, { ...choices, categories: ynabKinds });
   expect(periodFlows(db, "2025-01-01", "2025-12-31").flows).toMatchObject({ incomeCents: year.readyCents, spendingCents: year.spentCents });
+});
+
+test("a made-up YNAB year keeps its transfers, cleared balances and category groups, and undo takes all of it back", async () => {
+  const { save, db, dump, undo, entries } = setup(false, "USD");
+  const year = ynabYear(), before = dump();
+  const { changeId, preview } = await save(year.file, { csv: year.csv, accounts: year.accounts, categories: ynabKinds });
+  expect(preview.transfers).toBe(36);
+  for (const a of preview.accounts) {
+    expect([a.name, a.afterCents, a.clearedBalanceCents]).toEqual([a.name, year.balance(a.name), year.balance(a.name) - year.uncleared(a.name)]);
+  }
+  const moved = entries().filter(e => e.transferGroupId);
+  expect(moved).toHaveLength(72);
+  expect(moved.every(e => e.payeeName === null && e.categoryId === null)).toBe(true);
+  const groups = new Map(db.select().from(schema.categoryGroups).all().map(g => [g.id, g]));
+  const placed = db.select().from(schema.categories).all().map(c => `${groups.get(c.groupId)!.name}: ${c.name}`).toSorted();
+  expect(placed).toEqual(["Credit card payments: Visa", "Food: Groceries", "Food: Other", "Housing: Household", "Housing: Rent",
+    "Inflow: Ready to Assign", "Personal: Fees", "Personal: Other"]);
+  expect([...groups.values()].filter(g => g.isIncome).map(g => g.name)).toEqual(["Inflow"]);
+  expect((await undo(changeId)).status).toBe(200);
+  expect(dump()).toEqual(before);
+});
+
+test("entries imported without their groups are recognised in a file read with them", async () => {
+  const { upload, save } = setup(false, "USD");
+  const year = ynabYear(), { categoryGroup: _, ...columns } = year.csv.columns;
+  const { count, preview } = await save(year.file, { csv: { ...year.csv, columns }, accounts: year.accounts,
+    categories: [{ name: "Ready to Assign", income: true }, { name: "Groceries", income: false }] });
+  const accounts = preview.accounts.map((a: any) => ({ name: a.name, action: "add", accountId: a.id, balance: "add" }));
+  expect((await upload(year.file, { csv: year.csv, accounts })).body).toMatchObject({ alreadyImported: count, count: 0, refused: [] });
+});
+
+test("only two uncategorised sides that name each other become a transfer without asking", async () => {
+  const { upload, save, db } = setup();
+  const accounts = [bank, { name: "Cash", action: "new", kind: "cash" }];
+  const move = (cents: string, category = "") => `2025-02-01,-${cents},Bank,Transfer : Cash,${category},\n2025-02-01,${cents},Cash,Transfer : Bank,,\n`;
+  const twice = header + move("5") + move("5");
+  expect((await upload(twice, { csv, accounts })).body).toMatchObject({ transfers: 2, refused: [] });
+  expect((await upload(twice, { csv, accounts, ordinary: [2, 4] })).body).toMatchObject({ transfers: 0, refused: [{ row: 3 }, { row: 5 }] });
+  // Money sent to a tracking account has a category in YNAB, because it is spent there.
+  expect((await upload(header + move("5", "Investing"), { csv, accounts })).body)
+    .toMatchObject({ transfers: 0, refused: [{ row: 2, code: "possible_transfer" }, { row: 3, code: "possible_transfer" }] });
+  // One side that names an account the import leaves out is an ordinary entry.
+  await save(header + move("5", "Investing"), { csv, accounts: [bank, { name: "Cash", action: "skip" }] });
+  expect(periodFlows(db, "2025-02-01", "2025-02-28").flows).toMatchObject({ spendingCents: 500, incomeCents: 0 });
+});
+
+test("a group the ledger already has is used, and income stays out of a spending group", async () => {
+  const { call, save, db } = setup();
+  const { body: { group } } = await call("category-groups", { name: "Everyday" });
+  const grouped = { ...csv, columns: { date: 0, amount: 1, account: 2, categoryGroup: 3, category: 4 } };
+  const data = "Date,Amount,Account,Group,Category\n2025-02-01,-3,Bank,everyday,Food\n2025-02-02,2,Bank,everyday,Cashback\n2025-02-03,-1,Bank,Credit Card Payments,Fee\n";
+  await save(data, { csv: grouped, accounts: [bank], categories: [{ name: "everyday: Cashback", income: true }] });
+  const groups = new Map(db.select().from(schema.categoryGroups).all().map(g => [g.id, g.name]));
+  expect(db.select().from(schema.categories).all().map(c => [c.name, groups.get(c.groupId)]).toSorted())
+    .toEqual([["Cashback", "Imported income"], ["Fee", "Imported expenses"], ["Food", "Everyday"]]);
+  expect(groups.get(group.id)).toBe("Everyday");
 });
 
 test("no likelier answer when the amounts and the number of entries disagree", async () => {

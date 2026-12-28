@@ -119,7 +119,7 @@ export function StepFile({
   const fatalRefused = preview?.refused.filter(r => r.code === "unclosed_quote" || r.code === "bad_header" || r.code === "no_rows") ?? [];
   const badRowCount = preview?.refused.filter(r => r.code === "bad_row").length ?? 0;
 
-  const setOptCol = (key: "payee" | "category" | "note" | "cleared" | "currency" | "transferAccount", raw: string) => {
+  const setOptCol = (key: "payee" | "category" | "categoryGroup" | "note" | "cleared" | "currency" | "transferAccount", raw: string) => {
     onColumnsChange({ ...columns, [key]: raw === "" ? undefined : Number(raw) });
   };
 
@@ -461,6 +461,16 @@ export function StepFile({
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
                       </Field>
+
+                      {columns.category !== undefined && (
+                        <Field>
+                          <FieldLabel htmlFor="col-group">Category group column</FieldLabel>
+                          <NativeSelect id="col-group" className="w-full" value={columns.categoryGroup ?? ""} onChange={e => setOptCol("categoryGroup", e.target.value)}>
+                            <NativeSelectOption value="">Not in file</NativeSelectOption>
+                            {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
+                          </NativeSelect>
+                        </Field>
+                      )}
 
                       <Field>
                         <FieldLabel htmlFor="col-note">Note column</FieldLabel>

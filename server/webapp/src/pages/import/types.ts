@@ -32,6 +32,7 @@ export interface CsvColumnMapping {
   fixedAccount?: string;
   payee?: number;
   category?: number;
+  categoryGroup?: number;
   note?: number;
   cleared?: number;
   currency?: number;
@@ -155,6 +156,8 @@ export interface ImportPreviewReport {
   sourceAccounts: string[];
   sourceCategories: string[];
   mixedCategories: MixedCategory[];
+  /** For a CSV with a group column, the group and the name behind each of `sourceCategories`. */
+  categoryGroups: Record<string, { group: string; name: string }>;
   fingerprint: string | null;
   /** Only for an Actual export. */
   fileAccounts?: { name: string; closed: boolean; openingBalanceCents: number; count: number; balanceCents: number }[];

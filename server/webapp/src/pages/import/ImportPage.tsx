@@ -93,6 +93,7 @@ function buildColumnMapping(columns: DetectedColumns): { mapping: CsvColumnMappi
     ...(columns.accountMode === "column" ? { account: columns.account } : { fixedAccount: columns.fixedAccount.trim() }),
     ...(columns.payee !== undefined ? { payee: columns.payee } : {}),
     ...(columns.category !== undefined ? { category: columns.category } : {}),
+    ...(columns.category !== undefined && columns.categoryGroup !== undefined ? { categoryGroup: columns.categoryGroup } : {}),
     ...(columns.note !== undefined ? { note: columns.note } : {}),
     ...(columns.cleared !== undefined ? { cleared: columns.cleared } : {}),
     ...(columns.currency !== undefined ? { currency: columns.currency } : {}),
@@ -276,6 +277,17 @@ export function ImportPage() {
     });
   }, [sourceAccounts, openAccounts, isBudget]);
 
+  /** The ledger's categories that a category of the file could mean. Its group decides, if the file has groups. */
+  const matchesFor = useCallback((name: string) => {
+    const file = preview?.categoryGroups[name];
+    const sameName = existingCategories.filter(c => normalizeName(c.name) === normalizeName(file?.name ?? name));
+    if (!file) return sameName;
+    const sameGroup = sameName.filter(c => normalizeName(c.groupName) === normalizeName(file.group));
+    if (sameGroup.length > 0) return sameGroup;
+    const twice = Object.values(preview!.categoryGroups).filter(other => normalizeName(other.name) === normalizeName(file.name)).length > 1;
+    return twice ? [] : sameName;
+  }, [existingCategories, preview]);
+
   // Sync default category decisions when sourceCategories or existingCategories update.
   const sourceCategories = preview?.sourceCategories ?? [];
   const incomeCategories = preview?.incomeCategories;
@@ -287,7 +299,7 @@ export function ImportPage() {
       for (const name of sourceCategories) {
         if (next[name]) continue;
         changed = true;
-        const matches = existingCategories.filter(c => normalizeName(c.name) === normalizeName(name));
+        const matches = matchesFor(name);
         if (matches.length === 1) {
           next[name] = { mode: "existing", categoryId: matches[0]!.id };
         } else if (matches.length > 1) {
@@ -302,7 +314,7 @@ export function ImportPage() {
       }
       return changed ? next : prev;
     });
-  }, [sourceCategories, incomeCategories, existingCategories, inflowOnlyCategories]);
+  }, [sourceCategories, incomeCategories, matchesFor, inflowOnlyCategories]);
 
   // A new category with money in and out needs an answer, so it starts with the likelier one instead of the default.
   const mixedCategories = useMemo(() => new Map(preview?.mixedCategories.map(c => [c.name, c])), [preview?.mixedCategories]);
@@ -962,6 +974,7 @@ export function ImportPage() {
             duplicatesRef={duplicatesRef}
             sourceCategories={sourceCategories}
             existingCategories={existingCategories}
+            matchesFor={matchesFor}
             categoryDecisions={categoryDecisions}
             inflowOnlyCategories={inflowOnlyCategories}
             mixedCategories={mixedCategories}

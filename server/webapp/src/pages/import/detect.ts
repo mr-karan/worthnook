@@ -10,7 +10,7 @@ const DELIMITERS: readonly CsvDelimiter[] = [",", ";", "\t", "|"];
 const DECIMALS: readonly CsvDecimal[] = [".", ","];
 const GROUPINGS: readonly CsvGrouping[] = ["", ",", ".", " ", "'", "\u00a0", "\u202f"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const CLEARED_VALUES = new Set(["", "0", "1", "y", "n", "yes", "no", "true", "false", "cleared", "uncleared"]);
+const CLEARED_VALUES = new Set(["", "0", "1", "y", "n", "yes", "no", "true", "false", "cleared", "uncleared", "reconciled"]);
 
 const entryDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -149,7 +149,7 @@ const KNOWN_HEADERS = new Set([
   "account", "account name", "acct", "bank account", "wallet", "card", "from account",
   "transfer", "transfer account", "to account", "counterparty account", "destination account", "other account",
   "payee", "merchant", "description", "narration", "particulars", "counterparty", "name", "vendor", "details", "transaction details", "beneficiary", "recipient", "title",
-  "category", "cat", "category name", "envelope", "bucket", "subcategory",
+  "category", "cat", "category name", "envelope", "bucket", "subcategory", "category group",
   "note", "notes", "memo", "comment", "comments", "remarks", "reference", "ref",
   "cleared", "cleared status", "reconciled", "status", "balance", "closing balance", "running balance",
   "currency", "ccy", "curr", "currency code",
@@ -203,6 +203,7 @@ export interface DetectedColumns {
   fixedAccount: string;
   payee?: number;
   category?: number;
+  categoryGroup?: number;
   note?: number;
   cleared?: number;
   currency?: number;
@@ -312,6 +313,7 @@ export function detectColumns(
     used,
     ["category", "category name", "cat", "envelope", "bucket", "subcategory"],
   );
+  const categoryGroup = category === undefined ? undefined : pickColumn(normalized, used, ["category group"]);
 
   const note = pickColumn(
     normalized,
@@ -361,6 +363,7 @@ export function detectColumns(
     fixedAccount,
     payee,
     category,
+    categoryGroup,
     note,
     cleared: validCleared,
     currency: validCurrency,

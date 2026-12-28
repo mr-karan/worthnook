@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- A CSV can name the group of each category. Two categories with the same name in different groups stay apart.
+- Transfers whose two sides name each other, such as "Transfer : Savings" in a YNAB register, are paired for you. "Reconciled" counts as cleared. The [import guide](https://worthnook.app/docs/import/) says what comes over from YNAB and what doesn't.
+
 ### Fixed
 
 - Importing a CSV no longer turns income into spending because of a single entry the other way. If a new category has money both in and out, Worthnook asks whether it is income or spending, and suggests the likelier answer.

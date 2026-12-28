@@ -42,6 +42,14 @@ test("bad rows are named without shortening data or guessing a column", () => {
   expect(refused.every(r => r.reason)).toBe(true);
   expect(read("d;o;i\n2025-01-31;1;2\n2025-01-31;;-2", { columns: { date: 0, out: 1, in: 2, fixedAccount: "Cash" } }).refused).toHaveLength(2);
 });
+test("reconciled counts as cleared, and a category carries its group", () => {
+  const options = { columns: { ...columns, cleared: 2, categoryGroup: 3, category: 4 } };
+  const { entries, refused } = read("d;a;c;g;n\n2025-01-31;1;Reconciled;Food;Other\n2025-01-31;1;Uncleared;;Other\n2025-01-31;1;Cleared;Food;\n" +
+    `2025-01-31;1;;${"g".repeat(150)};${"n".repeat(150)}`, options);
+  expect(entries.map(e => [e.cleared, e.category, e.grouped])).toEqual([[true, "Food: Other", { group: "Food", name: "Other" }], [false, "Other", undefined], [true, null, undefined]]);
+  expect(refused).toMatchObject([{ row: 5, code: "bad_row", reason: expect.stringContaining("198") }]);
+  expect(() => read("d;a\n2025-01-31;1", { columns: { ...columns, categoryGroup: 3 } })).toThrow("category column");
+});
 test("stop at 25,001 instead of importing a prefix", () => {
   expect(() => read("d;a\n" + "2025-01-01;1\n".repeat(25_001))).toThrow("25000");
 });

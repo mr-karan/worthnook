@@ -30,7 +30,7 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
-<li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
+<li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#bring-entries-from-ynab">Bring entries from YNAB</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
@@ -42,7 +42,7 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
-<li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
+<li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#bring-entries-from-ynab">Bring entries from YNAB</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
 <li><a href="/docs/household/">Household and phone</a></li>
@@ -60,7 +60,8 @@
 <li>Every amount in your ledger's currency. Nothing is converted. On an empty ledger, choose your currency before you start.</li>
 <li>A date column, and either one signed amount column or separate money-out and money-in columns.</li>
 <li>Plus or minus signs, brackets or Dr/Cr inside the amount to tell money out from money in. A file with unsigned amounts and a separate Dr/Cr column isn’t supported yet.</li>
-<li>Optional columns: account, payee, category, note, cleared status, currency and transfer account. Without an account column, every row goes into one account.</li>
+<li>Optional columns: account, payee, category, category group, note, cleared status, currency and transfer account. Without an account column, every row goes into one account.</li>
+<li>A cleared column with Yes/No, True/False, 1/0, or Cleared, Uncleared and Reconciled. Reconciled counts as cleared. Without this column, every entry counts as cleared.</li>
 <li>Names up to 200 characters, notes up to 2,000, and dates or amounts up to 64.</li>
 </ul>
 <h2 id="check-the-file-and-choices">Check the file and choices</h2>
@@ -71,7 +72,7 @@
 <ul>
 <li><strong>Categories.</strong> An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A new category with money in asks whether it is income, or spending with refunds. If money also went out, Worthnook shows both totals and suggests the likelier answer when the file makes one clear.</li>
 <li><strong>Money in without a category.</strong> Mark as income or refund and choose a category for all rows at once, by payee, or one row at a time.</li>
-<li><strong>Possible transfers.</strong> Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries.</li>
+<li><strong>Possible transfers.</strong> Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries. If both sides name each other in the payee, as in “Transfer : Savings”, and neither has a category, they are paired for you.</li>
 <li><strong>Rows that can’t be read.</strong> Shown with their row number, their text and the reason. Leaving them out is always your choice.</li>
 <li><strong>Likely duplicates and deleted entries.</strong> Left out unless you choose to keep them or bring them back.</li>
 </ul>
@@ -96,6 +97,14 @@
 </ul>
 <p>If your entries start before your first assigned amount, the import adds an assigned amount of 0 in the month of the first entry. Without it, what those months left in a category would be lost. The preview mentions it, and undo takes it back.</p>
 <p>Schedules, rules, goals and notes on categories stay in Actual.</p>
+<h2 id="bring-entries-from-ynab">Bring entries from YNAB</h2>
+<p>YNAB's export holds two files. Choose the one whose name ends in <strong>Register</strong>. This was tried with made-up files in YNAB's format, not yet with a real export, so check the balances in the preview.</p>
+<ul>
+<li>Category groups, transfers, splits and cleared status come over. A split becomes one entry for each part.</li>
+<li>Choose <strong>Skip</strong> for a tracking account. Money you sent there stays an entry in its category.</li>
+<li>Starting balances and balance adjustments come in as ordinary entries, so a starting balance under Ready to Assign counts as income in its month.</li>
+<li>Assigned amounts and targets don't come over.</li>
+</ul>
 <h2 id="import-a-newer-file-later">Import a newer file later</h2>
 <p>You can export a wider date range later and import it into the same account. Rows already imported are recognised and skipped, so only new entries come in.</p>
 <p>The same file imported into a different account is not recognised as already imported, because two accounts can really have identical entries.</p>
