@@ -520,6 +520,8 @@ export interface DetectedCsv {
   headerRow: number;
   headers: { name: string; samples: string[] }[];
   columns: DetectedColumns;
+  /** The file has YNAB's combined category column or its payee for a transfer. */
+  fromYnab: boolean;
   dateOrder: CsvDateOrder | null;
   dateOrderAmbiguous: boolean;
   ambiguousDateSample: string | null;
@@ -600,6 +602,7 @@ function analyzeRecords(
     headerRow,
     headers,
     columns,
+    fromYnab: headerFields.some(h => normalizeHeader(h) === "category group/category") || dataRows.some(row => row.some(cell => cell.startsWith("Transfer : "))),
     ...values,
   };
 }

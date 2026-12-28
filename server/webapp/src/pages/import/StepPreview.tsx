@@ -19,6 +19,7 @@ import type { AccountBalancePreview, ImportPreviewReport, ImportSavedResult } fr
 export function StepPreview({
   headingRef,
   preview,
+  fromYnab,
   previewBusy,
   canImport,
   saving,
@@ -32,6 +33,7 @@ export function StepPreview({
 }: {
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   preview: ImportPreviewReport;
+  fromYnab: boolean;
   previewBusy: boolean;
   canImport: boolean;
   saving: boolean;
@@ -75,6 +77,15 @@ export function StepPreview({
         {staleNotice && (
           <Alert variant="warning">
             <AlertTitle>{staleNotice}</AlertTitle>
+          </Alert>
+        )}
+
+        {fromYnab && (
+          <Alert variant="warning">
+            <AlertTitle>Compare these balances with YNAB</AlertTitle>
+            <AlertDescription>
+              This was not tested with a real YNAB export. Starting balances and balance adjustments come in as ordinary entries, so they can count as income or spending.
+            </AlertDescription>
           </Alert>
         )}
 

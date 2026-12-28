@@ -98,12 +98,15 @@
 <p>If your entries start before your first assigned amount, the import adds an assigned amount of 0 in the month of the first entry. Without it, what those months left in a category would be lost. The preview mentions it, and undo takes it back.</p>
 <p>Schedules, rules, goals and notes on categories stay in Actual.</p>
 <h2 id="bring-entries-from-ynab">Bring entries from YNAB</h2>
-<p>YNAB's export holds two files. Choose the one whose name ends in <strong>Register</strong>. This was tried with made-up files in YNAB's format, not yet with a real export, so check the balances in the preview.</p>
+<p><strong>This was not tested with a real YNAB export</strong>, only with made-up files. Compare every balance in the preview with YNAB before you import.</p>
+<p>In YNAB's web app, choose <strong>Export Plan</strong>. YNAB <a href="https://support.ynab.com/en_us/how-to-export-plan-data-Sy_CouWA9">exports two files</a>: your plan and your transactions. Give Worthnook the one with your transactions, not a zip.</p>
 <ul>
-<li>Category groups, transfers, splits and cleared status come over. A split becomes one entry for each part.</li>
-<li>Choose <strong>Skip</strong> for a tracking account. Money you sent there stays an entry in its category.</li>
-<li>Starting balances and balance adjustments come in as ordinary entries, so a starting balance under Ready to Assign counts as income in its month.</li>
-<li>Assigned amounts and targets don't come over.</li>
+<li><strong>Category groups</strong> come over if the file has a column for them.</li>
+<li><strong>Transfers</strong> between accounts in your plan are paired by YNAB's payee, such as “Transfer : Savings”.</li>
+<li><strong>Reconciled</strong> entries count as cleared.</li>
+<li><strong>Tracking accounts.</strong> Choose <strong>Skip</strong>. Money you sent there stays an entry in its category.</li>
+<li><strong>Starting balances and balance adjustments</strong> come in as ordinary entries, so they can count as income or spending. Look at them in <strong>Activity</strong> after the import and change the category if it is wrong, or undo the import.</li>
+<li><strong>Assigned amounts and targets</strong> don't come over.</li>
 </ul>
 <h2 id="import-a-newer-file-later">Import a newer file later</h2>
 <p>You can export a wider date range later and import it into the same account. Rows already imported are recognised and skipped, so only new entries come in.</p>
