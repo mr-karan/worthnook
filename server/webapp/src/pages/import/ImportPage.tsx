@@ -165,7 +165,8 @@ export function ImportPage() {
   const [columns, setColumns] = useState<DetectedColumns>(EMPTY_COLUMNS);
 
   const [accountDrafts, setAccountDrafts] = useState<Record<string, AccountDraft>>({});
-  const [categoryDecisions, setCategoryDecisions] = useState<Record<string, CategoryDecision>>({});
+  /** What a person chose, or a default. `new_expense` is the default for a new category. */
+  const [savedDecisions, setCategoryDecisions] = useState<Record<string, CategoryDecision>>({});
   const [inflowOnlyCategories, setInflowOnlyCategories] = useState<Map<string, number>>(() => new Map());
   const [inflowEntries, setInflowEntries] = useState<Map<number, ImportEntry>>(() => new Map());
   const [inflowDecisions, setInflowDecisions] = useState<Record<number, InflowDecision>>({});
@@ -303,12 +304,20 @@ export function ImportPage() {
     });
   }, [sourceCategories, incomeCategories, existingCategories, inflowOnlyCategories]);
 
+  // A new category with money in and out needs an answer, so it starts with the likelier one instead of the default.
+  const mixedCategories = useMemo(() => new Map(preview?.mixedCategories.map(c => [c.name, c])), [preview?.mixedCategories]);
+  const categoryDecisions = useMemo(() => Object.fromEntries(Object.entries(savedDecisions).map(([name, decision]): [string, CategoryDecision] => {
+    const mixed = mixedCategories.get(name);
+    if (!mixed || decision.mode !== "new_expense") return [name, decision];
+    return [name, { mode: mixed.income === null ? "undecided" : mixed.income ? "new_income" : "new_refund" }];
+  })), [savedDecisions, mixedCategories]);
+
   // Upgrade a newly-discovered inflow-only category from default new_expense to undecided if the user hasn't picked yet.
   useEffect(() => {
     if (!preview) return;
     const inflowCats = new Map<string, number>();
     for (const r of preview.refused) {
-      if (r.code === "inflow_category_kind" && r.entry?.category) {
+      if (r.code === "inflow_category_kind" && r.entry?.category && !mixedCategories.has(r.entry.category)) {
         inflowCats.set(r.entry.category, (inflowCats.get(r.entry.category) ?? 0) + 1);
       }
     }
@@ -388,7 +397,7 @@ export function ImportPage() {
         return changed ? next : prev;
       });
     }
-  }, [preview]);
+  }, [preview, mixedCategories]);
 
   const duplicateTargetIds = useMemo(() => {
     const counts = new Map<string, number>();
@@ -955,6 +964,7 @@ export function ImportPage() {
             existingCategories={existingCategories}
             categoryDecisions={categoryDecisions}
             inflowOnlyCategories={inflowOnlyCategories}
+            mixedCategories={mixedCategories}
             onCategoryChange={(name, next) => setCategoryDecisions(prev => ({ ...prev, [name]: next }))}
             inflowEntries={[...inflowEntries.values()]}
             inflowDecisions={inflowDecisions}

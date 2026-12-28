@@ -14,6 +14,7 @@ import { periodFlows } from "../repos/overview.ts";
 import { onLedgerChange } from "../repos/command.ts";
 import { send, testApp } from "../test_support.ts";
 import { importLedger } from "../imports/test_support.ts";
+import { ynabYear } from "../imports/test_ynab.ts";
 
 const base = "/api/v1/auth/import";
 const columns = { date: 0, amount: 1, account: 2, payee: 3, category: 4, note: 5 };
@@ -180,14 +181,14 @@ test("classify inflows, skip an account and reject mixed currency, missing choic
   const { save, upload, db, entries } = setup();
   const data = file + "2025-02-02,1,Bank,Cafe,Food,\n2025-02-03,4,Bank,Pay,,\n2025-02-04,-1,Cash,,,\n";
   const options = { csv, accounts: [bank, { name: "Cash", action: "skip" }] };
-  expect((await upload(data, options)).body).toMatchObject({ refused: [{ row: 4 }], skipped: [{ row: 5 }], fingerprint: null });
+  expect((await upload(data, options)).body).toMatchObject({ refused: [{ row: 3 }, { row: 4 }], skipped: [{ row: 5 }], fingerprint: null });
   expect((await upload(data, { csv })).body.sourceAccounts).toEqual(["Bank", "Cash"]);
   expect((await upload(file, { ...choices, csv: { ...csv, currency: "USD" } })).status).toBe(422);
   expect((await upload(file.replace("Tea", "USD"), { ...choices, csv: { ...csv, columns: { ...columns, note: undefined, currency: 5 } } })).body.fingerprint).toBeNull();
   for (const bad of [{ ...choices, extra: 1 }, { ...choices, csv: { ...csv, extra: 1 } }, { ...choices, accounts: [{ ...bank, extra: 1 }] }]) {
     expect((await upload(data, bad)).status).toBe(400);
   }
-  await save(data, { ...options, inflows: [{ row: 4, category: "Wages", kind: "income" }] });
+  await save(data, { ...options, categories: [{ name: "Food", income: false }], inflows: [{ row: 4, category: "Wages", kind: "income" }] });
   expect(entries()).toHaveLength(3);
   expect(periodFlows(db, "2025-02-01", "2025-02-28").flows).toMatchObject({ spendingCents: 210, refundsCents: 100, incomeCents: 400 });
 });
@@ -489,6 +490,43 @@ test("a category with only money in is never silently a refund", async () => {
   expect((await upload(data, choices)).body).toMatchObject({ fingerprint: null, refused: [{ row: 3, reason: expect.stringContaining("Salary") }] });
   await save(data, { ...choices, categories: [{ name: "Salary", income: true }] });
   expect(periodFlows(db, "2025-02-01", "2025-02-28").flows).toMatchObject({ spendingCents: 310, incomeCents: 40000 });
+});
+
+test("one entry the other way never decides whether a category is income", async () => {
+  const { upload, save, db } = setup();
+  const salary = "2025-02-03,400,Bank,Work,Salary,\n2025-02-04,500,Bank,Work,Salary,\n2025-02-05,-12.34,Bank,,Salary,Correction\n";
+  const refund = coffee + "2025-02-06,1.10,Bank,Cafe,Food,Refund\n";
+  const { body } = await upload(header + salary + refund, choices);
+  expect(body.fingerprint).toBeNull();
+  expect(body.refused).toMatchObject([2, 3, 6].map(row => ({ row, code: "inflow_category_kind" })));
+  expect(body.mixedCategories).toEqual([
+    { name: "Salary", inCount: 2, inCents: 90000, outCount: 1, outCents: 1234, income: true },
+    { name: "Food", inCount: 1, inCents: 110, outCount: 1, outCents: 310, income: false },
+  ]);
+  await save(header + salary + refund, { ...choices, categories: [{ name: "Salary", income: true }, { name: "Food", income: false }] });
+  expect(periodFlows(db, "2025-02-01", "2025-02-28").flows).toMatchObject({ incomeCents: 88766, spendingCents: 200 });
+});
+
+test.each([false, true])("a made-up YNAB year asks about Ready to Assign, with a downward adjustment: %s", async adjustment => {
+  const { upload, save, db } = setup(false, "USD");
+  const year = ynabYear({ adjustment });
+  let choices: object = { csv: year.csv, accounts: year.accounts };
+  const first = (await upload(year.file, choices)).body;
+  const sides = Object.values(Object.groupBy(first.refused.filter((r: any) => r.code === "possible_transfer").map((r: any) => r.entry),
+    (e: any) => e.date + Math.abs(e.amountCents))) as { row: number }[][];
+  choices = { ...choices, pairs: sides.map(pair => pair.map(e => e.row)) };
+  const { refused, mixedCategories } = (await upload(year.file, choices)).body;
+  expect(new Set(refused.map((r: any) => r.code))).toEqual(new Set(["inflow_category_kind"]));
+  expect(new Set(refused.map((r: any) => r.entry.category))).toEqual(new Set(["Ready to Assign", "Groceries"]));
+  expect(mixedCategories.map((c: any) => [c.name, c.income])).toEqual([...adjustment ? [["Ready to Assign", true]] : [], ["Groceries", false]]);
+  await save(year.file, { ...choices, categories: [{ name: "Ready to Assign", income: true }, { name: "Groceries", income: false }] });
+  expect(periodFlows(db, "2025-01-01", "2025-12-31").flows).toMatchObject({ incomeCents: year.readyCents, spendingCents: year.spentCents });
+});
+
+test("no likelier answer when the amounts and the number of entries disagree", async () => {
+  const { upload } = setup();
+  const { body } = await upload(file + "2025-02-06,900,Bank,Shop,Food,\n2025-02-07,-5,Bank,Cafe,Food,\n", choices);
+  expect(body.mixedCategories).toMatchObject([{ name: "Food", inCount: 1, outCount: 2, income: null }]);
 });
 
 test("a newer export for an account imported before says to add to it", async () => {

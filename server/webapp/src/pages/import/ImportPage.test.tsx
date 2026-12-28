@@ -63,6 +63,7 @@ function makeReport(overrides: Partial<ImportPreviewReport> = {}): ImportPreview
     }],
     sourceAccounts: ["HDFC Savings"],
     sourceCategories: [],
+    mixedCategories: [],
     fingerprint: "a".repeat(64) + "." + "b".repeat(64),
     ...overrides,
   };
@@ -284,6 +285,52 @@ test("categories match existing by case/spaces, ask when two share a name, and n
   expect(sentChoices.at(-1)?.categories).toContainEqual({ name: " dining out ", categoryId: "c-food" });
   expect(sentChoices.at(-1)?.categories).toContainEqual({ name: "Subscriptions", categoryId: "c-sub-1" });
   expect(sentChoices.at(-1)?.categories).toContainEqual({ name: "Salary", income: true });
+});
+
+test("a category with money in and out comes first with the likelier answer, and stays open when there is none", async () => {
+  const sent: CsvChoices[] = [];
+  const mixed = [
+    { name: "Groceries", inCount: 1, inCents: 9_00, outCount: 60, outCents: 5_000_00, income: false },
+    { name: "Ready to Assign", inCount: 12, inCents: 60_000_00, outCount: 1, outCents: 12_34, income: true },
+    { name: "Work trips", inCount: 1, inCents: 900_00, outCount: 3, outCents: 500_00, income: null },
+  ];
+  const plain = Array.from({ length: 12 }, (_, i) => `Plain ${i}`);
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const choices = parseSentChoices(init);
+      sent.push(choices);
+      const open = mixed.filter(m => choices.categories.find(c => c.name === m.name)?.income === undefined);
+      return makeReport({
+        sourceAccounts: ["Checking"], sourceCategories: [...plain, ...mixed.map(m => m.name)], mixedCategories: mixed,
+        refused: open.map((m, i) => ({ row: i + 2, code: "inflow_category_kind" as const, reason: "",
+          entry: { row: i + 2, account: "Checking", date: "2026-12-05", amountCents: 9_00, cleared: true, payeeName: null, notes: null, category: m.name, transferAccount: null } })),
+        fingerprint: open.length ? null : "a".repeat(64) + "." + "b".repeat(64),
+      });
+    },
+  });
+
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("Date,Account,Category,Amount\n2026-12-05,Checking,Groceries,9\n");
+  await press("Continue to accounts");
+  await screen.findByRole("heading", { name: "Match accounts" });
+  await press("Continue");
+  await screen.findByRole("heading", { name: "Decisions" });
+
+  expect(screen.getByText(/3 categories have money both in and out/)).toBeTruthy();
+  const selects = screen.getAllByRole("combobox") as HTMLSelectElement[];
+  expect(selects.slice(0, 4).map(s => s.value)).toEqual(["", "new_income", "new_refund", "new_expense"]);
+  expect(screen.getByText("₹60,000.00 in (12) · ₹12.34 out (1)")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Continue to preview" }) as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.change(screen.getByLabelText("Work trips"), { target: { value: "new_refund" } });
+  await waitFor(() => expect((screen.getByRole("button", { name: "Continue to preview" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(sent.at(-1)?.categories).toEqual([
+    { name: "Groceries", income: false }, { name: "Ready to Assign", income: true }, { name: "Work trips", income: false },
+  ]);
 });
 
 test("Step 3 handles inflows without category (grouped + per-row), possible transfers, bad rows, duplicates, and deleted rows", async () => {

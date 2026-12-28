@@ -12,7 +12,7 @@ import { fmtExact } from "@/lib/money";
 import { cn } from "cn";
 import { formatEntryDate } from "./detect";
 import { ExpandableList } from "./ExpandableList";
-import type { ImportEntry, ImportPreviewReport, PendingEntry, RefusedCode, RefusedIssue } from "./types";
+import type { ImportEntry, ImportPreviewReport, MixedCategory, PendingEntry, RefusedCode, RefusedIssue } from "./types";
 
 export interface ExistingCategoryOption {
   id: string;
@@ -55,6 +55,7 @@ export function StepDecisions({
   existingCategories,
   categoryDecisions,
   inflowOnlyCategories,
+  mixedCategories,
   onCategoryChange,
   inflowEntries,
   inflowDecisions,
@@ -85,6 +86,7 @@ export function StepDecisions({
   existingCategories: ExistingCategoryOption[];
   categoryDecisions: Record<string, CategoryDecision>;
   inflowOnlyCategories: Map<string, number>;
+  mixedCategories: Map<string, MixedCategory>;
   onCategoryChange: (name: string, next: CategoryDecision) => void;
   inflowEntries: ImportEntry[];
   inflowDecisions: Record<number, InflowDecision>;
@@ -123,6 +125,14 @@ export function StepDecisions({
 
   const incomeCategories = existingCategories.filter(c => c.isIncome);
   const expenseCategories = existingCategories.filter(c => !c.isIncome);
+
+  const asks = (name: string) => mixedCategories.has(name) || inflowOnlyCategories.has(name);
+  // Questions come first and are never behind "Show all". Those without a suggestion lead, then suggested income, because spending with refunds is common.
+  const urgency = (name: string) => [undefined, null, true, false].indexOf(mixedCategories.get(name)?.income);
+  const asked = sourceCategories.filter(asks).sort((a, b) => urgency(a) - urgency(b));
+  const orderedCategories = [...asked, ...sourceCategories.filter(name => !asks(name))];
+  // A category that goes into one the ledger already has takes its kind from there.
+  const mixedCount = asked.filter(name => mixedCategories.has(name) && categoryDecisions[name]?.mode !== "existing").length;
 
   const leaveSet = new Set(leaveOut);
   const keepSet = new Set(keepDuplicates);
@@ -187,13 +197,19 @@ export function StepDecisions({
                 <AlertTitle>{invalidCategoryIssues[0]!.reason}</AlertTitle>
               </Alert>
             )}
+            {mixedCount > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {mixedCount === 1 ? "One category has" : `${mixedCount.toLocaleString()} categories have`} money both in and out. Check whether {mixedCount === 1 ? "it is" : "each is"} income or spending.
+              </p>
+            )}
             <ExpandableList
-              items={sourceCategories}
-              limit={10}
+              items={orderedCategories}
+              limit={Math.max(10, asked.length)}
               keyOf={name => name}
               renderItem={(name, idx) => {
                 const decision = categoryDecisions[name] ?? { mode: "undecided" };
-                const inflowCount = inflowOnlyCategories.get(name);
+                const mixed = mixedCategories.get(name);
+                const inflowCount = mixed ? undefined : inflowOnlyCategories.get(name);
                 const matches = existingCategories.filter(c => normalizeName(c.name) === normalizeName(name));
                 const ambiguousExisting = matches.length > 1;
                 const value = decision.mode === "existing"
@@ -214,13 +230,18 @@ export function StepDecisions({
                           </Badge>
                         )}
                       </div>
+                      {mixed && (
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {fmtExact(mixed.inCents)} in ({mixed.inCount.toLocaleString()}) · {fmtExact(mixed.outCents)} out ({mixed.outCount.toLocaleString()})
+                        </p>
+                      )}
                       {ambiguousExisting && decision.mode === "undecided" && (
                         <p className="text-xs text-destructive">
                           {matches.length} categories are named “{name}”. Choose which one to use, or make a new one.
                         </p>
                       )}
-                      {inflowCount !== undefined && decision.mode === "undecided" && !ambiguousExisting && (
-                        <p className="text-xs text-muted-foreground">Choose whether this is income or refunds.</p>
+                      {(mixed || inflowCount !== undefined) && decision.mode === "undecided" && !ambiguousExisting && (
+                        <p className="text-xs text-muted-foreground">Choose whether this is income or {mixed ? "spending" : "refunds"}.</p>
                       )}
                     </div>
                     <NativeSelect
@@ -239,7 +260,7 @@ export function StepDecisions({
                     >
                       {decision.mode === "undecided" && <NativeSelectOption value="">Choose…</NativeSelectOption>}
                       <optgroup label="Create new">
-                        {inflowCount !== undefined ? (
+                        {mixed || inflowCount !== undefined || decision.mode === "new_income" || decision.mode === "new_refund" ? (
                           <>
                             <NativeSelectOption value="new_income">Make new income category</NativeSelectOption>
                             <NativeSelectOption value="new_refund">Make new expense category (refunds)</NativeSelectOption>
