@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Importing a CSV no longer turns income into spending because of a single entry the other way. If a new category has money both in and out, Worthnook asks whether it is income or spending, and suggests the likelier answer.
+
 ## [0.13.0] - 2026-12-27
 
 Updating does not change the database's structure. To go back to 0.12.1, start the old version again. You do not need to restore a backup. Undo an import before you go back if you don't want to keep it, because 0.12.1 has no import page.

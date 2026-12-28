@@ -124,6 +124,16 @@ export interface AccountBalancePreview {
   addedCents: number;
 }
 
+/** A category with money both in and out. `income` is the likelier answer, or null when it isn't clear. */
+export interface MixedCategory {
+  name: string;
+  inCount: number;
+  inCents: number;
+  outCount: number;
+  outCents: number;
+  income: boolean | null;
+}
+
 export interface ImportPreviewReport {
   accounts: AccountBalancePreview[];
   refused: RefusedIssue[];
@@ -144,6 +154,7 @@ export interface ImportPreviewReport {
   samples: ImportEntry[];
   sourceAccounts: string[];
   sourceCategories: string[];
+  mixedCategories: MixedCategory[];
   fingerprint: string | null;
   /** Only for an Actual export. */
   fileAccounts?: { name: string; closed: boolean; openingBalanceCents: number; count: number; balanceCents: number }[];

@@ -130,8 +130,23 @@ function selectEntries(tx: DbOrTx, rows: Pending[], choices: Choices, skipped: I
   return { entries, alreadyImported, deleted, likelyDuplicates: { count: duplicates.length, totalCents, rows: duplicates } };
 }
 
-function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[], known?: Known) {
-  const spent = new Set(entries.filter(e => e.amountCents < 0).map(e => e.category));
+/** Categories with money both in and out. Only a person knows whether such a category is income or spending with refunds. */
+function mixedCategories(entries: Entry[]) {
+  const all = new Map<string, { name: string; inCount: number; inCents: number; outCount: number; outCents: number }>();
+  for (const { category: name, amountCents } of entries) {
+    if (!name || !amountCents) continue;
+    const c = all.get(name) ?? { name, inCount: 0, inCents: 0, outCount: 0, outCents: 0 };
+    all.set(name, c);
+    if (amountCents > 0) { c.inCount++; c.inCents = safe(c.inCents + amountCents); }
+    else { c.outCount++; c.outCents = safe(c.outCents - amountCents); }
+  }
+  return [...all.values()].filter(c => c.inCount && c.outCount).map(c => ({ ...c,
+    /** The likelier answer, or null when the amounts and the number of entries point different ways. */
+    income: c.inCents > c.outCents && c.inCount > c.outCount ? true
+      : c.inCents <= c.outCents && c.inCount <= c.outCount ? false : null }));
+}
+
+function categoryWriter(tx: DbOrTx, choices: Choices, refused: Issue[], known?: Known) {
   const mapping = new Map(choices.categories.map(c => [c.name, c]));
   const inflows = new Map(choices.inflows.map(i => [i.row, i]));
   const existing = new Map(tx.select({ id: categories.id, group: categories.groupId, income: categoryGroups.isIncome })
@@ -171,8 +186,8 @@ function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused:
     const choice = inflow ? undefined : mapping.get(name!);
     const categoryId = inflow?.categoryId ?? choice?.categoryId;
     const told = kindOf(name!);
-    if (!inflow && !spent.has(name!) && !choice?.categoryId && told === undefined) {
-      return refuse("inflow_category_kind", `Choose whether ${name} is income or refunds.`);
+    if (!inflow && entry.amountCents > 0 && !choice?.categoryId && told === undefined) {
+      return refuse("inflow_category_kind", `Choose whether ${name} is income, or spending with refunds.`);
     }
     const income = inflow ? inflow.kind === "income" : told ?? false;
     const fresh = make(name ?? "", income);
@@ -253,7 +268,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
     }
   }
   const { entries, alreadyImported, deleted, likelyDuplicates } = selectEntries(tx, rows, choices, skipped);
-  const { totals, undecided, count, transfers, place } =
+  const { totals, undecided, count, transfers, place, mixed } =
     writeEntries(tx, entries, known ? { ...choices, ...knownTransfers(known, entries, choices, refused) } : choices, refused, known);
   const updated = [];
   for (const [id, choice] of plans) {
@@ -293,7 +308,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
       // With the entries that still need a decision, so a choice about the balance shows the real result.
       addedCents: safe(total + (undecided.get(a.id) ?? 0)) };
   });
-  return { accounts: balances, refused, skipped, alreadyImported, deleted, likelyDuplicates, count, transfers, addedMonth, place };
+  return { accounts: balances, refused, skipped, alreadyImported, deleted, likelyDuplicates, count, transfers, addedMonth, place, mixedCategories: mixed };
 }
 
 /** The file knows its transfers, so nothing is guessed from amounts. One whose other side stays out is an ordinary entry. */
@@ -312,7 +327,7 @@ function knownTransfers(known: Known, entries: Pending[], choices: Choices, refu
 
 function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[], known?: Known) {
   const links = transfers(entries, choices.pairs, choices.ordinary, refused);
-  const { categoryFor, place } = categoryWriter(tx, entries, choices, refused, known);
+  const { categoryFor, place } = categoryWriter(tx, choices, refused, known);
   const unresolved = new Set(refused.map(issue => issue.row));
   let count = 0;
   const memories = new Map<string, { date: string; categoryId: string }>();
@@ -341,5 +356,6 @@ function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused:
     normalizedPayee: sql.placeholder("normalizedPayee"), categoryId: sql.placeholder("categoryId"),
   }).onConflictDoNothing().prepare();
   for (const [normalizedPayee, { categoryId }] of memories) remember.run({ normalizedPayee, categoryId });
-  return { totals, undecided, count, transfers: links.size / 2, place };
+  const mixed = known ? [] : mixedCategories(entries.filter(e => !links.has(e.row)));
+  return { totals, undecided, count, transfers: links.size / 2, place, mixed };
 }
