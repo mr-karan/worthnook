@@ -164,6 +164,7 @@ export function ImportPage() {
   const [format, setFormat] = useState<FileFormatState>(EMPTY_FORMAT);
   const [headers, setHeaders] = useState<{ name: string; samples: string[] }[]>([]);
   const [columns, setColumns] = useState<DetectedColumns>(EMPTY_COLUMNS);
+  const [fromYnab, setFromYnab] = useState(false);
 
   const [accountDrafts, setAccountDrafts] = useState<Record<string, AccountDraft>>({});
   /** What a person chose, or a default. `new_expense` is the default for a new category. */
@@ -595,6 +596,7 @@ export function ImportPage() {
     const buf = new Uint8Array(await picked.arrayBuffer());
     const budget = isZip(buf);
     setIsBudget(budget);
+    setFromYnab(false);
     if (budget) {
       setFileError(null);
       setFile(picked);
@@ -607,6 +609,7 @@ export function ImportPage() {
     setFile(picked);
     setBytes(buf);
     setHeaders(detected.headers);
+    setFromYnab(detected.fromYnab);
     setColumns(detected.columns);
     setFormat({
       encoding: detected.encoding,
@@ -633,6 +636,7 @@ export function ImportPage() {
       const nextHeaderRow = patch.headerRow ?? format.headerRow;
       const detected = redetectFromSettings(bytes, nextEncoding, nextDelimiter, nextHeaderRow, file.name, minorDigits);
       setHeaders(detected.headers);
+      setFromYnab(detected.fromYnab);
       setColumns(detected.columns);
       setFormat({
         encoding: nextEncoding,
@@ -1011,6 +1015,7 @@ export function ImportPage() {
           <StepPreview
             headingRef={headingRef}
             preview={preview}
+            fromYnab={fromYnab}
             previewBusy={updating}
             canImport={upToDate && preview.fingerprint !== null}
             saving={saving}

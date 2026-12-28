@@ -49,12 +49,16 @@ Schedules, rules, goals and notes on categories stay in Actual.
 
 ## Bring entries from YNAB
 
-YNAB's export holds two files. Choose the one whose name ends in **Register**. This was tried with made-up files in YNAB's format, not yet with a real export, so check the balances in the preview.
+**This was not tested with a real YNAB export**, only with made-up files. Compare every balance in the preview with YNAB before you import.
 
-- Category groups, transfers, splits and cleared status come over. A split becomes one entry for each part.
-- Choose **Skip** for a tracking account. Money you sent there stays an entry in its category.
-- Starting balances and balance adjustments come in as ordinary entries, so a starting balance under Ready to Assign counts as income in its month.
-- Assigned amounts and targets don't come over.
+In YNAB's web app, choose **Export Plan**. YNAB [exports two files](https://support.ynab.com/en_us/how-to-export-plan-data-Sy_CouWA9): your plan and your transactions. Give Worthnook the one with your transactions, not a zip.
+
+- **Category groups** come over if the file has a column for them.
+- **Transfers** between accounts in your plan are paired by YNAB's payee, such as “Transfer : Savings”.
+- **Reconciled** entries count as cleared.
+- **Tracking accounts.** Choose **Skip**. Money you sent there stays an entry in its category.
+- **Starting balances and balance adjustments** come in as ordinary entries, so they can count as income or spending. Look at them in **Activity** after the import and change the category if it is wrong, or undo the import.
+- **Assigned amounts and targets** don't come over.
 
 ## Import a newer file later
 

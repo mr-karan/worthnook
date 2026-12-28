@@ -153,7 +153,7 @@ export function StepFile({
               Choose a file
             </h2>
           </CardTitle>
-          <CardDescription>A CSV, or a budget exported from Actual. Up to 16 MB and 25,000 entries in {currencyCode}.</CardDescription>
+          <CardDescription>A CSV, or a budget exported from Actual. Up to 16 MB and 25,000 entries in {currencyCode}. From YNAB, choose the file with your transactions. That was not tested with a real YNAB export.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           <div

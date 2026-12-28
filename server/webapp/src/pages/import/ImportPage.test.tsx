@@ -359,6 +359,24 @@ test("a category with a group goes to the same group in the ledger, or to the on
     .toEqual(["cat:c-food-other", "new_expense", "cat:c-hotel"]);
 });
 
+test.each([["Transfer : Savings", true], ["Cafe", false]])("a file with payee %s says that YNAB was not tested: %s", async (payee, shown) => {
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => makeReport({ sourceAccounts: ["Checking"] }),
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  expect(screen.getByText(/not tested with a real YNAB export/)).toBeTruthy();
+  uploadFile(`Date,Account,Payee,Amount\n2026-12-05,Checking,${payee},-9\n`);
+  await press("Continue to accounts");
+  await screen.findByRole("heading", { name: "Match accounts" });
+  await press("Continue");
+  await screen.findByRole("heading", { name: "Preview" });
+  expect(screen.queryByText(/not tested with a real YNAB export/) !== null).toBe(shown);
+});
+
 test("Step 3 handles inflows without category (grouped + per-row), possible transfers, bad rows, duplicates, and deleted rows", async () => {
   const richBootstrap = structuredClone(bootstrap);
   richBootstrap.categoryGroups.push({ id: "g-inc", name: "Income", isIncome: true, isInvesting: false, sortOrder: 1 });
