@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
+import { plumb } from "@unlocalhosted/react-plumber/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -10,6 +11,8 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig({
   base: "/app/",
   plugins: [
+    // Says in the page what React Plumber finds in it, when you start the dev server with PLUMBER_OVERLAY=1.
+    ...(process.env.PLUMBER_OVERLAY ? [plumb()] : []),
     react(),
     tailwindcss(),
     VitePWA({

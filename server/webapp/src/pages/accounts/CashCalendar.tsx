@@ -94,7 +94,7 @@ export function CashCalendar() {
               <NativeSelectOption value="">All accounts</NativeSelectOption>
               {data.accounts.map(a => <NativeSelectOption key={a.id} value={a.id}>{a.name}</NativeSelectOption>)}
             </NativeSelect>
-            <NativeSelect aria-label="Time period" value={days} onChange={e => {
+            <NativeSelect className="w-fit" aria-label="Time period" value={days} onChange={e => {
               if (skip) setIncome("all");
               setDays(Number(e.target.value));
             }}>

@@ -40,7 +40,7 @@ export function ForecastPanel() {
     }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="sheet-title">Monthly assumptions</h2>
-        <NativeSelect value={months} onChange={e => setMonths(e.target.value)} aria-label="Forecast length">
+        <NativeSelect className="w-fit" value={months} onChange={e => setMonths(e.target.value)} aria-label="Forecast length">
           {["3", "6", "12"].map(n => <NativeSelectOption key={n} value={n}>{n} months</NativeSelectOption>)}
         </NativeSelect>
       </div>
