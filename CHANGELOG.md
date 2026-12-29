@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- With a keyboard or a screen reader, you can see where you are in more places, and rows with the same payee are told apart by date and amount.
+
 ## [0.14.0] - 2026-12-28
 
 Updating does not change the database's structure. To go back to 0.13.0, start the old version again. You do not need to restore a backup.
