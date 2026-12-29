@@ -1,8 +1,12 @@
 import { expect, test } from "vitest";
 
 import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
+import { addApp } from "../auth/apps.ts";
+import { issueExpenseToken } from "../auth/expense_tokens.ts";
+import { createSession } from "../auth/sessions.ts";
+import { issueToken } from "../auth/tokens.ts";
 import * as schema from "../db/schema.ts";
-import { testApp } from "../test_support.ts";
+import { send, testApp } from "../test_support.ts";
 import { addDays, todayInTimezone } from "../time.ts";
 
 test("entry suggestions put frequent payee and account pairs first, then recent payees, from counted spending only", async () => {
@@ -94,4 +98,29 @@ test("a payee's last category is offered for spending only", async () => {
   for (const bad of ["", "?payee=", "?payee=%20", "?payee=x&limit=1"]) {
     expect((await app.request(`/api/v1/payees/category${bad}`)).status, bad).toBe(400);
   }
+});
+
+test.each([true, false])("only a person or an agent token can ask for a payee's category (sign-in %s)", async requireAuth => {
+  const { app, db } = testApp({ requireAuth });
+  const person = (id: string, role: "owner" | "member") => db.insert(schema.users).values({ id, name: id, username: id, role }).returning().get().id;
+  const [owner, member] = [person("asha", "owner"), person("ravi", "member")];
+  db.insert(schema.accounts).values({ id: "bank", name: "Savings" }).run();
+  db.insert(schema.categoryGroups).values({ id: "daily", name: "Daily" }).run();
+  db.insert(schema.categories).values({ id: "food", groupId: "daily", name: "Food" }).run();
+  db.insert(schema.payeeCategories).values({ normalizedPayee: "swiggy", categoryId: "food", updatedAt: 1 }).run();
+  const ask = (token: string, payee = "Swiggy") => send(app, "GET", "/api/v1/payees/category?payee=" + payee, undefined, { authorization: "Bearer " + token });
+  for (const token of [createSession(db, owner).token, createSession(db, member).token,
+    issueToken(db, { name: "Full", scope: "full" }).token, issueToken(db, { name: "Reader", scope: "read-only" }).token]) {
+    expect(await ask(token)).toMatchObject({ status: 200, body: { categoryId: "food" } });
+  }
+  const everything = addApp(db, { name: "App", access: { transactions: "change", accounts: "change", plan: "change", bills: "change", payees: "read", reports: "read" } }).token;
+  const expenses = issueExpenseToken(db, { name: "Adds", userId: owner, accountIds: ["bank"], maxAmountCents: 100_00 }).token;
+  for (const token of [everything, expenses]) {
+    const known = await ask(token);
+    expect(known.status).toBe(403);
+    // The refusal is the same for a payee nobody has used, so it says nothing about the ledger.
+    expect((await ask(token, "Nobody")).body).toEqual(known.body);
+  }
+  // A server without sign-in is open to whoever reaches it, by its operator's choice.
+  expect((await ask("wrong")).status).toBe(requireAuth ? 401 : 200);
 });
