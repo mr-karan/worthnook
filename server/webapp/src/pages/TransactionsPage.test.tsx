@@ -332,3 +332,27 @@ test("the filters leave a category out and offer archived accounts last", async 
   fireEvent.click(screen.getByRole("button", { name: /Remove Except: Dining out filter/ }));
   await waitFor(() => expect(calls.at(-1)?.path).not.toContain("excludeCategoryId"));
 });
+
+test("Undo is offered after categorising several transactions and after deleting one", async () => {
+  const calls = serve({
+    "GET /api/v1/transactions/search": { transactions: [rows[0]], nextCursor: null, totals },
+    "GET /api/v1/transactions/t-1": { transaction: rows[0], addedBy: null },
+    "POST /api/v1/transactions/bulk-update": { transactions: [], changedCount: 1, changeId: 7 },
+    "DELETE /api/v1/transactions/t-1": { deleted: true, id: "t-1", removedIds: ["t-1"], changeId: 8 },
+    "POST /api/v1/changes/undo": {},
+  });
+  renderPage("/transactions", <TransactionsPage />, "/transactions?transaction=t-1");
+  const undo = async (title: string) => {
+    await screen.findByText(title);
+    fireEvent.click(await screen.findByText("Undo"));
+    await screen.findByText(`Undid: ${title}`);
+  };
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^Delete/ }));
+  await undo("Transaction deleted");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+  fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
+  await undo("Set 1 transaction to Dining out");
+  expect(calls.filter((call) => call.path === "/api/v1/changes/undo").map((call) => call.body)).toEqual([{ id: 8 }, { id: 7 }]);
+});

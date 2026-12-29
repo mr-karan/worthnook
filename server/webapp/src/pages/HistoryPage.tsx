@@ -41,6 +41,9 @@ export function HistoryPage() {
   </>;
 }
 
+/** Keeps a minus sign on the same line as its amount. */
+const joinMinus = (line: string) => line.replace(/-(?=\p{Sc})/gu, "-\u2060");
+
 function ChangeRow({ change, names }: { change: Change; names: Names }) {
   const undo = useUndoChange();
   const { data: launch } = useBootstrap();
@@ -54,7 +57,7 @@ function ChangeRow({ change, names }: { change: Change; names: Names }) {
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
       <div id={id} tabIndex={-1} className="focus-ring flex min-w-0 flex-[1_1_13rem] flex-col gap-1 rounded-sm wrap-anywhere">
         <h2 className="text-sm font-semibold">{what}</h2>
-        {shown.map((line, index) => <p key={index} className="text-sm tabular-nums">{line}</p>)}
+        {shown.map((line, index) => <p key={index} className="text-sm tabular-nums">{joinMinus(line)}</p>)}
         {lines.length > 2 ? <Button variant="link" size="inline" className="self-start" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Show less" : "Show more"}
         </Button> : null}

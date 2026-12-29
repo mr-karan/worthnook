@@ -36,7 +36,7 @@ A purchase it added shows its name under **Details**. To take back all of them, 
 
 ## Undo a change
 
-Worthnook keeps a history of every change, with who made it. Ask your agent:
+Worthnook keeps a history of every change, with who made it. See it in **Activity → History**, or ask your agent:
 
 - "Show me what you'd change first."
 - "What changed in my budget today?"

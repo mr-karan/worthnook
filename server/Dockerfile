@@ -11,6 +11,7 @@ COPY server/webapp/package.json server/webapp/bun.lock server/webapp/bunfig.toml
 RUN bun install --frozen-lockfile
 COPY server/webapp/ ./
 COPY server/src/report_types.ts server/src/planning.ts server/src/limits.ts server/src/month.ts server/src/time.ts /app/src/
+COPY server/src/transactions/card_payments/rules.ts /app/src/transactions/card_payments/
 RUN bun run build
 
 FROM install AS runtime-deps

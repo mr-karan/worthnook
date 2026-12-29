@@ -1,6 +1,7 @@
 import type { Change, ChangedRow, Values } from "@/api/changes";
-import { shortDate } from "@/lib/dates";
+import { monthTitle, parseIsoDate } from "@/lib/dates";
 import { fmtExact } from "@/lib/money";
+import { formatPeriodDate } from "@/pages/overview/periodDates";
 
 export interface Names { categories: ReadonlyMap<string, string>; accounts: ReadonlyMap<string, string> }
 
@@ -39,7 +40,7 @@ function valueText(field: string, value: string | number | null | undefined, nam
   if (field === "accountId") return names.accounts.get(String(value)) ?? "another account";
   if (field.endsWith("Cents")) return fmtExact(Number(value));
   if (YES_NO.has(field)) return value ? "yes" : "no";
-  if (field === "date" || field.endsWith("Date")) return shortDate(String(value));
+  if (field === "date" || field.endsWith("Date")) return formatPeriodDate(String(value));
   if (field === "tags") return (JSON.parse(String(value)) as string[]).join(", ");
   return String(value);
 }
@@ -49,7 +50,8 @@ function rowName({ table, key, name, before, after }: ChangedRow, names: Names):
   const category = key.categoryId ? names.categories.get(String(key.categoryId)) : undefined;
   const month = key.month ?? key.startMonth;
   const what = category ?? (table === "transactions" && (after ?? before)?.transferAccountId ? "Transfer" : TABLES[table] ?? "Item");
-  return month ? `${what} (${month})` : what;
+  const first = month ? parseIsoDate(`${month}-01`) : null;
+  return first ? `${what} (${monthTitle(first)})` : what;
 }
 
 function edits(before: NonNullable<Values>, after: NonNullable<Values>, names: Names): string {

@@ -15,6 +15,7 @@ import { ApiError, formErrors } from "@/lib/api";
 import { isReachable, useReachable } from "@/lib/reach";
 import { keepExpense, useWaiting } from "@/lib/waiting";
 import { cn } from "cn";
+import { detectCardPayment } from "../../../../src/transactions/card_payments/rules";
 import { AccountSelect, CategoryLabel, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { AccountDialog } from "@/components/accounts/AccountDialog";
@@ -194,12 +195,15 @@ export function QuickAddDialog({
   // undefined until the person or their line names one. Null is a choice too: uncategorised.
   const [chosenCategoryId, setChosenCategoryId] = useState<string | null>();
   const [payee, setPayee] = useState("");
+  const [notes, setNotes] = useState("");
   const rememberedId = usePayeeCategory(payee, open && reachable && direction === "out" && chosenCategoryId === undefined);
-  const rememberedCategoryId = launch.data?.categories.find((category) => category.id === rememberedId)?.id ?? null;
+  // Left uncategorised, a card payment is saved as a transfer, and the notes can be what says it is one.
+  const paysCard = detectCardPayment({ payeeName: payee, notes, amountCents: -1,
+    accountKind: activeAccounts.find((account) => account.id === accountId)?.kind ?? "" })?.confidence === "strong";
+  const rememberedCategoryId = paysCard ? null : launch.data?.categories.find((category) => category.id === rememberedId)?.id ?? null;
   const categoryId = chosenCategoryId === undefined ? rememberedCategoryId : chosenCategoryId;
   const [date, setDate] = useState("");
   const [dateTouched, setDateTouched] = useState(false);
-  const [notes, setNotes] = useState("");
   const [tags, setTags] = useState(tagDraft);
   const [serverAmountError, setServerAmountError] = useState(false);
   const [serverDateError, setServerDateError] = useState<string | null>(null);
