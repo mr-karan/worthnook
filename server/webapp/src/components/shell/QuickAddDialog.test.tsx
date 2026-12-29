@@ -187,3 +187,85 @@ test("a late answer from the model never replaces what was typed in the form", a
   await new Promise((done) => setTimeout(done, 20));
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" }).value).toBe("99");
 });
+
+const remembering = { ...authStatus, aiEnabled: false };
+const rememberedBy = (names: Record<string, string>) => ({ path }: { path: string }) =>
+  ({ categoryId: names[new URL(path, "https://worthnook.test").searchParams.get("payee")!] ?? null });
+const category = () => screen.getByLabelText("Category").textContent;
+
+async function openForm() {
+  const amount = await screen.findByRole("textbox", { name: "Amount" });
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.change(amount, { target: { value: "120" } });
+  return { payee: screen.getByRole("combobox", { name: "Payee" }), form: amount.closest("form")! };
+}
+
+test("with AI off a payee brings its last category, for money out only", async () => {
+  const calls = serve(remembering, { "GET /api/v1/payees/category": rememberedBy({ Swiggy: "c-food" }) });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const { payee, form } = await openForm();
+
+  fireEvent.change(payee, { target: { value: "Swiggy" } });
+  await waitFor(() => expect(category()).toBe("Dining out"));
+  expect(screen.getByText("Remembered")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "In" }));
+  expect(category()).toBe("Uncategorised");
+  fireEvent.click(screen.getByRole("button", { name: "Out" }));
+  expect(category()).toBe("Dining out");
+  // Another name never keeps the last one's category.
+  fireEvent.change(payee, { target: { value: "Swiggy Instamart" } });
+  expect(category()).toBe("Uncategorised");
+  fireEvent.change(payee, { target: { value: "Swiggy" } });
+  await waitFor(() => expect(category()).toBe("Dining out"));
+  fireEvent.submit(form);
+  await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ payeeName: "Swiggy", categoryId: "c-food" }));
+});
+
+test.each([["Rent", "c-rent"], ["Uncategorised", null]] as const)("a remembered category never replaces a choice of %s", async (choice, id) => {
+  const calls = serve(remembering, { "GET /api/v1/payees/category": rememberedBy({ Swiggy: "c-food" }) });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const { payee, form } = await openForm();
+  fireEvent.change(payee, { target: { value: "Swiggy" } });
+  await screen.findByText("Remembered");
+  fireEvent.click(screen.getByLabelText("Category"));
+  fireEvent.click(await screen.findByRole("option", { name: new RegExp(choice) }));
+  expect(screen.queryByText("Remembered")).toBeNull();
+  expect(category()).toBe(choice);
+  fireEvent.submit(form);
+  await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ categoryId: id }));
+});
+
+test("with AI off a recent transaction fills the payee, account and category", async () => {
+  const calls = serve(remembering, {
+    "GET /api/v1/payees/category": rememberedBy({ Swiggy: "c-food" }),
+    "GET /api/v1/payees/suggestions": { suggestions: [{ kind: "frequent", text: "Swiggy Amex", payeeName: "Swiggy", accountId: "a-card" }] },
+  });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const { form } = await openForm();
+  fireEvent.click(await screen.findByRole("button", { name: "Swiggy Amex" }));
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Amount" }));
+  await screen.findByText("Remembered");
+  fireEvent.submit(form);
+  await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ payeeName: "Swiggy", accountId: "a-card", categoryId: "c-food" }));
+});
+
+test.each([
+  [2_300_00, "2026-12-06", "Dining out: ₹2,300 left", "View"],
+  [-300_00, "2026-12-06", "Dining out: overspent by ₹300", "Cover"],
+  [2_300_00, "2026-11-30", null, "View"],
+] as const)("after saving, the server says what the category has left (%s on %s)", async (availableCents, date, text, action) => {
+  let saved = false;
+  const after = { ...bootstrap, budget: { ...bootstrap.budget, groups: bootstrap.budget.groups.map((group) => ({ ...group,
+    categories: group.categories.map((row) => row.categoryId === "c-food" ? { ...row, availableCents } : row) })) } };
+  serve(remembering, {
+    "GET /api/v1/bootstrap": () => saved ? after : bootstrap,
+    "POST /api/v1/transactions": () => { saved = true; return { transaction: { id: "t-new", accountId: "a-hdfc", amountCents: -120_00, categoryId: "c-food", date } }; },
+  });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const { form } = await openForm();
+  fireEvent.submit(form);
+  expect(await screen.findByText(action)).toBeTruthy();
+  expect(screen.getByText("Transaction logged")).toBeTruthy();
+  if (text) expect(screen.getByText(text)).toBeTruthy();
+  else expect(screen.queryByText(/Dining out: /)).toBeNull();
+});

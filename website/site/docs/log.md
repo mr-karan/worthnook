@@ -2,6 +2,8 @@
 
 Choose **Log expense** on any screen. Enter the amount, payee, category and account.
 
+If you have used the payee before, its last category is filled in and marked **Remembered**. Change it if this time is different. After you save, you see what the category has left this month. If it is overspent, choose **Cover** to move money to it.
+
 [![A small purchase logged from Overview, and the amount left to spend going down](https://worthnook.app/media/hero.webp)](https://worthnook.app/media/hero.mp4)
 
 - **Refund.** Choose **In** and the category of the purchase. A refund lowers your spending and never counts as income.

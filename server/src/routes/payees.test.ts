@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import * as schema from "../db/schema.ts";
 import { testApp } from "../test_support.ts";
 import { addDays, todayInTimezone } from "../time.ts";
@@ -54,5 +55,43 @@ test("the payee list is bounded: most used first, a limit, a name filter, and tr
   expect(await read("?query=book&limit=1")).toEqual({ payees: [{ name: "Rare Bookshop", useCount: 1 }], truncated: false });
   for (const bad of ["?limit=0", "?limit=1001", "?limit=x", "?bogus=1"]) {
     expect((await app.request(`/api/v1/payees${bad}`)).status, bad).toBe(400);
+  }
+});
+
+test("a payee's last category is offered for spending only", async () => {
+  const { app, db } = testApp();
+  const cardPayments = canonicalCreditCardPaymentsGroupId();
+  db.insert(schema.accounts).values({ id: "bank", name: "Savings" }).run();
+  db.insert(schema.categoryGroups).values([
+    { id: "daily", name: "Daily" }, { id: "income", name: "Income", isIncome: true }, { id: cardPayments, name: "Credit Card Payments" },
+  ]).onConflictDoNothing().run();
+  db.insert(schema.categories).values([
+    { id: "food", groupId: "daily", name: "Food" }, { id: "fun", groupId: "daily", name: "Fun" }, { id: "old", groupId: "daily", name: "Old", hidden: true },
+    { id: "salary", groupId: "income", name: "Salary" }, { id: "envelope", groupId: cardPayments, name: "Card" },
+  ]).run();
+  const save = async (payeeName: string, categoryId: string, amountCents = -100) =>
+    expect((await app.request("/api/v1/transactions", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accountId: "bank", payeeName, categoryId, amountCents, date: "2026-09-01" }) })).status, payeeName).toBe(201);
+  await save("Swiggy  Instamart", "food");
+  await save("Bookshop", "food");
+  await save("Bookshop", "fun");
+  await save("Employer", "salary", 100);
+  await save("CRED", "food");
+  await save("Ace Hardware", "food");
+  db.insert(schema.payeeCategories).values([
+    { normalizedPayee: "gone", categoryId: "old", updatedAt: 1 }, { normalizedPayee: "bank bill", categoryId: "envelope", updatedAt: 1 },
+  ]).run();
+  const offered = async (payee: string) => {
+    const response = await app.request(`/api/v1/payees/category?${new URLSearchParams({ payee })}`);
+    expect(response.status, payee).toBe(200);
+    return ((await response.json()) as { categoryId: string | null }).categoryId;
+  };
+  expect(await offered(" swiggy instamart")).toBe("food");
+  expect(await offered("Bookshop")).toBe("fun");
+  expect(await offered("Ace Hardware")).toBe("food");
+  // Income, a payment to a card, a hidden category, a card's envelope, and a payee nobody has used.
+  for (const payee of ["Employer", "CRED", "gone", "bank bill", "Swiggy"]) expect(await offered(payee), payee).toBeNull();
+  for (const bad of ["", "?payee=", "?payee=%20", "?payee=x&limit=1"]) {
+    expect((await app.request(`/api/v1/payees/category${bad}`)).status, bad).toBe(400);
   }
 });

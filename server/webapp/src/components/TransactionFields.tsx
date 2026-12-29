@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode, type Ref } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { CategoryPicker, type CategoryPickerGroup } from "@/components/CategoryPicker";
 
@@ -36,6 +37,7 @@ export type TransactionFieldsShape =
       payeeOptions: string[];
       categoryId: string | null;
       onCategoryChange: (id: string | null) => void;
+      categoryRemembered?: boolean;
       categories: CategoryOption[];
       categoryGroups?: CategoryPickerGroup[];
       accountId: string;
@@ -209,6 +211,16 @@ export function DirectionToggle({
   );
 }
 
+/** Says when the category is the payee's last one and not the person's choice. */
+export function CategoryLabel({ htmlFor, remembered = false }: { htmlFor: string; remembered?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <FieldLabel htmlFor={htmlFor}>Category</FieldLabel>
+      <span role="status" className="-my-1 flex">{remembered ? <Badge variant="soft-in"><span className="sr-only">Category </span>Remembered</Badge> : null}</span>
+    </div>
+  );
+}
+
 function FlowFields({
   idPrefix,
   disabled,
@@ -222,7 +234,7 @@ function FlowFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field>
-        <FieldLabel htmlFor={`${idPrefix}-category`}>Category</FieldLabel>
+        <CategoryLabel htmlFor={`${idPrefix}-category`} remembered={shape.categoryRemembered} />
         <CategoryPicker id={`${idPrefix}-category`} value={shape.categoryId} groups={groups}
           disabled={disabled} onChange={shape.onCategoryChange} />
       </Field>

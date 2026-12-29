@@ -70,6 +70,8 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   [null, ["make_changes", "preview_changes", "list_changes", "undo_change", "bootstrap", "bootstrap_ledger"]],
   // Deletes the account's transactions and bills as well.
   [null, ["delete_account"]],
+  // It says which category a payee is filed under, which neither payee nor plan access shows.
+  [null, ["payee_category"]],
   // They cost money and read across areas.
   [null, ["ask", "parse_expense"]],
   [null, ["update_settings", "create_saved_report", "update_saved_report", "delete_saved_report"]],
