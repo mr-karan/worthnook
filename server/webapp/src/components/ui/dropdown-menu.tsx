@@ -24,7 +24,7 @@ function DropdownMenuContent({
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
-        className="isolate z-overlay outline-none"
+        className="isolate z-overlay"
         align={align}
         alignOffset={alignOffset}
         side={side}

@@ -72,7 +72,7 @@ export function StepAccounts({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
             Match accounts
           </h2>
         </CardTitle>

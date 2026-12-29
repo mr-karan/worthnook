@@ -312,7 +312,7 @@ export function PayeeCombobox({
       <Autocomplete.Input id={id} disabled={disabled} autoComplete="off"
         placeholder="Merchant or person" render={<Input />} />
       <Autocomplete.Portal>
-        <Autocomplete.Positioner sideOffset={4} className="isolate z-overlay outline-none">
+        <Autocomplete.Positioner sideOffset={4} className="isolate z-overlay">
           <Autocomplete.Popup className="w-(--anchor-width) rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
             <Autocomplete.List aria-label="Payee suggestions" className="max-h-64 overflow-y-auto">
               {(name: string) => <Autocomplete.Item key={name} value={name}

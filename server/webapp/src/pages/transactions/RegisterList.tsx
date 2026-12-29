@@ -234,7 +234,7 @@ function DayHeading({ date, today, netCents, level }: { date: string; today: str
   const Heading = HEADING_TAG[level];
   return (
     <div className="sticky top-0 z-heading flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-[13px]">
-      <Heading data-register-day tabIndex={-1} className="font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring">{dayHeading(date, today)}</Heading>
+      <Heading data-register-day tabIndex={-1} className="rounded-sm font-bold focus-ring">{dayHeading(date, today)}</Heading>
       {netCents === null ? null : <Money cents={netCents} className={cn("font-medium", netTone(netCents))} />}
     </div>
   );
@@ -394,7 +394,7 @@ const Row = memo(function Row({
         <ItemTitle className="max-w-full">
           <button
             type="button"
-            className="min-w-0 wrap-anywhere text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            className="min-w-0 wrap-anywhere text-start after:absolute after:inset-0 outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
             aria-label={`Transaction details for ${title}`}
             aria-description={rowDescription(txn)}
             onClick={() => onTransactionDetails(txn)}

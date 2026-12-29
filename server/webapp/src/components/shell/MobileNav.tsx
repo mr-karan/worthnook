@@ -104,7 +104,7 @@ export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) 
             key={item.to}
             to={item.to}
             className={cn(
-              "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent",
+              "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent active:text-accent-foreground",
               index < 3 ? "order-2" : "order-4",
               active && "text-primary hover:text-primary",
             )}

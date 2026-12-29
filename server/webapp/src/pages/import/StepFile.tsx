@@ -149,7 +149,7 @@ export function StepFile({
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
               Choose a file
             </h2>
           </CardTitle>

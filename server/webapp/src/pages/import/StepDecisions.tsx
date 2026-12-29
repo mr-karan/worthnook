@@ -176,7 +176,7 @@ export function StepDecisions({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
             Decisions
           </h2>
         </CardTitle>

@@ -6,7 +6,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     <div
       data-slot="table-container"
       tabIndex={0}
-      className="focus-ring relative w-full overflow-x-auto -outline-offset-2"
+      className="focus-ring relative w-full overflow-x-auto overscroll-x-contain -outline-offset-2"
     >
       <table
         data-slot="table"

@@ -63,7 +63,7 @@ export function StepPreview({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
             Preview
           </h2>
         </CardTitle>
@@ -255,7 +255,7 @@ export function ImportDoneCard({
         <div className="flex items-center gap-2">
           <CheckCircle2 className="size-5 text-positive" aria-hidden="true" />
           <CardTitle>
-            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
               {undone ? "Import undone" : "Import complete"}
             </h2>
           </CardTitle>

@@ -45,7 +45,7 @@ function ToastViewport({ className, onMouseEnter, onMouseMove, ...props }: Toast
       onMouseEnter={unlessTouch(onMouseEnter)}
       onMouseMove={unlessTouch(onMouseMove)}
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-inset,0px)+1rem)] z-overlay mx-auto w-auto max-w-sm outline-none sm:end-4 sm:start-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-inset,0px)+1rem)] z-overlay mx-auto w-auto max-w-sm rounded-2xl focus-ring sm:end-4 sm:start-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
