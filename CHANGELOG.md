@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Log expense** fills in the category you last used for a payee, marked **Remembered**, without the assistant. You can change it before you save. The form also starts from your recent payees.
+- After you log an expense, Worthnook says what its category has left this month. If the category is overspent, choose **Cover** to move money to it.
+
 ### Changed
 
 - Grey text is easier to read in dark mode, and large amounts have the same size on every page.

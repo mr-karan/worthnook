@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocation, useNavigate } from "react-router";
-import { useBootstrap } from "@/api/ledger";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { bootstrapQuery, useBootstrap } from "@/api/ledger";
 import { buildCategoryGroups } from "@/pages/transactions/filters";
 import { dateIn, isIsoDate } from "@/lib/dates";
-import { usePayeeSuggestions, usePayees } from "@/api/payees";
+import { type EntrySuggestion, usePayeeCategory, usePayeeSuggestions, usePayees } from "@/api/payees";
 import { type NewTransaction, useCreateTransaction } from "@/api/transactions";
 import { type CategorySource, useParseQuickEntry, type QuickEntryDraft } from "@/api/ai";
 import { useAiEnabled } from "@/hooks/useSession";
@@ -14,7 +15,7 @@ import { ApiError, formErrors } from "@/lib/api";
 import { isReachable, useReachable } from "@/lib/reach";
 import { keepExpense, useWaiting } from "@/lib/waiting";
 import { cn } from "cn";
-import { AccountSelect, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
+import { AccountSelect, CategoryLabel, DirectionToggle, PayeeCombobox, ReadOnlyFact, TransactionFields, type Direction } from "@/components/TransactionFields";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { AccountDialog } from "@/components/accounts/AccountDialog";
 import { DateField } from "@/components/DateField";
@@ -65,6 +66,14 @@ function rememberAccount(id: string): void {
   } catch {
     /* preference is best-effort */
   }
+}
+
+/** What the category has left once the write has reached the plan, or null if the plan cannot say. */
+async function categoryLeft(client: QueryClient, categoryId: string) {
+  const read = () => client.fetchQuery(bootstrapQuery);
+  // Another change can cancel the refresh this joins, and starts its own.
+  const { budget } = await read().catch(read);
+  return budget.groups.flatMap((group) => group.categories).find((category) => category.categoryId === categoryId) ?? null;
 }
 
 const DIRECTIONS: readonly Direction[] = ["out", "in", "transfer"];
@@ -136,6 +145,7 @@ export function QuickAddDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const client = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const launch = useBootstrap();
@@ -149,7 +159,7 @@ export function QuickAddDialog({
   const payees = usePayees(open);
   const parse = useParseQuickEntry();
   const aiEnabled = useAiEnabled();
-  const suggestions = usePayeeSuggestions(open && aiEnabled);
+  const suggestions = usePayeeSuggestions(open);
   const [stage, setStage] = useState<Stage>("form");
   const autoStage: Stage = aiEnabled && reachable ? "line" : "form";
   const [openSeen, setOpenSeen] = useState(false);
@@ -181,8 +191,12 @@ export function QuickAddDialog({
   const [direction, setDirection] = useState<Direction>("out");
   const [accountId, setAccountId] = useState("");
   const [transferAccountId, setTransferAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  // undefined until the person or their line names one. Null is a choice too: uncategorised.
+  const [chosenCategoryId, setChosenCategoryId] = useState<string | null>();
   const [payee, setPayee] = useState("");
+  const rememberedId = usePayeeCategory(payee, open && reachable && direction === "out" && chosenCategoryId === undefined);
+  const rememberedCategoryId = launch.data?.categories.find((category) => category.id === rememberedId)?.id ?? null;
+  const categoryId = chosenCategoryId === undefined ? rememberedCategoryId : chosenCategoryId;
   const [date, setDate] = useState("");
   const [dateTouched, setDateTouched] = useState(false);
   const [notes, setNotes] = useState("");
@@ -210,7 +224,7 @@ export function QuickAddDialog({
     setServerAmountError(false);
     setServerDateError(null);
     setDirection("out");
-    setCategoryId(null);
+    setChosenCategoryId(undefined);
     setPayee("");
     setDate(today ?? "");
     setDateTouched(false);
@@ -320,8 +334,8 @@ export function QuickAddDialog({
         setDate(result.date ?? today ?? "");
         setDateTouched(true);
         if (result.accountId && activeAccounts.some((account) => account.id === result.accountId)) setAccountId(result.accountId);
-        setCategoryId(result.categoryId && launch.data?.categories.some((category) => category.id === result.categoryId) ? result.categoryId : null);
-            goTo("draft");
+        setChosenCategoryId(launch.data?.categories.find((category) => category.id === result.categoryId)?.id);
+        goTo("draft");
       },
       onError: (error) => {
         if (generation !== draftGeneration.current) return;
@@ -383,21 +397,32 @@ export function QuickAddDialog({
           rememberAccount(accountId);
           onOpenChange(false);
           const ledger = launch.data;
-          const group = ledger?.categories.find(c => c.id === transaction.categoryId)?.groupId;
+          const category = ledger?.categories.find(c => c.id === transaction.categoryId);
           const received = ledger && transaction.amountCents > 0 && !transaction.transferGroupId
             && transaction.date >= ledger.period.startDate && transaction.date <= ledger.today
             && ledger.accounts.some(a => a.id === transaction.accountId && a.kind !== "credit_card")
-            && (transaction.categoryId === null || ledger.categoryGroups.some(g => g.id === group && g.isIncome));
+            && (transaction.categoryId === null || ledger.categoryGroups.some(g => g.id === category?.groupId && g.isIncome));
           if (received) {
             toast.add({ title: `${fmtCents(transaction.amountCents)} received`, type: "success", actionProps: {
               children: "Plan payday", onClick: () => navigate("/budget?preview=payday"),
             } });
             return;
           }
-          toast.add({ title: "Transaction logged", type: "success", actionProps: {
+          const view = {
             children: "View",
             onClick: () => navigate(`/transactions?range=custom&start=${date}&end=${date}&transaction=${transaction.id}`),
-          } });
+          };
+          if (!ledger || !category || transaction.amountCents > 0 || transaction.date < ledger.period.startDate || transaction.date > ledger.period.endDate) {
+            toast.add({ title: "Transaction logged", type: "success", actionProps: view });
+            return;
+          }
+          // The button waits for the figure, so View never turns into Cover under a finger.
+          const shown = toast.add({ title: "Transaction logged", type: "success" });
+          categoryLeft(client, category.id).then((left) => toast.update(shown, !left ? { actionProps: view } : left.availableCents < 0 ? {
+            description: `${category.name}: overspent by ${fmtCents(-left.availableCents)}`,
+            actionProps: { children: "Cover", onClick: () => navigate(`/budget?cover=${category.id}`) },
+          } : { description: `${category.name}: ${fmtCents(left.availableCents)} left`, actionProps: view }),
+          () => toast.update(shown, { actionProps: view }));
         },
         onError: (err) => {
           if (canWait && err instanceof ApiError && (err.status === 0 || !isReachable())) return keep(entry);
@@ -418,7 +443,7 @@ export function QuickAddDialog({
   const categoryGroups = useMemo(() => buildCategoryGroups(launch.data?.categories ?? [], launch.data?.categoryGroups ?? []),
     [launch.data?.categories, launch.data?.categoryGroups]);
   const onPayeeChange = (value: string) => { invalidateParse(); setPayee(value); };
-  const onCategoryChange = (id: string | null) => { invalidateParse(); setCategoryId(id); };
+  const onCategoryChange = (id: string | null) => { invalidateParse(); setChosenCategoryId(id); };
   const onAccountChange = (value: string) => { invalidateParse(); setAccountId(value); };
   const onDateChange = (value: string) => { invalidateParse(); setDateTouched(true); setServerDateError(null); setDate(value); };
   const onAmountChange = (value: string) => { invalidateParse(); setServerAmountError(false); setAmount(value); };
@@ -430,6 +455,12 @@ export function QuickAddDialog({
     lineInputRef.current?.focus();
   }
 
+  function fillFromSuggestion({ payeeName, accountId: usual }: EntrySuggestion) {
+    onPayeeChange(payeeName);
+    if (usual && activeAccounts.some((account) => account.id === usual)) setAccountId(usual);
+    amountInputRef.current?.focus();
+  }
+
   const needsAccount = launch.data !== undefined && !launch.isError && activeAccounts.length === 0;
   const logLabel = LOG_LABEL[stage === "line" || needsAccount ? "out" : direction];
   const description = needsAccount
@@ -439,6 +470,17 @@ export function QuickAddDialog({
       : stage === "draft"
         ? "Check the draft, then save."
         : isTransfer ? "Creates both legs of the transfer." : "Log money that left or came into an account.";
+
+  const recent = (start: (item: EntrySuggestion) => void, className?: string) => suggestions.data?.length ? (
+    <div className="flex flex-col gap-2">
+      <p id="qa-suggestions-label" className="eyebrow">Start from a recent transaction</p>
+      <Suggestions aria-labelledby="qa-suggestions-label" className={className}>
+        {suggestions.data.map((item) => (
+          <Suggestion key={item.text} suggestion={item.text} onClick={() => start(item)} disabled={parsePending} />
+        ))}
+      </Suggestions>
+    </div>
+  ) : null;
 
   const guidanceLine = (
     <>
@@ -510,16 +552,7 @@ export function QuickAddDialog({
                   Use {LINE_MAX} characters or fewer. This line has {line.trim().length}.
                 </p>
               ) : null}
-              {suggestions.data && suggestions.data.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <p id="qa-suggestions-label" className="eyebrow">Start from a recent transaction</p>
-                  <Suggestions aria-labelledby="qa-suggestions-label">
-                    {suggestions.data.map((item) => (
-                      <Suggestion key={item.text} suggestion={item.text} onClick={startFromSuggestion} disabled={parsePending} />
-                    ))}
-                  </Suggestions>
-                </div>
-              ) : null}
+              {recent((item) => startFromSuggestion(item.text))}
             </div>
           ) : stage === "draft" ? (
             <form onSubmit={submit} aria-busy={create.isPending} className="flex min-h-0 flex-1 flex-col gap-4">
@@ -576,7 +609,7 @@ export function QuickAddDialog({
                       <PayeeCombobox id="qa-payee" value={payee} onChange={onPayeeChange} options={payeeOptions} />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="qa-category">Category</FieldLabel>
+                      <CategoryLabel htmlFor="qa-category" remembered={rememberedCategoryId !== null} />
                       <CategoryPicker id="qa-category" value={categoryId} groups={categoryGroups} onChange={onCategoryChange} />
                     </Field>
                     <div className="flex flex-col gap-1">
@@ -615,6 +648,9 @@ export function QuickAddDialog({
                     </AlertDescription>
                   </Alert>
                 ) : null}
+                {!aiEnabled && direction === "out" ? recent(fillFromSuggestion,
+                  // One row on a phone, so the amount stays above the keyboard.
+                  "max-sm:-mx-6 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-6 max-sm:py-1 max-sm:*:shrink-0") : null}
                 <TransactionFields
                   idPrefix="qa"
                   amountRef={amountInputRef}
@@ -643,6 +679,7 @@ export function QuickAddDialog({
                     payeeOptions,
                     categoryId,
                     onCategoryChange,
+                    categoryRemembered: rememberedCategoryId !== null,
                     categories: launch.data?.categories ?? [],
                     categoryGroups,
                     accountId,

@@ -9,6 +9,7 @@ import { DomainError } from "../errors.ts";
 import { householdToday } from "../ledger/settings.ts";
 import { addDays } from "../time.ts";
 import { outgoingPayment } from "../transactions/activity_metrics.ts";
+import { rememberedCategory } from "../transactions/payee_memory.ts";
 import { payeeNames } from "../transactions/payees.ts";
 import { operation } from "./operation.ts";
 
@@ -31,6 +32,11 @@ operation(payeesRouter, "GET", "/", "list_payees",
   const rows = payeeNames(c.get("db"), { query, limit: limit + 1 });
   return c.json({ payees: rows.slice(0, limit), truncated: rows.length > limit });
 });
+
+operation(payeesRouter, "GET", "/category", "payee_category",
+  "Get the category last used for a payee, to suggest for a new expense. Null when there is none to suggest.",
+  z.strictObject({ payee: z.string().trim().min(1).max(200) }), (c, { payee }) =>
+    c.json({ categoryId: rememberedCategory(c.get("db"), payee) }));
 
 const SUGGESTION_LIMIT = 6;
 const FREQUENT_WINDOW_DAYS = 90;

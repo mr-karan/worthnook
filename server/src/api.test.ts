@@ -144,6 +144,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("mark_bill_paid", link);
     await call("mark_bill_paid", link);
     expect(await call("get_transaction", { id: payment.id })).toMatchObject({ transaction: { recurrenceId: id } });
+    expect(await call("payee_category", { payee: "mobile" })).toEqual({ categoryId });
     expect(await call("get_account", { id: accountId })).toMatchObject({ account: { balanceCents: 930100 } });
     expect(await call("search_transactions", { accountId: [accountId, card] })).toMatchObject({ transactions: [payment] });
     const transfer = crypto.randomUUID();
