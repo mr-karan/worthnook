@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.15.0] - 2026-12-29
+
+Updating does not change the database's structure. To go back to 0.14.0, start the old version again. You do not need to restore a backup.
 
 ### Added
 
