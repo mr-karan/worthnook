@@ -348,7 +348,7 @@ const Row = memo(function Row({
   const title = rowTitle(txn, accountName);
 
   const category = isTransfer ? (
-    <span title="Transfer between your accounts. Not spending or income.">Transfer</span>
+    <span>Transfer</span>
   ) : (
     <span className={cn(ABOVE_ROW, "max-w-full")}>
       <CategoryCell

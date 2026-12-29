@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Grey text is easier to read in dark mode, and large amounts have the same size on every page.
+
 ### Fixed
 
 - With a keyboard or a screen reader, you can see where you are in more places, and rows with the same payee are told apart by date and amount.
