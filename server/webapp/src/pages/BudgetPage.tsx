@@ -389,10 +389,10 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
       <Table className="plan-table table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="@[34rem]/plan:min-w-56">Category</TableHead>
+            <TableHead className="content-center @[34rem]/plan:min-w-56">Category</TableHead>
             <TableHead numeric className="w-28 @max-[34rem]/plan:hidden">Assigned</TableHead>
             <TableHead numeric className="w-28 @max-[40rem]/plan:hidden">Activity</TableHead>
-            <TableHead numeric className="w-32">Available</TableHead>
+            <TableHead numeric className="w-32 content-center">Available</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -558,7 +558,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
           <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{format(activityCents)}</dd></div>
           <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{format(availableCents)}</dd></div>
         </dl>
-        <h3 className="eyebrow pbs-6" id="plan-targets-heading">Targets</h3>
+        <h3 className="eyebrow mbs-4" id="plan-targets-heading">Targets</h3>
         {plan.targetsNeededCents > 0 && <progress className="funding-progress my-2" aria-label="Monthly targets funded"
           max={plan.targetsNeededCents} value={Math.max(0, plan.targetsNeededCents - plan.underfundedCents)} />}
         <dl className="flex flex-col text-sm" aria-labelledby="plan-targets-heading">

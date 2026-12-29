@@ -6,6 +6,8 @@
 /* A class named only in a test is not used by the app. */
 @source not "./**/*.test.*";
 @source not "./test";
+@source not "../plumber.config.ts";
+@source not "../.plumber";
 
 /* Bind the shadcn dark variant to `data-theme` on <html> so the toggle drives both style layers. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

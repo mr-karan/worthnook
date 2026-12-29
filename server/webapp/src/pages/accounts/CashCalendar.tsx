@@ -86,7 +86,7 @@ export function CashCalendar() {
       }} />
         : !data ? <Skeleton className="h-80" /> : <>
           <div className="flex flex-wrap items-center gap-3">
-            <NativeSelect aria-label="Account" value={account?.id ?? ""} className="max-w-full"
+            <NativeSelect aria-label="Account" value={account?.id ?? ""} className="w-fit max-w-full"
               onChange={e => {
                 if (skip) setIncome("all");
                 setParams({ view: "calendar", ...(e.target.value && { accountId: e.target.value }) });
@@ -101,7 +101,7 @@ export function CashCalendar() {
               <NativeSelectOption value={30}>30 days</NativeSelectOption>
               <NativeSelectOption value={90}>90 days</NativeSelectOption>
             </NativeSelect>
-            {incomes.length > 0 && <NativeSelect aria-label="Expected income" className="max-w-full"
+            {incomes.length > 0 && <NativeSelect aria-label="Expected income" className="w-fit max-w-full"
               value={income} onChange={e => setIncome(e.target.value)}>
               <NativeSelectOption value="none">Without income</NativeSelectOption>
               <NativeSelectOption value="all">Include expected income</NativeSelectOption>

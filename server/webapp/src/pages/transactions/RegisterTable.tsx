@@ -183,7 +183,7 @@ const TableRow = memo(function TableRow({
       <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
         <button type="button" data-row-open aria-label={`Edit ${title}`} aria-description={rowDescription(txn)}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
-          className="min-h-6 min-w-0 truncate rounded-sm text-start font-semibold focus-ring">
+          className="min-h-6 min-w-6 truncate rounded-sm text-start font-semibold focus-ring">
           {title}
         </button>
       </span>
