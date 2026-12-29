@@ -41,7 +41,7 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
           <SheetHeader className="pb-2">
             <SheetTitle>Worthnook</SheetTitle>
           </SheetHeader>
-          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 pb-4">
             <nav aria-label="Planning">
               {OUTLOOK_NAV.map(item => <Link key={item.to} to={item.to} onClick={close}
                 className="focus-ring flex min-h-(--touch) items-center gap-2 rounded-lg px-3 font-semibold hover:bg-accent active:bg-accent">
@@ -91,7 +91,7 @@ export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) 
 
   return (
     <nav
-      className="grid h-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] shrink-0 grid-cols-6 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="grid h-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom,0px))] shrink-0 grid-cols-6 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md"
       aria-label="Primary"
     >
       {/* Beside the middle, where either thumb reaches it. */}

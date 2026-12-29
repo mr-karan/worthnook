@@ -257,7 +257,7 @@ export function FilterControls(props: FilterControlsProps) {
             <SheetHeader>
               <SheetTitle>Filters</SheetTitle>
             </SheetHeader>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6">
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6">
               <SheetSection title="Period">
                 <ChipRadios name="Period" value={rangeKey} options={RANGE_OPTIONS} onChange={onRange} />
                 {rangeKey === "custom" ? <CustomDates customStart={customStart} customEnd={customEnd} onCustom={onCustom} /> : null}

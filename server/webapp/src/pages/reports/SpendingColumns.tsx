@@ -51,7 +51,7 @@ export function SpendingColumns({ columns, byDay }: { columns: Column[]; byDay: 
       <div className="relative mt-12 h-52" aria-hidden="true">
         {lines.map((line) => <span key={line} className="absolute end-0 translate-y-1/2" style={{ bottom: height(line + below) }}>{fmtCompact(line)}</span>)}
       </div>
-      <div className="overflow-x-auto overflow-y-hidden pbe-1">
+      <div className="overflow-x-auto overscroll-x-contain overflow-y-hidden pbe-1">
         <div className="px-3" style={{ minInlineSize: columns.length * 0.75 + "rem" }}>
           <div className="relative mt-12 h-52">
             {lines.map((line) => <span key={line} aria-hidden="true" className={cn("absolute inset-x-0 border-t [border-top-style:var(--grid-line)] border-(--grid-ink)", line === 0 && "border-muted-foreground/60")} style={{ bottom: height(line + below) }} />)}

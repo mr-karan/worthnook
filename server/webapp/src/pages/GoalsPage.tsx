@@ -44,7 +44,7 @@ export function GoalsPage() {
       Compare future balances <ArrowRight aria-hidden="true" />
     </Link>
     <Dialog open={creating} onOpenChange={open => { if (!setTarget.isPending) setCreating(open); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain">
         <DialogHeader><DialogTitle>New goal</DialogTitle></DialogHeader>
         {choices.length > 0 && <NativeSelect disabled={setTarget.isPending} aria-label="Category without a target" value={selected?.categoryId ?? ""} className="w-full" onChange={e => setSelected(choices.find(c => c.categoryId === e.target.value))}>
           <NativeSelectOption value="">Choose a category without a target</NativeSelectOption>

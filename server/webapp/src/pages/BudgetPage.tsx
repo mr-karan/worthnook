@@ -42,7 +42,7 @@ import { TargetCard } from "./budget/TargetCard";
 const PLAN_STACKED_QUERY = "(width < 82rem)";
 const PLAN_TREE_INDENT = "ps-9";
 const FILTER_ON = "h-9 rounded-lg border-transparent bg-transparent px-3 text-muted-foreground shadow-none @max-md/page:px-2 @max-md/page:text-xs dark:border-transparent aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs";
-const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-3rem)] min-[82rem]:overflow-y-auto min-[82rem]:transform-gpu";
+const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-3rem)] min-[82rem]:overflow-y-auto min-[82rem]:overscroll-contain min-[82rem]:[scrollbar-gutter:stable] min-[82rem]:transform-gpu";
 
 /** A card's synthesised payment category is the server's, not a user envelope, so it does not start a plan. */
 function isPlanUnstarted(categories: readonly { isCreditCardPayment: boolean }[]): boolean {
@@ -226,7 +226,7 @@ export function BudgetPage() {
             <SheetHeader>
               <SheetTitle id="plan-category-sheet-title">{selected.categoryName}</SheetTitle>
             </SheetHeader>
-            <div className="flex-1 overflow-y-auto px-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-6">
               <CategoryInspector key={`${month}-${selected.categoryId}`} variant="sheet" category={selected} month={month} readyToAssign={plan.readyToAssign} onMove={move}
                 onEdit={() => setEdit({ kind: "category", groupId: groupOf(allGroups, selected.categoryId), category: { id: selected.categoryId, name: selected.categoryName } })} />
             </div>

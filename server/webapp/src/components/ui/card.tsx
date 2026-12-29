@@ -18,7 +18,7 @@ function Card({
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) text-sm text-card-foreground [--card-spacing:--spacing(5)] data-[size=sm]:[--card-spacing:--spacing(4)]",
         variant === "section" && "surface py-(--card-spacing) shadow-xs [--card-px:var(--card-spacing)] dark:shadow-none",
-        variant === "surface" && "overflow-hidden rounded-2xl bg-card py-(--card-spacing) shadow-card ring-1 ring-foreground/6 [--card-px:var(--card-spacing)] has-[>img:first-child]:pt-0 dark:shadow-none dark:ring-foreground/10 *:[img:first-child]:rounded-t-[1.25rem] *:[img:last-child]:rounded-b-[1.25rem]",
+        variant === "surface" && "overflow-clip rounded-2xl bg-card py-(--card-spacing) shadow-card ring-1 ring-foreground/6 [--card-px:var(--card-spacing)] has-[>img:first-child]:pt-0 dark:shadow-none dark:ring-foreground/10",
         className
       )}
       {...props}

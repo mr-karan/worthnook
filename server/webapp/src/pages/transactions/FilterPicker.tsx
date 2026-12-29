@@ -167,7 +167,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
       ) : null}
       <div
         ref={optionsRef}
-        className="flex max-h-72 flex-col overflow-y-auto"
+        className="flex max-h-72 flex-col overflow-y-auto overscroll-contain"
         role="group"
         aria-label={`${active.label} choices`}
       >

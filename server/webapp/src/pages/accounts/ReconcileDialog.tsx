@@ -87,7 +87,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                   : gap === 0 ? "Balances match" : gap === null ? null : `${fmtCents(Math.abs(gap))} difference`}
               </p>
             </div>
-            {review.entries.length > 0 && <div className="min-h-24 overflow-y-auto border-y">
+            {review.entries.length > 0 && <div className="min-h-24 overflow-y-auto overscroll-contain border-y">
               <ul aria-label="Pending and recent entries" className="divide-y">
                 {ordered.map(row => {
                   const checked = row.cleared !== changes.has(row.id);

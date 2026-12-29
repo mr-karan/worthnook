@@ -28,7 +28,7 @@ function PromptInput({
       }}
       {...props}
     >
-      <InputGroup className="overflow-hidden rounded-xl bg-card">{children}</InputGroup>
+      <InputGroup className="overflow-clip rounded-xl bg-card">{children}</InputGroup>
     </form>
   )
 }

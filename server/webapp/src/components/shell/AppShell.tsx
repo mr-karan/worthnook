@@ -191,7 +191,7 @@ function SignedInShell() {
   );
 
   return (
-    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:flex-row"
+    <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] lg:flex-row"
       onPointerOver={warmLink} onPointerDown={warmLink} onFocus={warmLink}>
       <WarmPages />
       <KeepCopy />

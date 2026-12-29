@@ -314,7 +314,7 @@ export function PayeeCombobox({
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="isolate z-overlay">
           <Autocomplete.Popup className="w-(--anchor-width) rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
-            <Autocomplete.List aria-label="Payee suggestions" className="max-h-64 overflow-y-auto">
+            <Autocomplete.List aria-label="Payee suggestions" className="max-h-64 overflow-y-auto overscroll-contain">
               {(name: string) => <Autocomplete.Item key={name} value={name}
                 className="truncate rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground">
                 {name}

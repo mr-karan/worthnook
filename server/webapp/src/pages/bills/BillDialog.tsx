@@ -109,7 +109,7 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
             ? "This is a forecast. Log the deposit when it arrives to include it in your budget."
             : "A bill repeats on its schedule. Mark it paid to book the payment and move it to the next date."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="-mx-6 flex min-h-0 flex-col overflow-y-auto px-6">
+        <form onSubmit={submit} className="-mx-6 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-6">
           <FieldGroup className="gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={shown("name") ? true : undefined}>
