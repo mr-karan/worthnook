@@ -83,7 +83,7 @@ export function AgentsPanel({ userId }: { userId: string }) {
       }}>
         <SettingsField id="token-name" label="Agent name"><Input required id="token-name" name="name" placeholder="Claude Code" /></SettingsField>
         <SettingsField id="token-scope" label="Access">
-          <NativeSelect id="token-scope" className="w-full" value={scope} onChange={event => setScope(event.target.value)}>
+          <NativeSelect id="token-scope" value={scope} onChange={event => setScope(event.target.value)}>
             <option value="read-only">Read-only · Can look and suggest</option>
             <option value="expenses">Add expenses · Logs purchases, sees no balances</option>
             <option value="full">Full · Can change the ledger</option>

@@ -60,7 +60,7 @@ export function RecurringReview({ bills, query, onEdit, onAdd }: {
         <span>{row.month}</span>
         <span className="relative h-2 rounded-xs bg-muted">
           <span className="block h-full rounded-xs bg-primary" style={{ inlineSize: Math.max(0, row.actualCents) / max * 100 + "%" }} />
-          <span className="absolute inset-bs-[-3px] block h-3.5 border-s-2 border-foreground" style={{ insetInlineStart: row.committedCents / max * 100 + "%" }} />
+          <span className="absolute -inset-bs-0.75 block h-3.5 border-s-2 border-foreground" style={{ insetInlineStart: row.committedCents / max * 100 + "%" }} />
         </span>
         <span className="min-w-24 text-end">{amount(row.actualCents)}</span>
       </div>)}

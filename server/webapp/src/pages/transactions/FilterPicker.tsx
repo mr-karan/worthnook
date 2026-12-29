@@ -25,7 +25,6 @@ export interface FilterDimension {
 
 const SEARCHABLE_FROM = 8;
 
-const OPTION_ROW = "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent";
 
 export function isDimensionSet(dimension: FilterDimension): boolean {
   return dimension.mode === "single"
@@ -87,14 +86,14 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="w-full justify-start gap-2 px-2 font-normal"
+                  size="row"
                   ref={(el) => { if (el) rowRefs.current.set(dimension.key, el); else rowRefs.current.delete(dimension.key); }}
                   onClick={() => open(dimension.key)}
                   aria-label={`${dimension.label}: ${summarise(dimension)}`}
                 >
-                  <span>{dimension.label}</span>
+                  <span className="font-normal">{dimension.label}</span>
                   <span
-                    className={set ? "ml-auto truncate font-medium" : "ml-auto truncate text-muted-foreground"}
+                    className={set ? "ms-auto truncate font-medium" : "ms-auto truncate font-normal text-muted-foreground"}
                     data-set={set || undefined}
                   >
                     {summarise(dimension)}
@@ -108,7 +107,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
         {anySet ? (
           <>
             <Separator />
-            <Button variant="link" size="sm" className="h-auto self-start p-0" onClick={onClearAll}>
+            <Button variant="link" size="inline" className="self-start" onClick={onClearAll}>
               Clear selections
             </Button>
           </>
@@ -145,7 +144,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
         </Button>
         <strong className="text-sm">{active.label}</strong>
         {set ? (
-          <Button variant="link" size="sm" className="ml-auto h-auto p-0" onClick={clear}>
+          <Button variant="link" size="inline" className="ms-auto" onClick={clear}>
             Clear
           </Button>
         ) : null}
@@ -167,7 +166,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
       ) : null}
       <div
         ref={optionsRef}
-        className="flex max-h-72 flex-col overflow-y-auto"
+        className="flex max-h-72 flex-col overflow-y-auto overscroll-contain"
         role="group"
         aria-label={`${active.label} choices`}
       >
@@ -181,7 +180,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
             onValueChange={(value) => { if (typeof value === "string") toggle(value, false); }}
           >
             {visible.map((choice) => (
-              <Label key={choice.id} className={OPTION_ROW}>
+              <Label key={choice.id} variant="option">
                 <RadioGroupItem value={choice.id} />
                 <span>{choice.label}</span>
                 {choice.detail ? <small className="text-muted-foreground">{choice.detail}</small> : null}
@@ -192,7 +191,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
           visible.map((choice) => {
             const checked = active.selected.includes(choice.id);
             return (
-              <Label key={choice.id} className={OPTION_ROW}>
+              <Label key={choice.id} variant="option">
                 <Checkbox checked={checked} onCheckedChange={() => toggle(choice.id, checked)} />
                 <span>{choice.label}</span>
                 {choice.detail ? <small className="text-muted-foreground">{choice.detail}</small> : null}

@@ -20,7 +20,7 @@ export function StaysInActual({ preview }: { preview: ImportPreviewReport }) {
   return (
     <section aria-labelledby="stays-heading" className="flex flex-col gap-2 border-t pt-4 text-sm">
       <h3 id="stays-heading" className="font-semibold">What stays in Actual</h3>
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
+      <ul className="flex list-disc flex-col gap-1 ps-5 text-muted-foreground">
         {plan && <li>{plan}</li>}
         {offBudget.length > 0 && (
           <li className="wrap-anywhere">
@@ -101,7 +101,7 @@ export function PlanFigures({ plan, addedMonth }: { plan: PlanComparison; addedM
       )}
       {addedMonth && (
         <p className="text-muted-foreground">
-          Your entries start before your first assigned amount. The import adds an assigned amount of {fmtExact(0)} in {monthName(addedMonth)}, so what those months left in each category isn't lost.
+          Your entries start before your first assigned amount. The import adds an assigned amount of {fmtExact(0)} in {monthName(addedMonth)}, so what those months left in each category isn’t lost.
         </p>
       )}
     </section>

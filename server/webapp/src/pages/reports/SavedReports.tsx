@@ -118,7 +118,7 @@ function Report({ id }: { id: string }) {
         <Link to={reportActivityUrl(filters, { report: id })} className={buttonVariants({ variant: "outline", size: "sm" })}>Edit filters</Link>
         <Button variant="ghost" size="sm" onClick={() => setRenaming(true)}>Rename</Button>
         <AlertDialog open={confirming} onOpenChange={(open) => { if (!remove.isPending) { remove.reset(); setConfirming(open); } }}>
-          <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="text-destructive" />}>Delete</AlertDialogTrigger>
+          <AlertDialogTrigger render={<Button variant="danger" size="sm" />}>Delete</AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Delete {report.name}?</AlertDialogTitle>

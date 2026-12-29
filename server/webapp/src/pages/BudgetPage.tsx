@@ -41,8 +41,7 @@ import { TargetCard } from "./budget/TargetCard";
 
 const PLAN_STACKED_QUERY = "(width < 82rem)";
 const PLAN_TREE_INDENT = "ps-9";
-const FILTER_ON = "h-9 rounded-lg border-transparent bg-transparent px-3 text-muted-foreground shadow-none @max-md/page:px-2 @max-md/page:text-xs dark:border-transparent aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs";
-const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-3rem)] min-[82rem]:overflow-y-auto min-[82rem]:transform-gpu";
+const INSPECTOR_LAYOUT = "flex flex-col gap-4 min-[82rem]:col-start-2 min-[82rem]:row-start-1 min-[82rem]:row-span-3 min-[82rem]:sticky min-[82rem]:top-6 min-[82rem]:[align-self:start] min-[82rem]:max-h-[calc(100dvh-3rem)] min-[82rem]:overflow-y-auto min-[82rem]:overscroll-contain min-[82rem]:transform-gpu";
 
 /** A card's synthesised payment category is the server's, not a user envelope, so it does not start a plan. */
 function isPlanUnstarted(categories: readonly { isCreditCardPayment: boolean }[]): boolean {
@@ -226,7 +225,7 @@ export function BudgetPage() {
             <SheetHeader>
               <SheetTitle id="plan-category-sheet-title">{selected.categoryName}</SheetTitle>
             </SheetHeader>
-            <div className="flex-1 overflow-y-auto px-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-6">
               <CategoryInspector key={`${month}-${selected.categoryId}`} variant="sheet" category={selected} month={month} readyToAssign={plan.readyToAssign} onMove={move}
                 onEdit={() => setEdit({ kind: "category", groupId: groupOf(allGroups, selected.categoryId), category: { id: selected.categoryId, name: selected.categoryName } })} />
             </div>
@@ -321,10 +320,10 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1 text-sm @max-md/page:contents flex-col has-[details[open]]:basis-full has-[details[open]]:items-start">
           {!unstarted && readyToAssign > 0
-            ? <Button variant="secondary" size="sm" className="bg-panel-foreground text-panel hover:bg-panel-muted @max-md/page:px-2" onClick={() => onReview({ kind: "payday" })}>Plan payday <ArrowRight className="@max-md/page:hidden" aria-hidden="true" /></Button>
+            ? <Button variant="panel" size="sm" onClick={() => onReview({ kind: "payday" })}>Plan payday <ArrowRight className="@max-md/page:hidden" aria-hidden="true" /></Button>
             : <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>}
           {!unstarted && <details className="col-span-full max-w-full text-sm open:w-full open:rounded-lg open:bg-background open:p-3 open:text-foreground">
-            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 @max-md/page:min-h-(--touch) @max-md/page:leading-[44px]">How it adds up</summary>
+            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 content-center @max-md/page:min-h-(--touch)">How it adds up</summary>
             <BalanceEquation size="inline" label="How Ready to Assign adds up"
               terms={[
                 { label: "Bank and cash", cents: parts.cashCents },
@@ -342,18 +341,17 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
         <div className="plan-filters flex flex-wrap items-center gap-1" role="group" aria-label="Plan filters">
           <label className="relative order-last ms-auto flex min-w-0 items-center">
             <Search className="pointer-events-none absolute start-3 size-4 text-muted-foreground" aria-hidden="true" />
-            <Input className="w-9 border-border bg-card ps-9 @max-xl/page:pe-0 @max-xl/page:placeholder:text-transparent @xl/page:w-60" type="search" placeholder="Find a category or group" aria-label="Find a category or group"
+            <Input variant="search" className="w-9 @xl/page:w-60" type="search" placeholder="Find a category or group" aria-label="Find a category or group"
               value={search} onChange={(event) => onSearch(event.target.value)} />
           </label>
-          <Button variant="outline" size="sm" className={FILTER_ON} aria-pressed={statusFilter === null} onClick={onClearFilters}>
+          <Button variant="filter" size="filter" aria-pressed={statusFilter === null} onClick={onClearFilters}>
             All
           </Button>
           {chips.map((chip) => (
             <Button
               key={chip.filter}
-              variant="outline"
-              size="sm"
-              className={FILTER_ON}
+              variant="filter"
+              size="filter"
               aria-pressed={statusFilter === chip.filter}
               disabled={statusCounts[chip.filter] === 0 && statusFilter !== chip.filter}
               onClick={() => onToggleFilter(chip.filter)}
@@ -391,10 +389,10 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
       <Table className="plan-table table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="leading-10 @[34rem]/plan:min-w-56">Category</TableHead>
-            <TableHead className="w-28 text-right @max-[34rem]/plan:hidden">Assigned</TableHead>
-            <TableHead className="w-28 text-right @max-[40rem]/plan:hidden">Activity</TableHead>
-            <TableHead className="w-32 text-right leading-10">Available</TableHead>
+            <TableHead className="content-center @[34rem]/plan:min-w-56">Category</TableHead>
+            <TableHead numeric className="w-28 @max-[34rem]/plan:hidden">Assigned</TableHead>
+            <TableHead numeric className="w-28 @max-[40rem]/plan:hidden">Activity</TableHead>
+            <TableHead numeric className="w-32 content-center">Available</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -415,22 +413,22 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
   const { assignedCents, activityCents, availableCents } = group.totals;
   return (
     <Fragment>
-      <TableRow data-slot="plan-group" className="group/plan-group bg-muted font-bold hover:bg-accent">
+      <TableRow data-slot="plan-group" variant="group" className="group/plan-group">
         <TableCell className="py-2.5 pointer-coarse:py-1">
           <span className="flex items-center gap-1">
             <Button
               type="button"
-              variant="ghost"
-              size="sm"
-              className={cn("relative h-auto min-h-7 min-w-0 flex-1 basis-20 justify-start rounded-none border-0 px-0 py-0 text-left font-semibold hover:bg-transparent aria-expanded:bg-transparent", PLAN_TREE_INDENT)}
+              variant="bare"
+              size="bare"
+              className="relative min-h-7 min-w-0 flex-1 basis-20"
               aria-expanded={!collapsed}
               onClick={() => setCollapsed((value) => !value)}
             >
               <ChevronRight
-                className={cn("absolute left-0 transition-transform", !collapsed && "rotate-90")}
+                className={cn("absolute start-0 transition-transform", !collapsed && "rotate-90")}
                 aria-hidden="true"
               />
-              <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <span className={cn("flex min-w-0 flex-wrap items-baseline gap-x-2 font-semibold", PLAN_TREE_INDENT)}>
                 <span data-slot="plan-group-name" className="wrap-anywhere whitespace-normal">{group.groupName}</span>{" "}
                 <small className="text-xs font-normal whitespace-normal text-muted-foreground @max-[28rem]/plan:sr-only">
                   {group.categories.some((category) => category.isCreditCardPayment) ? "Not spending · " : ""}
@@ -439,13 +437,13 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
               </span>
             </Button>
             {serverOwned ? null : <>
-              <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add a category to ${group.groupName}`} title="Add category"
-                className="shrink-0 text-muted-foreground opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100 @max-[20rem]/plan:hidden"
+              <Button type="button" variant="quiet" size="icon-xs" aria-label={`Add a category to ${group.groupName}`} title="Add category"
+                className="opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100 @max-[20rem]/plan:hidden"
                 onClick={() => onAddCategory(group.groupId)}>
                 <Plus aria-hidden="true" />
               </Button>
-              <Button type="button" variant="ghost" size="icon-xs" aria-label={`Edit group ${group.groupName}`} title="Edit group"
-                className="shrink-0 text-muted-foreground opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100"
+              <Button type="button" variant="quiet" size="icon-xs" aria-label={`Edit group ${group.groupName}`} title="Edit group"
+                className="opacity-60 group-hover/plan-group:opacity-100 focus-visible:opacity-100"
                 onClick={() => onEditGroup(group.groupId)}>
                 <Pencil aria-hidden="true" />
               </Button>
@@ -453,10 +451,10 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
           </span>
         </TableCell>
         {filtered ? <TableCell colSpan={3} /> : <>
-          <TableCell className="py-2.5 text-right tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount"><ColumnAmount column="assigned" cents={assignedCents} /></span></TableCell>
+          <TableCell numeric className="@max-[34rem]/plan:hidden"><span data-slot="plan-amount"><ColumnAmount column="assigned" cents={assignedCents} /></span></TableCell>
           <ActivityCell cents={activityCents} />
-          <TableCell className={cn("py-2.5 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
-            <span data-slot="plan-amount"><ColumnAmount column="available" cents={availableCents} /></span>
+          <TableCell numeric>
+            <span data-slot="plan-amount" className={availableCents < 0 ? "text-money-out" : undefined}><ColumnAmount column="available" cents={availableCents} /></span>
           </TableCell>
         </>}
       </TableRow>
@@ -475,19 +473,21 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
       data-selected={selected || undefined}
       data-status={category.status}
       aria-current={selected ? "true" : undefined}
-      className={cn("cursor-pointer hover:bg-accent/50", selected && "bg-accent/60")}
+      variant="choice"
+      className="cursor-pointer"
       onClick={() => onSelect(category.categoryId)}
     >
-      <TableCell className={cn("relative py-2 whitespace-normal pointer-coarse:py-1", selected && "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}>
+      <TableCell className="py-2 whitespace-normal pointer-coarse:py-1">
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
+          variant="bare"
+          size="bare"
           id={categoryTriggerId(category.categoryId)}
-          className={cn("relative h-auto min-h-7 w-full flex-col items-start gap-0 rounded-none border-0 px-0 py-0 text-start font-normal whitespace-normal hover:bg-transparent", PLAN_TREE_INDENT)}
+          className="relative min-h-7 w-full"
           aria-pressed={selected}
           onClick={(event) => { event.stopPropagation(); onSelect(category.categoryId); }}
         >
+          <span className={cn("flex min-w-0 flex-col items-start", PLAN_TREE_INDENT)}>
           <span className="flex max-w-full min-w-0 items-center gap-2.5">
             <CategoryMark name={category.categoryName} icon={category.isCreditCardPayment ? CreditCard : undefined} className="absolute start-0 size-7 rounded-lg bg-primary/8 p-1.5 text-primary" />
             <span data-slot="plan-category-name" className="max-w-full wrap-anywhere text-sm font-semibold">
@@ -504,24 +504,25 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
               <RotateCcw className="size-3" aria-hidden="true" /> {fmtCents(category.upcomingCents)} in bills ahead
             </small>
           ) : null}
+          </span>
         </Button>
         <div className="ps-9 text-xs text-muted-foreground tabular-nums @max-[34rem]/plan:hidden @[40rem]/plan:hidden">
           Activity {fmtCents(category.activityCents)}
         </div>
       </TableCell>
-      <TableCell className="py-2 text-end tabular-nums @max-[34rem]/plan:col-start-1 @max-[34rem]/plan:row-start-2 @max-[34rem]/plan:pbs-0 @max-[34rem]/plan:ps-4">
+      <TableCell numeric className="py-2 @max-[34rem]/plan:col-start-1 @max-[34rem]/plan:row-start-2 @max-[34rem]/plan:pbs-0 @max-[34rem]/plan:ps-4">
         <div className="flex flex-wrap items-center justify-end gap-1 @max-[34rem]/plan:justify-start">
           <span className="text-xs text-muted-foreground @[34rem]/plan:hidden">Assigned</span>
           <AssignedCell category={category} month={month} />
         </div>
       </TableCell>
       <ActivityCell cents={category.activityCents} category={category} />
-      <TableCell className="py-2 text-right @max-[34rem]/plan:col-start-2 @max-[34rem]/plan:row-span-2 @max-[34rem]/plan:row-start-1">
+      <TableCell numeric className="py-2 @max-[34rem]/plan:col-start-2 @max-[34rem]/plan:row-span-2 @max-[34rem]/plan:row-start-1">
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="h-auto max-w-full rounded-lg border-0 p-0 hover:bg-transparent"
+          variant="bare"
+          size="bare"
+          className="max-w-full"
           onClick={(event) => { event.stopPropagation(); onMove(category); }}
           aria-label={`Move money for ${category.categoryName}: ${STATUS_LABEL[category.status]}, ${fmtExact(category.availableCents)} available`}
         >
@@ -534,8 +535,8 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
 
 function ActivityCell({ cents, category }: { cents: number; category?: BudgetCategoryPlan }) {
   return (
-    <TableCell className={cn("relative text-end tabular-nums @max-[40rem]/plan:hidden", cents > 0 && "text-money-in", cents === 0 && "text-muted-foreground")}>
-      <span data-slot="plan-amount"><ColumnAmount column="activity" cents={cents} /></span>
+    <TableCell numeric className="relative @max-[40rem]/plan:hidden">
+      <span data-slot="plan-amount" className={cents > 0 ? "text-money-in" : cents === 0 ? "text-muted-foreground" : undefined}><ColumnAmount column="activity" cents={cents} /></span>
       {category && <SpendBar category={category} />}
     </TableCell>
   );
@@ -557,7 +558,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
           <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{format(activityCents)}</dd></div>
           <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{format(availableCents)}</dd></div>
         </dl>
-        <h3 className="eyebrow pbs-4" id="plan-targets-heading">Targets</h3>
+        <h3 className="eyebrow mbs-4" id="plan-targets-heading">Targets</h3>
         {plan.targetsNeededCents > 0 && <progress className="funding-progress my-2" aria-label="Monthly targets funded"
           max={plan.targetsNeededCents} value={Math.max(0, plan.targetsNeededCents - plan.underfundedCents)} />}
         <dl className="flex flex-col text-sm" aria-labelledby="plan-targets-heading">
@@ -566,7 +567,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
         </dl>
         {plan.targetsNeededCents === 0 ? <p className="pt-2 text-sm text-muted-foreground">Select a category and create a target to see what each month costs.</p> : null}
         <Collapsible data-slot="inspector-defs" className="pt-2 text-sm">
-          <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-[0.9375rem] text-muted-foreground" />}>
+          <CollapsibleTrigger render={<Button variant="quiet" size="sm" className="-ms-3.5" />}>
             Budget terms
             <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
           </CollapsibleTrigger>
@@ -577,7 +578,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
             <div><dt className="font-medium text-foreground">Available</dt><dd>What each category holds now, including money carried over from earlier months.</dd></div>
             <div><dt className="font-medium text-foreground">Overspent</dt><dd>Cash overspending resets next month and comes out of Ready to Assign. Overspending on a card resets too, but stays as card debt.</dd></div>
             <div><dt className="font-medium text-foreground">Cost of this month</dt><dd>What all targets ask for this month.</dd></div>
-            <div><dt className="font-medium text-foreground">Still needed</dt><dd>What the targets ask for beyond this month's assignments.</dd></div>
+            <div><dt className="font-medium text-foreground">Still needed</dt><dd>What the targets ask for beyond this month’s assignments.</dd></div>
           </CollapsibleContent>
         </Collapsible>
       </section>
@@ -695,7 +696,7 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
         autoFocus
         readOnly={assign.isPending}
         aria-busy={assign.isPending}
-        className="h-7 w-28 max-w-full text-end tabular-nums"
+        variant="cell" className="w-28 max-w-full"
         type="text"
         inputMode="decimal"
         aria-label={`Assigned to ${category.categoryName}`}
@@ -725,12 +726,12 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       data-assignment
       type="button"
       variant="ghost"
-      size="sm"
-      className={cn("rounded-sm border-0 px-0 font-medium tabular-nums @max-[34rem]/plan:h-6 @max-[34rem]/plan:text-xs @max-[34rem]/plan:text-primary @max-[34rem]/plan:underline @max-[34rem]/plan:underline-offset-2", category.assignedCents === 0 && "text-muted-foreground")}
+      size="bare"
+      className="min-h-8 @max-[34rem]/plan:min-h-6"
       aria-label={`Edit assigned amount for ${category.categoryName}: ${fmtExact(category.assignedCents)}`}
       onClick={(event) => { event.stopPropagation(); committedRef.current = false; setDraft(formatMajorUnits(category.assignedCents)); setEditing(true); }}
     >
-      <span data-slot="plan-amount"><ColumnAmount column="assigned" cents={category.assignedCents} /></span>
+      <span data-slot="plan-amount" className={cn("font-medium @max-[34rem]/plan:text-xs @max-[34rem]/plan:text-primary @max-[34rem]/plan:underline @max-[34rem]/plan:underline-offset-2", category.assignedCents === 0 && "text-muted-foreground")}><ColumnAmount column="assigned" cents={category.assignedCents} /></span>
     </Button>
   );
 }

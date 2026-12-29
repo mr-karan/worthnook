@@ -25,6 +25,7 @@ import {
   PeriodHeading,
   RowAmount,
   RowState,
+  rowDescription,
   RowTags,
   rowFlow,
   rowTitle,
@@ -36,9 +37,8 @@ import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 type Column = "date" | "payee" | "category" | "notes" | "account" | "amount";
 const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "account", "amount"];
 
-const HEAD = "text-xs font-semibold caps tracking-[0.06em] text-muted-foreground";
 const CELL = "flex min-w-0 items-center px-2";
-const MONEY_CELL = "justify-end gap-1.5 text-right tabular-nums";
+const MONEY_CELL = "justify-end gap-1.5 text-end tabular-nums";
 const ROW = "col-span-full grid grid-cols-subgrid";
 
 function registerDate(date: string, thisYear: string | null): string {
@@ -108,12 +108,12 @@ export function RegisterTable({
             onCheckedChange={() => selection.setMany(selectableIds, !allSelected)}
             aria-label={allSelected ? "Clear all" : "Select all"} /> : <span className="sr-only">Select</span>}
         </span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Date</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Payee</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Category</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Notes</span>
-        {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
-        <span role="columnheader" className={cn(CELL, HEAD, "justify-end pe-7.5")}>Amount</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Date</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Payee</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Category</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Notes</span>
+        {showAccount ? <span role="columnheader" className={cn(CELL, "column-head")}>Account</span> : null}
+        <span role="columnheader" className={cn(CELL, "column-head", "justify-end pe-7.5")}>Amount</span>
       </div>
 
       {blocks.map((b) => b.kind === "day" ? (
@@ -181,9 +181,9 @@ const TableRow = memo(function TableRow({
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
       </span>
       <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
-        <button type="button" data-row-open aria-label={`Edit ${title}`}
+        <button type="button" data-row-open aria-label={`Edit ${title}`} aria-description={rowDescription(txn)}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
-          className="min-w-0 truncate rounded-sm text-start font-semibold focus-ring">
+          className="min-h-6 min-w-6 truncate rounded-sm text-start font-semibold focus-ring">
           {title}
         </button>
       </span>
@@ -205,7 +205,7 @@ const TableRow = memo(function TableRow({
       </span> : null}
       <span role="cell" data-col="amount" className={cn(CELL, MONEY_CELL)}>
         <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} className="font-medium" />
-        <RowState transaction={txn} />
+        <RowState transaction={txn} title={title} />
       </span>
     </div>
   );
@@ -215,11 +215,10 @@ type Sign = "out" | "in";
 
 function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: Sign) => void }) {
   return (
-    <ToggleGroup aria-label="Direction" size="sm" spacing={0} value={[sign]} className="w-full"
+    <ToggleGroup aria-label="Direction" variant="segment" size="xs" spacing={0} value={[sign]} className="w-full"
       onValueChange={(next) => { if (next[0] === "out" || next[0] === "in") onSignChange(next[0]); }}>
       {(["out", "in"] as const).map((item) => (
-        <ToggleGroupItem key={item} value={item} aria-pressed={sign === item}
-          className="h-6 flex-1 px-1 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs">
+        <ToggleGroupItem key={item} value={item} aria-pressed={sign === item} className="flex-1">
           {item === "out" ? "Outflow" : "Inflow"}
         </ToggleGroupItem>
       ))}
@@ -343,8 +342,8 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
           {isTransfer ? lockedText("Transfer") : !canEdit.category ? lockedText(categoryName(committed.categoryId) ?? "Uncategorised") : (
             <CategoryPicker value={categoryId} groups={categoryGroups}
               onChange={(id) => { setError(null); setCategoryId(id); }}
-              trigger={<Button type="button" variant="outline" size="sm" aria-label={`Category, ${categoryName(categoryId) ?? "Uncategorised"}`}
-                className="w-full justify-start truncate border-control-border bg-card font-normal" />} />
+              trigger={<Button type="button" variant="field" size="sm" aria-label={`Category, ${categoryName(categoryId) ?? "Uncategorised"}`}
+                className="w-full justify-start truncate" />} />
           )}
         </span>
         <span role="cell" data-edit="notes" className={CELL}>
@@ -360,7 +359,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
               className="font-medium text-muted-foreground" />
           ) : (
             <span className="flex w-32 flex-col gap-1">
-              <Input aria-label="Amount" inputMode="decimal" value={amount} className="text-right tabular-nums"
+              <Input aria-label="Amount" inputMode="decimal" value={amount} className="text-end tabular-nums"
                 onFocus={(event) => event.currentTarget.select()}
                 onChange={(event) => { setError(null); setAmount(event.target.value); }} />
               <SignToggle sign={sign} onSignChange={(next) => { setError(null); setSign(next); }} />
@@ -369,7 +368,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
         </span>
       </div>
       <div className="col-span-full flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
-        <div className="flex min-w-0 items-center gap-3 pl-[2.5rem] text-xs text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-3 ps-10 text-xs text-muted-foreground">
           <Button type="button" variant="ghost" size="xs" onClick={() => onDetails(unsavedEdits())} disabled={busy}>
             <PanelRightOpen data-icon="inline-start" aria-hidden="true" />
             Details

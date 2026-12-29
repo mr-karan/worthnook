@@ -17,7 +17,6 @@ export type Direction = "out" | "in" | "transfer";
 
 const DIRECTION_LABEL: Record<Direction, string> = { out: "Out", in: "In", transfer: "Transfer" };
 
-const DIRECTION_ITEM = "h-6 rounded-xl px-2 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs";
 
 export interface AccountOption {
   id: string;
@@ -128,7 +127,6 @@ export function TransactionFields(props: TransactionFieldsProps) {
           disabled={disabled}
           onChange={(event) => props.onNotesChange(event.target.value)}
           placeholder="Add a note"
-          className="min-h-14"
         />
       </Field>
       <Field>
@@ -193,6 +191,7 @@ export function DirectionToggle({
   return (
     <ToggleGroup
       aria-label="Direction"
+      variant="segment"
       size="sm"
       spacing={1}
       value={[direction]}
@@ -202,7 +201,7 @@ export function DirectionToggle({
       }}
     >
       {directions.map((item) => (
-        <ToggleGroupItem key={item} value={item} disabled={disabled} aria-pressed={direction === item} className={DIRECTION_ITEM}>
+        <ToggleGroupItem key={item} value={item} disabled={disabled} aria-pressed={direction === item}>
           {DIRECTION_LABEL[item]}
         </ToggleGroupItem>
       ))}
@@ -312,9 +311,9 @@ export function PayeeCombobox({
       <Autocomplete.Input id={id} disabled={disabled} autoComplete="off"
         placeholder="Merchant or person" render={<Input />} />
       <Autocomplete.Portal>
-        <Autocomplete.Positioner sideOffset={4} className="isolate z-50 outline-none">
+        <Autocomplete.Positioner sideOffset={4} className="isolate z-overlay">
           <Autocomplete.Popup className="w-(--anchor-width) rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
-            <Autocomplete.List aria-label="Payee suggestions" className="max-h-64 overflow-y-auto">
+            <Autocomplete.List aria-label="Payee suggestions" className="max-h-64 overflow-y-auto overscroll-contain">
               {(name: string) => <Autocomplete.Item key={name} value={name}
                 className="truncate rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground">
                 {name}

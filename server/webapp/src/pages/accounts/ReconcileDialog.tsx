@@ -77,7 +77,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
               <div className="flex gap-2">
                 <Input id="statement-balance" autoFocus inputMode="decimal" placeholder="0" value={amount} disabled={save.isPending}
                   onChange={e => setAmount(e.target.value)} />
-                <NativeSelect className="shrink-0" aria-label="Balance sign" value={negative ? "-" : "+"} disabled={save.isPending} onChange={e => setNegative(e.target.value === "-")}>
+                <NativeSelect className="w-fit shrink-0" aria-label="Balance sign" value={negative ? "-" : "+"} disabled={save.isPending} onChange={e => setNegative(e.target.value === "-")}>
                   <NativeSelectOption value="+">{card ? "In credit" : "Positive"}</NativeSelectOption>
                   <NativeSelectOption value="-">{card ? "Owed" : "Negative"}</NativeSelectOption>
                 </NativeSelect>
@@ -87,7 +87,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                   : gap === 0 ? "Balances match" : gap === null ? null : `${fmtCents(Math.abs(gap))} difference`}
               </p>
             </div>
-            {review.entries.length > 0 && <div className="min-h-24 overflow-y-auto border-y">
+            {review.entries.length > 0 && <div className="min-h-24 overflow-y-auto overscroll-contain border-y">
               <ul aria-label="Pending and recent entries" className="divide-y">
                 {ordered.map(row => {
                   const checked = row.cleared !== changes.has(row.id);

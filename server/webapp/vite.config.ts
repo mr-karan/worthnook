@@ -10,6 +10,9 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig({
   base: "/app/",
   plugins: [
+    // Says in the page what React Plumber finds in it, when you start the dev server with PLUMBER_OVERLAY=1.
+    // Loaded only here, so a normal build never runs its code.
+    ...(process.env.PLUMBER_OVERLAY ? [(await import("@unlocalhosted/react-plumber/vite")).plumb()] : []),
     react(),
     tailwindcss(),
     VitePWA({

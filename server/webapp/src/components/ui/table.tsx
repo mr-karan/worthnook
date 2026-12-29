@@ -6,7 +6,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     <div
       data-slot="table-container"
       tabIndex={0}
-      className="focus-ring relative w-full overflow-x-auto -outline-offset-2"
+      className="focus-ring relative w-full overflow-x-auto overscroll-x-contain -outline-offset-2"
     >
       <table
         data-slot="table"
@@ -37,12 +37,22 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+const rowVariants = {
+  default: "hover:bg-muted/60",
+  /** Heads the rows under it. */
+  group: "bg-muted font-semibold hover:bg-muted",
+  /** Opens its details beside the table. The open one has data-selected. */
+  choice:
+    "hover:bg-accent/50 data-selected:bg-accent/60 data-selected:*:first:relative data-selected:*:first:before:absolute data-selected:*:first:before:inset-y-0 data-selected:*:first:before:start-0 data-selected:*:first:before:w-0.5 data-selected:*:first:before:bg-primary",
+}
+
+function TableRow({ className, variant = "default", ...props }: React.ComponentProps<"tr"> & { variant?: keyof typeof rowVariants }) {
   return (
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/60 has-aria-expanded:bg-muted/60 data-[state=selected]:bg-muted",
+        "border-b transition-colors has-aria-expanded:bg-muted/60 data-[state=selected]:bg-muted",
+        rowVariants[variant],
         className
       )}
       {...props}
@@ -50,12 +60,13 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+function TableHead({ className, numeric, ...props }: React.ComponentProps<"th"> & { numeric?: boolean }) {
   return (
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle column-head whitespace-nowrap first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
+        "h-10 px-2 text-start align-middle column-head whitespace-nowrap first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0",
+        numeric && "text-end",
         className
       )}
       {...props}
@@ -63,12 +74,13 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({ className, numeric, ...props }: React.ComponentProps<"td"> & { numeric?: boolean }) {
   return (
     <td
       data-slot="table-cell"
       className={cn(
-        "px-2 py-2.5 align-middle whitespace-nowrap first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
+        "px-2 py-2.5 align-middle whitespace-nowrap first:ps-4 last:pe-4 [&:has([role=checkbox])]:pe-0",
+        numeric && "text-end tabular-nums",
         className
       )}
       {...props}

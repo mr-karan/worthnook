@@ -480,7 +480,7 @@ export function QuickAddDialog({
               </DialogFooter>
             </div>
           ) : stage === "line" ? (
-            <div className="-mx-6 flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-1">
+            <div className="-mx-6 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-6 py-1">
               <PromptInput onSubmit={parseLine} aria-label="Transaction line">
                 <PromptInputTextarea
                   ref={lineInputRef}
@@ -496,7 +496,7 @@ export function QuickAddDialog({
                 />
                 <PromptInputFooter>
                   <PromptInputTools>
-                    <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" onClick={() => goTo("form")}>
+                    <Button type="button" variant="quiet" size="xs" onClick={() => goTo("form")}>
                       Use the form
                     </Button>
                     <span role="status" className="text-xs text-muted-foreground">{parsePending ? "Reading the line…" : null}</span>
@@ -523,8 +523,8 @@ export function QuickAddDialog({
             </div>
           ) : stage === "draft" ? (
             <form onSubmit={submit} aria-busy={create.isPending} className="flex min-h-0 flex-1 flex-col gap-4">
-              <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
-                <section aria-labelledby="qa-draft-line" className="flex flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">
+              <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 py-1">
+                <section aria-labelledby="qa-draft-line" className="flex flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--motion)">
                   <div className="flex items-start justify-between gap-3">
                     <p id="qa-draft-line" className="flex min-w-0 flex-col gap-1 text-base break-words">
                       <span className="eyebrow">Draft from your line</span>
@@ -550,7 +550,7 @@ export function QuickAddDialog({
                   <Field>
                     <FieldLabel htmlFor="qa-amount">Amount</FieldLabel>
                     <div className="flex flex-wrap items-center gap-3">
-                      <InputGroup className="h-16 min-w-40 flex-1">
+                      <InputGroup size="lead" className="min-w-40 flex-1">
                         <InputGroupInput
                           ref={amountInputRef}
                           id="qa-amount"
@@ -562,10 +562,9 @@ export function QuickAddDialog({
                           aria-describedby={amountFlagged ? "qa-guidance" : undefined}
                           onChange={(event) => onAmountChange(event.target.value)}
                           onBlur={() => setAmountTouched(true)}
-                          className="figure text-4xl md:text-4xl"
                         />
                         <InputGroupAddon>
-                          <InputGroupText className="font-heading text-2xl font-semibold">{currencySymbol()}</InputGroupText>
+                          <InputGroupText>{currencySymbol()}</InputGroupText>
                         </InputGroupAddon>
                       </InputGroup>
                       <DirectionToggle direction={direction} onDirectionChange={onDirectionChange} directions={DRAFT_DIRECTIONS} />
@@ -597,7 +596,7 @@ export function QuickAddDialog({
                 {guidanceLine}
               </div>
               <DialogFooter data-slot="qa-footer" className="shrink-0">
-                <Button type="button" variant="ghost" className="sm:mr-auto" disabled={create.isPending} onClick={() => goTo("form")}>More fields</Button>
+                <Button type="button" variant="ghost" className="sm:me-auto" disabled={create.isPending} onClick={() => goTo("form")}>More fields</Button>
                 <Button type="button" variant="ghost" className="max-sm:hidden" onClick={() => changeOpen(false)} disabled={create.isPending}>Cancel</Button>
                 <Button ref={saveButtonRef} type="submit" disabled={notReady || create.isPending} aria-describedby="qa-guidance">
                   {create.isPending ? "Saving…" : logLabel}
@@ -606,7 +605,7 @@ export function QuickAddDialog({
             </form>
           ) : (
             <form onSubmit={submit} aria-busy={create.isPending} className="flex min-h-0 flex-1 flex-col gap-4">
-              <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
+              <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 py-1">
                 {unreadLine ? (
                   <Alert>
                     <AlertTitle>Could not read the line</AlertTitle>
@@ -659,7 +658,7 @@ export function QuickAddDialog({
                 {guidanceLine}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   {aiEnabled ? (
-                    <Button type="button" variant="link" size="sm" className="px-0" onClick={() => goTo("line")}>Type a line instead</Button>
+                    <Button type="button" variant="link" size="flush" onClick={() => goTo("line")}>Type a line instead</Button>
                   ) : null}
                 </div>
               </div>

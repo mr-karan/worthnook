@@ -149,7 +149,7 @@ export function StepFile({
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
               Choose a file
             </h2>
           </CardTitle>
@@ -330,7 +330,7 @@ export function StepFile({
                         <FieldLabel htmlFor="col-date">Date column</FieldLabel>
                         <NativeSelect
                           id="col-date"
-                          className="w-full"
+                         
                           value={columns.date ?? ""}
                           onChange={event => onColumnsChange({ ...columns, date: event.target.value === "" ? undefined : Number(event.target.value) })}
                         >
@@ -343,7 +343,7 @@ export function StepFile({
                         <FieldLabel htmlFor="col-amount-mode">Amounts</FieldLabel>
                         <NativeSelect
                           id="col-amount-mode"
-                          className="w-full"
+                         
                           value={columns.amountMode}
                           onChange={event => {
                             const amountMode = event.target.value as "single" | "split";
@@ -364,7 +364,7 @@ export function StepFile({
                           <FieldLabel htmlFor="col-amount">Amount column</FieldLabel>
                           <NativeSelect
                             id="col-amount"
-                            className="w-full"
+                           
                             value={columns.amount ?? ""}
                             onChange={event => onColumnsChange({ ...columns, amount: event.target.value === "" ? undefined : Number(event.target.value) })}
                           >
@@ -378,7 +378,7 @@ export function StepFile({
                             <FieldLabel htmlFor="col-out">Money out column</FieldLabel>
                             <NativeSelect
                               id="col-out"
-                              className="w-full"
+                             
                               value={columns.out ?? ""}
                               onChange={event => onColumnsChange({ ...columns, out: event.target.value === "" ? undefined : Number(event.target.value) })}
                             >
@@ -390,7 +390,7 @@ export function StepFile({
                             <FieldLabel htmlFor="col-in">Money in column</FieldLabel>
                             <NativeSelect
                               id="col-in"
-                              className="w-full"
+                             
                               value={columns.in ?? ""}
                               onChange={event => onColumnsChange({ ...columns, in: event.target.value === "" ? undefined : Number(event.target.value) })}
                             >
@@ -405,7 +405,7 @@ export function StepFile({
                         <FieldLabel htmlFor="col-account-mode">Accounts</FieldLabel>
                         <NativeSelect
                           id="col-account-mode"
-                          className="w-full"
+                         
                           value={columns.accountMode}
                           onChange={event => {
                             const accountMode = event.target.value as "column" | "fixed";
@@ -426,7 +426,7 @@ export function StepFile({
                           <FieldLabel htmlFor="col-account">Account column</FieldLabel>
                           <NativeSelect
                             id="col-account"
-                            className="w-full"
+                           
                             value={columns.account ?? ""}
                             onChange={event => onColumnsChange({ ...columns, account: event.target.value === "" ? undefined : Number(event.target.value) })}
                           >
@@ -448,7 +448,7 @@ export function StepFile({
 
                       <Field>
                         <FieldLabel htmlFor="col-payee">Payee column</FieldLabel>
-                        <NativeSelect id="col-payee" className="w-full" value={columns.payee ?? ""} onChange={e => setOptCol("payee", e.target.value)}>
+                        <NativeSelect id="col-payee" value={columns.payee ?? ""} onChange={e => setOptCol("payee", e.target.value)}>
                           <NativeSelectOption value="">Not in file</NativeSelectOption>
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
@@ -456,7 +456,7 @@ export function StepFile({
 
                       <Field>
                         <FieldLabel htmlFor="col-category">Category column</FieldLabel>
-                        <NativeSelect id="col-category" className="w-full" value={columns.category ?? ""} onChange={e => setOptCol("category", e.target.value)}>
+                        <NativeSelect id="col-category" value={columns.category ?? ""} onChange={e => setOptCol("category", e.target.value)}>
                           <NativeSelectOption value="">Not in file</NativeSelectOption>
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
@@ -465,7 +465,7 @@ export function StepFile({
                       {columns.category !== undefined && (
                         <Field>
                           <FieldLabel htmlFor="col-group">Category group column</FieldLabel>
-                          <NativeSelect id="col-group" className="w-full" value={columns.categoryGroup ?? ""} onChange={e => setOptCol("categoryGroup", e.target.value)}>
+                          <NativeSelect id="col-group" value={columns.categoryGroup ?? ""} onChange={e => setOptCol("categoryGroup", e.target.value)}>
                             <NativeSelectOption value="">Not in file</NativeSelectOption>
                             {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                           </NativeSelect>
@@ -474,7 +474,7 @@ export function StepFile({
 
                       <Field>
                         <FieldLabel htmlFor="col-note">Note column</FieldLabel>
-                        <NativeSelect id="col-note" className="w-full" value={columns.note ?? ""} onChange={e => setOptCol("note", e.target.value)}>
+                        <NativeSelect id="col-note" value={columns.note ?? ""} onChange={e => setOptCol("note", e.target.value)}>
                           <NativeSelectOption value="">Not in file</NativeSelectOption>
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
@@ -482,7 +482,7 @@ export function StepFile({
 
                       <Field>
                         <FieldLabel htmlFor="col-cleared">Cleared column</FieldLabel>
-                        <NativeSelect id="col-cleared" className="w-full" value={columns.cleared ?? ""} onChange={e => setOptCol("cleared", e.target.value)}>
+                        <NativeSelect id="col-cleared" value={columns.cleared ?? ""} onChange={e => setOptCol("cleared", e.target.value)}>
                           <NativeSelectOption value="">Not in file</NativeSelectOption>
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
@@ -490,7 +490,7 @@ export function StepFile({
 
                       <Field>
                         <FieldLabel htmlFor="col-currency">Currency column</FieldLabel>
-                        <NativeSelect id="col-currency" className="w-full" value={columns.currency ?? ""} onChange={e => setOptCol("currency", e.target.value)}>
+                        <NativeSelect id="col-currency" value={columns.currency ?? ""} onChange={e => setOptCol("currency", e.target.value)}>
                           <NativeSelectOption value="">Not in file</NativeSelectOption>
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
@@ -498,7 +498,7 @@ export function StepFile({
 
                       <Field>
                         <FieldLabel htmlFor="col-transfer">Transfer account column</FieldLabel>
-                        <NativeSelect id="col-transfer" className="w-full" value={columns.transferAccount ?? ""} onChange={e => setOptCol("transferAccount", e.target.value)}>
+                        <NativeSelect id="col-transfer" value={columns.transferAccount ?? ""} onChange={e => setOptCol("transferAccount", e.target.value)}>
                           <NativeSelectOption value="">Not in file</NativeSelectOption>
                           {headers.map((h, i) => <NativeSelectOption key={i} value={i}>{columnOptionLabel(h, i)}</NativeSelectOption>)}
                         </NativeSelect>
@@ -517,7 +517,7 @@ export function StepFile({
                     <FieldLabel htmlFor="csv-encoding">Text encoding</FieldLabel>
                     <NativeSelect
                       id="csv-encoding"
-                      className="w-full"
+                     
                       value={format.encoding}
                       onChange={event => onFormatChange({ encoding: event.target.value as CsvEncoding })}
                     >
@@ -529,7 +529,7 @@ export function StepFile({
                     <FieldLabel htmlFor="csv-separator">Separator</FieldLabel>
                     <NativeSelect
                       id="csv-separator"
-                      className="w-full"
+                     
                       value={format.delimiter}
                       onChange={event => onFormatChange({ delimiter: event.target.value as CsvDelimiter })}
                     >
@@ -559,7 +559,7 @@ export function StepFile({
                     <FieldLabel htmlFor="csv-date-order">Date order</FieldLabel>
                     <NativeSelect
                       id="csv-date-order"
-                      className="w-full"
+                     
                       value={format.dateOrder ?? ""}
                       aria-invalid={format.dateOrder === null || undefined}
                       onChange={event => {
@@ -577,7 +577,7 @@ export function StepFile({
                     <FieldLabel htmlFor="csv-decimal">Decimal mark</FieldLabel>
                     <NativeSelect
                       id="csv-decimal"
-                      className="w-full"
+                     
                       value={format.decimal}
                       onChange={event => {
                         const decimal = event.target.value as CsvDecimal;
@@ -593,7 +593,7 @@ export function StepFile({
                     <FieldLabel htmlFor="csv-grouping">Number grouping</FieldLabel>
                     <NativeSelect
                       id="csv-grouping"
-                      className="w-full"
+                     
                       value={format.grouping}
                       onChange={event => onFormatChange({ grouping: event.target.value as CsvGrouping })}
                     >
@@ -620,7 +620,7 @@ export function StepFile({
           )}
         </CardContent>
         {file && !fileError && (
-          <CardFooter className="justify-end border-t [.border-t]:pt-3">
+          <CardFooter className="justify-end border-t">
             <Button type="button" disabled={!canContinue || previewBusy} onClick={onContinue}>
               Continue to accounts
             </Button>

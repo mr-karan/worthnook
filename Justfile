@@ -56,12 +56,12 @@ _dev-db:
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 
-# Typecheck and test the server and web client, and check the site.
+# Typecheck and test the server and web client, and check the design rules and the site.
 check:
     bun server/scripts/check-version.ts
     bun website/check.ts
     cd server && bun run typecheck && bun run test
-    cd server/webapp && bun run typecheck && bun run test
+    cd server/webapp && bun run typecheck && bun run plumber && bun run test
     just check-example
 
 # Make the example app's types from this checkout and typecheck it. The server's tests run it.

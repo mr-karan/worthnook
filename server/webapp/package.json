@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run --maxWorkers=50%",
     "typecheck": "tsc -b --noEmit",
+    "plumber": "plumber check",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@unlocalhosted/react-plumber": "0.13.0",
     "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "30.0.1",
     "shadcn": "^4.22.0",

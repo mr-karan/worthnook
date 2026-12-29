@@ -29,7 +29,7 @@ function AlertsForm({ userId, saved }: { userId: string; saved: Alerts }) {
     });
   }
 
-  return <ServerForm busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
+  return <ServerForm id="alerts" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
     <SettingsField id="alerts-enabled" label="Send alerts">
       <Switch id="alerts-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
         onCheckedChange={enabled => setForm({ ...form, enabled })} />

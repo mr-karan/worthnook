@@ -63,7 +63,7 @@ export function StepPreview({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
             Preview
           </h2>
         </CardTitle>
@@ -207,7 +207,7 @@ export function StepPreview({
               {preview.likelyDuplicates.count.toLocaleString()} likely{" "}
               {preview.likelyDuplicates.count === 1 ? "duplicate" : "duplicates"} left out,{" "}
               {fmtExact(preview.likelyDuplicates.totalCents)} in total.{" "}
-              <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onReviewDuplicates}>
+              <Button type="button" variant="link" size="inline" onClick={onReviewDuplicates}>
                 Review list
               </Button>
             </p>
@@ -215,7 +215,7 @@ export function StepPreview({
           <p className="text-sm text-muted-foreground">A backup is made first.</p>
         </div>
       </CardContent>
-      <CardFooter className="border-t [.border-t]:pt-3">
+      <CardFooter className="border-t">
         <Button type="button" variant="ghost" disabled={saving} onClick={onBack}>Back</Button>
       </CardFooter>
     </Card>
@@ -255,7 +255,7 @@ export function ImportDoneCard({
         <div className="flex items-center gap-2">
           <CheckCircle2 className="size-5 text-positive" aria-hidden="true" />
           <CardTitle>
-            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
               {undone ? "Import undone" : "Import complete"}
             </h2>
           </CardTitle>

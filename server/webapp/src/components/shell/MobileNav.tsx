@@ -41,7 +41,7 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
           <SheetHeader className="pb-2">
             <SheetTitle>Worthnook</SheetTitle>
           </SheetHeader>
-          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 pb-4">
             <nav aria-label="Planning">
               {OUTLOOK_NAV.map(item => <Link key={item.to} to={item.to} onClick={close}
                 className="focus-ring flex min-h-(--touch) items-center gap-2 rounded-lg px-3 font-semibold hover:bg-accent active:bg-accent">
@@ -91,11 +91,11 @@ export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) 
 
   return (
     <nav
-      className="grid h-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom))] shrink-0 grid-cols-6 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="grid h-[calc(var(--bottom-bar-height)+env(safe-area-inset-bottom,0px))] shrink-0 grid-cols-6 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md"
       aria-label="Primary"
     >
       {/* Beside the middle, where either thumb reaches it. */}
-      <Button size="icon" className="order-3 size-11 place-self-center rounded-xl" aria-label="Log expense" onClick={onLogExpense}><Plus aria-hidden="true" /></Button>
+      <Button size="icon-touch" className="order-3 place-self-center" aria-label="Log expense" onClick={onLogExpense}><Plus aria-hidden="true" /></Button>
       {PRIMARY_NAV.map((item, index) => {
         const Icon = item.icon;
         const active = item.to === location.pathname;
@@ -104,7 +104,7 @@ export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) 
             key={item.to}
             to={item.to}
             className={cn(
-              "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent",
+              "focus-ring -outline-offset-2 flex flex-col items-center justify-center gap-1 rounded-xl text-2xs font-semibold text-muted-foreground transition-colors hover:text-foreground active:bg-accent active:text-accent-foreground",
               index < 3 ? "order-2" : "order-4",
               active && "text-primary hover:text-primary",
             )}

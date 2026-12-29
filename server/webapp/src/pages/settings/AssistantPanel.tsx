@@ -51,7 +51,7 @@ function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) 
     onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }),
   });
 
-  return <ServerForm busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
+  return <ServerForm id="assistant" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
     <SettingsField id="ai-enabled" label="Use the assistant">
       <Switch id="ai-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
         onCheckedChange={enabled => setForm({ ...form, enabled })} />
@@ -76,7 +76,7 @@ function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) 
       <summary className="focus-ring font-medium">More limits</summary>
       <div className="flex flex-col gap-5 pt-5">
         <SettingsField id="ai-effort" label="Thinking for Log expense" hint="More is slower and costs more.">
-          <NativeSelect id="ai-effort" className="w-full" value={form.parseEffort} disabled={busy !== null} aria-describedby="ai-effort-help"
+          <NativeSelect id="ai-effort" value={form.parseEffort} disabled={busy !== null} aria-describedby="ai-effort-help"
             onChange={event => setForm({ ...form, parseEffort: event.target.value })}>
             {Object.entries(EFFORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </NativeSelect>

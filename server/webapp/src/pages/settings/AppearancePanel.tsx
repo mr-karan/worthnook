@@ -70,10 +70,10 @@ function Preview({ look, theme, chosen }: { look: Look; theme: "dark" | "light";
     loadLook(look).then(() => { if (shown) setReady(true); }, () => {});
     return () => { shown = false; };
   }, [look, chosen]);
-  if (!ready) return <span className="min-h-[13rem] rounded-xl bg-muted" />;
+  if (!ready) return <span className="min-h-[13rem] rounded-md bg-muted" />;
   return (
     <span data-look={look} data-theme={theme} aria-hidden="true"
-      className="flex min-h-[13rem] overflow-hidden rounded-xl border bg-background font-sans text-sm font-normal text-foreground">
+      className="flex min-h-[13rem] overflow-clip rounded-md border bg-background font-sans text-sm font-normal text-foreground">
       <span className="flex w-10 shrink-0 flex-col items-center gap-2 border-e border-sidebar-border bg-sidebar pt-3">
         <span className="size-5 rounded-lg bg-sidebar-primary" />
         <span className="h-1 w-5 rounded-full bg-sidebar-foreground/60" />

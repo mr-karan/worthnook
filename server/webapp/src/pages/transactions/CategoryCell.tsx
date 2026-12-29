@@ -43,8 +43,7 @@ export function CategoryCell({
     <span className="inline-flex max-w-full flex-wrap items-center gap-1">
     <CategoryPicker value={categoryId} groups={groups} onChange={choose} disabled={setCategory.isPending}
       label={categoryName ?? "Uncategorised"}
-      trigger={<Button type="button" variant="ghost" size="xs"
-        className="h-auto max-w-full justify-start whitespace-normal text-start wrap-anywhere rounded-md border-0 p-0 font-normal text-muted-foreground"
+      trigger={<Button type="button" variant="quiet" size="bare-xs" className="max-w-full wrap-anywhere"
         data-empty={!categoryName || undefined} />} />
     </span>
   );

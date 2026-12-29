@@ -44,9 +44,9 @@ export function GoalsPage() {
       Compare future balances <ArrowRight aria-hidden="true" />
     </Link>
     <Dialog open={creating} onOpenChange={open => { if (!setTarget.isPending) setCreating(open); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain">
         <DialogHeader><DialogTitle>New goal</DialogTitle></DialogHeader>
-        {choices.length > 0 && <NativeSelect disabled={setTarget.isPending} aria-label="Category without a target" value={selected?.categoryId ?? ""} className="w-full" onChange={e => setSelected(choices.find(c => c.categoryId === e.target.value))}>
+        {choices.length > 0 && <NativeSelect disabled={setTarget.isPending} aria-label="Category without a target" value={selected?.categoryId ?? ""} onChange={e => setSelected(choices.find(c => c.categoryId === e.target.value))}>
           <NativeSelectOption value="">Choose a category without a target</NativeSelectOption>
           {choices.map(c => <NativeSelectOption key={c.categoryId} value={c.categoryId}>{c.categoryName}</NativeSelectOption>)}
         </NativeSelect>}
@@ -76,7 +76,7 @@ function GoalCard({ goal, investing }: { goal: Goal; investing: boolean }) {
   const projection = preview === null ? goal : trial.data?.[0];
   const required = goal.requiredCents;
   const percent = Math.min(100, Math.floor(goal.coveredCents / goal.targetCents * 100));
-  return <section className="row-span-4 grid min-w-0 grid-rows-subgrid gap-4 surface p-[clamp(1rem,2cqi,1.5rem)]" aria-label={goal.name}>
+  return <section className="row-span-4 grid min-w-0 grid-rows-subgrid gap-4 surface p-sheet" aria-label={goal.name}>
     <div className="flex items-center gap-3">
       <CategoryMark name={goal.name} className="size-11 shrink-0 rounded-xl bg-money-in-soft p-2.5 text-money-in" />
       <div className="min-w-0">

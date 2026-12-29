@@ -140,7 +140,7 @@ function PeriodControl({ rangeKey, customStart, customEnd, onRange, onCustom }: 
             }}
           >
             {RANGE_OPTIONS.map((option) => (
-              <Label key={option.key} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
+              <Label key={option.key} variant="option">
                 <RadioGroupItem value={option.key} />
                 <span>{option.label}</span>
               </Label>
@@ -176,7 +176,7 @@ function UncategorisedToggle({ uncategorizedCount, uncategorizedOnly, onToggleUn
 
 function SearchField({ search, onSearch, className }: Pick<FilterControlsProps, "search" | "onSearch"> & { className?: string }) {
   return (
-    <InputGroup className={cn("h-9 max-w-96 flex-1 max-sm:h-(--touch)", className)}>
+    <InputGroup size="input" className={cn("max-w-96 flex-1", className)}>
       <InputGroupAddon>
         <Search aria-hidden />
       </InputGroupAddon>
@@ -200,7 +200,7 @@ function ChipRadios<T extends string>({ name, value, options, onChange }: { name
       onValueChange={(next) => { if (typeof next === "string") onChange(next as T); }}
     >
       {options.map((option) => (
-        <Label key={option.key} className="flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-1.5 text-sm has-data-checked:bg-accent">
+        <Label key={option.key} variant="chip">
           <RadioGroupItem value={option.key} />
           <span>{option.label}</span>
         </Label>
@@ -257,7 +257,7 @@ export function FilterControls(props: FilterControlsProps) {
             <SheetHeader>
               <SheetTitle>Filters</SheetTitle>
             </SheetHeader>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6">
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6">
               <SheetSection title="Period">
                 <ChipRadios name="Period" value={rangeKey} options={RANGE_OPTIONS} onChange={onRange} />
                 {rangeKey === "custom" ? <CustomDates customStart={customStart} customEnd={customEnd} onCustom={onCustom} /> : null}

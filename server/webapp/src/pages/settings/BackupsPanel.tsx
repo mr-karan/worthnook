@@ -33,9 +33,9 @@ function BackupsForm({ userId, saved }: { userId: string; saved: ServerSettings[
     });
   }
 
-  return <ServerForm busy={busy} message={message} action="Save" onSave={submit}>
+  return <ServerForm id="backups" busy={busy} message={message} action="Save" onSave={submit}>
     <SettingsField id="backup-every" label="Back up">
-      <NativeSelect id="backup-every" className="w-full" value={hours} disabled={busy !== null} onChange={event => setHours(Number(event.target.value))}>
+      <NativeSelect id="backup-every" value={hours} disabled={busy !== null} onChange={event => setHours(Number(event.target.value))}>
         {Object.entries(choices).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </NativeSelect>
     </SettingsField>

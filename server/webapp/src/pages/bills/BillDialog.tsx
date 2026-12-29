@@ -109,7 +109,7 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
             ? "This is a forecast. Log the deposit when it arrives to include it in your budget."
             : "A bill repeats on its schedule. Mark it paid to book the payment and move it to the next date."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="-mx-6 flex min-h-0 flex-col overflow-y-auto px-6">
+        <form onSubmit={submit} className="-mx-6 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-6">
           <FieldGroup className="gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={shown("name") ? true : undefined}>
@@ -134,7 +134,7 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
               </Field>
               <Field>
                 <FieldLabel htmlFor="bill-cadence">Repeats</FieldLabel>
-                <NativeSelect id="bill-cadence" className="w-full" value={cadence} disabled={busy} onChange={(e) => setCadence(e.target.value as BillCadence)}>
+                <NativeSelect id="bill-cadence" value={cadence} disabled={busy} onChange={(e) => setCadence(e.target.value as BillCadence)}>
                   {CADENCES.map((value) => <NativeSelectOption key={value} value={value}>{CADENCE_LABEL[value]}</NativeSelectOption>)}
                 </NativeSelect>
               </Field>
@@ -175,10 +175,10 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
             </>}
             {failure ? <p role="alert" className="text-sm text-destructive">{failure}</p> : null}
           </FieldGroup>
-          <DialogFooter className="mt-6 flex-row items-center sm:justify-between">
+          <DialogFooter variant="split" className="mt-6">
             {bill ? (
               <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) { remove.reset(); setConfirming(open); } }}>
-                <AlertDialogTrigger render={<Button type="button" variant="ghost" className="text-destructive" disabled={busy} />}>Delete</AlertDialogTrigger>
+                <AlertDialogTrigger render={<Button type="button" variant="danger" disabled={busy} />}>Delete</AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete {bill.name}?</AlertDialogTitle>

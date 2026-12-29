@@ -83,7 +83,7 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
   const body = <AssistantBody onClose={() => onOpenChange(false)} />;
   if (isDesktop) {
     return open ? (
-      <aside aria-label="Assistant" className="my-2.5 mr-2.5 flex w-[25rem] shrink-0 flex-col overflow-hidden rounded-dialog border bg-card shadow-xs dark:shadow-none">
+      <aside aria-label="Assistant" className="my-2.5 me-2.5 flex w-[25rem] shrink-0 flex-col overflow-clip rounded-dialog border bg-card shadow-xs dark:shadow-none">
         {body}
       </aside>
     ) : null;
@@ -155,7 +155,7 @@ function AssistantBody({ onClose }: { onClose: () => void }) {
                       {turn.tools.length > 0 ? (
                         <span className="flex flex-wrap gap-1" aria-label="Looked up">
                           {turn.tools.map((label, toolIndex) => (
-                            <Badge key={toolIndex} variant="outline" className="font-mono text-[0.6875rem] font-normal text-muted-foreground">{label}</Badge>
+                            <Badge key={toolIndex} variant="outline" className="font-mono text-2xs font-normal text-muted-foreground">{label}</Badge>
                           ))}
                         </span>
                       ) : null}
@@ -177,7 +177,7 @@ function AssistantBody({ onClose }: { onClose: () => void }) {
           <div className="shrink-0 border-t p-3">
             <PromptInput onSubmit={submit}>
               <PromptInputTextarea ref={promptRef} aria-label="Message the assistant" placeholder="Ask about your spending, plan or bills"
-                value={draft} onChange={(event) => setDraft(event.target.value)} className="min-h-(--touch) py-3 text-sm md:text-sm" />
+                value={draft} onChange={(event) => setDraft(event.target.value)} size="sm" className="min-h-(--touch)" />
               <PromptInputFooter className="pt-0">
                 <span className="text-xs text-muted-foreground max-lg:invisible"><Kbd>⌘J</Kbd> to close</span>
                 {busy ? (

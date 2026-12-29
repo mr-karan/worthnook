@@ -43,9 +43,9 @@ export function TagsInput({ id, value, onChange, disabled }: {
           placeholder="Goa trip" render={<Input />} />
         <Autocomplete.Portal>
           {/* Above the field, because the buttons that save are right below it. */}
-          <Autocomplete.Positioner side="top" sideOffset={4} className="isolate z-50 outline-none">
+          <Autocomplete.Positioner side="top" sideOffset={4} className="isolate z-overlay">
             <Autocomplete.Popup className="w-(--anchor-width) rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
-              <Autocomplete.List aria-label="Tag suggestions" className="max-h-64 overflow-y-auto">
+              <Autocomplete.List aria-label="Tag suggestions" className="max-h-64 overflow-y-auto overscroll-contain">
                 {(name: string) => <Autocomplete.Item key={name} value={name}
                   className="truncate rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground">
                   {name}

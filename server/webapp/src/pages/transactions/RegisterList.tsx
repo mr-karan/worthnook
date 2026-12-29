@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { CategoryCell } from "./CategoryCell";
-import { monthHeaderLabel, type CatGroup, type RegisterBlock } from "./filters";
+import { formatRegisterDate, monthHeaderLabel, type CatGroup, type RegisterBlock } from "./filters";
 import {
   dayHeading,
   formatTimeOfDay,
@@ -68,24 +68,24 @@ export function RowAmount({ cents, flow, className }: { cents: number; flow: Row
 export const PENDING_HINT = "Your bank has not posted this yet. Click when it shows in your bank.";
 
 /** A clock until the bank posts the row, empty when cleared. */
-export function RowState({ transaction }: { transaction: Transaction }) {
+export function RowState({ transaction, title }: { transaction: Transaction; title: string }) {
   if (transaction.cleared) return <span data-row-state="cleared" aria-hidden="true" className="inline-block size-4 shrink-0" />;
-  return <PendingState id={transaction.id} />;
+  return <PendingState id={transaction.id} description={`${title}, ${rowDescription(transaction)}`} />;
 }
 
-function PendingState({ id }: { id: string }) {
+function PendingState({ id, description }: { id: string; description: string }) {
   const update = useUpdateTransaction();
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<button type="button" data-row-state="pending" aria-label="Pending. Mark cleared" disabled={update.isPending}
+        render={<button type="button" data-row-state="pending" aria-label="Pending. Mark cleared" aria-description={description} disabled={update.isPending}
           onClick={(event) => {
             event.stopPropagation();
             update.mutate({ id, patch: { cleared: true } }, {
               onError: (error) => toast.add({ title: error.message, type: "error" }),
             });
           }}
-          className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50")} />}>
+          className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-ring after:absolute after:-inset-1 hover:text-foreground disabled:opacity-50")} />}>
         <Clock className="size-3.5" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>Pending. {PENDING_HINT}</TooltipContent>
@@ -99,6 +99,12 @@ export function rowTitle(txn: Transaction, accountName: (id: string) => string):
   const counterpart = txn.transferAccountId ? accountName(txn.transferAccountId) : "";
   if (!counterpart) return "Transfer";
   return txn.amountCents > 0 ? `Transfer from ${counterpart}` : `Transfer to ${counterpart}`;
+}
+
+/** Tells apart rows that share a payee, for someone who hears one button at a time. */
+export function rowDescription(txn: Transaction): string {
+  const sign = txn.amountCents < 0 ? MINUS : txn.amountCents > 0 ? "+" : "";
+  return `${formatRegisterDate(txn.date, { day: "numeric", month: "long", year: "numeric" })}, ${sign}${fmtCents(Math.abs(txn.amountCents))}`;
 }
 
 function RowMark({ txn, categoryLabel, className }: {
@@ -118,7 +124,7 @@ export interface SelectionApi {
   setMany: (ids: string[], selected: boolean) => void;
 }
 
-export const ABOVE_ROW = "relative z-10";
+export const ABOVE_ROW = "relative z-raised";
 
 export function RegisterList({
   title,
@@ -181,7 +187,7 @@ export function RegisterList({
             <span className="min-w-0">Payee</span>
             <span>Category</span>
           </> : null}
-          <span className="ml-auto flex items-center justify-end gap-3 tabular-nums">
+          <span className="ms-auto flex items-center justify-end gap-3 tabular-nums">
             <span>{count}</span>
             {categoryColumn ? <span>Amount</span> : null}
           </span>
@@ -227,8 +233,8 @@ const HEADING_TAG = { 3: "h3", 4: "h4", 5: "h5" } as const;
 function DayHeading({ date, today, netCents, level }: { date: string; today: string | null; netCents: number | null; level: 3 | 4 | 5 }) {
   const Heading = HEADING_TAG[level];
   return (
-    <div className="sticky top-0 z-20 flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-[13px]">
-      <Heading data-register-day tabIndex={-1} className="font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring">{dayHeading(date, today)}</Heading>
+    <div className="sticky top-0 z-heading flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-sm">
+      <Heading data-register-day tabIndex={-1} className="rounded-sm font-bold focus-ring">{dayHeading(date, today)}</Heading>
       {netCents === null ? null : <Money cents={netCents} className={cn("font-medium", netTone(netCents))} />}
     </div>
   );
@@ -317,7 +323,7 @@ function sameRowProps(a: RegisterRowProps, b: RegisterRowProps): boolean {
 }
 
 const CHECKBOX_SLOT =
-  "flex items-center justify-center [@media(hover:hover)]:absolute [@media(hover:hover)]:inset-0 [@media(hover:hover)]:z-10 [@media(hover:hover)]:rounded-full [@media(hover:hover)]:border [@media(hover:hover)]:border-input [@media(hover:hover)]:bg-background [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/media:opacity-100 [@media(hover:hover)]:group-focus-within/media:opacity-100 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-100";
+  "flex items-center justify-center [@media(hover:hover)]:absolute [@media(hover:hover)]:inset-0 [@media(hover:hover)]:z-raised [@media(hover:hover)]:rounded-full [@media(hover:hover)]:border [@media(hover:hover)]:border-input [@media(hover:hover)]:bg-background [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/media:opacity-100 [@media(hover:hover)]:group-focus-within/media:opacity-100 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-100";
 const AVATAR_UNDER_CHECKBOX =
   "transition-opacity [@media(hover:hover)]:group-hover/media:opacity-0 [@media(hover:hover)]:group-focus-within/media:opacity-0 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-0";
 
@@ -388,8 +394,9 @@ const Row = memo(function Row({
         <ItemTitle className="max-w-full">
           <button
             type="button"
-            className="min-w-0 wrap-anywhere text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            className="min-w-0 wrap-anywhere text-start after:absolute after:inset-0 outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
             aria-label={`Transaction details for ${title}`}
+            aria-description={rowDescription(txn)}
             onClick={() => onTransactionDetails(txn)}
           >
             {title}
@@ -403,9 +410,9 @@ const Row = memo(function Row({
 
       {categoryColumn ? <div data-slot="register-category" className={CATEGORY_COLUMN}>{category}</div> : null}
 
-      <ItemActions className="ml-auto shrink-0 gap-1.5">
+      <ItemActions className="ms-auto shrink-0 gap-1.5">
         <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} />
-        <RowState transaction={txn} />
+        <RowState transaction={txn} title={title} />
       </ItemActions>
     </Item>
   );

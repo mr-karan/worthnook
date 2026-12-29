@@ -83,7 +83,7 @@ function SourceDetails({ transaction }: { transaction: Transaction }) {
   return (
     <Collapsible data-slot="txn-facts" className="text-sm" open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
-        render={<Button variant="ghost" size="sm" className="group/details -ml-2.5 text-muted-foreground" />}
+        render={<Button variant="quiet" size="sm" className="group/details -ms-2.5" />}
       >
         Details
         <ChevronDown data-icon="inline-end" aria-hidden="true" className="transition-transform group-data-[panel-open]/details:rotate-180" />
@@ -305,15 +305,15 @@ export function TransactionDetailDialog({
           aria-describedby="txn-dialog-summary"
           className="flex max-h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[32rem]"
         >
-          <DialogHeader className="gap-3 border-b py-5 pr-14 pl-6">
+          <DialogHeader className="gap-3 border-b py-5 pe-14 ps-6">
             <div className="flex min-w-0 flex-col gap-1.5">
-                <DialogTitle id="txn-dialog-title" className="line-clamp-2 leading-snug break-words">{title}</DialogTitle>
+                <DialogTitle id="txn-dialog-title" className="line-clamp-2 break-words">{title}</DialogTitle>
                 <RowAmount cents={committed.amountCents} flow={flow} className="self-start text-2xl leading-tight" />
                 <DialogDescription
                   id="txn-dialog-summary"
-                  className="overflow-hidden text-xs tabular-nums"
+                  className="overflow-hidden tabular-nums"
                 >
-                  <span className="-ml-4 flex flex-wrap items-center">
+                  <span className="-ms-4 flex flex-wrap items-center text-xs">
                     {summaryParts.map((part) => (
                       <span key={part} className="inline-flex items-center gap-1 whitespace-nowrap before:w-3 before:text-center before:content-['·']">
                         {part}
@@ -321,7 +321,7 @@ export function TransactionDetailDialog({
                     ))}
                   </span>
                 </DialogDescription>
-                <Button type="button" variant="ghost" size="xs" className="-ml-2 self-start text-muted-foreground"
+                <Button type="button" variant="quiet" size="xs" className="-ms-2 self-start"
                   disabled={update.isPending} onClick={toggleCleared}>
                   {committed.cleared ? "Mark uncleared" : "Mark cleared"}
                 </Button>
@@ -335,7 +335,7 @@ export function TransactionDetailDialog({
               save();
             }}
           >
-            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 py-5">
               <TransactionFields
                 idPrefix="transaction"
                 disabled={mutating}
@@ -380,12 +380,11 @@ export function TransactionDetailDialog({
                 <SourceDetails transaction={committed} />
               </div>
             </div>
-            <DialogFooter className="flex-row flex-wrap items-center justify-between gap-y-1 border-t px-6 py-3 sm:justify-between">
+            <DialogFooter variant="split" className="gap-y-1 border-t px-6 py-3">
               <div className="flex items-center gap-1">
                 <Button
                   type="button"
-                  variant="ghost"
-                  className="text-destructive"
+                  variant="danger"
                   disabled={mutating}
                   onClick={() => {
                     setDeleteError(null);
@@ -395,7 +394,7 @@ export function TransactionDetailDialog({
                   <Trash2 data-icon="inline-start" aria-hidden="true" /> Delete
                 </Button>
               </div>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ms-auto flex items-center gap-2">
                 <Button type="button" variant="ghost" disabled={mutating} onClick={() => onOpenChange(false)}>
                   Cancel
                 </Button>

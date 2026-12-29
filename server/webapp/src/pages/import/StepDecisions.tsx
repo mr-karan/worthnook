@@ -176,7 +176,7 @@ export function StepDecisions({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="focus-ring rounded-sm">
             Decisions
           </h2>
         </CardTitle>
@@ -248,7 +248,7 @@ export function StepDecisions({
                     </div>
                     <NativeSelect
                       id={selectId}
-                      className="w-full sm:w-64"
+                      className="sm:w-64"
                       value={value}
                       aria-invalid={decision.mode === "undecided" || undefined}
                       onChange={event => {
@@ -350,7 +350,7 @@ export function StepDecisions({
               <h3 id="dec-bad-rows-heading" className="text-sm font-semibold">
                 Rows that can’t be read ({badRows.length.toLocaleString()})
               </h3>
-              <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onBackToFile}>
+              <Button type="button" variant="link" size="inline" onClick={onBackToFile}>
                 Change file settings
               </Button>
             </div>
@@ -493,7 +493,7 @@ export function StepDecisions({
 
         {previewBusy && <p role="status" className="text-sm text-muted-foreground">Updating preview…</p>}
       </CardContent>
-      <CardFooter className="flex-wrap justify-between gap-2 border-t [.border-t]:pt-3">
+      <CardFooter className="flex-wrap justify-between gap-2 border-t">
         <Button type="button" variant="ghost" onClick={onBack}>Back</Button>
         <Button type="button" disabled={!canContinue || previewBusy} onClick={onContinue}>
           Continue to preview
@@ -525,7 +525,7 @@ function InflowControlFields({
         <NativeSelect
           id={`${idBase}-kind`}
           aria-label="Income or refund"
-          className="w-full"
+         
           value={value.kind}
           onChange={event => {
             const kind = event.target.value as "" | "income" | "refund";
@@ -546,7 +546,7 @@ function InflowControlFields({
         <NativeSelect
           id={`${idBase}-cat`}
           aria-label="Category"
-          className="w-full"
+         
           disabled={!value.kind}
           value={selectVal}
           onChange={event => {
@@ -829,7 +829,7 @@ function TransferGroupCard({
               </div>
               <NativeSelect
                 id={selectId}
-                className="w-full sm:w-60"
+                className="sm:w-60"
                 value={val}
                 onChange={event => {
                   const chosen = event.target.value;

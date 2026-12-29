@@ -20,11 +20,11 @@ export function TopBar({ onOpenQuickAdd, assistantOpen, onToggleAssistant }: {
 }) {
   return (
     <div className="ms-auto flex items-center gap-1 lg:ms-0 lg:gap-2">
-      {onOpenQuickAdd && <Button onClick={onOpenQuickAdd} className="h-10 flex-1 rounded-lg">
+      {onOpenQuickAdd && <Button onClick={onOpenQuickAdd} size="lg" className="flex-1">
         <Plus aria-hidden="true" />
         Log expense
       </Button>}
-      {onToggleAssistant && <Button variant="outline" size="icon" onClick={onToggleAssistant} className="rounded-xl"
+      {onToggleAssistant && <Button variant="outline" size="icon" onClick={onToggleAssistant}
         aria-pressed={assistantOpen} aria-label="Assistant" aria-keyshortcuts="Meta+J Control+J" title="Assistant (⌘J or Ctrl+J)">
         <Sparkles />
       </Button>}

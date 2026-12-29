@@ -28,7 +28,7 @@ function PromptInput({
       }}
       {...props}
     >
-      <InputGroup className="overflow-hidden rounded-xl bg-card">{children}</InputGroup>
+      <InputGroup className="overflow-clip">{children}</InputGroup>
     </form>
   )
 }
@@ -38,13 +38,15 @@ function PromptInputTextarea({
   className,
   onKeyDown,
   onChange,
+  size = "lg",
   ...props
-}: React.ComponentProps<"textarea">) {
+}: React.ComponentProps<typeof InputGroupTextarea>) {
   return (
     <InputGroupTextarea
       name="message"
       rows={1}
-      className={cn("min-h-16 px-5 py-5 text-xl md:text-xl", className)}
+      size={size}
+      className={className}
       onKeyDown={(event) => {
         onKeyDown?.(event)
         if (event.defaultPrevented || event.key !== "Enter" || event.nativeEvent.isComposing) return
@@ -84,9 +86,9 @@ function PromptInputSubmit({
     <InputGroupButton
       type="submit"
       variant="default"
-      size="icon-sm"
+      size="icon-round"
       aria-busy={pending || undefined}
-      className={cn("rounded-full", className)}
+      className={className}
       {...props}
     >
       {children ?? (pending

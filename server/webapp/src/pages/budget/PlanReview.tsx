@@ -56,7 +56,7 @@ function Consequences({ result, adjust }: { result: PlanPreview; adjust?: () => 
     </p>}
     <div className="flex flex-wrap items-center justify-between gap-1">
       <h3 className="eyebrow">{purchase ? "Available after purchase" : "After funding"}</h3>
-      {adjust && <Button variant="link" size="sm" className="px-0" onClick={adjust}>Adjust amounts</Button>}
+      {adjust && <Button variant="link" size="flush" onClick={adjust}>Adjust amounts</Button>}
     </div>
     {(changes.length > 0 || scenario.kind === "payday") && <dl className="divide-y rounded-xl border bg-card px-3">
       {result.readyBeforeCents !== result.readyAfterCents || scenario.kind === "payday"
@@ -171,7 +171,7 @@ function AssignmentEditor({ categories, draft, onEdit }: {
         {!amount.ok && <span className="col-span-2 text-xs text-destructive">{majorUnitErrorText(amount.error, currencyMinorDigits())}</span>}
       </label>;
     })}
-    {categories.some(c => draft[c.categoryId] === undefined) && <NativeSelect className="w-full" aria-label="Add another category" value="" onChange={event => {
+    {categories.some(c => draft[c.categoryId] === undefined) && <NativeSelect aria-label="Add another category" value="" onChange={event => {
       const category = categories.find(c => c.categoryId === event.target.value);
       if (category) onEdit({ ...draft, [category.categoryId]: formatMajorUnits(category.assignedCents) });
     }}>
@@ -251,25 +251,25 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
             : (move || review.kind === "purchase") && <>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                 <label className="grid min-w-0 gap-1.5 font-medium">Amount ({currencySymbol()})
-                  <Input autoFocus inputMode="decimal" placeholder="0" className="h-12 text-xl font-semibold tabular-nums md:text-xl"
+                  <Input autoFocus inputMode="decimal" placeholder="0" variant="lead"
                     value={amount} aria-invalid={!!amount && !reading.ok} onChange={e => setAmount(e.target.value)} />
                   {amount && !reading.ok && <span className="text-xs text-destructive">{majorUnitErrorText(reading.error, currencyMinorDigits())}</span>}
                 </label>
                 {review.kind === "purchase" && <label className="grid gap-1.5">Set aside for
-                  <NativeSelect className="[&_select]:h-12" value={months} onChange={e => setMonths(Number(e.target.value))}>
+                  <NativeSelect size="lg" className="w-fit" value={months} onChange={e => setMonths(Number(e.target.value))}>
                     <option value={1}>Once</option>
                     {Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 2}>{i + 2} months</option>)}
                   </NativeSelect>
                 </label>}
               </div>
               <label className="grid min-w-0 gap-1.5">{move ? "To" : "Category"}
-                <NativeSelect className="w-full" value={to} onChange={e => setTo(e.target.value)}>
+                <NativeSelect value={to} onChange={e => setTo(e.target.value)}>
                   <option value="">Choose a category…</option>
                   {categories.map(c => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
                 </NativeSelect>
               </label>
               <label className="grid min-w-0 gap-1.5">{move ? "From" : "Cover any gap from"}
-                <NativeSelect className="w-full" value={from} onChange={e => setFrom(e.target.value)}>
+                <NativeSelect value={from} onChange={e => setFrom(e.target.value)}>
                   <option value={AUTO}>Unassigned, then other categories</option>
                   <option value={READY}>Ready to Assign · {fmtCents(plan.readyToAssign)}</option>
                   {all.map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>
@@ -290,14 +290,14 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
                 {purchase && review.kind === "proposal" && <p>Purchase · <strong>{fmtCents(purchase.amountCents)}</strong> in {all.find(c => c.categoryId === purchase.categoryId)?.categoryName}</p>}
                 <Consequences result={result} adjust={!draft && review.kind === "payday"
                   ? () => { apply.reset(); setDraft(toDraft(result.changes)); } : undefined} />
-                {review.kind === "purchase" && !comparison && <Button variant="link" size="sm" className="justify-self-start px-0"
+                {review.kind === "purchase" && !comparison && <Button variant="link" size="flush" className="justify-self-start"
                   onClick={() => setComparison(result)}>Pin this price to compare</Button>}
               </>}
             </>}
         </fieldset>
         {apply.isError && <p role="alert" className="text-destructive">{apply.error.message}</p>}
       </div>
-      <DialogFooter className="flex-row flex-wrap justify-end border-bs bg-muted/40 px-5 py-3">
+      <DialogFooter variant="bar" className="px-5 py-3">
         <Button variant="outline" disabled={apply.isPending} onClick={onClose}>{review.kind === "proposal" ? "Discard" : "Cancel"}</Button>
         {(apply.isError || preview.isError) && !badLink
           ? <Button onClick={() => { apply.reset(); setChoice(null); void preview.refetch(); }} disabled={preview.isFetching}>Refresh preview</Button>

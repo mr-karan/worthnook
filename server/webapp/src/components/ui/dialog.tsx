@@ -26,7 +26,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-(--scrim) duration-(--motion-quick) supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-overlay bg-(--scrim) duration-(--motion-quick) supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -61,8 +61,8 @@ function DialogContent({
       <DialogPopup
         data-slot="dialog-content"
         className={cn(
-          "touch-form fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] [max-block-size:calc(100dvh-2rem)] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-6 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-(--motion-quick) outline-none sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          showCloseButton && "[&_[data-slot=dialog-header]]:pr-10",
+          "touch-form fixed top-1/2 left-1/2 z-overlay grid w-full max-w-[calc(100%-2rem)] [max-block-size:calc(100dvh-2rem)] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-6 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-(--motion-quick) outline-none sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          showCloseButton && "[&_[data-slot=dialog-header]]:pe-10",
           className
         )}
         {...props}
@@ -74,7 +74,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-4 right-4 bg-secondary"
+                className="absolute top-4 end-4 bg-secondary"
                 size="icon-sm"
               />
             }
@@ -99,12 +99,21 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+const footerVariants = {
+  default: "flex-col-reverse sm:flex-row sm:justify-end",
+  /** What removes the thing at one end, what saves it at the other. */
+  split: "flex-row flex-wrap items-center justify-between",
+  /** Under a body that scrolls. */
+  bar: "flex-row flex-wrap justify-end border-bs bg-muted/40",
+}
+
+function DialogFooter({ className, variant = "default", ...props }: React.ComponentProps<"div"> & { variant?: keyof typeof footerVariants }) {
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex gap-2",
+        footerVariants[variant],
         className
       )}
       {...props}

@@ -15,7 +15,7 @@ export function AuthShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="valley flex min-h-24 items-start justify-between gap-3 bg-panel p-4 text-panel-foreground lg:min-h-0 lg:justify-end lg:bg-transparent lg:text-foreground lg:before:hidden">
           <div className="lg:hidden"><Brand /></div>
-          <ThemeToggle iconOnly className="max-lg:bg-panel max-lg:text-panel-foreground" />
+          <ThemeToggle iconOnly className="max-lg:bg-panel" />
         </header>
         <Outlet />
       </div>

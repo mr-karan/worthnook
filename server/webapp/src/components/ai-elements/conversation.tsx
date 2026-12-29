@@ -13,7 +13,7 @@ function Conversation({ className, children, ...props }: React.ComponentProps<"d
       ref={ref}
       role="log"
       data-slot="conversation"
-      className={cn("relative min-h-0 flex-1 overflow-y-auto", className)}
+      className={cn("relative min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
       onScroll={(event) => {
         const node = event.currentTarget
         following.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48

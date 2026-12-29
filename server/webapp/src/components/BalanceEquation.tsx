@@ -19,7 +19,7 @@ export function BalanceEquation({ terms, result, size, label }: {
 }) {
   if (size === "inline") {
     return (
-      <p aria-label={label} data-slot="balance-equation" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm opacity-80">
+      <p aria-label={label} data-slot="balance-equation" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-current/80">
         {terms.map((term) => (
           <Fragment key={term.label}>
             {term.operator ? <Operator symbol={term.operator} /> : null}
@@ -52,7 +52,7 @@ function StatTerm({ term, total = false }: { term: EquationTerm; total?: boolean
     <div className={cn("flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-1.5",
       total && "border-t border-foreground/70 pt-1 sm:border-0 sm:pt-0")}>
       <span className="eyebrow">
-        {phoneOperator ? <span className="mr-1.5 sm:hidden">{phoneOperator}</span> : null}
+        {phoneOperator ? <span className="me-1.5 sm:hidden">{phoneOperator}</span> : null}
         {term.label}
       </span>
       <span className={cn("figure text-xl sm:text-3xl", term.tone)}>{fmtCents(term.cents)}</span>
@@ -62,7 +62,7 @@ function StatTerm({ term, total = false }: { term: EquationTerm; total?: boolean
 
 function Operator({ symbol, stat = false }: { symbol: string; stat?: boolean }) {
   return (
-    <span className={cn(stat ? "figure pb-0.5 text-2xl text-muted-foreground sm:text-3xl" : "opacity-80")}>
+    <span className={cn(stat ? "figure pb-0.5 text-2xl text-muted-foreground sm:text-3xl" : "text-current/80")}>
       {` ${symbol} `}
     </span>
   );

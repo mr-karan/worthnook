@@ -112,7 +112,7 @@ export function Standing({ data }: { data?: Bootstrap }) {
           {focus ? fmtCents(spending.availableCents) + " for everyday spending through " + formatPeriodDate(spending.through) : "How we calculate this"}
         </summary>
         <div className="grid gap-2 pbs-2">
-          <p>{fmtCents(spending.everydayCents)} across categories without a dated goal, bill or card payment. We hold back any shortfall in the plan and exclude future income and unassigned cash.</p>
+          <p className="text-pretty">{fmtCents(spending.everydayCents)} across categories without a dated goal, bill or card payment. We hold back any shortfall in the plan and exclude future income and unassigned cash.</p>
           <p>Lowest planned balances through {formatPeriodDate(spending.through)} before new spending</p>
           {spending.accounts.map((a, i) => <p key={i} className="flex flex-wrap justify-between gap-2"><span className="wrap-anywhere">{a.name}</span><strong>{lowBalance(a.lowCents)}</strong></p>)}
           <Link className="focus-ring inline-flex items-center underline active:opacity-75" to="/budget">Check category balances</Link>
@@ -213,7 +213,7 @@ function NeedsAction({ data, envelopes, overspent, showPayday, leadBill }: {
   const more = [...rows, ...covered].slice(visible.length);
   return (
     <div className="flex min-w-0 flex-col gap-2 surface p-5" data-slot="standing-actions">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="sheet-title">{rows.length ? "What needs action" : "Coming up"}</h3>
         <span className="text-xs text-muted-foreground">Today · {formatPeriodDate(data.today)}</span>
       </div>

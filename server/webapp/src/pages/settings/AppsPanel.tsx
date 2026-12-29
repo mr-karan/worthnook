@@ -63,7 +63,7 @@ function AppForm({ app, busy, submit, cancel }: {
   }}>
     <SettingsField id={`${id}-name`} label="App name"><Input required id={`${id}-name`} name="name" defaultValue={app?.name} /></SettingsField>
     {areas.map(([area, { label, hint, readOnly }]) => <SettingsField key={area} id={`${id}-${area}`} label={label} hint={hint}>
-      <NativeSelect id={`${id}-${area}`} className="w-full" aria-describedby={`${id}-${area}-help`} value={access[area] ?? ""} onChange={event => {
+      <NativeSelect id={`${id}-${area}`} aria-describedby={`${id}-${area}-help`} value={access[area] ?? ""} onChange={event => {
         const { [area]: _, ...rest } = access;
         setAccess(event.target.value ? { ...rest, [area]: event.target.value as Level } : rest);
       }}>

@@ -205,7 +205,7 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
         {kind === "monthly" ? (
           <Field>
             <FieldLabel htmlFor="target-due-day">By</FieldLabel>
-            <NativeSelect id="target-due-day" className="w-full" value={dueDay} onChange={(event) => setDueDay(event.target.value)}>
+            <NativeSelect id="target-due-day" value={dueDay} onChange={(event) => setDueDay(event.target.value)}>
               <NativeSelectOption value="">End of the month</NativeSelectOption>
               {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
                 <NativeSelectOption key={day} value={String(day)}>The {ordinal(day)}</NativeSelectOption>
@@ -216,7 +216,7 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
         {kind === "weekly" ? (
           <Field>
             <FieldLabel htmlFor="target-weekday">Every</FieldLabel>
-            <NativeSelect id="target-weekday" className="w-full" value={weekday} onChange={(event) => setWeekday(event.target.value)}>
+            <NativeSelect id="target-weekday" value={weekday} onChange={(event) => setWeekday(event.target.value)}>
               {Array.from({ length: 7 }, (_, day) => (
                 <NativeSelectOption key={day} value={String(day)}>{weekdayName(day)}</NativeSelectOption>
               ))}
@@ -238,7 +238,7 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
             </Field>
             <Field>
               <FieldLabel htmlFor="target-repeat">Repeat</FieldLabel>
-              <NativeSelect id="target-repeat" className="w-full" value={repeat} onChange={(event) => setRepeat(event.target.value)}>
+              <NativeSelect id="target-repeat" value={repeat} onChange={(event) => setRepeat(event.target.value)}>
                 {REPEAT_OPTIONS.map((option) => <NativeSelectOption key={option.value} value={option.value}>{option.label}</NativeSelectOption>)}
               </NativeSelect>
             </Field>
@@ -246,7 +246,7 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
         ) : null}
         <Field>
           <FieldLabel htmlFor="target-start">Starts</FieldLabel>
-          <NativeSelect id="target-start" className="w-full" value={startMonth} onChange={(event) => {
+          <NativeSelect id="target-start" value={startMonth} onChange={(event) => {
             setStartMonth(event.target.value);
             if (event.target.value > endMonth) setEndMonth("");
           }}>
@@ -256,14 +256,14 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
         </Field>
         <Field>
           <FieldLabel htmlFor="target-end">Last month</FieldLabel>
-          <NativeSelect id="target-end" className="w-full" value={endMonth} onChange={(event) => setEndMonth(event.target.value)}>
+          <NativeSelect id="target-end" value={endMonth} onChange={(event) => setEndMonth(event.target.value)}>
             <NativeSelectOption value="">No end</NativeSelectOption>
             {monthsFrom(startMonth || month, initial?.endMonth).map((option) => <NativeSelectOption key={option} value={option}>{titleOf(option)}</NativeSelectOption>)}
           </NativeSelect>
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-2">
-        {initial ? <Button variant="ghost" className="text-destructive" disabled={clearTarget.isPending} onClick={remove}>Remove</Button> : null}
+        {initial ? <Button variant="danger" disabled={clearTarget.isPending} onClick={remove}>Remove</Button> : null}
         <Button variant="outline" className="ms-auto" disabled={setTarget.isPending} onClick={onDone}>Cancel</Button>
         <Button disabled={setTarget.isPending} onClick={save}>Save</Button>
       </div>

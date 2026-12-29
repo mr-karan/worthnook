@@ -20,7 +20,7 @@ export function App() {
     <ThemeProvider>
       <div className={demo ? "[--demo-banner-height:2.25rem]" : undefined}>
         {demo ? (
-          <div className="sticky inset-bs-0 z-40 flex h-9 items-center justify-center bg-money-in-soft px-2 text-center text-xs font-semibold text-foreground">
+          <div className="sticky inset-bs-0 z-banner flex h-9 items-center justify-center bg-money-in-soft px-2 text-center text-xs font-semibold text-foreground">
             Shared demo · Sample data resets nightly
           </div>
         ) : null}

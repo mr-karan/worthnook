@@ -6,6 +6,8 @@
 /* A class named only in a test is not used by the app. */
 @source not "./**/*.test.*";
 @source not "./test";
+@source not "../plumber.config.ts";
+@source not "../.plumber";
 
 /* Bind the shadcn dark variant to `data-theme` on <html> so the toggle drives both style layers. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -41,15 +43,12 @@
     --shadow-xl: var(--lift-dialog);
     --blur-sm: var(--scrim-blur);
     --spacing-touch: var(--touch);
-    --spacing-bar: var(--bar);
     --spacing-bar-thin: var(--bar-thin);
     --spacing-bar-thick: var(--bar-thick);
     --default-transition-duration: var(--motion);
 
-    --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
@@ -185,6 +184,21 @@
     & > * { border-radius: var(--radius-full); }
 }
 
+/* Rows gap-1 apart. Each reaches halfway into the gap, so a click between two rows still lands on one. */
+@utility touching-rows {
+    & > * {
+        position: relative;
+        isolation: isolate;
+    }
+    & > *::before {
+        content: "";
+        position: absolute;
+        inset-block: calc(var(--spacing) * -0.5);
+        inset-inline: 0;
+        z-index: -1;
+    }
+}
+
 /* A row of views or filters. The chosen one has aria-current, aria-pressed or data-active. */
 @utility view-strip {
     border-radius: var(--radius-xl);
@@ -213,7 +227,7 @@
 
     /* Set while the phone bottom bar is mounted so fixed overlays outside the shell (toast viewport) clear it. */
     :root[data-bottom-bar] {
-        --bottom-inset: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+        --bottom-inset: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
     }
 
     /* Set for the moment a look or shade changes, so the page does not fade from one to the other. */
@@ -370,7 +384,7 @@
     .plan-filters:has(input:is(:focus, :not(:placeholder-shown))) {
         & > button { display: none; }
         & label, & input { inline-size: 100%; }
-        & input { padding-inline-end: 0.75rem; }
+        & input { padding-inline-end: calc(var(--spacing) * 3); }
         & input::placeholder { color: var(--muted-foreground); }
     }
 }
@@ -426,10 +440,10 @@ details[open] > summary::after {
         inset: auto 0 var(--keyboard, 0px);
         inline-size: 100%;
         max-inline-size: none;
-        max-block-size: calc(100dvh - var(--keyboard, 0px) - env(safe-area-inset-top) - 1.5rem);
+        max-block-size: calc(100dvh - var(--keyboard, 0px) - env(safe-area-inset-top, 0px) - 1.5rem);
         translate: none;
         /* Keeps the last button above the home indicator, whatever padding the dialog has. */
-        border-block-end: max(0px, calc(env(safe-area-inset-bottom) - var(--keyboard, 0px))) solid transparent;
+        border-block-end: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard, 0px))) solid transparent;
         border-end-start-radius: 0;
         border-end-end-radius: 0;
         transition: translate var(--motion-quick);
@@ -437,19 +451,19 @@ details[open] > summary::after {
         &::before {
             content: "";
             position: absolute;
-            inset-block-start: 0.375rem;
+            inset-block-start: calc(var(--spacing) * 1.5);
             inset-inline: 0;
             margin-inline: auto;
             inline-size: 2.25rem;
             block-size: 0.25rem;
-            border-radius: 1rem;
+            border-radius: var(--radius-full);
             background: var(--control-border);
         }
 
         & [data-slot="dialog-header"] { touch-action: none; }
     }
 
-    [data-slot="sheet-content"] { border-block-end: env(safe-area-inset-bottom) solid transparent; }
+    [data-slot="sheet-content"] { border-block-end: env(safe-area-inset-bottom, 0px) solid transparent; }
 }
 
 @media (pointer: coarse) {

@@ -36,7 +36,7 @@ export function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
           <AvatarFallback>{mark}</AvatarFallback>
         </Avatar>
         <span className="truncate"><span className="sr-only">Logged in as </span>{user.name}<span className="sr-only">. Open account menu</span></span>
-        <ChevronsUpDown data-icon="inline-end" className="ml-auto text-muted-foreground" />
+        <ChevronsUpDown data-icon="inline-end" className="ms-auto text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="min-w-48">
         <DropdownMenuGroup>

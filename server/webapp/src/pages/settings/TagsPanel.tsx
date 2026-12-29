@@ -45,7 +45,7 @@ function TagRow({ tag, others }: { tag: Tag; others: Tag[] }) {
     {name === null ? (
       <AccessRow title={tag.name} detail={transactions(tag.count)}>
         <Button variant="ghost" size="sm" disabled={busy} aria-label={`Rename ${tag.name}`} onClick={() => { remove.reset(); setName(tag.name); }}>Rename</Button>
-        <Button variant="ghost" size="sm" className="text-destructive" disabled={busy} aria-label={`Delete ${tag.name}`} onClick={() => {
+        <Button variant="danger" size="sm" disabled={busy} aria-label={`Delete ${tag.name}`} onClick={() => {
           rename.reset();
           remove.mutate(tag.name, { onSuccess: ({ changeId, changedCount }) => {
             if (changeId !== null) trackChange({ changeId, label: `${tag.name} removed from ${transactions(changedCount)}` });
@@ -54,7 +54,7 @@ function TagRow({ tag, others }: { tag: Tag; others: Tag[] }) {
       </AccessRow>
     ) : (
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2 border-be pbe-3">
-        <Input autoFocus aria-label={`New name for ${tag.name}`} className="min-w-0 flex-[1_1_13rem]" maxLength={50} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
+        <Input autoFocus aria-label={`New name for ${tag.name}`} className="flex-[1_1_13rem]" maxLength={50} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { rename.reset(); setName(null); }}>Cancel</Button>
         <Button type="submit" size="sm" disabled={busy || !name.trim()}>{merges ? `Merge into ${merges.name}` : "Save"}</Button>
       </form>
