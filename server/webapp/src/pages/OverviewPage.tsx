@@ -103,7 +103,7 @@ function Actuals({ data, investing }: { data: OverviewResponse; investing: boole
         <section aria-label="Spending summary" className="flex flex-col">
           <Link className="focus-ring group flex flex-col gap-1 rounded-lg" to={activityEvidenceUrl(range, "spending")}>
             <span className="eyebrow inline-flex items-center gap-1">Net spending <ArrowRight className="size-3.5" aria-hidden /></span>
-            <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)]"><Figure cents={flows.spendingCents} /></strong>
+            <strong className="text-figure"><Figure cents={flows.spendingCents} /></strong>
           </Link>
           <Collapsible data-slot="overview-explainer" className="text-sm">
             <CollapsibleTrigger render={<Button variant="quiet" size="sm" className="-ms-3.5" />}>
@@ -118,7 +118,7 @@ function Actuals({ data, investing }: { data: OverviewResponse; investing: boole
         </section>
         <Link className="focus-ring group flex flex-col gap-1" to={activityEvidenceUrl(range, "income")}>
           <span className="eyebrow inline-flex items-center gap-1">Income <ArrowRight className="size-3.5" aria-hidden /></span>
-          <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)] text-money-in"><Figure cents={flows.incomeCents} /></strong>
+          <strong className="text-figure text-money-in"><Figure cents={flows.incomeCents} /></strong>
         </Link>
         <SpendingComparison data={data} />
       </div>

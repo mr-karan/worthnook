@@ -90,6 +90,12 @@
     --text-3xl--line-height: calc(2.25 / 1.875);
     --text-4xl: 2.25rem;
     --text-4xl--line-height: calc(2.5 / 2.25);
+    /* Amounts that stand alone: a page's lead, one in a row of totals, and the smaller ones beside a lead. */
+    --text-figure-lead: clamp(1.5rem, 1rem + 5cqi, 3rem);
+    --text-figure: clamp(1.625rem, 1rem + 1.8cqi, 2.125rem);
+    --text-figure-small: clamp(1.125rem, 0.875rem + 3cqi, 1.5rem);
+    /* The line that greets you at sign-in. */
+    --text-display: clamp(2.5rem, 1rem + 3vw, 4rem);
     --font-weight-normal: 400;
     /* Codes and keys, which are read letter by letter. */
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -258,7 +264,7 @@
     --secondary: oklch(22.5% 0.009 240);
     --secondary-foreground: oklch(94% 0.006 240);
     --muted: oklch(22.5% 0.009 240);
-    --muted-foreground: oklch(74% 0.011 240);
+    --muted-foreground: oklch(78% 0.011 240);
     --accent: oklch(26.5% 0.011 240);
     --accent-foreground: oklch(94% 0.006 240);
     /* 78%: light red ink must clear AA on the 10% wash the money chip composites (see tokenContrast). */
