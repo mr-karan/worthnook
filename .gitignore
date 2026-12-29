@@ -7,6 +7,9 @@ node_modules/
 *.log
 *.sync-conflict-*
 
+# React Plumber keeps what it has read here. Its ledger beside it is committed.
+server/webapp/.plumber/cache/
+
 # Local data is anchored to the repo-root persistence directory.
 /data/
 /backups/
