@@ -189,7 +189,7 @@ const TableRow = memo(function TableRow({
       </span>
       <span role="cell" data-col="category" className={cn(CELL, "gap-2 [&_button]:text-sm")}>
         <CategoryMark name={isTransfer ? "Transfer" : categoryName(txn.categoryId) ?? "Uncategorised"} className="text-primary" />
-        {isTransfer ? <span className="text-muted-foreground" title="Transfer between your accounts. Not spending or income.">Transfer</span> : (
+        {isTransfer ? <span className="text-muted-foreground">Transfer</span> : (
           <span className={cn(ABOVE_ROW, "min-w-0")}>
             <CategoryCell transactionId={txn.id} categoryId={txn.categoryId}
               categoryName={categoryName(txn.categoryId)} groups={categoryGroups} />

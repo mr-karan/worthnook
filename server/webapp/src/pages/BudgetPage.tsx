@@ -316,7 +316,7 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
           readyToAssign < 0 ? "rounded-2xl bg-money-out-soft text-foreground" : "lead valley")}>
         <div className="flex min-w-0 flex-col gap-1">
           <span className={cn("eyebrow", readyToAssign >= 0 && "text-panel-muted")}>{words.label}</span>
-          <strong className="text-[clamp(1.5rem,1rem+5cqi,2.75rem)]"><Figure cents={readyToAssign} /></strong>
+          <strong className="text-figure-lead"><Figure cents={readyToAssign} /></strong>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1 text-sm @max-md/page:contents flex-col has-[details[open]]:basis-full has-[details[open]]:items-start">
           {!unstarted && readyToAssign > 0

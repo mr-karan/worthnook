@@ -88,7 +88,7 @@ function BillsLead({ summary: { period, totals } }: { summary: BillsSummary }) {
     <section aria-labelledby="bills-lead" className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 lead p-5 @2xl/page:p-6">
       <div className="flex flex-col gap-1">
         <h2 id="bills-lead" className="eyebrow text-panel-muted">Left to pay</h2>
-        <strong className="text-[clamp(1.875rem,1.2rem+3.5cqi,2.75rem)]"><Figure cents={totals.unpaidCents} /></strong>
+        <strong className="text-figure-lead"><Figure cents={totals.unpaidCents} /></strong>
       </div>
       {totals.committedCents > 0 && (
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2 text-sm tabular-nums @xl/page:max-w-sm">

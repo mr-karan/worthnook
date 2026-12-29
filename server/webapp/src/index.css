@@ -308,7 +308,7 @@
 .workspace-rail {
     --primary: var(--sidebar-primary);
     --primary-foreground: var(--sidebar-primary-foreground);
-    --muted-foreground: color-mix(in oklch, var(--sidebar-foreground) 77%, var(--sidebar));
+    --muted-foreground: color-mix(in oklch, var(--sidebar-foreground) 80%, var(--sidebar));
     --accent: var(--sidebar-accent);
     --muted: var(--sidebar-accent);
     --foreground: var(--sidebar-foreground);

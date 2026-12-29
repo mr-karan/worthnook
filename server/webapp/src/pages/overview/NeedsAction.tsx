@@ -95,13 +95,13 @@ export function Standing({ data }: { data?: Bootstrap }) {
       {waiting && <span role="status" className="min-h-28 text-sm text-panel-muted">Checking available balances…</span>}
       {spending && !focus && <div className="grid gap-1">
         <h3 className="eyebrow text-panel-muted">{spending.payday ? "Available until " + formatPeriodDate(spending.payday) + " deposit" : "Available through " + formatPeriodDate(spending.through)}</h3>
-        <strong className="text-[clamp(1.85rem,1rem+5cqi,3rem)]"><Figure cents={spending.availableCents} /></strong>
+        <strong className="text-figure-lead"><Figure cents={spending.availableCents} /></strong>
         <p className="text-sm">{fmtWholeUnitsDown(spending.dailyCents)} a day · {plural(spending.days, "day", "days")} left</p>
       </div>}
       {focus ? <Link to={focus.to} data-slot="standing-ready"
         className="focus-ring group flex flex-col items-start gap-2 rounded-lg active:opacity-80">
         <h3 className={cn("eyebrow wrap-anywhere", !focus.urgent && "text-panel-muted")}>{focus.label}</h3>
-        {focus.amount !== undefined && <strong className="text-[clamp(1.9rem,1.375rem+4cqi,3rem)]"><Figure cents={focus.amount} /></strong>}
+        {focus.amount !== undefined && <strong className="text-figure-lead"><Figure cents={focus.amount} /></strong>}
         {focus.bill && !focus.bill.covered && <span className="text-sm">Short by {fmtCents(focus.bill.shortCents)}</span>}
         <span className="inline-flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm font-semibold text-foreground group-hover:underline">
           {focus.action} <ArrowRight className="size-4" aria-hidden="true" />

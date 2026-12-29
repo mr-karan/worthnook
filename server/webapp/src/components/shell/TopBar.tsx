@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export function Brand() {
   return (
-    <Link to="/overview" className="focus-ring flex w-fit items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight active:opacity-80 lg:text-[1.375rem]">
+    <Link to="/overview" className="focus-ring flex w-fit items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight active:opacity-80 lg:text-xl">
       <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={32} height={32} className="shrink-0 rounded-lg" />
       Worthnook
     </Link>

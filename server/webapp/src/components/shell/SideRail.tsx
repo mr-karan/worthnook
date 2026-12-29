@@ -71,7 +71,7 @@ function SpineLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   return (
     <Link to={item.to} aria-current={active ? "page" : undefined}
-      className={cn("focus-ring flex min-h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-semibold hover:bg-sidebar-accent active:bg-primary/15",
+      className={cn("focus-ring flex min-h-10 items-center gap-3 rounded-lg px-3 text-base font-semibold hover:bg-sidebar-accent active:bg-primary/15",
         active ? "bg-sidebar-accent text-sidebar-primary hover:bg-sidebar-accent" : "text-sidebar-foreground/85")}>
       <Icon className="size-[1.125rem]" strokeWidth={active ? 2.2 : 1.75} aria-hidden="true" />
       {item.label}
