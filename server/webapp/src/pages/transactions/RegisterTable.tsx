@@ -38,7 +38,7 @@ const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "
 
 const HEAD = "text-xs font-semibold caps tracking-[0.06em] text-muted-foreground";
 const CELL = "flex min-w-0 items-center px-2";
-const MONEY_CELL = "justify-end gap-1.5 text-right tabular-nums";
+const MONEY_CELL = "justify-end gap-1.5 text-end tabular-nums";
 const ROW = "col-span-full grid grid-cols-subgrid";
 
 function registerDate(date: string, thisYear: string | null): string {
@@ -360,7 +360,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
               className="font-medium text-muted-foreground" />
           ) : (
             <span className="flex w-32 flex-col gap-1">
-              <Input aria-label="Amount" inputMode="decimal" value={amount} className="text-right tabular-nums"
+              <Input aria-label="Amount" inputMode="decimal" value={amount} className="text-end tabular-nums"
                 onFocus={(event) => event.currentTarget.select()}
                 onChange={(event) => { setError(null); setAmount(event.target.value); }} />
               <SignToggle sign={sign} onSignChange={(next) => { setError(null); setSign(next); }} />
@@ -369,7 +369,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
         </span>
       </div>
       <div className="col-span-full flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
-        <div className="flex min-w-0 items-center gap-3 pl-[2.5rem] text-xs text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-3 ps-[2.5rem] text-xs text-muted-foreground">
           <Button type="button" variant="ghost" size="xs" onClick={() => onDetails(unsavedEdits())} disabled={busy}>
             <PanelRightOpen data-icon="inline-start" aria-hidden="true" />
             Details

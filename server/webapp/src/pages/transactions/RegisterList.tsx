@@ -181,7 +181,7 @@ export function RegisterList({
             <span className="min-w-0">Payee</span>
             <span>Category</span>
           </> : null}
-          <span className="ml-auto flex items-center justify-end gap-3 tabular-nums">
+          <span className="ms-auto flex items-center justify-end gap-3 tabular-nums">
             <span>{count}</span>
             {categoryColumn ? <span>Amount</span> : null}
           </span>
@@ -388,7 +388,7 @@ const Row = memo(function Row({
         <ItemTitle className="max-w-full">
           <button
             type="button"
-            className="min-w-0 wrap-anywhere text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            className="min-w-0 wrap-anywhere text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             aria-label={`Transaction details for ${title}`}
             onClick={() => onTransactionDetails(txn)}
           >
@@ -403,7 +403,7 @@ const Row = memo(function Row({
 
       {categoryColumn ? <div data-slot="register-category" className={CATEGORY_COLUMN}>{category}</div> : null}
 
-      <ItemActions className="ml-auto shrink-0 gap-1.5">
+      <ItemActions className="ms-auto shrink-0 gap-1.5">
         <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} />
         <RowState transaction={txn} />
       </ItemActions>

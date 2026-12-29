@@ -392,9 +392,9 @@ function PlanGrid({ onMove, filtered, onClearFilters, groups, allCategories, mon
         <TableHeader>
           <TableRow>
             <TableHead className="leading-10 @[34rem]/plan:min-w-56">Category</TableHead>
-            <TableHead className="w-28 text-right @max-[34rem]/plan:hidden">Assigned</TableHead>
-            <TableHead className="w-28 text-right @max-[40rem]/plan:hidden">Activity</TableHead>
-            <TableHead className="w-32 text-right leading-10">Available</TableHead>
+            <TableHead className="w-28 text-end @max-[34rem]/plan:hidden">Assigned</TableHead>
+            <TableHead className="w-28 text-end @max-[40rem]/plan:hidden">Activity</TableHead>
+            <TableHead className="w-32 text-end leading-10">Available</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -422,12 +422,12 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
               type="button"
               variant="ghost"
               size="sm"
-              className={cn("relative h-auto min-h-7 min-w-0 flex-1 basis-20 justify-start rounded-none border-0 px-0 py-0 text-left font-semibold hover:bg-transparent aria-expanded:bg-transparent", PLAN_TREE_INDENT)}
+              className={cn("relative h-auto min-h-7 min-w-0 flex-1 basis-20 justify-start rounded-none border-0 px-0 py-0 text-start font-semibold hover:bg-transparent aria-expanded:bg-transparent", PLAN_TREE_INDENT)}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed((value) => !value)}
             >
               <ChevronRight
-                className={cn("absolute left-0 transition-transform", !collapsed && "rotate-90")}
+                className={cn("absolute start-0 transition-transform", !collapsed && "rotate-90")}
                 aria-hidden="true"
               />
               <span className="flex min-w-0 flex-wrap items-center gap-x-2">
@@ -453,9 +453,9 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
           </span>
         </TableCell>
         {filtered ? <TableCell colSpan={3} /> : <>
-          <TableCell className="py-2.5 text-right tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount"><ColumnAmount column="assigned" cents={assignedCents} /></span></TableCell>
+          <TableCell className="py-2.5 text-end tabular-nums @max-[34rem]/plan:hidden"><span data-slot="plan-amount"><ColumnAmount column="assigned" cents={assignedCents} /></span></TableCell>
           <ActivityCell cents={activityCents} />
-          <TableCell className={cn("py-2.5 text-right tabular-nums", availableCents < 0 && "text-money-out")}>
+          <TableCell className={cn("py-2.5 text-end tabular-nums", availableCents < 0 && "text-money-out")}>
             <span data-slot="plan-amount"><ColumnAmount column="available" cents={availableCents} /></span>
           </TableCell>
         </>}
@@ -478,7 +478,7 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
       className={cn("cursor-pointer hover:bg-accent/50", selected && "bg-accent/60")}
       onClick={() => onSelect(category.categoryId)}
     >
-      <TableCell className={cn("relative py-2 whitespace-normal pointer-coarse:py-1", selected && "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary")}>
+      <TableCell className={cn("relative py-2 whitespace-normal pointer-coarse:py-1", selected && "before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-primary")}>
         <Button
           type="button"
           variant="ghost"
@@ -516,7 +516,7 @@ function CategoryRow({ category, onMove, month, selected, onSelect }: { category
         </div>
       </TableCell>
       <ActivityCell cents={category.activityCents} category={category} />
-      <TableCell className="py-2 text-right @max-[34rem]/plan:col-start-2 @max-[34rem]/plan:row-span-2 @max-[34rem]/plan:row-start-1">
+      <TableCell className="py-2 text-end @max-[34rem]/plan:col-start-2 @max-[34rem]/plan:row-span-2 @max-[34rem]/plan:row-start-1">
         <Button
           type="button"
           variant="ghost"

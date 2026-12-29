@@ -291,7 +291,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
         </FieldGroup>
       </CardContent>
       <CardFooter className="flex-wrap justify-end gap-2 border-t [.border-t]:pt-3">
-        <Button type="button" variant="ghost" className={open ? "mr-auto" : undefined} disabled={loggingOut} onClick={onLogOut}>
+        <Button type="button" variant="ghost" className={open ? "me-auto" : undefined} disabled={loggingOut} onClick={onLogOut}>
           {loggingOut ? "Logging out…" : "Log out"}
         </Button>
         {open ? <>

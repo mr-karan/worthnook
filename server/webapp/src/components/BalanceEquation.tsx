@@ -52,7 +52,7 @@ function StatTerm({ term, total = false }: { term: EquationTerm; total?: boolean
     <div className={cn("flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-1.5",
       total && "border-t border-foreground/70 pt-1 sm:border-0 sm:pt-0")}>
       <span className="eyebrow">
-        {phoneOperator ? <span className="mr-1.5 sm:hidden">{phoneOperator}</span> : null}
+        {phoneOperator ? <span className="me-1.5 sm:hidden">{phoneOperator}</span> : null}
         {term.label}
       </span>
       <span className={cn("figure text-xl sm:text-3xl", term.tone)}>{fmtCents(term.cents)}</span>

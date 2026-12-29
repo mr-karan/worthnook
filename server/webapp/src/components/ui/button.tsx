@@ -20,10 +20,10 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3 pointer-coarse:h-touch pointer-coarse:px-4",
-        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
-        sm: "h-8 gap-1 px-3.5 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
-        lg: "h-10 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 pointer-coarse:h-touch",
+          "h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3 pointer-coarse:h-touch pointer-coarse:px-4",
+        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        sm: "h-8 gap-1 px-3.5 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        lg: "h-10 gap-2 px-5 has-data-[icon=inline-end]:pe-4 has-data-[icon=inline-start]:ps-4 pointer-coarse:h-touch",
         icon: "size-9 pointer-coarse:size-touch",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
         "icon-sm": "size-8 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",

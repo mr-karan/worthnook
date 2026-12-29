@@ -153,7 +153,7 @@ function DueRow({ row, onEdit }: { row: DueBill; onEdit: (bill: Bill) => void })
           <Badge variant="soft-out">Short by {fmtCents(row.shortCents)}</Badge>
         )}
       </span>
-      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums"><ColumnAmount cents={row.amountCents} /></strong>
+      <strong className="text-end font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums"><ColumnAmount cents={row.amountCents} /></strong>
       {row.canMarkPaid && <PaymentButton row={row} />}
     </li>
   );
@@ -226,7 +226,7 @@ function PaidRow({ row, onEdit }: { row: PaidBill; onEdit: (bill: Bill) => void 
       <span className={BADGES}>
         {row.bill.autopay ? <Badge variant="outline">Autopay</Badge> : null}
       </span>
-      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums"><ColumnAmount cents={row.paidAmountCents} /></strong>
+      <strong className="text-end font-heading text-lg font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums"><ColumnAmount cents={row.paidAmountCents} /></strong>
       <Link to={`/transactions?range=all&transaction=${encodeURIComponent(row.transactionId)}`}
         className={cn(ACTION, "focus-ring inline-flex items-center rounded-sm text-sm text-muted-foreground hover:text-foreground")}>Payment</Link>
     </li>
@@ -244,7 +244,7 @@ function LaterRow({ bill, onEdit }: { bill: Bill; onEdit: (bill: Bill) => void }
       <span className="hidden justify-end @3xl/page:flex">
         {bill.autopay ? <Badge variant="outline">Autopay</Badge> : null}
       </span>
-      <strong className="text-right font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums"><ColumnAmount cents={Math.abs(bill.amountCents)} /></strong>
+      <strong className="text-end font-heading text-lg font-semibold tracking-[-0.02em] tabular-nums"><ColumnAmount cents={Math.abs(bill.amountCents)} /></strong>
     </li>
   );
 }

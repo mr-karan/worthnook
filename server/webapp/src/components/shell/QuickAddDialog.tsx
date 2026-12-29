@@ -597,7 +597,7 @@ export function QuickAddDialog({
                 {guidanceLine}
               </div>
               <DialogFooter data-slot="qa-footer" className="shrink-0">
-                <Button type="button" variant="ghost" className="sm:mr-auto" disabled={create.isPending} onClick={() => goTo("form")}>More fields</Button>
+                <Button type="button" variant="ghost" className="sm:me-auto" disabled={create.isPending} onClick={() => goTo("form")}>More fields</Button>
                 <Button type="button" variant="ghost" className="max-sm:hidden" onClick={() => changeOpen(false)} disabled={create.isPending}>Cancel</Button>
                 <Button ref={saveButtonRef} type="submit" disabled={notReady || create.isPending} aria-describedby="qa-guidance">
                   {create.isPending ? "Saving…" : logLabel}

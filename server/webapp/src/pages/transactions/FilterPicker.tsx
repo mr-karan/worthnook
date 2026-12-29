@@ -94,7 +94,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
                 >
                   <span>{dimension.label}</span>
                   <span
-                    className={set ? "ml-auto truncate font-medium" : "ml-auto truncate text-muted-foreground"}
+                    className={set ? "ms-auto truncate font-medium" : "ms-auto truncate text-muted-foreground"}
                     data-set={set || undefined}
                   >
                     {summarise(dimension)}
@@ -145,7 +145,7 @@ export function FilterPicker({ dimensions, onClearAll, autoFocus = false }: {
         </Button>
         <strong className="text-sm">{active.label}</strong>
         {set ? (
-          <Button variant="link" size="sm" className="ml-auto h-auto p-0" onClick={clear}>
+          <Button variant="link" size="sm" className="ms-auto h-auto p-0" onClick={clear}>
             Clear
           </Button>
         ) : null}

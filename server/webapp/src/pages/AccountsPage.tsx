@@ -183,8 +183,8 @@ function AccountsTable(props: RegisterProps) {
         <TableHeader>
           <TableRow>
             <TableHead>Account</TableHead>
-            <TableHead className="w-44 text-right">Spent this month</TableHead>
-            <TableHead className="w-44 text-right">Balance</TableHead>
+            <TableHead className="w-44 text-end">Spent this month</TableHead>
+            <TableHead className="w-44 text-end">Balance</TableHead>
             <TableHead className="w-36"><span className="sr-only">Account actions</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -200,7 +200,7 @@ function AccountsTable(props: RegisterProps) {
               {g.accounts.map((a) => (
                 <TableRow key={a.id} className="h-12">
                   <TableCell><AccountLabel account={a} /></TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <SpendFigure account={a} range={range} activity={activity} format={spending} />
                   </TableCell>
                   <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, balance)} />
@@ -263,7 +263,7 @@ function AccountsList(props: RegisterProps) {
                         <dt className="text-sm text-muted-foreground">Spent this month</dt>
                         <dd className="flex min-h-(--touch) items-center text-base"><SpendFigure account={a} range={range} activity={activity} format={columns.spending} /></dd>
                       </div>
-                      <div className="flex flex-col text-right">
+                      <div className="flex flex-col text-end">
                         <dt className="text-sm text-muted-foreground">Balance</dt>
                         <dd data-slot="account-balance" className={cn("flex min-h-(--touch) items-center justify-end text-base tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</dd>
                       </div>
@@ -299,7 +299,7 @@ function SpendFigure({ account, range, activity, format }: { format: (cents: num
 
 function BalanceCell({ display, className }: { display: BalanceDisplay; className?: string }) {
   return (
-    <TableCell className={cn("text-right tabular-nums", display.negative && "text-destructive", className)}>
+    <TableCell className={cn("text-end tabular-nums", display.negative && "text-destructive", className)}>
       {display.text}
     </TableCell>
   );
