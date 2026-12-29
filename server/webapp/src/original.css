@@ -38,6 +38,34 @@
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* Shown until those load, and drawn to the same width and height, so nothing moves when they do. */
+@font-face {
+    font-family: "Figtree Fallback";
+    font-weight: 300 500;
+    src: local("Arial"), local("Liberation Sans"), local("Arimo");
+    size-adjust: 101%;
+    ascent-override: 94%;
+    descent-override: 25%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: "Figtree Fallback";
+    font-weight: 600 900;
+    src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arimo Bold");
+    size-adjust: 95.6%;
+    ascent-override: 99.4%;
+    descent-override: 26%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: "Bricolage Grotesque Fallback";
+    src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arimo Bold");
+    size-adjust: 91.2%;
+    ascent-override: 102%;
+    descent-override: 29.6%;
+    line-gap-override: 0%;
+}
+
 /* The same in every look, so no look repeats them. */
 @theme {
     /* Line heights, as a ratio of the size a look sets. */
@@ -144,8 +172,8 @@
     --bottom-bar-height: 3.5rem;
 
     /* Type. Sizes keep Tailwind's line-height ratios. */
-    --face-text: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-    --face-title: "Bricolage Grotesque", var(--face-text);
+    --face-text: "Figtree", "Figtree Fallback", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --face-title: "Bricolage Grotesque", "Bricolage Grotesque Fallback", var(--face-text);
     --face-figure: var(--face-title);
     /* Amounts in rows. `initial` leaves them in the font around them. */
     --face-number: initial;
