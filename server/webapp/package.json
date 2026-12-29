@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run --maxWorkers=50%",
     "typecheck": "tsc -b --noEmit",
+    "plumber": "plumber check",
     "preview": "vite preview"
   },
   "dependencies": {

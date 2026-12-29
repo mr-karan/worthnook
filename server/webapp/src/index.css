@@ -191,7 +191,8 @@
     & > *::before {
         content: "";
         position: absolute;
-        inset: calc(var(--spacing) * -0.5);
+        inset-block: calc(var(--spacing) * -0.5);
+        inset-inline: 0;
         z-index: -1;
     }
 }

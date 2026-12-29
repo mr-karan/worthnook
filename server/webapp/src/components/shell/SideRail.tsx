@@ -92,7 +92,7 @@ export function AccountLinks({ onOpenAddAccount, onNavigate }: {
       {launch.isLoading ? <p className="px-3 text-sm text-muted-foreground">Loading accounts…</p>
         : launch.isLoadingError ? <Button variant="link" onClick={() => void launch.refetch()}>Retry loading accounts</Button>
           : groups.map((group) => <AccountGroup key={group.key} group={group} currentAccountId={currentAccountId} onNavigate={onNavigate} />)}
-      <Button variant="ghost" size="row" onClick={onOpenAddAccount}>
+      <Button variant="link" size="row" onClick={onOpenAddAccount}>
         <Plus aria-hidden="true" /> Add account
       </Button>
     </section>
