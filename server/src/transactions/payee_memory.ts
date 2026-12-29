@@ -1,8 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
-import { payeeCategories } from "../db/schema.ts";
+import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
+import { categories, categoryGroups, payeeCategories } from "../db/schema.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
+import { detectCardPayment } from "./card_payments/rules.ts";
 
 /** "  Swiggy   Instamart " and "swiggy instamart" are one payee. */
 export function normalizePayeeKey(name: string | null | undefined): string | null {
@@ -18,6 +20,20 @@ export function learnPayeeCategory(tx: DbOrTx, payeeName: string | null | undefi
   tx.insert(payeeCategories).values({ normalizedPayee: key, categoryId, updatedAt: at })
     .onConflictDoUpdate({ target: payeeCategories.normalizedPayee, set: { categoryId, updatedAt: at } })
     .run();
+}
+
+/** The category to offer when money goes out to this payee, or null. */
+export function rememberedCategory(db: DbOrTx, payeeName: string): string | null {
+  const key = normalizePayeeKey(payeeName);
+  if (key === null) return null;
+  // Left uncategorised, a card payment is saved as a transfer. A category would make it spending.
+  if (detectCardPayment({ payeeName, notes: null, amountCents: -1, accountKind: "savings" })?.confidence === "strong") return null;
+  return db.select({ id: categories.id }).from(payeeCategories)
+    .innerJoin(categories, eq(categories.id, payeeCategories.categoryId))
+    .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(and(eq(payeeCategories.normalizedPayee, key), eq(categories.hidden, false), eq(categoryGroups.isIncome, false),
+      ne(categoryGroups.id, canonicalCreditCardPaymentsGroupId())))
+    .get()?.id ?? null;
 }
 
 /** A deleted category takes its memories with it, inside the deleting command. */

@@ -370,7 +370,7 @@ test("no ledger write leaves an old answer looking current", async () => {
   for (const name of ["Rent", "Food", "Fuel"]) await make("create_category", { body: { name, groupId: group.id } });
   const query: Record<string, string> = {
     budget_plan: "?month=2026-12", preview_auto_assign: "?month=2026-12", get_month: "?month=2026-12", period_report: "?startDate=2026-11-01&endDate=2026-12-31",
-    search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100",
+    search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100", payee_category: "?payee=Swiggy1",
   };
   const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", read_saved_report: "saved_reports" };
   const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|app|health|events|expenses)\b/.test(op.path));
