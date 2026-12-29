@@ -14,6 +14,7 @@ function Card({
       data-slot="card"
       data-size={size}
       data-variant={variant}
+      role={props["aria-labelledby"] || props["aria-label"] ? "region" : undefined}
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) text-sm text-card-foreground [--card-spacing:--spacing(5)] data-[size=sm]:[--card-spacing:--spacing(4)]",
         variant === "section" && "surface py-(--card-spacing) shadow-xs [--card-px:var(--card-spacing)] dark:shadow-none",

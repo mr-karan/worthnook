@@ -40,7 +40,7 @@ export function SideRail({ children, onOpenAddAccount, onShortcuts }: {
         {children}
       </div>
       <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain">
-        <div className="flex flex-col gap-1" role="group" aria-label="Money workflow">
+        <div className="touching-rows flex flex-col gap-1" role="group" aria-label="Money workflow">
           {[...PRIMARY_NAV, ...OUTLOOK_NAV].map((item) => (
             <SpineLink item={item} active={isNavItemActive(item, pathname, accountId)} key={item.to} />
           ))}

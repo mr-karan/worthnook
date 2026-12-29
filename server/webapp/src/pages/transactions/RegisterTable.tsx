@@ -25,6 +25,7 @@ import {
   PeriodHeading,
   RowAmount,
   RowState,
+  rowDescription,
   RowTags,
   rowFlow,
   rowTitle,
@@ -181,9 +182,9 @@ const TableRow = memo(function TableRow({
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
       </span>
       <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
-        <button type="button" data-row-open aria-label={`Edit ${title}`}
+        <button type="button" data-row-open aria-label={`Edit ${title}`} aria-description={rowDescription(txn)}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
-          className="min-w-0 truncate rounded-sm text-start font-semibold focus-ring">
+          className="min-h-6 min-w-0 truncate rounded-sm text-start font-semibold focus-ring">
           {title}
         </button>
       </span>
@@ -205,7 +206,7 @@ const TableRow = memo(function TableRow({
       </span> : null}
       <span role="cell" data-col="amount" className={cn(CELL, MONEY_CELL)}>
         <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} className="font-medium" />
-        <RowState transaction={txn} />
+        <RowState transaction={txn} title={title} />
       </span>
     </div>
   );

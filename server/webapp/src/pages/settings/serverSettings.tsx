@@ -82,10 +82,12 @@ export function useServerForm<F extends string>(userId: string, part: keyof Serv
   return { busy, errors, message, save, test };
 }
 
-export function ServerForm({ busy, message, action, onSave, children }: {
+export function ServerForm({ id, busy, message, action, onSave, children }: {
+  /** The id of the ServerCard around it, whose heading names the form. */
+  id: string;
   busy: "saving" | "testing" | null; message: Message | null; action: string; onSave: () => void; children: ReactNode;
 }) {
-  return <form noValidate className="flex flex-col gap-6" onSubmit={event => { event.preventDefault(); onSave(); }}>
+  return <form aria-labelledby={`${id}-heading`} noValidate className="flex flex-col gap-6" onSubmit={event => { event.preventDefault(); onSave(); }}>
     <CardContent>
       <FieldGroup>
         {children}

@@ -62,7 +62,7 @@ export function SettingsPage() {
   return <>
     <PageHeader title="Settings" />
     <div key={user?.id} className="grid max-w-240 items-start gap-4 @3xl/page:grid-cols-[11rem_minmax(0,1fr)]">
-      <nav aria-label="Settings" className={cn("view-strip flex flex-wrap gap-1 @3xl/page:flex-col", sections.length > 5 && "max-sm:grid max-sm:grid-cols-3")}>
+      <nav aria-label="Settings" className={cn("view-strip touching-rows flex flex-wrap gap-1 @3xl/page:flex-col", sections.length > 5 && "max-sm:grid max-sm:grid-cols-3")}>
         {sections.map(section => <Link key={section.id} to={"#" + section.id}
           aria-current={section === current ? "page" : undefined}
           className="focus-ring flex min-h-(--touch) grow items-center justify-center rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs @3xl/page:justify-start @3xl/page:px-3">
@@ -149,7 +149,7 @@ function LedgerPanel() {
       ) : status.isLoadingError ? (
         <CardContent><ErrorState title="Could not load the settings." message={status.error.message} onRetry={() => void status.refetch()} /></CardContent>
       ) : (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <form aria-labelledby="ledger-heading" onSubmit={submit} noValidate className="flex flex-col gap-6">
           <CardContent>
             <FieldGroup>
               <SettingsField id="month-start-day" label="Month starts on" hint="Choose a day from 1 to 28." error={dayError}>
@@ -260,7 +260,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
+    <form aria-labelledby="login-heading" onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
       <CardContent>
         <FieldGroup>
           <SettingsField id="login-username" label="Username" staticLabel>

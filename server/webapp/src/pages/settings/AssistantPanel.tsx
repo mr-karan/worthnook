@@ -51,7 +51,7 @@ function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) 
     onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }),
   });
 
-  return <ServerForm busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
+  return <ServerForm id="assistant" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
     <SettingsField id="ai-enabled" label="Use the assistant">
       <Switch id="ai-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
         onCheckedChange={enabled => setForm({ ...form, enabled })} />

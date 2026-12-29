@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { CategoryCell } from "./CategoryCell";
-import { monthHeaderLabel, type CatGroup, type RegisterBlock } from "./filters";
+import { formatRegisterDate, monthHeaderLabel, type CatGroup, type RegisterBlock } from "./filters";
 import {
   dayHeading,
   formatTimeOfDay,
@@ -68,24 +68,24 @@ export function RowAmount({ cents, flow, className }: { cents: number; flow: Row
 export const PENDING_HINT = "Your bank has not posted this yet. Click when it shows in your bank.";
 
 /** A clock until the bank posts the row, empty when cleared. */
-export function RowState({ transaction }: { transaction: Transaction }) {
+export function RowState({ transaction, title }: { transaction: Transaction; title: string }) {
   if (transaction.cleared) return <span data-row-state="cleared" aria-hidden="true" className="inline-block size-4 shrink-0" />;
-  return <PendingState id={transaction.id} />;
+  return <PendingState id={transaction.id} description={`${title}, ${rowDescription(transaction)}`} />;
 }
 
-function PendingState({ id }: { id: string }) {
+function PendingState({ id, description }: { id: string; description: string }) {
   const update = useUpdateTransaction();
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<button type="button" data-row-state="pending" aria-label="Pending. Mark cleared" disabled={update.isPending}
+        render={<button type="button" data-row-state="pending" aria-label="Pending. Mark cleared" aria-description={description} disabled={update.isPending}
           onClick={(event) => {
             event.stopPropagation();
             update.mutate({ id, patch: { cleared: true } }, {
               onError: (error) => toast.add({ title: error.message, type: "error" }),
             });
           }}
-          className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50")} />}>
+          className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-ring after:absolute after:-inset-1 hover:text-foreground disabled:opacity-50")} />}>
         <Clock className="size-3.5" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>Pending. {PENDING_HINT}</TooltipContent>
@@ -99,6 +99,12 @@ export function rowTitle(txn: Transaction, accountName: (id: string) => string):
   const counterpart = txn.transferAccountId ? accountName(txn.transferAccountId) : "";
   if (!counterpart) return "Transfer";
   return txn.amountCents > 0 ? `Transfer from ${counterpart}` : `Transfer to ${counterpart}`;
+}
+
+/** Tells apart rows that share a payee, for someone who hears one button at a time. */
+export function rowDescription(txn: Transaction): string {
+  const sign = txn.amountCents < 0 ? MINUS : txn.amountCents > 0 ? "+" : "";
+  return `${formatRegisterDate(txn.date, { day: "numeric", month: "long", year: "numeric" })}, ${sign}${fmtCents(Math.abs(txn.amountCents))}`;
 }
 
 function RowMark({ txn, categoryLabel, className }: {
@@ -390,6 +396,7 @@ const Row = memo(function Row({
             type="button"
             className="min-w-0 wrap-anywhere text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             aria-label={`Transaction details for ${title}`}
+            aria-description={rowDescription(txn)}
             onClick={() => onTransactionDetails(txn)}
           >
             {title}
@@ -405,7 +412,7 @@ const Row = memo(function Row({
 
       <ItemActions className="ms-auto shrink-0 gap-1.5">
         <RowAmount cents={txn.amountCents} flow={rowFlow(txn)} />
-        <RowState transaction={txn} />
+        <RowState transaction={txn} title={title} />
       </ItemActions>
     </Item>
   );

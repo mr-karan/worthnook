@@ -28,7 +28,7 @@ export function Ranking({ title, rows, show = 5, column = moneyColumn }: {
   });
   return <section className={panel}>
     <h2 className="sheet-title">{title}</h2>
-    <div className="grid gap-1 text-sm">{items.slice(0, show)}</div>
+    <div className="touching-rows grid gap-1 text-sm">{items.slice(0, show)}</div>
     {!items.length && <p className="text-sm text-muted-foreground">No net spending recorded.</p>}
     {rows.length > show && <details className="text-sm" onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary className={link + " cursor-pointer"}>{expanded ? "Show fewer" : `Show ${rows.length - show} more`}</summary>

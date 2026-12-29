@@ -182,6 +182,20 @@
     & > * { border-radius: var(--radius-full); }
 }
 
+/* Rows gap-1 apart. Each reaches halfway into the gap, so a click between two rows still lands on one. */
+@utility touching-rows {
+    & > * {
+        position: relative;
+        isolation: isolate;
+    }
+    & > *::before {
+        content: "";
+        position: absolute;
+        inset: calc(var(--spacing) * -0.5);
+        z-index: -1;
+    }
+}
+
 /* A row of views or filters. The chosen one has aria-current, aria-pressed or data-active. */
 @utility view-strip {
     border-radius: var(--radius-xl);
