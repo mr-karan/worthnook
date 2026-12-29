@@ -6,6 +6,8 @@
 
 - **Log expense** fills in the category you last used for a payee, marked **Remembered**, without the assistant. You can change it before you save. The form also starts from your recent payees.
 - After you log an expense, Worthnook says what its category has left this month. If the category is overspent, choose **Cover** to move money to it.
+- **History**, linked from **Activity**, lists every change to the ledger with who made it, when, and what it was before and after. You can undo each one there. If something newer touched the same data, Worthnook links to what to undo first.
+- **Undo** is offered right after you delete a transaction, or categorise or tag several together.
 
 ### Changed
 

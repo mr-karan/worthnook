@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { AppEnv } from "../app.ts";
 import { accounts, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { newId, recordChange, recordCommand } from "../repos/command.ts";
+import { newId, recordChange } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { accessThatAdded } from "../transactions/agent_expenses.ts";
 import { cardPaymentHint, convertToTransfer } from "../transactions/card_payments.ts";
@@ -159,11 +159,11 @@ const bulkUpdate = z.strictObject({
 operation(transactionsRouter, "POST", "/bulk-update", "bulk_update_transactions",
   "Update category, cleared status or payee, or add and remove tags, on up to 200 transactions together.", bulkUpdate, (c, { transactionIds, patch: { addTags: add, removeTags: remove, ...patch } }) => {
     const db = c.get("db");
-    const rows = recordCommand(db, () => {
+    const { value: rows, changeId } = recordChange(db, () => {
       if (add || remove) tagTransactions(db, inArray(transactions.id, transactionIds), { add, remove });
       return transactionIds.map(id => patchTransaction(db, id, patch));
     }, { transactionIds });
-    return c.json({ transactions: rows, changedCount: rows.length });
+    return c.json({ transactions: rows, changedCount: rows.length, changeId });
   });
 
 operation(transactionsRouter, "POST", "/tag-matching", "tag_matching_transactions",
@@ -194,8 +194,8 @@ operation(transactionsRouter, "PATCH", "/:id", "update_transaction",
 operation(transactionsRouter, "DELETE", "/:id", "delete_transaction",
   "Delete a transaction and its opposite leg for transfers.", null, (c) => {
   const id = c.req.param("id");
-  const removed = deleteTransaction(c.get("db"), id);
-  return c.json({ deleted: true, id, removedIds: removed.map((row) => row.id) });
+  const { value: removed, changeId } = recordChange(c.get("db"), (tx) => deleteTransaction(tx, id));
+  return c.json({ deleted: true, id, removedIds: removed.map((row) => row.id), changeId });
 });
 
 // A person says the row is a card payment: link the one opposite leg, else synthesise the other leg uncleared.

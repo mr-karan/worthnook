@@ -12,7 +12,7 @@ test("a large selection is sent in batches that cover every row once, and one fa
     "POST /api/v1/transactions/bulk-update": ({ body }: Call) =>
       batches.push((body as { transactionIds: string[] }).transactionIds) === 2 ? Response.json({}, { status: 503 }) : {},
   });
-  expect(await setCategory({ ids, categoryId: "c-food" })).toEqual(ids.slice(BULK_UPDATE_MAX, BULK_UPDATE_MAX * 2));
+  expect((await setCategory({ ids, categoryId: "c-food" })).failed).toEqual(ids.slice(BULK_UPDATE_MAX, BULK_UPDATE_MAX * 2));
   expect(batches.map(batch => batch.length)).toEqual([BULK_UPDATE_MAX, BULK_UPDATE_MAX, 1]);
   expect(batches.flat()).toEqual(ids);
 });

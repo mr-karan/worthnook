@@ -269,3 +269,20 @@ test.each([
   if (text) expect(screen.getByText(text)).toBeTruthy();
   else expect(screen.queryByText(/Dining out: /)).toBeNull();
 });
+
+test("a note that reads like a card payment drops the remembered category, so the server can save a transfer", async () => {
+  const calls = serve(remembering, { "GET /api/v1/payees/category": rememberedBy({ "HDFC Bank": "c-food" }) });
+  renderPage("/", <QuickAddDialog open onOpenChange={() => undefined} />);
+  const { payee, form } = await openForm();
+  fireEvent.change(payee, { target: { value: "HDFC Bank" } });
+  await screen.findByText("Remembered");
+  const notes = screen.getByLabelText("Notes");
+  fireEvent.change(notes, { target: { value: "locker rent" } });
+  expect(category()).toBe("Dining out");
+  fireEvent.change(notes, { target: { value: "credit card bill" } });
+  expect(category()).toBe("Uncategorised");
+  expect(screen.queryByText("Remembered")).toBeNull();
+  // Nothing has to come back from the server first, so saving at once is safe.
+  fireEvent.submit(form);
+  await waitFor(() => expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({ categoryId: null, notes: "credit card bill" }));
+});

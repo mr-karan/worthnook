@@ -151,28 +151,31 @@ export function useCreateTransaction(timeout?: number) {
 // The server's limit for one bulk update (server/src/routes/transactions.ts).
 export const BULK_UPDATE_MAX = 200;
 
-/** Returns the ids the server did not confirm. */
-export const setCategory = async ({ ids, categoryId }: { ids: string[]; categoryId: string | null }) => (await bulkUpdate(ids, { categoryId })).failed;
+export const setCategory = ({ ids, categoryId }: { ids: string[]; categoryId: string | null }) => bulkUpdate(ids, { categoryId });
 
-/** Each batch saves whole or not at all. Returns the ids the server did not confirm, and why. */
+/** Each batch saves whole or not at all. Returns the ids the server did not confirm, why, and the change each batch saved. */
 async function bulkUpdate(ids: string[], patch: { categoryId: string | null } | { addTags?: string[]; removeTags?: string[] }) {
-  const failed: string[] = [];
+  const failed: string[] = [], changeIds: number[] = [];
   let reason = "";
   for (let at = 0; at < ids.length; at += BULK_UPDATE_MAX) {
     const transactionIds = ids.slice(at, at + BULK_UPDATE_MAX);
     try {
-      await api.post("/api/v1/transactions/bulk-update", { transactionIds, patch });
+      const { changeId } = await api.post<{ changeId?: number | null }>("/api/v1/transactions/bulk-update", { transactionIds, patch });
+      if (changeId) changeIds.push(changeId);
     } catch (error) {
       failed.push(...transactionIds);
       reason = error instanceof Error ? error.message : "Could not save. Try again.";
     }
   }
-  return { failed, reason };
+  return { failed, reason, changeIds };
 }
 
 export function useBulkSetCategory() {
   const client = useQueryClient();
-  return useMutation({ mutationFn: setCategory, onSettled: () => invalidateLedger(client) });
+  return useMutation({
+    mutationFn: setCategory,
+    onSettled: () => invalidateLedger(client),
+  });
 }
 
 export function useBulkTag() {
@@ -221,7 +224,7 @@ export function useUpdateTransaction() {
 export function useDeleteTransaction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.del<{ deleted: boolean; id: string; removedIds: string[] }>(`/api/v1/transactions/${id}`),
+    mutationFn: (id: string) => api.del<{ deleted: boolean; id: string; removedIds: string[]; changeId: number | null }>(`/api/v1/transactions/${id}`),
     onSuccess: () => invalidateLedger(client),
   });
 }

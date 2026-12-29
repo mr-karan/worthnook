@@ -64,6 +64,7 @@ export const PAGES = {
     if (params.get("view") === "saved") return [id ? client.query({ ...savedReportQuery(id), ...KEEP }) : client.query({ ...savedReportsQuery, ...KEEP })];
     return [client.query({ ...reportQuery("review", isMonthKey(month) ? { month } : {}), ...KEEP })];
   }),
+  "/history": page(() => import("./HistoryPage"), "HistoryPage", (client) => [client.query({ ...accountsQuery, ...KEEP })]),
   "/settings": page(() => import("./SettingsPage"), "SettingsPage"),
   "/import": page(() => import("./import/ImportPage"), "ImportPage", (client) => [
     client.query({ ...accountsQuery, ...KEEP }),

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CircleAlert, Trash2 } from "lucide-react";
-import { toast } from "@/components/ui/toast";
 
 import { usePayees } from "@/api/payees";
 import { useAddedBy, useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
@@ -132,7 +131,7 @@ export function TransactionDetailDialog({
   const update = useUpdateTransaction();
   const del = useDeleteTransaction();
   const { data } = useBootstrap();
-  const { trackTxnEdit } = useUndo();
+  const { trackChange, trackTxnEdit } = useUndo();
   const [date, setDate] = useState("");
   const [payeeName, setPayeeName] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -277,11 +276,11 @@ export function TransactionDetailDialog({
     if (mutating) return;
     setDeleteError(null);
     del.mutate(transaction.id, {
-      onSuccess: () => {
+      onSuccess: ({ changeId }) => {
         onDeleted();
         setDeleteOpen(false);
         onOpenChange(false);
-        toast.add({ title: "Transaction deleted.", type: "success" });
+        if (changeId) trackChange({ changeId, label: "Transaction deleted" });
       },
       onError: (error) =>
         setDeleteError(error instanceof Error ? error.message : "Could not delete. Try again."),
