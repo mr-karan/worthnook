@@ -357,7 +357,7 @@ export function TransactionsPage() {
         {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
         {!txnQ.isLoadingError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={totals} />}
         {selected.length > 0 ? (
-          <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-30 order-last flex justify-center px-2">
+          <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-toolbar order-last flex justify-center px-2">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
               <span className="text-sm font-medium tabular-nums">{allSelected ? matchingCount ?? "…" : selected.length} selected</span>
               {!allSelected && everyLoaded && txnQ.hasNextPage && matchingCount !== undefined && matchingCount > selected.length

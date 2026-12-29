@@ -524,7 +524,7 @@ export function QuickAddDialog({
           ) : stage === "draft" ? (
             <form onSubmit={submit} aria-busy={create.isPending} className="flex min-h-0 flex-1 flex-col gap-4">
               <div data-slot="qa-body" inert={create.isPending} className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-1">
-                <section aria-labelledby="qa-draft-line" className="flex flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">
+                <section aria-labelledby="qa-draft-line" className="flex flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--motion)">
                   <div className="flex items-start justify-between gap-3">
                     <p id="qa-draft-line" className="flex min-w-0 flex-col gap-1 text-base break-words">
                       <span className="eyebrow">Draft from your line</span>

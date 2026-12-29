@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { fmtExact, moneyColumn } from "@/lib/money";
 
-export const panel = "grid min-w-0 content-start gap-3 surface p-[clamp(1rem,2cqi,1.5rem)]";
+export const panel = "grid min-w-0 content-start gap-3 surface p-sheet";
 export const link = "focus-ring inline-flex items-center rounded-sm font-semibold text-primary hover:underline active:opacity-75";
 
 /** Rows in the order given, the first `show` of them until expanded. `detail` stands before each amount. */

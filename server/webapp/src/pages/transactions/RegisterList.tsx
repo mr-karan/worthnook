@@ -118,7 +118,7 @@ export interface SelectionApi {
   setMany: (ids: string[], selected: boolean) => void;
 }
 
-export const ABOVE_ROW = "relative z-10";
+export const ABOVE_ROW = "relative z-raised";
 
 export function RegisterList({
   title,
@@ -227,7 +227,7 @@ const HEADING_TAG = { 3: "h3", 4: "h4", 5: "h5" } as const;
 function DayHeading({ date, today, netCents, level }: { date: string; today: string | null; netCents: number | null; level: 3 | 4 | 5 }) {
   const Heading = HEADING_TAG[level];
   return (
-    <div className="sticky top-0 z-20 flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-[13px]">
+    <div className="sticky top-0 z-heading flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-[13px]">
       <Heading data-register-day tabIndex={-1} className="font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring">{dayHeading(date, today)}</Heading>
       {netCents === null ? null : <Money cents={netCents} className={cn("font-medium", netTone(netCents))} />}
     </div>
@@ -317,7 +317,7 @@ function sameRowProps(a: RegisterRowProps, b: RegisterRowProps): boolean {
 }
 
 const CHECKBOX_SLOT =
-  "flex items-center justify-center [@media(hover:hover)]:absolute [@media(hover:hover)]:inset-0 [@media(hover:hover)]:z-10 [@media(hover:hover)]:rounded-full [@media(hover:hover)]:border [@media(hover:hover)]:border-input [@media(hover:hover)]:bg-background [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/media:opacity-100 [@media(hover:hover)]:group-focus-within/media:opacity-100 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-100";
+  "flex items-center justify-center [@media(hover:hover)]:absolute [@media(hover:hover)]:inset-0 [@media(hover:hover)]:z-raised [@media(hover:hover)]:rounded-full [@media(hover:hover)]:border [@media(hover:hover)]:border-input [@media(hover:hover)]:bg-background [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/media:opacity-100 [@media(hover:hover)]:group-focus-within/media:opacity-100 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-100";
 const AVATAR_UNDER_CHECKBOX =
   "transition-opacity [@media(hover:hover)]:group-hover/media:opacity-0 [@media(hover:hover)]:group-focus-within/media:opacity-0 [@media(hover:hover)]:group-data-[selecting=true]/register:opacity-0";
 

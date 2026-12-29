@@ -79,7 +79,7 @@ export function SpendingColumns({ columns, byDay }: { columns: Column[]; byDay: 
               })}
             </ol>
             {cut.length === 1 ? <span aria-hidden="true" className="pointer-events-none absolute bottom-full mbe-1 font-semibold whitespace-nowrap text-foreground" style={beside(columns.indexOf(cut[0]!), 10)}>{fmtCompact(cut[0]!.spendingCents)}</span> : null}
-            {current ? <span data-slot="column-value" aria-hidden="true" className="pointer-events-none absolute bottom-full z-10 mbe-1 grid rounded-lg bg-foreground px-3 py-1 whitespace-nowrap text-background" style={beside(shown!, 33)}>
+            {current ? <span data-slot="column-value" aria-hidden="true" className="pointer-events-none absolute bottom-full z-raised mbe-1 grid rounded-lg bg-foreground px-3 py-1 whitespace-nowrap text-background" style={beside(shown!, 33)}>
               <strong className="text-sm">{amount(current.spendingCents)}</strong>
               <span>{name(current)} · {current.count ? transactions(current.count) : "no spending"}</span>
             </span> : null}

@@ -69,7 +69,7 @@ function Chart({ data, changed }: { data: Forecast; changed: boolean }) {
   const y = (n: number) => max === min ? 80 : 150 - (n - min) / (max - min) * 140;
   const x = (i: number) => 6 + 588 * i / end;
   const date = selected === 0 ? data.today : data.paths[0].points[selected - 1].date;
-  return <section className="grid gap-4 surface p-[clamp(1rem,2cqi,1.5rem)]">
+  return <section className="grid gap-4 surface p-sheet">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="sheet-title">Cash less card debt</h2>
       <p className="text-sm text-muted-foreground">{changed ? "Compare to update the chart" : "Today · " + fmtCents(data.openingCents)}</p>

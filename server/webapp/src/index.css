@@ -41,15 +41,12 @@
     --shadow-xl: var(--lift-dialog);
     --blur-sm: var(--scrim-blur);
     --spacing-touch: var(--touch);
-    --spacing-bar: var(--bar);
     --spacing-bar-thin: var(--bar-thin);
     --spacing-bar-thick: var(--bar-thick);
     --default-transition-duration: var(--motion);
 
-    --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
