@@ -155,7 +155,7 @@ function AssistantBody({ onClose }: { onClose: () => void }) {
                       {turn.tools.length > 0 ? (
                         <span className="flex flex-wrap gap-1" aria-label="Looked up">
                           {turn.tools.map((label, toolIndex) => (
-                            <Badge key={toolIndex} variant="outline" className="font-mono text-[0.6875rem] font-normal text-muted-foreground">{label}</Badge>
+                            <Badge key={toolIndex} variant="outline" className="font-mono text-2xs font-normal text-muted-foreground">{label}</Badge>
                           ))}
                         </span>
                       ) : null}

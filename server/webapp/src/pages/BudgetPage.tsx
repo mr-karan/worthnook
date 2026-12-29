@@ -324,7 +324,7 @@ function PlanToolbar({ anchor, addMenu, plan, search, onSearch, statusCounts, st
             ? <Button variant="secondary" size="sm" className="bg-panel-foreground text-panel hover:bg-panel-muted @max-md/page:px-2" onClick={() => onReview({ kind: "payday" })}>Plan payday <ArrowRight className="@max-md/page:hidden" aria-hidden="true" /></Button>
             : <span className={cn("font-medium", !unstarted && readyToAssign >= 0 && "@max-md/page:hidden")}>{words.hint}</span>}
           {!unstarted && <details className="col-span-full max-w-full text-sm open:w-full open:rounded-lg open:bg-background open:p-3 open:text-foreground">
-            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 @max-md/page:min-h-(--touch) @max-md/page:leading-[44px]">How it adds up</summary>
+            <summary className="focus-ring cursor-pointer rounded-sm hover:underline active:opacity-75 @max-md/page:min-h-(--touch) @max-md/page:leading-(--touch)">How it adds up</summary>
             <BalanceEquation size="inline" label="How Ready to Assign adds up"
               terms={[
                 { label: "Bank and cash", cents: parts.cashCents },
@@ -566,7 +566,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
         </dl>
         {plan.targetsNeededCents === 0 ? <p className="pt-2 text-sm text-muted-foreground">Select a category and create a target to see what each month costs.</p> : null}
         <Collapsible data-slot="inspector-defs" className="pt-2 text-sm">
-          <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-[0.9375rem] text-muted-foreground" />}>
+          <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-3.5 text-muted-foreground" />}>
             Budget terms
             <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
           </CollapsibleTrigger>

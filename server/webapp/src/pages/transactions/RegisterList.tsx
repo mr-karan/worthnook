@@ -233,7 +233,7 @@ const HEADING_TAG = { 3: "h3", 4: "h4", 5: "h5" } as const;
 function DayHeading({ date, today, netCents, level }: { date: string; today: string | null; netCents: number | null; level: 3 | 4 | 5 }) {
   const Heading = HEADING_TAG[level];
   return (
-    <div className="sticky top-0 z-heading flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-[13px]">
+    <div className="sticky top-0 z-heading flex h-10 items-center justify-between gap-3 border-b bg-background px-4 text-sm">
       <Heading data-register-day tabIndex={-1} className="rounded-sm font-bold focus-ring">{dayHeading(date, today)}</Heading>
       {netCents === null ? null : <Money cents={netCents} className={cn("font-medium", netTone(netCents))} />}
     </div>

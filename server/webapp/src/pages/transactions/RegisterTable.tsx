@@ -37,7 +37,6 @@ import type { UnsavedRowEdits } from "./TransactionDetailDialog";
 type Column = "date" | "payee" | "category" | "notes" | "account" | "amount";
 const COLUMN_ORDER: readonly Column[] = ["date", "payee", "category", "notes", "account", "amount"];
 
-const HEAD = "text-xs font-semibold caps tracking-[0.06em] text-muted-foreground";
 const CELL = "flex min-w-0 items-center px-2";
 const MONEY_CELL = "justify-end gap-1.5 text-end tabular-nums";
 const ROW = "col-span-full grid grid-cols-subgrid";
@@ -109,12 +108,12 @@ export function RegisterTable({
             onCheckedChange={() => selection.setMany(selectableIds, !allSelected)}
             aria-label={allSelected ? "Clear all" : "Select all"} /> : <span className="sr-only">Select</span>}
         </span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Date</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Payee</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Category</span>
-        <span role="columnheader" className={cn(CELL, HEAD)}>Notes</span>
-        {showAccount ? <span role="columnheader" className={cn(CELL, HEAD)}>Account</span> : null}
-        <span role="columnheader" className={cn(CELL, HEAD, "justify-end pe-7.5")}>Amount</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Date</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Payee</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Category</span>
+        <span role="columnheader" className={cn(CELL, "column-head")}>Notes</span>
+        {showAccount ? <span role="columnheader" className={cn(CELL, "column-head")}>Account</span> : null}
+        <span role="columnheader" className={cn(CELL, "column-head", "justify-end pe-7.5")}>Amount</span>
       </div>
 
       {blocks.map((b) => b.kind === "day" ? (
@@ -370,7 +369,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
         </span>
       </div>
       <div className="col-span-full flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
-        <div className="flex min-w-0 items-center gap-3 ps-[2.5rem] text-xs text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-3 ps-10 text-xs text-muted-foreground">
           <Button type="button" variant="ghost" size="xs" onClick={() => onDetails(unsavedEdits())} disabled={busy}>
             <PanelRightOpen data-icon="inline-start" aria-hidden="true" />
             Details
