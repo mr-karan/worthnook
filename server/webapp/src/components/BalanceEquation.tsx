@@ -19,7 +19,7 @@ export function BalanceEquation({ terms, result, size, label }: {
 }) {
   if (size === "inline") {
     return (
-      <p aria-label={label} data-slot="balance-equation" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm opacity-80">
+      <p aria-label={label} data-slot="balance-equation" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-current/80">
         {terms.map((term) => (
           <Fragment key={term.label}>
             {term.operator ? <Operator symbol={term.operator} /> : null}
@@ -62,7 +62,7 @@ function StatTerm({ term, total = false }: { term: EquationTerm; total?: boolean
 
 function Operator({ symbol, stat = false }: { symbol: string; stat?: boolean }) {
   return (
-    <span className={cn(stat ? "figure pb-0.5 text-2xl text-muted-foreground sm:text-3xl" : "opacity-80")}>
+    <span className={cn(stat ? "figure pb-0.5 text-2xl text-muted-foreground sm:text-3xl" : "text-current/80")}>
       {` ${symbol} `}
     </span>
   );

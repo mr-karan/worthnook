@@ -430,7 +430,7 @@ function GroupRows({ filtered, group, onMove, month, selectedId, onSelect, onEdi
                 className={cn("absolute start-0 transition-transform", !collapsed && "rotate-90")}
                 aria-hidden="true"
               />
-              <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span data-slot="plan-group-name" className="wrap-anywhere whitespace-normal">{group.groupName}</span>{" "}
                 <small className="text-xs font-normal whitespace-normal text-muted-foreground @max-[28rem]/plan:sr-only">
                   {group.categories.some((category) => category.isCreditCardPayment) ? "Not spending · " : ""}
@@ -557,7 +557,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
           <div className={row}><dt className="text-muted-foreground">Activity</dt><dd className={cn("tabular-nums", activityCents > 0 && "text-money-in")}>{format(activityCents)}</dd></div>
           <div className={cn(row, "font-semibold")}><dt>Available</dt><dd className={cn("tabular-nums", availableCents < 0 && "text-money-out")}>{format(availableCents)}</dd></div>
         </dl>
-        <h3 className="eyebrow pbs-4" id="plan-targets-heading">Targets</h3>
+        <h3 className="eyebrow pbs-6" id="plan-targets-heading">Targets</h3>
         {plan.targetsNeededCents > 0 && <progress className="funding-progress my-2" aria-label="Monthly targets funded"
           max={plan.targetsNeededCents} value={Math.max(0, plan.targetsNeededCents - plan.underfundedCents)} />}
         <dl className="flex flex-col text-sm" aria-labelledby="plan-targets-heading">
@@ -577,7 +577,7 @@ function PlanInspector({ anchor, categoryCount, visibleCount, filtered, plan }: 
             <div><dt className="font-medium text-foreground">Available</dt><dd>What each category holds now, including money carried over from earlier months.</dd></div>
             <div><dt className="font-medium text-foreground">Overspent</dt><dd>Cash overspending resets next month and comes out of Ready to Assign. Overspending on a card resets too, but stays as card debt.</dd></div>
             <div><dt className="font-medium text-foreground">Cost of this month</dt><dd>What all targets ask for this month.</dd></div>
-            <div><dt className="font-medium text-foreground">Still needed</dt><dd>What the targets ask for beyond this month's assignments.</dd></div>
+            <div><dt className="font-medium text-foreground">Still needed</dt><dd>What the targets ask for beyond this month’s assignments.</dd></div>
           </CollapsibleContent>
         </Collapsible>
       </section>

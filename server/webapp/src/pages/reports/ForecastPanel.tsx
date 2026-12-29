@@ -92,7 +92,7 @@ function Chart({ data, changed }: { data: Forecast; changed: boolean }) {
           {series.map(({ kind }, i) => <polyline key={kind} fill="none" points={balances[i].map((n, j) => x(j) + "," + y(n)).join(" ")}
             vectorEffect="non-scaling-stroke" strokeWidth="2.5" strokeDasharray={paths[kind].dash} stroke={paths[kind].color} />)}
         </svg>
-        <div className="flex justify-between text-xs text-muted-foreground"><span>Today</span>{data.paths[0].points.map((p, i) => (i + 1) % Math.max(1, end / 3) === 0 &&
+        <div className="flex justify-between gap-2 text-xs text-muted-foreground"><span>Today</span>{data.paths[0].points.map((p, i) => (i + 1) % Math.max(1, end / 3) === 0 &&
             <span key={p.date}>{shortDate(p.date)}</span>)}</div>
       </div>
     </div>

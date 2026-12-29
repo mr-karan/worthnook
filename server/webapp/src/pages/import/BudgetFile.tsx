@@ -101,7 +101,7 @@ export function PlanFigures({ plan, addedMonth }: { plan: PlanComparison; addedM
       )}
       {addedMonth && (
         <p className="text-muted-foreground">
-          Your entries start before your first assigned amount. The import adds an assigned amount of {fmtExact(0)} in {monthName(addedMonth)}, so what those months left in each category isn't lost.
+          Your entries start before your first assigned amount. The import adds an assigned amount of {fmtExact(0)} in {monthName(addedMonth)}, so what those months left in each category isn’t lost.
         </p>
       )}
     </section>

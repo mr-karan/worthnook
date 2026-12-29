@@ -200,7 +200,7 @@ function AccountsTable(props: RegisterProps) {
               {g.accounts.map((a) => (
                 <TableRow key={a.id} className="h-12">
                   <TableCell><AccountLabel account={a} /></TableCell>
-                  <TableCell className="text-end">
+                  <TableCell className="text-end tabular-nums">
                     <SpendFigure account={a} range={range} activity={activity} format={spending} />
                   </TableCell>
                   <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, balance)} />
