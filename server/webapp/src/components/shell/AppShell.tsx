@@ -237,7 +237,7 @@ function useOnceTrue(value: boolean): boolean {
 
 function RouteFallback() {
   const { pathname } = useLocation();
-  const title = { "/goals": "Goals", "/reports": "Reports", "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings", "/import": "Import" }[pathname] ?? "Overview";
+  const title = { "/goals": "Goals", "/reports": "Reports", "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings", "/import": "Import", "/history": "History" }[pathname] ?? "Overview";
   return <><PageHeader title={title} />
     <div aria-label="Loading page" aria-busy="true" className="flex flex-col gap-4">
       <Skeleton className="h-12 w-full" />

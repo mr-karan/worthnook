@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
+import { useBulkDone } from "@/undo/useBulkDone";
 import { draftTags, tagDraft } from "@/lib/tags";
 import { useUndo } from "@/undo/UndoProvider";
 
@@ -23,6 +24,7 @@ export function TagSelected({ ids, matching, onDone }: { ids: string[]; matching
   const all = useTagMatching();
   const saving = bulk.isPending || all.isPending;
   const { trackChange } = useUndo();
+  const bulkDone = useBulkDone();
   const tags = draftTags(draft);
   const save = (key: "addTags" | "removeTags") => {
     const done = key === "addTags" ? `Added ${tags.join(", ")} to` : `Removed ${tags.join(", ")} from`;
@@ -39,12 +41,12 @@ export function TagSelected({ ids, matching, onDone }: { ids: string[]; matching
       return;
     }
     bulk.mutate({ ids, [key]: tags }, {
-      onSuccess: ({ failed, reason }) => {
+      onSuccess: ({ failed, reason, changeIds }) => {
         const saved = ids.length - failed.length;
         onDone(failed);
         // What did not save stays selected, with the reason in view.
         if (failed.length) return setError(saved ? `${done} ${saved} of ${transactions(ids.length)}. ${reason}` : reason);
-        toast.add({ title: `${done} ${transactions(saved)}`, type: "success" });
+        bulkDone(`${done} ${transactions(saved)}`, changeIds);
         setOpen(false);
       },
     });

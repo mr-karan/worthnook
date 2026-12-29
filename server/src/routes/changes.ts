@@ -9,7 +9,7 @@ import { changes } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { describeRow, type RowChange } from "../ledger/journal.ts";
 import { householdToday, salaryDay } from "../ledger/settings.ts";
-import { undoChange } from "../ledger/undo.ts";
+import { undoChange, undoneChanges } from "../ledger/undo.ts";
 import { monthContaining } from "../month.ts";
 import { computeBudgetPlan } from "../repos/budget.ts";
 import { checkCommand, ledgerOperation, recordChange, recordCommand } from "../repos/command.ts";
@@ -110,10 +110,12 @@ export function mountChanges(app: Hono<AppEnv>) {
     });
 
   operation(app, "GET", "/api/v1/changes", "list_changes",
-    "List saved changes, newest first, with who made each, how many rows it touched and the first five before and after.", listQuery, (c, { limit, before }) => c.json({
-      changes: c.get("db").select().from(changes).where(before === undefined ? undefined : lt(changes.id, before))
-        .orderBy(desc(changes.id)).limit(limit).all().map(listed),
-    }));
+    "List saved changes, newest first, with who made each, how many rows it touched, the first five before and after, and whether it is undone.", listQuery, (c, { limit, before }) => {
+      const db = c.get("db");
+      const undone = undoneChanges(db);
+      return c.json({ changes: db.select().from(changes).where(before === undefined ? undefined : lt(changes.id, before))
+        .orderBy(desc(changes.id)).limit(limit).all().map(change => ({ ...listed(change), undone: undone.has(change.id) })) });
+    });
 
   operation(app, "POST", "/api/v1/changes/undo", "undo_change",
     "Put back everything one change did. Refuses if later changes touched the same data. Undo an undo to redo it.", undoBody, (c, { id }) => {

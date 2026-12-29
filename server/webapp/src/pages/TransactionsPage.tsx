@@ -18,6 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { useBulkDone } from "@/undo/useBulkDone";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isIsoDate, parseIsoDate, shiftMonth } from "@/lib/dates";
 import { fmtCents } from "@/lib/money";
@@ -203,6 +204,7 @@ export function TransactionsPage() {
     ...(tagsQ.data ?? []).map(({ name, count }) => ({ id: name, label: name, detail: String(count) })),
   ], [tagsQ.data, tags, exceptTags]);
   const bulkCategorise = useBulkSetCategory();
+  const bulkDone = useBulkDone();
 
   const accounts = useMemo(() => accountsQ.data ?? boot.data?.accounts ?? [], [accountsQ.data, boot.data?.accounts]);
   // An archived account still holds its history, so it stays in the list, after the others.
@@ -284,14 +286,14 @@ export function TransactionsPage() {
     const ids = selected;
     const name = categoryName(nextCategoryId) ?? "Uncategorised";
     bulkCategorise.mutate({ ids, categoryId: nextCategoryId }, {
-      onSuccess: (failed) => {
+      onSuccess: ({ failed, changeIds }) => {
         if (failed.length) {
           setSelectedIds(current => new Set(failed.filter(id => current === "all" || current.has(id))));
           toast.add({ title: `Categorised ${ids.length - failed.length} of ${ids.length} transactions. Retry the remaining selection.`, type: "error" });
           return;
         }
         clearSelection();
-        toast.add({ title: `Set ${ids.length} ${ids.length === 1 ? "transaction" : "transactions"} to ${name}`, type: "success" });
+        bulkDone(`Set ${ids.length} ${ids.length === 1 ? "transaction" : "transactions"} to ${name}`, changeIds);
       },
       onError: (err) => toast.add({ title: err instanceof Error ? err.message : "Could not set the category. Try again.", type: "error" }),
     });
@@ -304,12 +306,12 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title={scopedAccount?.name ?? "Activity"} actions={scoped && (
+      <PageHeader title={scopedAccount?.name ?? "Activity"} actions={scoped ? (
         <Link to="/accounts" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <ArrowLeft data-icon="inline-start" aria-hidden="true" />
           All accounts
         </Link>
-      )} />
+      ) : <Link to="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>History</Link>} />
       <div className="grid min-w-0 gap-4">
         <FilterControls layout={isMobile ? "mobile" : "bar"}
           rangeKey={rangeKey} customStart={customStart} customEnd={customEnd}
