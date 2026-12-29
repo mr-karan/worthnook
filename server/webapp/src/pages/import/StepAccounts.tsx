@@ -174,7 +174,7 @@ export function StepAccounts({
                       <FieldLabel htmlFor={`${idBase}-kind`}>Account type</FieldLabel>
                       <NativeSelect
                         id={`${idBase}-kind`}
-                        className="w-full"
+                       
                         value={draft.kind}
                         onChange={event => onChange(name, { ...draft, kind: event.target.value as AccountKind })}
                       >
@@ -218,7 +218,7 @@ export function StepAccounts({
                     <FieldLabel htmlFor={`${idBase}-target`}>Existing account</FieldLabel>
                     <NativeSelect
                       id={`${idBase}-target`}
-                      className="w-full"
+                     
                       value={draft.accountId}
                       aria-invalid={isDuplicateTarget || undefined}
                       onChange={event => onChange(name, { ...draft, accountId: event.target.value, balance: undefined })}
@@ -303,7 +303,7 @@ export function StepAccounts({
 
         {previewBusy && <p role="status" className="text-sm text-muted-foreground">Updating balances…</p>}
       </CardContent>
-      <CardFooter className="flex-wrap justify-between gap-2 border-t [.border-t]:pt-3">
+      <CardFooter className="flex-wrap justify-between gap-2 border-t">
         <Button type="button" variant="ghost" onClick={onBack}>Back</Button>
         <Button type="button" disabled={!canContinue || previewBusy || allSkipped} onClick={onContinue}>
           Continue

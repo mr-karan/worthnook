@@ -99,12 +99,21 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+const footerVariants = {
+  default: "flex-col-reverse sm:flex-row sm:justify-end",
+  /** What removes the thing at one end, what saves it at the other. */
+  split: "flex-row flex-wrap items-center justify-between",
+  /** Under a body that scrolls. */
+  bar: "flex-row flex-wrap justify-end border-bs bg-muted/40",
+}
+
+function DialogFooter({ className, variant = "default", ...props }: React.ComponentProps<"div"> & { variant?: keyof typeof footerVariants }) {
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex gap-2",
+        footerVariants[variant],
         className
       )}
       {...props}

@@ -91,11 +91,11 @@ function AccountBalances() {
             <CalendarDays data-icon="inline-start" aria-hidden="true" />
             Cash flow
           </Link>
-          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm", className: "@max-md/page:size-10 @max-md/page:px-0!" })} title="All activity">
+          <Link to="/transactions?range=year" className={buttonVariants({ variant: "ghost", size: "sm-or-icon" })} title="All activity">
             <List data-icon="inline-start" aria-hidden="true" />
             <span className="@max-md/page:sr-only">All activity</span>
           </Link>
-          <Button size="sm" className="@max-md/page:size-10 @max-md/page:px-0!" title="Add account" onClick={() => openDialog(null)}>
+          <Button size="sm-or-icon" title="Add account" onClick={() => openDialog(null)}>
             <Plus className="@max-md/page:hidden" data-icon="inline-start" aria-hidden="true" />
             <WalletCards className="@md/page:hidden" aria-hidden="true" />
             <span className="@max-md/page:sr-only">Add account</span>
@@ -183,15 +183,15 @@ function AccountsTable(props: RegisterProps) {
         <TableHeader>
           <TableRow>
             <TableHead>Account</TableHead>
-            <TableHead className="w-44 text-end">Spent this month</TableHead>
-            <TableHead className="w-44 text-end">Balance</TableHead>
+            <TableHead numeric className="w-44">Spent this month</TableHead>
+            <TableHead numeric className="w-44">Balance</TableHead>
             <TableHead className="w-36"><span className="sr-only">Account actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {groups.map((g) => (
             <Fragment key={g.key}>
-              <TableRow className="bg-muted font-semibold hover:bg-muted">
+              <TableRow variant="group">
                 <TableCell className="py-2">{g.label}</TableCell>
                 <TableCell className="py-2" />
                 <BalanceCell display={balanceDisplay(g.key === "credit", g.totalCents, balance)} className="py-2" />
@@ -200,7 +200,7 @@ function AccountsTable(props: RegisterProps) {
               {g.accounts.map((a) => (
                 <TableRow key={a.id} className="h-12">
                   <TableCell><AccountLabel account={a} /></TableCell>
-                  <TableCell className="text-end tabular-nums">
+                  <TableCell numeric>
                     <SpendFigure account={a} range={range} activity={activity} format={spending} />
                   </TableCell>
                   <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, balance)} />
@@ -253,8 +253,8 @@ function AccountsList(props: RegisterProps) {
                   <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-4 py-3">
                     <div className="flex items-start justify-between gap-1">
                       <AccountLabel account={a} />
-                      <Button variant="ghost" size="sm" className="ms-auto h-(--touch)" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
-                      <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
+                      <Button variant="ghost" size="sm" className="ms-auto" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
+                      <Button variant="ghost" size="icon-touch" aria-label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
                         <Settings2 aria-hidden="true" />
                       </Button>
                     </div>
@@ -299,8 +299,8 @@ function SpendFigure({ account, range, activity, format }: { format: (cents: num
 
 function BalanceCell({ display, className }: { display: BalanceDisplay; className?: string }) {
   return (
-    <TableCell className={cn("text-end tabular-nums", display.negative && "text-destructive", className)}>
-      {display.text}
+    <TableCell numeric className={className}>
+      <span className={display.negative ? "text-destructive" : undefined}>{display.text}</span>
     </TableCell>
   );
 }

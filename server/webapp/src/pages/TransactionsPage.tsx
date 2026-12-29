@@ -348,7 +348,7 @@ export function TransactionsPage() {
             </AlertTitle>
             <AlertDescription>
               <p>{formatOpenRange(rangeEnds(range).startDate, rangeEnds(range).endDate)}</p>
-              <Button variant="link" size="sm" className="h-auto p-0" onClick={() => patchParams((p) => p.delete("metric"))}>
+              <Button variant="link" size="inline" onClick={() => patchParams((p) => p.delete("metric"))}>
                 Show all transactions
               </Button>
             </AlertDescription>

@@ -6,12 +6,16 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
+        /** One of a few choices on a strip, where the chosen one is raised. */
+        segment:
+          "rounded-xl bg-transparent text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs",
         outline: "border border-input bg-transparent hover:bg-muted",
       },
       size: {
         default:
           "h-8 min-w-8 px-2.5 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
         sm: "h-7 min-w-7 px-2.5 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5",
+        xs: "h-6 min-w-6 px-1 text-xs",
         lg: "h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
       },
     },

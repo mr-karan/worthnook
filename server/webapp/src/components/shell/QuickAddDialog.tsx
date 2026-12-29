@@ -496,7 +496,7 @@ export function QuickAddDialog({
                 />
                 <PromptInputFooter>
                   <PromptInputTools>
-                    <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" onClick={() => goTo("form")}>
+                    <Button type="button" variant="quiet" size="xs" onClick={() => goTo("form")}>
                       Use the form
                     </Button>
                     <span role="status" className="text-xs text-muted-foreground">{parsePending ? "Reading the line…" : null}</span>
@@ -550,7 +550,7 @@ export function QuickAddDialog({
                   <Field>
                     <FieldLabel htmlFor="qa-amount">Amount</FieldLabel>
                     <div className="flex flex-wrap items-center gap-3">
-                      <InputGroup className="h-16 min-w-40 flex-1">
+                      <InputGroup size="lead" className="min-w-40 flex-1">
                         <InputGroupInput
                           ref={amountInputRef}
                           id="qa-amount"
@@ -562,10 +562,9 @@ export function QuickAddDialog({
                           aria-describedby={amountFlagged ? "qa-guidance" : undefined}
                           onChange={(event) => onAmountChange(event.target.value)}
                           onBlur={() => setAmountTouched(true)}
-                          className="figure text-4xl md:text-4xl"
                         />
                         <InputGroupAddon>
-                          <InputGroupText className="font-heading text-2xl font-semibold">{currencySymbol()}</InputGroupText>
+                          <InputGroupText>{currencySymbol()}</InputGroupText>
                         </InputGroupAddon>
                       </InputGroup>
                       <DirectionToggle direction={direction} onDirectionChange={onDirectionChange} directions={DRAFT_DIRECTIONS} />
@@ -659,7 +658,7 @@ export function QuickAddDialog({
                 {guidanceLine}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   {aiEnabled ? (
-                    <Button type="button" variant="link" size="sm" className="px-0" onClick={() => goTo("line")}>Type a line instead</Button>
+                    <Button type="button" variant="link" size="flush" onClick={() => goTo("line")}>Type a line instead</Button>
                   ) : null}
                 </div>
               </div>

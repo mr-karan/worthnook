@@ -8,7 +8,7 @@ function Card({
   size = "default",
   variant = "section",
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm"; variant?: "section" | "surface" }) {
+}: React.ComponentProps<"div"> & { size?: "default" | "sm" | "lg"; variant?: "section" | "surface" }) {
   return (
     <div
       data-slot="card"
@@ -16,9 +16,9 @@ function Card({
       data-variant={variant}
       role={props["aria-labelledby"] || props["aria-label"] ? "region" : undefined}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) text-sm text-card-foreground [--card-spacing:--spacing(5)] data-[size=sm]:[--card-spacing:--spacing(4)]",
-        variant === "section" && "surface py-(--card-spacing) shadow-xs [--card-px:var(--card-spacing)] dark:shadow-none",
-        variant === "surface" && "overflow-clip rounded-2xl bg-card py-(--card-spacing) shadow-card ring-1 ring-foreground/6 [--card-px:var(--card-spacing)] has-[>img:first-child]:pt-0 dark:shadow-none dark:ring-foreground/10",
+        "group/card flex flex-col gap-(--card-spacing) overflow-clip text-sm text-card-foreground [--card-spacing:--spacing(5)] data-[size=sm]:[--card-spacing:--spacing(4)] data-[size=lg]:[--card-spacing:--spacing(6)] data-[size=lg]:sm:[--card-spacing:--spacing(7)]",
+        variant === "section" && "surface py-(--card-spacing) shadow-xs has-[.border-t[data-slot=card-footer]]:pb-3 [--card-px:var(--card-spacing)] dark:shadow-none",
+        variant === "surface" && "rounded-2xl bg-card py-(--card-spacing) shadow-card ring-1 ring-foreground/6 [--card-px:var(--card-spacing)] has-[>img:first-child]:pt-0 dark:shadow-none dark:ring-foreground/10",
         className
       )}
       {...props}
@@ -93,7 +93,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center px-(--card-px) [.border-t]:pt-(--card-spacing)",
+        "flex items-center px-(--card-px) [.border-t]:pt-3",
         className
       )}
       {...props}

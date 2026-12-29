@@ -46,9 +46,9 @@ export function SideRail({ children, onOpenAddAccount, onShortcuts }: {
           ))}
         </div>
         <Collapsible open={balancesOpen} onOpenChange={setBalancesOpen} className="border-bs pbs-3">
-          <CollapsibleTrigger render={<Button variant="ghost" className="w-full justify-between rounded-lg px-3" />}>
+          <CollapsibleTrigger render={<Button variant="ghost" size="row" />}>
             <span className="eyebrow">Balances</span>
-            <ChevronDown className="size-3.5 -rotate-90 group-data-panel-open/button:rotate-0" aria-hidden="true" />
+            <ChevronDown className="ms-auto size-3.5 -rotate-90 group-data-panel-open/button:rotate-0" aria-hidden="true" />
           </CollapsibleTrigger>
           <CollapsibleContent>
             <AccountLinks onOpenAddAccount={onOpenAddAccount} />
@@ -92,7 +92,7 @@ export function AccountLinks({ onOpenAddAccount, onNavigate }: {
       {launch.isLoading ? <p className="px-3 text-sm text-muted-foreground">Loading accounts…</p>
         : launch.isLoadingError ? <Button variant="link" onClick={() => void launch.refetch()}>Retry loading accounts</Button>
           : groups.map((group) => <AccountGroup key={group.key} group={group} currentAccountId={currentAccountId} onNavigate={onNavigate} />)}
-      <Button variant="ghost" size="sm" className="justify-start rounded-lg px-3 text-primary" onClick={onOpenAddAccount}>
+      <Button variant="ghost" size="row" onClick={onOpenAddAccount}>
         <Plus aria-hidden="true" /> Add account
       </Button>
     </section>
@@ -109,7 +109,7 @@ function AccountGroup({ group, currentAccountId, onNavigate }: {
   const total = balanceDisplay(group.key === "credit", group.totalCents, format);
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="w-full justify-start rounded-lg px-3 text-xs text-muted-foreground" />}>
+      <CollapsibleTrigger render={<Button variant="quiet" size="row-sm" />}>
         <ChevronDown className="size-3 -rotate-90 group-data-panel-open/button:rotate-0" aria-hidden="true" />
         <span>{group.label}</span>
         {(!open || group.accounts.length > 1) && <span className={cn("ms-auto tabular-nums", total.negative && "text-destructive")}>{total.text}</span>}

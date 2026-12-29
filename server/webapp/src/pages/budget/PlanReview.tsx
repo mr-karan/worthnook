@@ -56,7 +56,7 @@ function Consequences({ result, adjust }: { result: PlanPreview; adjust?: () => 
     </p>}
     <div className="flex flex-wrap items-center justify-between gap-1">
       <h3 className="eyebrow">{purchase ? "Available after purchase" : "After funding"}</h3>
-      {adjust && <Button variant="link" size="sm" className="px-0" onClick={adjust}>Adjust amounts</Button>}
+      {adjust && <Button variant="link" size="flush" onClick={adjust}>Adjust amounts</Button>}
     </div>
     {(changes.length > 0 || scenario.kind === "payday") && <dl className="divide-y rounded-xl border bg-card px-3">
       {result.readyBeforeCents !== result.readyAfterCents || scenario.kind === "payday"
@@ -251,7 +251,7 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
             : (move || review.kind === "purchase") && <>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                 <label className="grid min-w-0 gap-1.5 font-medium">Amount ({currencySymbol()})
-                  <Input autoFocus inputMode="decimal" placeholder="0" className="h-12 text-xl font-semibold tabular-nums md:text-xl"
+                  <Input autoFocus inputMode="decimal" placeholder="0" variant="lead"
                     value={amount} aria-invalid={!!amount && !reading.ok} onChange={e => setAmount(e.target.value)} />
                   {amount && !reading.ok && <span className="text-xs text-destructive">{majorUnitErrorText(reading.error, currencyMinorDigits())}</span>}
                 </label>
@@ -290,14 +290,14 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
                 {purchase && review.kind === "proposal" && <p>Purchase · <strong>{fmtCents(purchase.amountCents)}</strong> in {all.find(c => c.categoryId === purchase.categoryId)?.categoryName}</p>}
                 <Consequences result={result} adjust={!draft && review.kind === "payday"
                   ? () => { apply.reset(); setDraft(toDraft(result.changes)); } : undefined} />
-                {review.kind === "purchase" && !comparison && <Button variant="link" size="sm" className="justify-self-start px-0"
+                {review.kind === "purchase" && !comparison && <Button variant="link" size="flush" className="justify-self-start"
                   onClick={() => setComparison(result)}>Pin this price to compare</Button>}
               </>}
             </>}
         </fieldset>
         {apply.isError && <p role="alert" className="text-destructive">{apply.error.message}</p>}
       </div>
-      <DialogFooter className="flex-row flex-wrap justify-end border-bs bg-muted/40 px-5 py-3">
+      <DialogFooter variant="bar" className="px-5 py-3">
         <Button variant="outline" disabled={apply.isPending} onClick={onClose}>{review.kind === "proposal" ? "Discard" : "Cancel"}</Button>
         {(apply.isError || preview.isError) && !badLink
           ? <Button onClick={() => { apply.reset(); setChoice(null); void preview.refetch(); }} disabled={preview.isFetching}>Refresh preview</Button>

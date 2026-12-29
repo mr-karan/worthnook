@@ -21,8 +21,8 @@ function Suggestion({
     <Button
       type="button"
       variant="secondary"
-      size="sm"
-      className={cn("max-w-full rounded-full px-4 font-normal", className)}
+      size="pill"
+      className={cn("max-w-full", className)}
       onClick={() => onClick?.(suggestion)}
       {...props}
     >

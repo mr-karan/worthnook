@@ -90,7 +90,7 @@ export function LoginPage() {
 
   return (
     <main id="main-content" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
-      <Card variant="surface" className="p-1 py-6 sm:p-2 sm:py-8">
+      <Card variant="surface" size="lg">
         <CardHeader>
           <CardTitle>
             <h1 className="display-title text-3xl">{demo ? "Try Worthnook" : "Log in"}</h1>

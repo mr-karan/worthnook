@@ -215,11 +215,10 @@ type Sign = "out" | "in";
 
 function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: Sign) => void }) {
   return (
-    <ToggleGroup aria-label="Direction" size="sm" spacing={0} value={[sign]} className="w-full"
+    <ToggleGroup aria-label="Direction" variant="segment" size="xs" spacing={0} value={[sign]} className="w-full"
       onValueChange={(next) => { if (next[0] === "out" || next[0] === "in") onSignChange(next[0]); }}>
       {(["out", "in"] as const).map((item) => (
-        <ToggleGroupItem key={item} value={item} aria-pressed={sign === item}
-          className="h-6 flex-1 px-1 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs">
+        <ToggleGroupItem key={item} value={item} aria-pressed={sign === item} className="flex-1">
           {item === "out" ? "Outflow" : "Inflow"}
         </ToggleGroupItem>
       ))}
@@ -343,8 +342,8 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
           {isTransfer ? lockedText("Transfer") : !canEdit.category ? lockedText(categoryName(committed.categoryId) ?? "Uncategorised") : (
             <CategoryPicker value={categoryId} groups={categoryGroups}
               onChange={(id) => { setError(null); setCategoryId(id); }}
-              trigger={<Button type="button" variant="outline" size="sm" aria-label={`Category, ${categoryName(categoryId) ?? "Uncategorised"}`}
-                className="w-full justify-start truncate border-control-border bg-card font-normal" />} />
+              trigger={<Button type="button" variant="field" size="sm" aria-label={`Category, ${categoryName(categoryId) ?? "Uncategorised"}`}
+                className="w-full justify-start truncate" />} />
           )}
         </span>
         <span role="cell" data-edit="notes" className={CELL}>

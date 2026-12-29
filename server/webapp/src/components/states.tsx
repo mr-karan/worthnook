@@ -23,14 +23,14 @@ export function EmptyState({
   action?: { label: string; onClick: () => void };
 }) {
   return (
-    <Empty className="border border-dashed bg-muted/40 p-8">
+    <Empty boxed>
       <EmptyHeader>
         {Icon ? (
           <EmptyMedia>
             <Icon className="size-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
           </EmptyMedia>
         ) : null}
-        <EmptyTitle className="text-base">{title}</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
         {hint ? <EmptyDescription>{hint}</EmptyDescription> : null}
       </EmptyHeader>
       {action ? (

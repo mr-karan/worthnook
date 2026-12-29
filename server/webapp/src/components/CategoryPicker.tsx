@@ -41,7 +41,7 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger id={id} disabled={disabled}
-        render={trigger ?? <Button type="button" variant="outline" className="w-full justify-start font-normal" />}>
+        render={trigger ?? <Button type="button" variant="field" className="w-full justify-start" />}>
         {name ?? "Uncategorised"}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">

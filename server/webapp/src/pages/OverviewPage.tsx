@@ -106,7 +106,7 @@ function Actuals({ data, investing }: { data: OverviewResponse; investing: boole
             <strong className="text-[clamp(1.625rem,1rem+1.8cqi,2.125rem)]"><Figure cents={flows.spendingCents} /></strong>
           </Link>
           <Collapsible data-slot="overview-explainer" className="text-sm">
-            <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ms-3.5 text-muted-foreground" />}>
+            <CollapsibleTrigger render={<Button variant="quiet" size="sm" className="-ms-3.5" />}>
               How spending is calculated
               <ChevronDown data-icon="inline-end" className="transition-transform group-data-panel-open/button:rotate-180" aria-hidden="true" />
             </CollapsibleTrigger>

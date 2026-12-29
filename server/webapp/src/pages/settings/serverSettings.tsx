@@ -34,7 +34,7 @@ export function ServerCard({ userId, id, title, description, children }: {
     queryFn: ({ signal }) => api.get<ServerSettings>(path, signal),
     retry: false,
   });
-  return <Card aria-labelledby={`${id}-heading`} className="pb-3">
+  return <Card aria-labelledby={`${id}-heading`}>
     <CardHeader>
       <CardTitle><h2 id={`${id}-heading`}>{title}</h2></CardTitle>
       <CardDescription>{typeof description === "string" ? description : description(query.data)}</CardDescription>
@@ -94,7 +94,7 @@ export function ServerForm({ id, busy, message, action, onSave, children }: {
         {message && (message.failed ? <FieldError role="alert">{message.text}</FieldError> : <p role="status">{message.text}</p>)}
       </FieldGroup>
     </CardContent>
-    <CardFooter className="justify-end border-t [.border-t]:pt-3">
+    <CardFooter className="justify-end border-t">
       <Button type="submit" disabled={busy !== null}>{busy === "saving" ? "Saving…" : busy === "testing" ? "Testing…" : action}</Button>
     </CardFooter>
   </form>;

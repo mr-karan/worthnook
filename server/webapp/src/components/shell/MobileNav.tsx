@@ -95,7 +95,7 @@ export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) 
       aria-label="Primary"
     >
       {/* Beside the middle, where either thumb reaches it. */}
-      <Button size="icon" className="order-3 size-11 place-self-center rounded-xl" aria-label="Log expense" onClick={onLogExpense}><Plus aria-hidden="true" /></Button>
+      <Button size="icon-touch" className="order-3 place-self-center" aria-label="Log expense" onClick={onLogExpense}><Plus aria-hidden="true" /></Button>
       {PRIMARY_NAV.map((item, index) => {
         const Icon = item.icon;
         const active = item.to === location.pathname;

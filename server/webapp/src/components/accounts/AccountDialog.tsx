@@ -200,7 +200,7 @@ export function AccountDialog({ account, open, onOpenChange }: { account: Accoun
             {failure ? <p className="text-sm text-destructive" role="alert">{failure}</p> : null}
             <DialogFooter className="sm:justify-between">
               {account ? (
-                <Button type="button" variant="ghost" className={account.archived ? undefined : "text-destructive"} disabled={pending} onClick={toggleArchived}>
+                <Button type="button" variant={account.archived ? "ghost" : "danger"} disabled={pending} onClick={toggleArchived}>
                   {account.archived ? "Restore" : "Archive"}
                 </Button>
               ) : <span />}

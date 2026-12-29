@@ -175,10 +175,10 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
             </>}
             {failure ? <p role="alert" className="text-sm text-destructive">{failure}</p> : null}
           </FieldGroup>
-          <DialogFooter className="mt-6 flex-row items-center sm:justify-between">
+          <DialogFooter variant="split" className="mt-6">
             {bill ? (
               <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) { remove.reset(); setConfirming(open); } }}>
-                <AlertDialogTrigger render={<Button type="button" variant="ghost" className="text-destructive" disabled={busy} />}>Delete</AlertDialogTrigger>
+                <AlertDialogTrigger render={<Button type="button" variant="danger" disabled={busy} />}>Delete</AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete {bill.name}?</AlertDialogTitle>

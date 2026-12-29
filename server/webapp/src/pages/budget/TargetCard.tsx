@@ -263,7 +263,7 @@ export function TargetEditor({ category, month, onDone, goal, setTarget }: {
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-2">
-        {initial ? <Button variant="ghost" className="text-destructive" disabled={clearTarget.isPending} onClick={remove}>Remove</Button> : null}
+        {initial ? <Button variant="danger" disabled={clearTarget.isPending} onClick={remove}>Remove</Button> : null}
         <Button variant="outline" className="ms-auto" disabled={setTarget.isPending} onClick={onDone}>Cancel</Button>
         <Button disabled={setTarget.isPending} onClick={save}>Save</Button>
       </div>

@@ -199,14 +199,14 @@ function PaymentButton({ row }: { row: DueBill }) {
         <div className="grid min-w-0 gap-2">
           <p>Already logged it? Link the expense to avoid counting it twice.</p>
           {options.map((payment) => (
-            <Button key={payment.id} variant="outline" className="h-auto min-h-(--touch) flex-wrap justify-between rounded-xl py-2"
+            <Button key={payment.id} variant="outline" size="wrap"
               disabled={markPaid.isPending} onClick={() => void pay(payment.id)}>
               <span className="tabular-nums">Link {fmtExact(-payment.amountCents)}</span>
               <span className="text-muted-foreground">{formatPeriodDate(payment.date)}</span>
             </Button>
           ))}
         </div>
-        <Button variant="secondary" className="h-auto min-h-(--touch) flex-wrap justify-between rounded-xl py-2"
+        <Button variant="secondary" size="wrap"
           disabled={markPaid.isPending} onClick={() => void pay()}>
           <span>Record new payment</span>
           <span className="tabular-nums">{fmtExact(row.amountCents)}</span>

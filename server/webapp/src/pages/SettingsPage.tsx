@@ -140,7 +140,7 @@ function LedgerPanel() {
   }
 
   return (
-    <Card aria-labelledby="ledger-heading" className="pb-3">
+    <Card aria-labelledby="ledger-heading">
       <CardHeader>
         <CardTitle><h2 id="ledger-heading">Ledger</h2></CardTitle>
       </CardHeader>
@@ -182,7 +182,7 @@ function LedgerPanel() {
               {failure ? <FieldError role="alert">{failure}</FieldError> : null}
             </FieldGroup>
           </CardContent>
-          <CardFooter className="justify-end border-t [.border-t]:pt-3">
+          <CardFooter className="justify-end border-t">
             <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
           </CardFooter>
         </form>
@@ -210,7 +210,7 @@ function AccountPanel() {
   };
 
   return (
-    <Card aria-labelledby="login-heading" className="pb-3">
+    <Card aria-labelledby="login-heading">
       <CardHeader>
         <CardTitle><h2 id="login-heading">Your login</h2></CardTitle>
         <CardDescription>{user.name} · {status.data?.user?.role === "member" ? "Member" : "Owner"}</CardDescription>
@@ -290,7 +290,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
           {saved ? <p role="status">Password changed. Other browser sessions have ended.</p> : null}
         </FieldGroup>
       </CardContent>
-      <CardFooter className="flex-wrap justify-end gap-2 border-t [.border-t]:pt-3">
+      <CardFooter className="flex-wrap justify-end gap-2 border-t">
         <Button type="button" variant="ghost" className={open ? "me-auto" : undefined} disabled={loggingOut} onClick={onLogOut}>
           {loggingOut ? "Logging out…" : "Log out"}
         </Button>

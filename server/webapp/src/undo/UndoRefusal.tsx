@@ -216,7 +216,7 @@ export function UndoRefusalLinks({ refusal, inRouter = true, max = PREVIEW_LIMIT
         </a>
       ))}
       {remaining > 0 && inRouter && (
-        <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => setShowAll(true)}>
+        <Button type="button" variant="link" size="inline" onClick={() => setShowAll(true)}>
           Show all {refusal.links.length}
         </Button>
       )}
