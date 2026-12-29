@@ -41,7 +41,7 @@ export function ExpenseFields({ userId, token }: { userId: string; token?: Expen
   const open = accounts.filter(account => chosen.includes(account.id));
   return <>
     {!token && <SettingsField id={`${id}-person`} label="For">
-      <NativeSelect id={`${id}-person`} className="w-full" name="userId" defaultValue={userId} key={data ? "ready" : "loading"}>
+      <NativeSelect id={`${id}-person`} name="userId" defaultValue={userId} key={data ? "ready" : "loading"}>
         {data?.members.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
       </NativeSelect>
       {feedback}
@@ -56,7 +56,7 @@ export function ExpenseFields({ userId, token }: { userId: string; token?: Expen
       </div>
     </SettingsField>
     {open.length > 0 && <SettingsField id={`${id}-usual`} label="Usual account" hint="Used when the agent names none.">
-      <NativeSelect id={`${id}-usual`} className="w-full" name="usual" value={open.some(account => account.id === usual) ? usual : open[0]!.id} onChange={event => setUsual(event.target.value)}>
+      <NativeSelect id={`${id}-usual`} name="usual" value={open.some(account => account.id === usual) ? usual : open[0]!.id} onChange={event => setUsual(event.target.value)}>
         {open.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
       </NativeSelect>
     </SettingsField>}

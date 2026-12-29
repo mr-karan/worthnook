@@ -171,7 +171,7 @@ function AssignmentEditor({ categories, draft, onEdit }: {
         {!amount.ok && <span className="col-span-2 text-xs text-destructive">{majorUnitErrorText(amount.error, currencyMinorDigits())}</span>}
       </label>;
     })}
-    {categories.some(c => draft[c.categoryId] === undefined) && <NativeSelect className="w-full" aria-label="Add another category" value="" onChange={event => {
+    {categories.some(c => draft[c.categoryId] === undefined) && <NativeSelect aria-label="Add another category" value="" onChange={event => {
       const category = categories.find(c => c.categoryId === event.target.value);
       if (category) onEdit({ ...draft, [category.categoryId]: formatMajorUnits(category.assignedCents) });
     }}>
@@ -256,20 +256,20 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
                   {amount && !reading.ok && <span className="text-xs text-destructive">{majorUnitErrorText(reading.error, currencyMinorDigits())}</span>}
                 </label>
                 {review.kind === "purchase" && <label className="grid gap-1.5">Set aside for
-                  <NativeSelect className="[&_select]:h-12" value={months} onChange={e => setMonths(Number(e.target.value))}>
+                  <NativeSelect size="lg" className="w-fit" value={months} onChange={e => setMonths(Number(e.target.value))}>
                     <option value={1}>Once</option>
                     {Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 2}>{i + 2} months</option>)}
                   </NativeSelect>
                 </label>}
               </div>
               <label className="grid min-w-0 gap-1.5">{move ? "To" : "Category"}
-                <NativeSelect className="w-full" value={to} onChange={e => setTo(e.target.value)}>
+                <NativeSelect value={to} onChange={e => setTo(e.target.value)}>
                   <option value="">Choose a category…</option>
                   {categories.map(c => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
                 </NativeSelect>
               </label>
               <label className="grid min-w-0 gap-1.5">{move ? "From" : "Cover any gap from"}
-                <NativeSelect className="w-full" value={from} onChange={e => setFrom(e.target.value)}>
+                <NativeSelect value={from} onChange={e => setFrom(e.target.value)}>
                   <option value={AUTO}>Unassigned, then other categories</option>
                   <option value={READY}>Ready to Assign · {fmtCents(plan.readyToAssign)}</option>
                   {all.map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>

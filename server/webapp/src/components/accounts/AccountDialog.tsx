@@ -220,7 +220,7 @@ function BillingDayField({ id, label, value, onChange }: { id: string; label: st
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <NativeSelect id={id} className="w-full" value={value} onChange={(event) => onChange(event.currentTarget.value)}>
+      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.currentTarget.value)}>
         <NativeSelectOption value="">Not set</NativeSelectOption>
         {DAYS.map((day) => <NativeSelectOption key={day} value={day}>{day}</NativeSelectOption>)}
       </NativeSelect>

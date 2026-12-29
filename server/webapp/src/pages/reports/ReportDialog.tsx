@@ -35,7 +35,7 @@ export function ReportDialog({ report, filters, periods = [], onSaved, onClose }
             {periods.length > 1 ? (
               <Field>
                 <FieldLabel htmlFor="report-period">Period</FieldLabel>
-                <NativeSelect id="report-period" className="w-full" value={period} disabled={save.isPending} onChange={(e) => setPeriod(Number(e.target.value))}>
+                <NativeSelect id="report-period" value={period} disabled={save.isPending} onChange={(e) => setPeriod(Number(e.target.value))}>
                   {periods.map((option, i) => <NativeSelectOption key={i} value={i}>{describePeriod(option)}</NativeSelectOption>)}
                 </NativeSelect>
               </Field>

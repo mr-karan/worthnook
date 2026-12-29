@@ -134,7 +134,7 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
               </Field>
               <Field>
                 <FieldLabel htmlFor="bill-cadence">Repeats</FieldLabel>
-                <NativeSelect id="bill-cadence" className="w-full" value={cadence} disabled={busy} onChange={(e) => setCadence(e.target.value as BillCadence)}>
+                <NativeSelect id="bill-cadence" value={cadence} disabled={busy} onChange={(e) => setCadence(e.target.value as BillCadence)}>
                   {CADENCES.map((value) => <NativeSelectOption key={value} value={value}>{CADENCE_LABEL[value]}</NativeSelectOption>)}
                 </NativeSelect>
               </Field>
