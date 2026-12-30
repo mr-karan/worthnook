@@ -41,6 +41,13 @@ async function click(target, duration = 620, option) {
   else await page.mouse.click(x, y);
 }
 
+// Linux and Windows draw a scrollbar that takes room from the page. macOS and phones do not.
+await page.evaluate(() => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync("* { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none; }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+});
+
 if (part === "prepare") {
   if (name === "apps") {
     // Typing in the token field would open the browser's password manager over the page.

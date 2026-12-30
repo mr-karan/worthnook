@@ -17,11 +17,11 @@
 .hero-shot { --src: 1280; --x: 0; --y: 0; --w: 1280; --h: 714; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
 .payday { --h: 509; }
 .what-if { --x: 128.5; --y: 80.5; --w: 511; --h: 665; border-radius: 1.125rem; box-shadow: 0 0 0 1px var(--line); }
-.bills { --h: 477; }
+.bills { --h: 526; }
 .cash-flow { --h: 420; }
 .goals { --h: 414; }
-.reports { --h: 548; }
-.household { --h: 361; }
+.reports { --h: 534; }
+.household { --h: 450; }
 .agent { --h: 429; }
 .wall { --src: 966; --x: 0; --y: 0; --w: 966; --h: 432; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
 .phone { --src: 390; --x: 0; --y: 0; --w: 390; --h: 844; border-radius: 8% / 3.7%; box-shadow: 0 0 0 1px var(--line); }
@@ -35,15 +35,15 @@
 /* Phone: the same screens as the app draws them on a phone, close to actual size. */
 @media (width < 40rem) {
   .shot { --src: 390; --x: 13; --y: 62; --w: 364; }
-  .hero-shot { --h: 322; border-radius: 0; box-shadow: none; }
+  .hero-shot { --h: 340; border-radius: 0; box-shadow: none; }
   .payday { --h: 550; }
-  .what-if { --x: 16.5; --y: 102; --w: 357; --h: 721; }
-  .bills { --h: 467; }
+  .what-if { --x: 0; --y: 123; --w: 390; --h: 721; }
+  .bills { --h: 556; }
   .cash-flow { --h: 648; }
   .goals { --y: 326; --h: 410; }
-  .reports { --h: 536; }
-  .household { --h: 449; }
-  .agent { --h: 544; }
+  .reports { --h: 508; }
+  .household { --h: 600; }
+  .agent { --h: 626; }
   .wall { --x: 0; --y: 0; --w: 390; --h: 584; }
   .phone { --x: 0; --y: 0; --w: 390; --h: 844; }
 }
