@@ -8,7 +8,7 @@ import { BillsPage } from "./BillsPage";
 
 const bill = (overrides: Partial<Bill>): Bill => ({
   id: "b-rent", name: "Rent", payeeName: "Landlord", accountId: "a-hdfc", categoryId: "c-rent", amountCents: -25_000_00,
-  cadence: "monthly", nextDueDate: "2026-12-07", anchorDay: 7, autopay: false, remindDaysBefore: 2, active: true, notes: null,
+  cadence: "monthly", nextDueDate: "2026-12-07", endDate: null, anchorDay: 7, autopay: false, remindDaysBefore: 2, active: true, notes: null,
   createdAt: 0, updatedAt: 0, accountName: "HDFC Savings", categoryName: "Rent", ...overrides,
 });
 
@@ -18,7 +18,7 @@ const gym = bill({ id: "b-gym", name: "Gym", amountCents: -1_000_00, nextDueDate
 const insurance = bill({ id: "b-ins", name: "Insurance", amountCents: -12_000_00, cadence: "yearly", nextDueDate: "2027-04-01" });
 
 const summary: BillsSummary = {
-  ...bills, otherBills: [insurance],
+  ...bills, otherBills: [{ ...insurance, ended: false }],
   dueSoon: [{ bill: rent, dueDate: "2026-12-07", canMarkPaid: true, daysUntilDue: 1, status: "due_soon", amountCents: 25_000_00,
     envelopeAvailableCents: 25_000_00, categoryName: "Rent", accountName: "HDFC Savings", covered: true, shortCents: 0 }],
   upcoming: [{ bill: gym, dueDate: "2026-12-20", canMarkPaid: true, daysUntilDue: 14, status: "upcoming", amountCents: 1_000_00,
@@ -42,19 +42,23 @@ test("the lead card and sections show the month's bills as the server totals the
   const calls = serve();
   renderPage("/bills", <BillsPage />);
 
-  const lead = await screen.findByRole("region", { name: "Left to pay" });
+  const lead = await screen.findByRole("region", { name: "Left to pay in December" });
   expect(within(lead).getByText("₹26,000")).toBeTruthy();
   expect(within(lead).getByText("₹499 paid of ₹26,499")).toBeTruthy();
 
   expect(screen.getAllByRole("button", { name: "Add bill" })).toHaveLength(1);
   expect(calls.filter((call) => call.path.startsWith("/api/v1/bills"))).toEqual([]);
-  const dueSoon = screen.getByRole("region", { name: "Due soon" });
+  const dueSoon = screen.getByRole("region", { name: "Due in the next 7 days" });
+  expect(within(dueSoon).getByText("· Rent")).toBeTruthy();
   expect(within(dueSoon).getByText("Due tomorrow")).toBeTruthy();
   expect(within(dueSoon).getByText("Covered")).toBeTruthy();
-  const upcoming = screen.getByRole("region", { name: "Upcoming" });
-  expect(within(upcoming).getByText("Short by ₹1,000")).toBeTruthy();
+  const upcoming = screen.getByRole("region", { name: "Later this month" });
+  // Ready to Assign holds ₹12,500, so nothing is missing yet.
+  expect(within(upcoming).getByText("₹1,000 to set aside")).toBeTruthy();
   const paid = screen.getByRole("region", { name: "Paid this month" });
   expect(within(paid).getByText("Autopay")).toBeTruthy();
+  expect(within(paid).getByText("· Next due 7 Dec 2026")).toBeTruthy();
+  expect(within(paid).getByRole("link", { name: "View payment" })).toBeTruthy();
   const later = screen.getByRole("region", { name: "Other bills" });
   expect(within(later).getByRole("button", { name: "Edit Insurance" })).toBeTruthy();
 });
@@ -77,11 +81,29 @@ test("Mark paid books the payment with a retry key and refreshes the ledger", as
   await waitFor(() => expect(summaryReads).toBeGreaterThan(1));
 });
 
+test("a double click pays one bill, and the message can undo it", async () => {
+  let paid = false;
+  const second = { ...summary.dueSoon[0]!, bill: gym, dueDate: "2026-12-08" };
+  const calls = serve({
+    "GET /api/v1/bootstrap": () => ({ ...bootstrap, bills: { ...summary, upcoming: [], dueSoon: paid ? [second] : [summary.dueSoon[0]!, second] } }),
+    "POST /api/v1/bills/b-rent/mark-paid": () => { paid = true; return { bill: rent, transaction: { id: "t-rent" }, changeId: 41 }; },
+    "POST /api/v1/bills/b-gym/mark-paid": { bill: gym, transaction: { id: "t-gym" }, changeId: 42 },
+    "POST /api/v1/changes/undo": { changeId: 43 },
+  });
+  renderPage("/bills", <BillsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Mark Rent paid" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Mark Rent paid" })).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Mark Gym paid" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(calls.find((call) => call.path === "/api/v1/changes/undo")?.body).toEqual({ id: 41 }));
+  expect(calls.some((call) => call.path === "/api/v1/bills/b-gym/mark-paid")).toBe(false);
+});
+
 test("a new bill is sent as a negative amount on its account", async () => {
   const calls = serve({ "POST /api/v1/bills": { bill: rent } });
   renderPage("/bills", <BillsPage />);
 
-  await screen.findByRole("region", { name: "Left to pay" });
+  await screen.findByRole("region", { name: "Left to pay in December" });
   fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
   await within(screen.getByRole("dialog")).findByText("HDFC Savings");
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Broadband" } });
@@ -174,10 +196,12 @@ test("a recurring suggestion prefills a draft and never schedules without confir
   boot.resolve({ ...bootstrap, bills: summary });
   const review = await screen.findByText("Recurring charges · 1 to review");
   expect(review.closest("details")?.open).toBe(false);
-  const due = screen.getByRole("region", { name: "Due soon" });
+  expect(screen.getByText("1 repeating charge isn’t in your bills yet.")).toBeTruthy();
+  const due = screen.getByRole("region", { name: "Due in the next 7 days" });
   expect(due.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(review);
-  fireEvent.click(await screen.findByRole("button", { name: "Review as bill" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review" }));
+  await waitFor(() => expect(review.closest("details")?.open).toBe(true));
+  fireEvent.click(await screen.findByRole("button", { name: "Add as bill" }));
   expect((screen.getByLabelText("Payee") as HTMLInputElement).value).toBe("Lunchbox");
   expect(Number((screen.getByLabelText("Amount") as HTMLInputElement).value)).toBe(100);
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -187,7 +211,7 @@ test("a recurring suggestion prefills a draft and never schedules without confir
 test("saving a schedule keeps income positive and a bill negative", async () => {
   const salary = bill({ id: "b-salary", name: "Salary", amountCents: 90_000_00, categoryId: null, categoryName: null });
   const calls = serve({
-    "GET /api/v1/bootstrap": { ...bootstrap, bills: { ...summary, otherBills: [salary, insurance] } },
+    "GET /api/v1/bootstrap": { ...bootstrap, bills: { ...summary, otherBills: [salary, insurance].map((row) => ({ ...row, ended: false })) } },
     "PATCH /api/v1/bills/b-salary": { bill: salary }, "PATCH /api/v1/bills/b-ins": { bill: insurance },
   });
   renderPage("/bills", <BillsPage />);
@@ -215,4 +239,104 @@ test("a payment another device changed says so and shows the bill as it is now",
   expect(await screen.findByText("Rent changed on another device.")).toBeTruthy();
   await waitFor(() => expect(screen.queryByRole("button", { name: "Mark Rent paid" })).toBeNull());
   expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ dueDate: "2027-01-07" });
+});
+
+test("an ignored charge stays hidden", async () => {
+  const charge = { accountId: "a-hdfc", categoryId: null, payeeName: "Lunchbox", amountCents: -10000, nextDueDate: "2026-12-20", firstDate: "2026-09-20" };
+  serve({ "GET /api/v1/reports/recurring": { asOf: bootstrap.today, flags: [], monthly: [], suggestions: [charge] } });
+  window.localStorage.removeItem("worthnook_ignored_charges");
+  renderPage("/bills", <BillsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Review" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ignore Lunchbox" }));
+  expect(screen.queryByText(/repeating charge/)).toBeNull();
+  cleanup();
+  renderPage("/bills", <BillsPage />);
+  await screen.findByRole("region", { name: "Left to pay in December" });
+  expect(screen.queryByText(/repeating charge/)).toBeNull();
+  window.localStorage.removeItem("worthnook_ignored_charges");
+});
+
+test("overdue bills lead, next month's first bills show at month end, and a gap no money can fill is short", async () => {
+  const late = { ...summary.dueSoon[0]!, bill: gym, dueDate: "2026-12-01", daysUntilDue: -28, status: "overdue" as const, covered: false, shortCents: 20_000_00 };
+  const next = { ...summary.dueSoon[0]!, dueDate: "2027-01-02", daysUntilDue: 4, covered: false, shortCents: 25_000_00 };
+  const totals = { ...bills.totals, committedCents: 0, unpaidCents: 0, paidCents: 0 };
+  serve({ "GET /api/v1/bootstrap": { ...bootstrap, bills: { ...bills, totals, dueSoon: [late, next] } } });
+  renderPage("/bills", <BillsPage />);
+  const overdue = await screen.findByRole("region", { name: "Overdue" });
+  expect(within(overdue).getByText("Short by ₹20,000")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Due in the next 7 days" })).getByText("2 Jan 2027")).toBeTruthy();
+  // January's plan funds it.
+  expect(screen.getByText("₹25,000 to set aside")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Left to pay in December" })).getByText(/1 Dec/)).toBeTruthy();
+  expect(screen.getByText(/never pays bills or connects to your bank/)).toBeTruthy();
+});
+
+test("a new bill starts on a bank account, not a card, and Save stays outside the part that scrolls", async () => {
+  const [bank] = bootstrap.accounts;
+  serve({ "GET /api/v1/bootstrap": { ...bootstrap, bills: summary, accounts: [{ ...bank, id: "a-card", name: "Card", kind: "credit_card" }, bank] } });
+  renderPage("/bills", <BillsPage />);
+  await screen.findByRole("region", { name: "Left to pay in December" });
+  fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText(bank!.name);
+  const save = dialog.querySelector("button[type=submit]")!;
+  expect(save.closest(".overflow-y-auto")).toBeNull();
+  expect(dialog.querySelector(".overflow-y-auto")).toBeTruthy();
+});
+
+test("Skip this one moves the bill on without a payment, says when it is next due, and can be undone", async () => {
+  const calls = serve({
+    "POST /api/v1/bills/b-rent/skip": { bill: { ...rent, nextDueDate: "2027-01-07" }, changeId: 51 },
+    "POST /api/v1/changes/undo": { id: 52 },
+  });
+  renderPage("/bills", <BillsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "More for Rent" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Skip this one" }));
+  expect(await screen.findByText("Rent skipped. Next due 7 Jan 2027.")).toBeTruthy();
+  expect(calls.find((call) => call.path === "/api/v1/bills/b-rent/skip")?.body).toEqual({ dueDate: "2026-12-07" });
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(calls.find((call) => call.path === "/api/v1/changes/undo")?.body).toEqual({ id: 51 }));
+});
+
+test("a bill can end on a date, and a one-off sends none", async () => {
+  const calls = serve({ "POST /api/v1/bills": { bill: rent } });
+  renderPage("/bills", <BillsPage />);
+  const posts = () => calls.filter((call) => call.method === "POST" && call.path === "/api/v1/bills").map((call) => call.body);
+  await screen.findByRole("region", { name: "Left to pay in December" });
+  fireEvent.click(screen.getByRole("button", { name: "Add bill" }));
+  await within(screen.getByRole("dialog")).findByText("HDFC Savings");
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Loan" } });
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "799" } });
+  const end = screen.getByLabelText("Ends on (optional)");
+  const save = () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+  fireEvent.change(end, { target: { value: "1 Dec 2026" } });
+  save();
+  expect(await screen.findByText("Choose 6 Dec 2026 or later, or leave this empty.")).toBeTruthy();
+  fireEvent.change(end, { target: { value: "next year" } });
+  save();
+  await waitFor(() => expect(end.getAttribute("aria-invalid")).toBe("true"));
+  expect(posts()).toEqual([]);
+  fireEvent.change(end, { target: { value: "6 Jun 2027" } });
+  fireEvent.change(screen.getByLabelText("Repeats"), { target: { value: "once" } });
+  expect(screen.queryByLabelText("Ends on (optional)")).toBeNull();
+  save();
+  await waitFor(() => expect(posts()).toMatchObject([{ cadence: "once", endDate: null }]));
+});
+
+test("a bill that has ended says so, and can be made active again with a later end date", async () => {
+  const loan = bill({ id: "b-loan", name: "Loan", active: false, nextDueDate: "2027-01-07", endDate: "2026-12-31" });
+  const calls = serve({
+    "GET /api/v1/bootstrap": { ...bootstrap, bills: { ...summary, otherBills: [{ ...loan, ended: true }],
+      paidThisMonth: [{ ...summary.paidThisMonth[0]!, bill: loan }] } },
+    "PATCH /api/v1/bills/b-loan": { bill: loan },
+  });
+  renderPage("/bills", <BillsPage />);
+  const others = within(await screen.findByRole("region", { name: "Other bills" }));
+  expect(others.getByText("Ended")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Paid this month" })).getByText("· Last payment")).toBeTruthy();
+  fireEvent.click(others.getByRole("button", { name: "Edit Loan" }));
+  fireEvent.click(await screen.findByRole("switch", { name: "Make this bill active again" }));
+  fireEvent.change(screen.getByLabelText("Ends on (optional)"), { target: { value: "31 Dec 2027" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ active: true, endDate: "2027-12-31" }));
 });

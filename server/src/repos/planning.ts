@@ -10,7 +10,7 @@ import { householdToday, salaryDay } from "../ledger/settings.ts";
 import { householdMonth } from "../month.ts";
 import type { ApplyInput, CompareInput, Comparison, PlanChange, PlanPreview, PreviewInput } from "../planning.ts";
 import { planHistory } from "./auto_assign.ts";
-import { assignBudget, type BudgetCategoryPlan, CategoryNotFoundError, loadPlanInputs, projectPlan } from "./budget.ts";
+import { assignBudget, type BudgetCategoryPlan, CategoryNotFoundError, loadPlanInputs, owedOnCard, projectPlan } from "./budget.ts";
 import { recordCommand } from "./command.ts";
 
 type Row = BudgetCategoryPlan;
@@ -23,10 +23,10 @@ function money(value: number) {
 
 // Measure a change in remaining goal funding at the original planned pace.
 // A fully funded goal with no remaining contribution has no defensible time estimate.
-function goalEffect(row: Row, after: number, days: number) {
+function goalEffect(row: Row, after: number, days: number, owedCents: number | undefined) {
   const pace = row.targetProgress?.neededCents;
   if (row.target?.kind !== "by_date" || !pace) return { monthlyPaceCents: null, goalDelayDays: null };
-  const { amountCents } = row.target;
+  const amountCents = owedCents ?? row.target.amountCents;
   const gap = (balance: number) => Math.max(0, amountCents - Math.max(0, balance + (row.targetProgress?.countedCents ?? 0)));
   const difference = gap(after) - gap(row.availableCents);
   const delay = Math.sign(difference) * Math.ceil(Math.abs(difference) / pace * days);
@@ -113,11 +113,15 @@ function propose(state: ReturnType<typeof planningState>, input: PreviewInput): 
         for (const { categoryId, amountCents } of cards) fund(category(categoryId), amountCents - balances.get(categoryId)!, "bill");
         for (const r of payments) if (!reserved.has(r.categoryId)) fund(r, -balances.get(r.categoryId)!, "overspent");
       }
-      for (const r of rows) fund(r, (r.targetProgress?.toGoCents ?? 0) - delta(r), "target");
+      for (const r of rows) if (!r.isCreditCardPayment) fund(r, (r.targetProgress?.toGoCents ?? 0) - delta(r), "target");
+      // A payoff asks for less once the steps above have covered card spending, and its bill counts toward it.
+      if (payments.some(r => r.targetProgress) && ready > 0) {
+        for (const r of project().groups.flatMap(g => g.categories)) if (r.isCreditCardPayment) fund(category(r.categoryId), r.targetProgress?.toGoCents ?? 0, "target");
+      }
       // A target or bill is a better guide than past spending. For everything else,
       // only top up the part of a typical month that hasn't already been spent.
       for (const r of rows) {
-        if (r.isCreditCardPayment || r.targetProgress || reserved.has(r.categoryId)) continue;
+        if (r.isCreditCardPayment || r.hidden || r.targetProgress || reserved.has(r.categoryId)) continue;
         const typical = state.averageSpent().get(r.categoryId) ?? 0;
         fund(r, typical - Math.max(0, r.spendingCents) - r.availableCents - delta(r), "average");
       }
@@ -186,7 +190,7 @@ function propose(state: ReturnType<typeof planningState>, input: PreviewInput): 
       previousAssignedCents: row.assignedCents, assignedCents: after.assignedCents,
       beforeCents: row.availableCents, afterCents,
       ...goalEffect(row, row.target?.kind === "by_date" && row.target.countPurchases ? after.availableCents : afterCents,
-        plan.period.totalDays),
+        plan.period.totalDays, owedOnCard(inputs, row.categoryId)),
     });
   }
   const readyAfterCents = money(projected.readyToAssign);

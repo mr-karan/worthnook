@@ -1,7 +1,8 @@
 import { count, eq, sql } from "drizzle-orm";
 
-import { currencyMinorDigits } from "../config.ts";
+import { ConfigError, currencyMinorDigits } from "../config.ts";
 import type { AppConfig } from "../config.ts";
+import type { User } from "../auth/owner.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { accounts, budgets, categoryTargets, changes, recurrences, settings, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
@@ -19,6 +20,11 @@ export interface LedgerSettings {
 
 /** First boot stores the server's currency and timezone. After that both change only in the app. */
 export function ensureLedgerSettings(db: DbOrTx, config: Pick<AppConfig, "defaultCurrency" | "timezone">): void {
+  if (db.select({ id: settings.id }).from(settings).where(eq(settings.id, SETTINGS_ID)).get()) return;
+  // Checked only here, so a ledger that already runs is never stopped by a setting it no longer reads.
+  if (!Intl.supportedValuesOf("currency").includes(config.defaultCurrency)) {
+    throw new ConfigError(`config: WORTHNOOK_DEFAULT_CURRENCY must be a currency code such as INR, got "${config.defaultCurrency}"`);
+  }
   db.insert(settings).values({ id: SETTINGS_ID, currencyCode: config.defaultCurrency, timezone: config.timezone })
     .onConflictDoNothing().run();
 }
@@ -36,6 +42,13 @@ export function refuseCurrencyChange(tx: DbOrTx, rows: RowChange[]) {
   const added = (name: string) => rows.filter(row => row.table === name && !row.before).length;
   if (Object.entries(AMOUNTS).some(([name, table]) => tx.select({ n: count() }).from(table).get()!.n > added(name))) {
     throw new DomainError("The currency can't change once the ledger holds accounts or amounts.", 409, "currency_locked");
+  }
+}
+
+/** These settings move everybody's figures. Checked on the rows, so a member's undo, batch or setup cannot change them either. */
+export function refuseMemberSettings(rows: RowChange[], person?: User) {
+  if (person?.role === "member" && rows.some(({ table }) => table === "settings")) {
+    throw new DomainError("These settings apply to everyone in the household. Only an owner can change them.", 403, "forbidden");
   }
 }
 

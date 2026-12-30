@@ -106,7 +106,8 @@ const REMAINING_CHECKS = [
       WHEN NOT ${isYmd("r.next_due_date")} THEN 'recurrences/' || r.id || '.nextDueDate is not a real YYYY-MM-DD date'
       WHEN NOT ${isMoney("r.amount_cents")} OR r.amount_cents = 0
         THEN 'recurrences/' || r.id || '.amountCents must be a non-zero whole number of minor units'
-      WHEN r.cadence = 'weekly' AND r.anchor_day IS NOT NULL THEN 'recurrences/' || r.id || ' is weekly and cannot set anchorDay'
+      WHEN r.end_date IS NOT NULL AND NOT ${isYmd("r.end_date")} THEN 'recurrences/' || r.id || '.endDate is not a real YYYY-MM-DD date'
+      WHEN r.cadence IN ('once', 'weekly', 'biweekly') AND r.anchor_day IS NOT NULL THEN 'recurrences/' || r.id || ' is ' || r.cadence || ' and cannot set anchorDay'
       WHEN r.anchor_day IS NOT NULL AND r.anchor_day NOT BETWEEN 1 AND 31 THEN 'recurrences/' || r.id || '.anchorDay is outside 1..31'
       WHEN typeof(r.remind_days_before) <> 'integer' OR r.remind_days_before NOT BETWEEN 0 AND 30
         THEN 'recurrences/' || r.id || '.remindDaysBefore must be between 0 and 30'

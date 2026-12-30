@@ -22,7 +22,7 @@ If a token may have leaked, choose **Pause** or **Remove** in **Settings**.
 | --- | --- |
 | Transactions | Each one with its date, amount, payee, notes and tags, and which account, category and bill it belongs to |
 | Accounts | Names, balances, last four digits, and the statement and due days of cards |
-| Plan | Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards and what bills still need |
+| Plan | Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards, and what bills and cards you are paying off still need |
 | Bills | Each one with its name, payee, amount, dates, notes, account and category |
 | Payees | Their names and how often you use them |
 | Reports | Income, investing, and spending by day, category and payee, with their names. A total can be a single purchase. Also your saved reports |

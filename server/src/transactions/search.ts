@@ -1,5 +1,5 @@
 import { monthContaining, monthWindow } from "../month.ts";
-import { salaryDay } from "../ledger/settings.ts";
+import { readSettings, salaryDay } from "../ledger/settings.ts";
 import { isOrdinaryFlow } from "./predicates.ts";
 import {
   and,
@@ -28,8 +28,18 @@ import { addDays, addMonths, dayDiff, isValidYmd } from "../time.ts";
 import { ACTIVITY_METRICS, activityBucket, activityMetricPredicate, type ActivityMetric } from "./activity_metrics.ts";
 import { hasTag, tagSpelling } from "./tags.ts";
 
+/** Money out with no category. Income needs none: a spending category would make it a refund. */
 function uncategorisedPredicate(): SQL {
-  return and(isNull(transactions.categoryId), isOrdinaryFlow())!;
+  return and(isNull(transactions.categoryId), isOrdinaryFlow(), lte(transactions.amountCents, 0))!;
+}
+
+/** A search for 450, 1,250.50 or "₹450" also finds entries of that amount, in or out. */
+function searchedAmount(query: string, minorDigits: number): number | null {
+  const match = /^-?\s*(?:\p{Sc}|\p{L}{1,3}\.?|\p{L}{0,3}\p{Sc})?\s*(\d[\d,]*)(?:\.(\d+))?$/u.exec(query.trim());
+  const fraction = match?.[2] ?? "";
+  if (!match || fraction.length > minorDigits) return null;
+  const minor = Number(match[1]!.replaceAll(",", "") + fraction.padEnd(minorDigits, "0"));
+  return Number.isSafeInteger(minor) ? minor : null;
 }
 
 const INTEGER_RE = /^-?\d+$/;
@@ -63,6 +73,7 @@ export type TransactionSearchParams = {
   totals?: "register" | "accounts" | "spending";
   filterPayeeNames?: string[];
   filterStatuses?: string[];
+  createdBy?: string[];
   filterTypes?: string[];
   filterFlow?: string;
   filterGrouping?: string;
@@ -265,8 +276,10 @@ export function searchConditions(db: DbOrTx, raw: TransactionSearchParams): SQL[
   const conditions: SQL[] = [];
   if (metric) conditions.push(activityMetricPredicate(metric));
   if (raw.query !== undefined && raw.query.length > 0) {
-    const pattern = `%${escapeLike(raw.query.toLocaleLowerCase("en-US"))}%`;
-    conditions.push(sql<boolean>`lower(coalesce(${transactions.payeeName}, '') || ' ' || coalesce(${transactions.notes}, '')) like ${pattern} escape ${"\\"}`);
+    const pattern = `%${escapeLike(raw.query.normalize("NFC").toLocaleLowerCase("en-US"))}%`;
+    const text: SQL = sql`lower(coalesce(${transactions.payeeName}, '') || ' ' || coalesce(${transactions.notes}, '')) like ${pattern} escape ${"\\"}`;
+    const amount = searchedAmount(raw.query, readSettings(db).minorDigits);
+    conditions.push(amount === null ? text : or(text, sql`abs(${transactions.amountCents}) = ${amount}`)!);
   }
   if (startDate) conditions.push(gte(transactions.date, startDate));
   if (endDate) conditions.push(lte(transactions.date, endDate));
@@ -410,6 +423,7 @@ function spendingPeriods(startDate: string, endDate: string, byDate: Map<string,
 function registerFilterConditions(raw: TransactionSearchParams): SQL[] {
   const conditions: SQL[] = [];
   if (raw.filterPayeeNames?.length) conditions.push(inArray(transactions.payeeName, raw.filterPayeeNames));
+  if (raw.createdBy?.length) conditions.push(inArray(transactions.createdByUserId, raw.createdBy));
   if (raw.filterStatuses?.length) {
     const status = raw.filterStatuses.map((value) => eq(transactions.cleared, value === "cleared"));
     conditions.push(or(...status)!);

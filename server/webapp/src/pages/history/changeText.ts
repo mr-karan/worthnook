@@ -8,7 +8,7 @@ export interface Names { categories: ReadonlyMap<string, string>; accounts: Read
 /** Where the operation's own name would not say what happened. */
 const OPERATIONS: Record<string, string> = {
   make_changes: "Several changes together", undo_change: "Undo", undo_app: "Undo an app’s change", undo_expense: "Undo an agent’s expense",
-  undo_expense_token: "Undo an agent’s expenses", bulk_update_transactions: "Update transactions together", tag_matching_transactions: "Tag transactions",
+  undo_expense_token: "Undo an agent’s expenses", bulk_update_transactions: "Update transactions together", bulk_delete_transactions: "Delete transactions together", tag_matching_transactions: "Tag transactions",
   assign_budget: "Assign money", move_budget: "Move money", auto_assign: "Auto-Assign", bootstrap_ledger: "Set up the ledger",
   convert_to_transfer: "Turn into a transfer", import_actual: "Import from Actual",
 };
@@ -20,11 +20,11 @@ export function operationText(operation: string | null): string {
 
 const FIELDS: Record<string, string> = {
   name: "Name", payeeName: "Payee", amountCents: "Amount", assignedCents: "Assigned", openingBalanceCents: "Opening balance", date: "Date",
-  nextDueDate: "Due", dueDate: "Due", categoryId: "Category", accountId: "Account", notes: "Notes", tags: "Tags", cleared: "Cleared",
-  archived: "Closed", hidden: "Hidden", autopay: "Autopay", active: "Active", cadence: "Repeats", salaryDay: "Month starts on",
+  nextDueDate: "Due", dueDate: "Due", categoryId: "Category", accountId: "Account", notes: "Notes", tags: "Tags", cleared: "Cleared", reconciledAt: "Balance checked",
+  archived: "Archived", hidden: "Hidden", autopay: "Autopay", active: "Active", cadence: "Repeats", salaryDay: "Month starts on",
   currencyCode: "Currency", timezone: "Timezone",
 };
-const YES_NO = new Set(["cleared", "archived", "hidden", "autopay", "active"]);
+const YES_NO = new Set(["cleared", "reconciledAt", "archived", "hidden", "autopay", "active"]);
 /** What identifies a row that was added or deleted. */
 const FACTS = ["amountCents", "assignedCents", "openingBalanceCents", "date", "nextDueDate", "categoryId", "accountId"];
 const TABLES: Record<string, string> = {
@@ -67,9 +67,12 @@ export function changeLines({ rows, rowCounts, operation }: Pick<Change, "rows" 
   const lines = shown.map((row) => {
     const { before, after } = row;
     const name = rowName(row, names);
+    const { amountCents } = row;
     if (before && after) {
       const changed = edits(before, after, names);
-      return changed ? `${name}: ${changed}` : `${name}: updated`;
+      // An edit that shows the amount before and after needs no other amount.
+      const which = amountCents === undefined || before.amountCents !== after.amountCents ? name : `${name} (${fmtExact(amountCents)})`;
+      return `${which}: ${changed || "updated"}`;
     }
     const values = (after ?? before)!;
     const facts = FACTS.filter((field) => values[field] !== undefined && values[field] !== null).map((field) => valueText(field, values[field], names));

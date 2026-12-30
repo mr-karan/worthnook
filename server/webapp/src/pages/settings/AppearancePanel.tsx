@@ -5,12 +5,12 @@ import { useTheme } from "@/components/shell/ThemeProvider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { loadLook, LOOKS, type Look, type Shade } from "@/lib/look";
-import { fmtCents } from "@/lib/money";
+import { moneyColumn } from "@/lib/money";
 import { cn } from "cn";
 
 const ABOUT: Record<Look, { name: string; about: string }> = {
   original: { name: "Original", about: "White cards, a dark sidebar and rounded corners." },
-  ledger: { name: "Ledger", about: "Ruled lines, small rows and typewriter amounts." },
+  ledger: { name: "Notebook", about: "Ruled lines, small rows and typewriter amounts." },
   soft: { name: "Soft", about: "Large round type and shapes, with no lines." },
   plain: { name: "Plain", about: "Black, white and yellow with thick frames. The easiest to read." },
 };
@@ -64,6 +64,7 @@ const ROWS = [
 
 /** A small Plan, drawn with the look's own tokens. It stays plain until they are here. */
 function Preview({ look, theme, chosen }: { look: Look; theme: "dark" | "light"; chosen: boolean }) {
+  const money = moneyColumn(ROWS.map((row) => row.cents));
   const [ready, setReady] = useState(look === "original");
   useEffect(() => {
     let shown = true;
@@ -85,13 +86,13 @@ function Preview({ look, theme, chosen }: { look: Look; theme: "dark" | "light";
           <span className="rounded-lg bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">Add</span>
         </span>
         <span className="rounded-2xl border-(length:--edge) border-panel-foreground/20 bg-panel px-3 py-2 text-xl text-panel-foreground">
-          <span className="figure">{fmtCents(1250000)}</span>
+          <span className="figure">{money(1250000)}</span>
         </span>
         <span className="grid min-w-0 rounded-2xl border-(length:--edge) bg-card px-3 py-1">
           {ROWS.map((row) => <span key={row.name} className="grid grid-cols-[minmax(0,1fr)_2.5rem_auto] items-center gap-2 py-1">
             <span className="truncate">{row.name}</span>
             <span className="h-bar-thin rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: row.share + "%" }} /></span>
-            <span className="text-end tabular-nums">{fmtCents(row.cents)}</span>
+            <span className="text-end tabular-nums">{money(row.cents)}</span>
           </span>)}
         </span>
       </span>

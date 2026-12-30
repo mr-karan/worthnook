@@ -6,7 +6,7 @@ import { useAuthStatus } from "@/api/auth";
 import { CopyButton } from "@/components/RecoveryCodes";
 import { useShellActions } from "@/components/shell/shellActions";
 import { useAccounts } from "@/api/accounts";
-import { useBootstrap } from "@/api/ledger";
+import { namedCategories, useBootstrap } from "@/api/ledger";
 import { useOverview, type OverviewResponse } from "@/api/overview";
 import { Figure } from "@/components/Figure";
 import { PageHeader } from "@/components/PageHeader";
@@ -68,16 +68,16 @@ function FirstAccount() {
   const prompt = `Set up my budget with me on ${window.location.origin}/api/v1/mcp. Read the bootstrap_household skill and follow it.`;
   return <>
     <PageHeader title="Set up your budget" />
-    <section className={owner ? STANDING_GRID : undefined}>
-      {owner && <div className="flex min-w-0 flex-col items-start gap-4 lead p-6">
-        <h2 className="font-heading text-xl font-semibold">Set up with an agent</h2>
-        <p>Connect an agent with full access in <Link to="/settings#agents" className="focus-ring inline-flex items-center font-semibold underline">Settings → Agents</Link>, then send it this prompt.</p>
-        <blockquote className="rounded-xl bg-card p-4 text-foreground wrap-anywhere">{prompt}</blockquote>
-        <div className="text-foreground"><CopyButton value={prompt} label="Copy prompt" /></div>
-      </div>}
-      <div className="flex flex-col gap-4">
-        <EmptyState title="Add your first account" hint="Start with the balance in your bank account or the cash you have on hand."
+    <section className="flex max-w-3xl flex-col gap-4">
+        <EmptyState title="Add your first account" hint="Start with the balance in your bank account or the cash you have on hand. Worthnook never connects to your bank or moves money."
           action={{ label: "Add account", onClick: openAddAccount }} />
+        <div className="rounded-xl border bg-card p-4 text-sm">
+          <h2 className="font-medium">After that</h2>
+          <ul className="list-disc ps-5 text-muted-foreground">
+            <li>Log a purchase or money that came in.</li>
+            {owner && <li>If you share money with someone, <Link to="/settings#household" className="focus-ring inline-flex items-center underline">invite your household</Link>.</li>}
+          </ul>
+        </div>
         {canImport && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
             <div className="min-w-0">
@@ -89,7 +89,14 @@ function FirstAccount() {
             </Link>
           </div>
         )}
-      </div>
+      {owner && <details className="rounded-xl border bg-card p-4 text-sm">
+        <summary className="focus-ring cursor-pointer rounded-sm font-medium">Set up with an AI agent instead</summary>
+        <div className="flex min-w-0 flex-col items-start gap-4 pbs-4">
+        <p className="text-muted-foreground">If you use Claude Code, Codex or another agent, connect it with full access in <Link to="/settings#agents" className="focus-ring inline-flex items-center font-semibold underline">Settings → Agents</Link>, then send it this prompt.</p>
+        <blockquote className="rounded-xl bg-muted p-4 text-foreground wrap-anywhere">{prompt}</blockquote>
+        <CopyButton value={prompt} label="Copy prompt" />
+        </div>
+      </details>}
     </section>
   </>;
 }
@@ -143,6 +150,7 @@ function RecentActivity({ data, overview }: { data: Bootstrap; overview: Overvie
   const [selected, setSelected] = useState<Transaction | null>(null);
   const blocks = useMemo(() => registerBlocks(groupByDate(recent)), [recent]);
   const categoryGroups = useMemo(() => buildCategoryGroups(data.categories, data.categoryGroups), [data.categories, data.categoryGroups]);
+  const names = namedCategories(data);
   const accountName = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? accounts.data?.find((a) => a.id === id)?.name ?? "Account unavailable";
   return (
     <section className="flex min-w-0 flex-col gap-3" aria-label="Recent activity">
@@ -153,12 +161,12 @@ function RecentActivity({ data, overview }: { data: Bootstrap; overview: Overvie
         </>
       ) : (
         <RegisterList compact title="Recent activity" blocks={blocks} categoryGroups={categoryGroups}
-          categoryName={(id) => data.categories.find((c) => c.id === id)?.name ?? "Uncategorised"}
-          accountName={accountName} showAccount entryCount={recent.length}
+          categoryName={(id) => names.find((c) => c.id === id)?.name ?? "Uncategorised"}
+          accountName={accountName} showAccount
           onTransactionDetails={setSelected} />
       )}
       <Link to={activityEvidenceUrl(overview.period)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}>View all activity</Link>
-      {selected ? <TransactionDetailDialog transaction={selected} accounts={accounts.data ?? data.accounts} categories={data.categories}
+      {selected ? <TransactionDetailDialog transaction={selected} accounts={accounts.data ?? data.accounts} categories={names}
         open onOpenChange={(open) => { if (!open) setSelected(null); }} onDeleted={() => setSelected(null)} /> : null}
     </section>
   );

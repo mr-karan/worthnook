@@ -2,7 +2,9 @@ import { expect, test } from "vitest";
 
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import * as schema from "../db/schema.ts";
+import { householdToday } from "../ledger/settings.ts";
 import { send, testApp } from "../test_support.ts";
+import { addDays } from "../time.ts";
 
 test("an account round-trips its kind, last4 and billing days, and PATCH keeps omitted fields", async () => {
   const { app } = testApp();
@@ -48,15 +50,65 @@ test("balances count transfers and split cleared from uncleared", async () => {
   expect(accounts.find((a: { id: string }) => a.id === bank)).toMatchObject({
     balanceCents: 500_00, clearedBalanceCents: 700_00, unclearedBalanceCents: -200_00,
   });
-  // The synthetic leg is uncleared until the bank says so.
-  expect(accounts.find((a: { id: string }) => a.id === cash)).toMatchObject({ balanceCents: 300_00, clearedBalanceCents: 0 });
+  // Both legs start alike, so one transfer never shows two different states.
+  expect(accounts.find((a: { id: string }) => a.id === cash)).toMatchObject({ balanceCents: 300_00, clearedBalanceCents: 300_00 });
 });
 
-test("archiving an account keeps its money in Ready to Assign", async () => {
+const rta = async (app: Parameters<typeof send>[0]) => (await send(app, "GET", "/api/v1/budget/plan")).body.readyToAssign;
+
+test("an account that holds money is archived only with the entry that empties it, and one undo reverts both", async () => {
+  const { app, db } = testApp();
+  const id = (await send(app, "POST", "/api/v1/accounts", { name: "Old savings", openingBalanceCents: 1_000_00 })).body.account.id;
+  const path = "/api/v1/accounts/" + id, today = householdToday(db);
+  // Today shows zero, but a future entry still brings money in.
+  await send(app, "POST", "/api/v1/transactions", { accountId: id, amountCents: -1_000_00, date: today });
+  await send(app, "POST", "/api/v1/transactions", { accountId: id, amountCents: 40_00, date: addDays(today, 5) });
+  expect(await send(app, "PATCH", path, { archived: true })).toMatchObject({ status: 409, body: { code: "account_not_empty", adjustmentCents: -40_00 } });
+  expect((await send(app, "PATCH", path, { archived: true, adjustmentCents: -39_00 })).status).toBe(409);
+  expect((await send(app, "PATCH", path, { adjustmentCents: -40_00 })).status).toBe(400);
+  expect(db.select().from(schema.transactions).all()).toHaveLength(2);
+  const archived = await send(app, "PATCH", path, { archived: true, adjustmentCents: -40_00 });
+  expect(archived.body.account).toMatchObject({ archived: true, upcomingBalanceCents: 0 });
+  expect(db.select().from(schema.transactions).all().filter(row => row.payeeName === "Balance adjustment")).toMatchObject([{ amountCents: -40_00, date: today, cleared: true }]);
+  await send(app, "POST", "/api/v1/changes/undo", { id: archived.body.changeId });
+  expect((await send(app, "GET", path)).body.account).toMatchObject({ archived: false, upcomingBalanceCents: 40_00, entryCount: 2 });
+});
+
+test("archiving with an adjustment takes the money out of Ready to Assign, and an account archived with money keeps it", async () => {
+  const { app, db } = testApp();
+  db.insert(schema.accounts).values([{ id: "old", name: "Old", openingBalanceCents: 70_00, archived: true }, { id: "now", name: "Now", openingBalanceCents: 30_00 }]).run();
+  expect(await rta(app)).toBe(100_00);
+  expect((await send(app, "PATCH", "/api/v1/accounts/now", { archived: true, adjustmentCents: -30_00 })).status).toBe(200);
+  expect(await rta(app)).toBe(70_00);
+  expect((await send(app, "PATCH", "/api/v1/accounts/old", { name: "Older", archived: true })).status).toBe(200);
+  expect((await send(app, "PATCH", "/api/v1/accounts/old", { archived: false })).body.account).toMatchObject({ archived: false, balanceCents: 70_00 });
+});
+
+test("an archived card leaves the plan once its payment envelope is empty", async () => {
   const { app } = testApp();
-  const { body } = await send(app, "POST", "/api/v1/accounts", { name: "Old savings", openingBalanceCents: 1_000_00 });
-  await send(app, "PATCH", "/api/v1/accounts/" + body.account.id, { archived: true });
-  expect((await send(app, "GET", "/api/v1/budget/plan")).body.readyToAssign).toBe(1_000_00);
+  const card = (await send(app, "POST", "/api/v1/accounts", { name: "Card", kind: "credit_card" })).body.account.id;
+  const categoryId = canonicalCreditCardPaymentCategoryId(card), month = "2026-09";
+  const shown = async () => (await send(app, "GET", "/api/v1/budget/plan?month=" + month)).body.groups.flatMap((g: { categories: { categoryId: string }[] }) => g.categories.map(c => c.categoryId));
+  await send(app, "POST", "/api/v1/budget/assign", { categoryId, month, assignedCents: 100 });
+  await send(app, "PATCH", "/api/v1/accounts/" + card, { archived: true });
+  expect(await shown()).toContain(categoryId);
+  await send(app, "POST", "/api/v1/budget/assign", { categoryId, month, assignedCents: 0 });
+  expect(await shown()).not.toContain(categoryId);
+  await send(app, "PATCH", "/api/v1/accounts/" + card, { archived: false });
+  expect(await shown()).toContain(categoryId);
+});
+
+test("balances stop at today and say what future entries bring them to", async () => {
+  const { app, db } = testApp();
+  const today = householdToday(db);
+  db.insert(schema.accounts).values({ id: "a", name: "Bank", openingBalanceCents: 100 }).run();
+  db.insert(schema.transactions).values([
+    { id: "now", accountId: "a", amountCents: -10, date: today, cleared: true }, { id: "later", accountId: "a", amountCents: -5, date: addDays(today, 1), cleared: true },
+  ]).run();
+  const expected = { balanceCents: 90, clearedBalanceCents: 90, unclearedBalanceCents: 0, upcomingBalanceCents: 85, futureCount: 1, entryCount: 2 };
+  expect((await send(app, "GET", "/api/v1/accounts/a")).body.account).toMatchObject(expected);
+  expect((await send(app, "GET", "/api/v1/accounts")).body.accounts).toMatchObject([expected]);
+  expect((await send(app, "GET", "/api/v1/bootstrap")).body.accounts).toMatchObject([expected]);
 });
 
 test("deleting an account removes its rows, the other leg of its transfers, its bills and its card envelope", async () => {
@@ -70,7 +122,7 @@ test("deleting an account removes its rows, the other leg of its transfers, its 
   const paymentId = canonicalCreditCardPaymentCategoryId(card);
   await send(app, "POST", "/api/v1/budget/assign", { categoryId: paymentId, month: "2026-09", assignedCents: 100 });
 
-  expect((await send(app, "DELETE", `/api/v1/accounts/${card}`)).body).toEqual({ deleted: true, id: card });
+  expect((await send(app, "DELETE", `/api/v1/accounts/${card}`)).body).toEqual({ deleted: true, id: card, changeId: expect.any(Number) });
   expect(db.select().from(schema.transactions).all()).toEqual([]);
   expect(db.select().from(schema.recurrences).all()).toEqual([]);
   expect(db.select().from(schema.budgets).all()).toEqual([]);
@@ -114,4 +166,13 @@ test("removing a card keeps other accounts’ rows and bills that referenced its
   expect((await send(app, "DELETE", "/api/v1/accounts/" + card)).status).toBe(200);
   expect(db.select().from(schema.transactions).all()).toMatchObject([{ ...row, categoryId: null }]);
   expect(db.select().from(schema.recurrences).all()).toMatchObject([{ ...row, categoryId: null }]);
+});
+
+test("the same id sent twice makes one account", async () => {
+  const { app } = testApp();
+  const body = { id: crypto.randomUUID(), name: "Card", kind: "credit_card" };
+  for (let i = 0; i < 2; i++) expect(await send(app, "POST", "/api/v1/accounts", body)).toMatchObject({ status: 201, body: { account: { id: body.id } } });
+  expect((await send(app, "GET", "/api/v1/accounts")).body.accounts).toHaveLength(1);
+  expect((await send(app, "POST", "/api/v1/accounts", { ...body, name: "Other" })).status).toBe(409);
+  expect((await send(app, "POST", "/api/v1/accounts", { ...body, id: "mine" })).status).toBe(400);
 });

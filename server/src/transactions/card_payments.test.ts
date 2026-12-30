@@ -88,7 +88,7 @@ describe("conversion", () => {
     expect(result.primary.transferGroupId).toBeTruthy();
     expect(result.mirror.accountId).toBe("magnus");
     expect(result.mirror.amountCents).toBe(62_617_64);
-    expect(result.mirror.cleared).toBe(false);
+    expect(result.mirror.cleared).toBe(result.primary.cleared);
     expect(result.mirror.origin).toBe("transfer");
 
     const after = await summary();

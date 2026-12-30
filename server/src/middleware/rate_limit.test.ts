@@ -30,6 +30,7 @@ test("the fixed window caps requests and names a retry-after", async () => {
   const blocked = await app.request("/guarded/ok");
   expect(blocked.status).toBe(429);
   expect(blocked.headers.get("retry-after")).toBe("60");
+  expect(await blocked.json()).toEqual({ error: "Too many tries. Try again in 60 seconds.", code: "rate_limited", retryAfterSeconds: 60 });
 });
 
 test("max <= 0 disables the window", async () => {

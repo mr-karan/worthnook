@@ -23,7 +23,6 @@ interface Review {
   entries: { id: string; date: string; name: string; amountCents: number; cleared: boolean }[];
 }
 
-/** General account totals can include future entries. A statement check ends today. */
 export function useAccountReview(accountId: string) {
   return useQuery({
     queryKey: [LEDGER, "reconcile", accountId],
@@ -45,7 +44,7 @@ export interface AccountInput {
 export function useCreateAccount() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (vars: AccountInput) => api.post<{ account: Account }>("/api/v1/accounts", vars),
+    mutationFn: (vars: AccountInput & { id: string }) => api.post<{ account: Account }>("/api/v1/accounts", vars),
     onSuccess: () => invalidateLedger(client),
   });
 }
@@ -53,8 +52,16 @@ export function useCreateAccount() {
 export function useUpdateAccount() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: Partial<AccountInput> & { id: string; archived?: boolean }) =>
-      api.patch<{ account: Account }>(`/api/v1/accounts/${id}`, patch),
+    mutationFn: ({ id, ...patch }: Partial<AccountInput> & { id: string; archived?: boolean; adjustmentCents?: number }) =>
+      api.patch<{ account: Account; changeId: number | null }>(`/api/v1/accounts/${id}`, patch),
+    onSuccess: () => invalidateLedger(client),
+  });
+}
+
+export function useDeleteAccount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.del<{ changeId: number | null }>(`/api/v1/accounts/${id}`),
     onSuccess: () => invalidateLedger(client),
   });
 }

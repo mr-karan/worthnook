@@ -62,8 +62,8 @@ export function TagSelected({ ids, matching, onDone }: { ids: string[]; matching
             {error ? <FieldError>{error}</FieldError> : null}
           </Field>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" disabled={!tags.length || saving} onClick={() => save("removeTags")}>Remove{matching ? ` from ${matching.count}` : ""}</Button>
             <Button type="submit" size="sm" disabled={!tags.length || saving}>Add{matching ? ` to ${matching.count}` : ""}</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={!tags.length || saving} onClick={() => save("removeTags")}>Remove{matching ? ` from ${matching.count}` : ""}</Button>
           </div>
         </form>
       </PopoverContent>

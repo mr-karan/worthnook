@@ -111,7 +111,23 @@ test("a fully funded annual premium stays protected and an overdrawn paying acco
   expect(spendingRoom(db).availableCents).toBe(15000);
   db.insert(s.accounts).values({ id: "other", name: "Other", openingBalanceCents: 1000 }).run();
   db.update(s.recurrences).set({ accountId: "other", nextDueDate: "2026-04-15" }).run();
-  expect(spendingRoom(db)).toMatchObject({ shortfallCents: 29000, availableCents: 0 });
+  expect(spendingRoom(db)).toMatchObject({ shortfallCents: 29000, availableCents: 0,
+    heldBack: [{ reason: "account", name: "Other", cents: 15000, belowCents: 29000 }] });
+});
+
+test("an account below zero takes only its shortfall from everyday money, and the steps add up", () => {
+  const { db } = ledger();
+  db.insert(s.accounts).values({ id: "wallet", name: "Wallet", openingBalanceCents: -500 }).run();
+  db.insert(s.budgets).values({ month: "2026-04", categoryId: "food", assignedCents: 60000 }).run();
+  const room = spendingRoom(db);
+  expect(room).toMatchObject({ everydayCents: 60000, availableCents: 59500, heldBack: [{ reason: "account", name: "Wallet", cents: 500 }] });
+  // Assigned more than there is, so the plan's own gap comes off too.
+  db.update(s.budgets).set({ assignedCents: 100000 }).run();
+  const over = spendingRoom(db);
+  expect(over).toMatchObject({ availableCents: 99000, heldBack: [{ reason: "plan", cents: 500 }, { reason: "account", cents: 500 }] });
+  for (const { everydayCents, availableCents, heldBack } of [room, over]) {
+    expect(everydayCents - heldBack.reduce((sum, row) => sum + row.cents, 0)).toBe(availableCents);
+  }
 });
 
 test("repeat goals reset purchases by household month and skip a contribution already made", async () => {
@@ -127,4 +143,28 @@ test("repeat goals reset purchases by household month and skip a contribution al
     requiredCents: 3000, completion: "2026-07-05" });
   expect((await send(app, "GET", "/api/v1/reports/review")).body.goalAssignments)
     .toEqual([{ categoryId: "trip", name: "trip", assignedCents: 1000 }]);
+});
+
+test("accounts below zero, or going below within 14 days, are named with the first shortfall", () => {
+  const { db, schedule } = ledger();
+  db.insert(s.accounts).values([{ id: "wallet", name: "Wallet", openingBalanceCents: -500 }, { id: "card", name: "Card", kind: "credit_card", openingBalanceCents: -900 }]).run();
+  schedule("rent", "2026-04-13", -100500);
+  expect(spendingRoom(db).shortAccounts).toEqual([
+    { accountId: "bank", name: "Bank", date: "2026-04-13", shortCents: 500 },
+    { accountId: "wallet", name: "Wallet", date: null, shortCents: 500 },
+  ]);
+  db.update(s.recurrences).set({ nextDueDate: "2026-04-25" }).run();
+  expect(spendingRoom(db).shortAccounts).toMatchObject([{ accountId: "wallet" }]);
+});
+
+test("a review lists the five biggest changes and the rest as one figure that adds up", async () => {
+  const { db, app, charge } = ledger();
+  charge("before", "2026-03-05", -1000);
+  [100, 200, 300, 400, 500, 600].forEach((cents, i) => {
+    db.insert(s.categories).values({ id: "c" + i, name: "C" + i, groupId: "g" }).run();
+    charge("t" + i, "2026-04-05", -cents, "c" + i);
+  });
+  const { body } = await send(app, "GET", "/api/v1/reports/review");
+  expect(body.changes).toMatchObject({ otherCount: 2, otherCents: 300, totalCents: 1100 });
+  expect(body.changes.largest.map((row: { deltaCents: number }) => row.deltaCents)).toEqual([-1000, 600, 500, 400, 300]);
 });

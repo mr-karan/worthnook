@@ -12,7 +12,7 @@ const inputVariants = cva("", {
       /** Typed over a figure in a table. */
       cell: "h-7 text-end tabular-nums",
       /** Beside a search icon, which is all that shows where the page is narrow. */
-      search: "border-border ps-9 @max-xl/page:pe-0 @max-xl/page:placeholder:text-transparent",
+      search: "ps-9 @max-xl/page:pe-0 @max-xl/page:placeholder:text-transparent",
     },
   },
   defaultVariants: { variant: "default" },

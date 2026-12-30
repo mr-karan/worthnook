@@ -19,7 +19,12 @@ export function ordinal(day: number): string {
   return `${day}${["th", "st", "nd", "rd"][day % 10] ?? "th"}`;
 }
 
-export function targetSentence(target: CategoryTarget): string {
+/** `card`: the target pays off a credit card. */
+export function targetSentence(target: CategoryTarget, card = false): string {
+  if (card) {
+    return target.kind === "by_date" ? `Pay off by ${shortDate(target.dueDate)}`
+      : `Pay ${fmtCents(target.amountCents)} every ${target.kind === "weekly" ? weekdayName(target.weekday) : "month"}`;
+  }
   switch (target.kind) {
     case "monthly": {
       const verb = target.behavior === "set_aside" ? "Set aside" : "Refill up to";
@@ -44,17 +49,22 @@ export function categoryNote(category: BudgetCategoryPlan): string | null {
   const progress = category.targetProgress;
   switch (category.status) {
     case "overspent":
-      return `Overspent ${fmtCents(-category.availableCents)}`;
+      return category.creditOverspentCents > 0
+        ? `Overspent ${fmtCents(category.cashOverspentCents)} in cash and ${fmtCents(category.creditOverspentCents)} on cards`
+        : `Overspent ${fmtCents(-category.availableCents)}`;
     case "overspent_card":
       return `Overspent on card ${fmtCents(category.creditOverspentCents)}`;
     case "underfunded": {
       if (progress === null) return null;
-      const due = progress.dueDate !== null ? ` by ${shortDate(progress.dueDate)}`
-        : category.target?.kind === "monthly" && category.target.dueDay !== null ? ` by the ${ordinal(category.target.dueDay)}`
-          : " this month";
-      return `${fmtCents(progress.toGoCents)} more needed${due}`;
+      const need = `${fmtCents(progress.toGoCents)} more needed`;
+      // The date belongs to the whole amount, not to this month's part of it.
+      if (progress.dueDate !== null && category.isCreditCardPayment) return `${need} this month to pay it off by ${shortDate(progress.dueDate)}`;
+      if (progress.dueDate !== null) return `${need} this month · ${fmtCents(category.target!.amountCents)} by ${shortDate(progress.dueDate)}`;
+      return category.target?.kind === "monthly" && category.target.dueDay !== null ? `${need} by the ${ordinal(category.target.dueDay)}` : `${need} this month`;
     }
     case "funded":
+      // Its row says what is owed.
+      if (category.isCreditCardPayment) return null;
       if (progress?.expired) return "Target date passed";
       return progress !== null ? "Target met" : null;
     case "empty":
@@ -91,16 +101,20 @@ export const STATUS_LABEL: Record<CategoryStatus, string> = {
   empty: "Empty",
 };
 
-export function AvailablePill({ category }: { category: BudgetCategoryPlan }) {
+export const UNBACKED_LABEL = "Funded, but the plan is short";
+
+/** `short` when the plan holds more than the accounts do. Green would then promise money that is not there. */
+export function AvailablePill({ category, short = false }: { category: BudgetCategoryPlan; short?: boolean }) {
+  const unbacked = short && category.status === "funded";
   return (
     <Badge
-      variant={STATUS_VARIANT[category.status]}
-      className={cn("h-auto min-h-7 min-w-20 max-w-full justify-end rounded-lg px-2 whitespace-normal wrap-anywhere text-sm font-bold tabular-nums", category.status === "funded" && "text-funded", category.status === "empty" && "text-muted-foreground")}
+      variant={unbacked ? "secondary" : STATUS_VARIANT[category.status]}
+      className={cn("h-auto min-h-7 min-w-20 justify-end rounded-lg px-2 text-sm font-bold tabular-nums", category.status === "funded" && !unbacked && "text-funded", category.status === "empty" && "text-muted-foreground")}
       data-status={category.status}
       data-overspent={category.status === "overspent_card" ? "credit" : category.status === "overspent" ? "cash" : undefined}
     >
       {category.status === "overspent_card" ? <CreditCard data-icon="inline-start" aria-hidden="true" /> : null}
-      <span className="sr-only">{STATUS_LABEL[category.status]}: </span>
+      <span className="sr-only">{unbacked ? UNBACKED_LABEL : STATUS_LABEL[category.status]}: </span>
       <span data-slot="plan-amount"><ColumnAmount column="available" cents={category.availableCents} /></span>
     </Badge>
   );

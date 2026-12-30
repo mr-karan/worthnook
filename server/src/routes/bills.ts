@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
-import { createBill, deleteBill, listBills, markBillPaid, updateBill } from "../bills/bills.ts";
+import { createBill, deleteBill, listBills, markBillPaid, skipBill, updateBill } from "../bills/bills.ts";
 import { computeBillsSummary } from "../bills/summary.ts";
 import { RECURRENCE_CADENCES } from "../db/schema.ts";
 import { householdToday, salaryDay } from "../ledger/settings.ts";
@@ -21,6 +21,7 @@ const fields = {
   amountCents: nonZeroMoney,
   cadence: z.enum(RECURRENCE_CADENCES),
   nextDueDate: ymdField,
+  endDate: ymdField.nullable().describe("No payment falls due after this date. Null for no end."),
   anchorDay: z.number().int().min(1).max(31).nullable(),
   autopay: z.boolean(),
   remindDaysBefore: z.number().int().min(0).max(30),
@@ -29,7 +30,7 @@ const fields = {
 };
 
 const reply = z.object({ bills: z.array(z.object({
-  id: z.string(), ...fields, amountCents: z.int(), nextDueDate: z.string(), name: z.string(), payeeName: z.string().nullable(), notes: z.string().nullable(),
+  id: z.string(), ...fields, amountCents: z.int(), nextDueDate: z.string(), endDate: z.string().nullable(), name: z.string(), payeeName: z.string().nullable(), notes: z.string().nullable(),
   accountName: z.string(), categoryName: z.string().nullable(), createdAt: z.int(), updatedAt: z.int(),
 })) });
 
@@ -37,6 +38,7 @@ export const createSchema = z.strictObject({
   ...fields,
   payeeName: fields.payeeName.default(null),
   categoryId: fields.categoryId.default(null),
+  endDate: fields.endDate.default(null),
   anchorDay: fields.anchorDay.optional(),
   autopay: fields.autopay.default(false),
   remindDaysBefore: fields.remindDaysBefore.default(2),
@@ -85,7 +87,7 @@ operation(billsRouter, "POST", "/", "create_bill",
 });
 
 operation(billsRouter, "PATCH", "/:id", "update_bill",
-  "Edit, pause or resume a bill schedule.", patchSchema, (c, patch) => {
+  "Edit, pause or resume a bill schedule. endDate stops it after a date.", patchSchema, (c, patch) => {
   return c.json({ bill: updateBill(c.get("db"), c.req.param("id"), patch) });
 });
 
@@ -104,6 +106,10 @@ operation(billsRouter, "POST", "/:id/mark-paid", "mark_bill_paid",
   const result = markBillPaid(db, id, "transactionId" in body
     ? { kind: "link", ...body }
     : { kind: "book", ...body, date: body.date ?? householdToday(db) });
-  const payload = { bill: result.bill, transaction: result.transaction };
+  const payload = { bill: result.bill, transaction: result.transaction, changeId: result.changeId };
   return result.created ? createdJson(c, `/api/v1/transactions/${result.transaction.id}`, payload) : c.json(payload);
 }, { optionalBody: true, agentBody: agentPayment });
+
+operation(billsRouter, "POST", "/:id/skip", "skip_bill",
+  "Skip the oldest open date of a bill without a payment, and move it to the next one. Send the dueDate from bills_summary. A one-off, or a bill's last payment, ends the bill.",
+  z.strictObject({ dueDate: ymdField }), (c, { dueDate }) => c.json(skipBill(c.get("db"), c.req.param("id"), dueDate)));

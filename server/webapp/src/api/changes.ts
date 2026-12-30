@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { invalidateLedger, LEDGER } from "./ledger";
 
 export type Values = Record<string, string | number | null> | null;
-export interface ChangedRow { table: string; key: Record<string, string | number | null>; name?: string; before: Values; after: Values }
+export interface ChangedRow { table: string; key: Record<string, string | number | null>; name?: string; amountCents?: number; before: Values; after: Values }
 
 /** One saved change. `rows` holds the first few, and `rowCounts` counts all of them by table. */
 export interface Change {

@@ -5,6 +5,7 @@ import type { Transaction } from "../../db/schema.ts";
 import type { DbOrTx } from "../../repos/command.ts";
 import { newId, recordCommand } from "../../repos/command.ts";
 import { addDays, dayDiff, nowMs } from "../../time.ts";
+import { insertTransaction } from "../authors.ts";
 import { linkTransferPair, synthesiseTransferLeg } from "../transfers.ts";
 import { detectCardPayment, resolveCounterpartAccount } from "./rules.ts";
 import type { CardPaymentSignal } from "./rules.ts";
@@ -119,14 +120,14 @@ export function convertToTransfer(
   db: DbOrTx,
   transactionId: string,
   counterpartAccountId: string,
-  options: { counterpartTransactionId?: string } = {},
+  options: { counterpartTransactionId?: string; changeReconciled?: boolean } = {},
 ): ConvertToTransferResult {
   return recordCommand(db, (tx) => {
     const plan = planConversion(tx, transactionId, counterpartAccountId, options.counterpartTransactionId);
     if (!plan.ok) return plan;
     if (plan.counterpart) {
       if (plan.row.amountCents === 0) return { ok: false, error: "Transfer amounts must be exact opposites", status: 409 };
-      const linked = linkTransferPair(tx, plan.row, plan.counterpart);
+      const linked = linkTransferPair(tx, plan.row, plan.counterpart, options.changeReconciled);
       return { ok: true, primary: linked.first, mirror: linked.second, linkedExisting: true };
     }
     const at = nowMs();
@@ -139,8 +140,7 @@ export function convertToTransfer(
       updatedAt: at,
     };
     tx.update(transactions).set(primary).where(eq(transactions.id, primary.id)).run();
-    const mirror = tx.insert(transactions)
-      .values(synthesiseTransferLeg(plan.row, { accountId: counterpartAccountId, transferGroupId, at })).returning().get();
+    const mirror = insertTransaction(tx, synthesiseTransferLeg(plan.row, { accountId: counterpartAccountId, transferGroupId, at }));
     return { ok: true, primary, mirror, linkedExisting: false };
   });
 }
@@ -154,5 +154,7 @@ export function autoConvertIfUnambiguousInCommand(tx: DbOrTx, transactionId: str
   const candidates = findUnlinkedCounterparts(tx, row, read.suggested);
   // A categorised candidate is a decision already made; leave it to the person.
   if (candidates.length > 1 || candidates.some((c) => c.categoryId !== null)) return null;
+  // Linking can move a date, which a reconciled entry allows only after the person confirms.
+  if (candidates.some((c) => c.reconciledAt !== null && c.date !== row.date)) return null;
   return convertToTransfer(tx, row.id, read.suggested);
 }

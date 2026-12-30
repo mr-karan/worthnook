@@ -9,7 +9,7 @@ import { monthContaining, monthWindow } from "../month.ts";
 import { type BudgetPlan, computeBudgetPlan } from "../repos/budget.ts";
 import { addDays, dayDiff } from "../time.ts";
 import { type BillView, listBills } from "./bills.ts";
-import { billLedger, type Occurrence, stepDue } from "./schedule.ts";
+import { billLedger, hasEnded, type Occurrence, stepDue } from "./schedule.ts";
 
 /** A bill is due soon from today through this many days ahead. */
 export const DUE_SOON_DAYS = 7;
@@ -65,9 +65,10 @@ export interface BillReminder {
 }
 
 /**
- * Active outgoing bills only, in non-negative minor units.
+ * Active outgoing bills and those whose last payment is made, in non-negative minor units.
  * committedCents = paidCents + overdueCents + dueSoonCents + upcomingCents: what this month's bills
- * ask for, paid or not. Each part is the sum of its list's rows (overdue and due_soon rows share `dueSoon`).
+ * ask for, paid or not. Each part is the sum of its list's rows (overdue and due_soon rows share `dueSoon`),
+ * less any `dueSoon` row that falls in the next month.
  */
 export interface BillsTotals {
   committedCents: number;
@@ -83,13 +84,14 @@ export interface BillsSummary {
   today: string;
   period: { startDate: string; endDate: string };
   totals: BillsTotals;
-  /** Overdue, then due within DUE_SOON_DAYS of today, soonest first. */
+  /** Overdue, then due within DUE_SOON_DAYS of today even past the current month's end, soonest first. */
   dueSoon: DueBill[];
   /** Due later this month, soonest first. */
   upcoming: DueBill[];
   /** Payments dated inside the month, oldest first. */
   paidThisMonth: PaidBill[];
-  otherBills: BillView[];
+  /** `ended`: nothing is left to pay, as opposed to paused. */
+  otherBills: (BillView & { ended: boolean })[];
   /** Bills and card payments due from today through REMINDER_DAYS ahead, whatever the month. */
   reminders: BillReminder[];
 }
@@ -157,15 +159,18 @@ export function planAndBills(db: Db, month: string, today: string): { budget: Bu
   const inMonth = (o: Occurrence) => o.dueDate <= endDate && (o.dueDate >= startDate || isCurrent);
   const due = ledger.open.filter(inMonth).map(dueRow);
   const later = ledger.open.filter((o) => !inMonth(o) && o.dueDate >= today && o.dueDate <= reminderEnd).map(dueRow);
-  const dueSoon = due.filter((row) => row.status !== "upcoming");
+  const soonNow = due.filter((row) => row.status !== "upcoming");
+  const dueSoon = isCurrent ? [...soonNow, ...later.filter((row) => row.status === "due_soon")] : soonNow;
   const upcoming = due.filter((row) => row.status === "upcoming");
+  // The last payment of a bill ends it, and still counts as paid this month.
+  for (const bill of all) if (!bill.active && bill.amountCents < 0 && hasEnded(bill, 0, today)) views.set(bill.id, bill);
   const paidThisMonth = paidInWindow(db, views, ledger.matches, startDate, endDate);
-  const shown = new Set([...due, ...paidThisMonth].map((row) => row.bill.id));
+  const shown = new Set([...due, ...dueSoon, ...paidThisMonth].map((row) => row.bill.id));
 
   const sum = (rows: { amountCents: number }[]) => rows.reduce((total, row) => total + row.amountCents, 0);
   const paidCents = paidThisMonth.reduce((total, row) => total + row.paidAmountCents, 0);
-  const overdueCents = sum(dueSoon.filter((row) => row.status === "overdue"));
-  const dueSoonCents = sum(dueSoon.filter((row) => row.status === "due_soon"));
+  const overdueCents = sum(soonNow.filter((row) => row.status === "overdue"));
+  const dueSoonCents = sum(soonNow.filter((row) => row.status === "due_soon"));
   const upcomingCents = sum(upcoming);
   const unpaidCents = overdueCents + dueSoonCents + upcomingCents;
 
@@ -177,7 +182,8 @@ export function planAndBills(db: Db, month: string, today: string): { budget: Bu
     dueSoon,
     upcoming,
     paidThisMonth,
-    otherBills: all.filter((bill) => !shown.has(bill.id)),
+    otherBills: all.filter((bill) => !shown.has(bill.id))
+      .map((bill) => ({ ...bill, ended: hasEnded(bill, ledger.matches.get(bill.id)?.length ?? 0, today) })),
     reminders: [
       ...[...due, ...later].filter((row) => row.dueDate >= today && row.dueDate <= reminderEnd).map(billReminder(today)),
       ...cardReminders(db, money, today, reminderEnd),
@@ -186,7 +192,7 @@ export function planAndBills(db: Db, month: string, today: string): { budget: Bu
   return { budget: plan, bills };
 }
 
-/** Linked payments of active outgoing bills, and the unlinked rows `billLedger` matched by payee, dated inside the window. */
+/** Linked payments of active or ended outgoing bills, and the unlinked rows `billLedger` matched by payee, dated inside the window. */
 function paidInWindow(db: Db, views: Map<string, BillView>, matches: Map<string, string[]>, startDate: string, endDate: string): PaidBill[] {
   if (!views.size) return [];
   const byPayee = new Map<string, string>();
@@ -244,6 +250,7 @@ function billReminder(today: string) {
 export function cardPaymentsDue(db: Db, today: string, reminderEnd: string) {
   const cards = db.select().from(accounts)
     .where(and(eq(accounts.kind, "credit_card"), eq(accounts.archived, false), isNotNull(accounts.paymentDueDay))).all();
+  // Every entry counts, as in the plan these amounts are set against.
   return withBalances(db, cards).flatMap(card => {
     if (card.balanceCents >= 0) return [];
     const schedule = { cadence: "monthly" as const, anchorDay: card.paymentDueDay };

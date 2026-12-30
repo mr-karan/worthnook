@@ -12,3 +12,11 @@ test("first boot stores the currency and timezone, and later server values chang
   ensureLedgerSettings(db, { defaultCurrency: "JPY", timezone: "UTC" });
   expect(readSettings(db)).toMatchObject({ currencyCode: "INR", timezone: "Asia/Kolkata" });
 });
+
+test("a new ledger refuses a currency that does not exist, and one that already runs is left alone", () => {
+  const db = migratedTestDb({ seedSettings: false });
+  expect(() => ensureLedgerSettings(db, { defaultCurrency: "ZZZ", timezone: "UTC" })).toThrow('WORTHNOOK_DEFAULT_CURRENCY must be a currency code such as INR, got "ZZZ"');
+  ensureLedgerSettings(db, { defaultCurrency: "INR", timezone: "UTC" });
+  ensureLedgerSettings(db, { defaultCurrency: "ZZZ", timezone: "UTC" });
+  expect(readSettings(db).currencyCode).toBe("INR");
+});

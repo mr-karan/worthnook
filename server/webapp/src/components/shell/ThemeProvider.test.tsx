@@ -44,11 +44,11 @@ test("choosing a theme changes the open page once its stylesheet is here, and ke
   const note = screen.getByLabelText<HTMLInputElement>("Note");
   fireEvent.change(note, { target: { value: "half a sentence" } });
   const before = calls.length;
-  fireEvent.click(option("Ledger"));
+  fireEvent.click(option("Notebook"));
   expect(drawn()).toEqual(["original", "light"]);
   await arrive("ledger");
   expect(drawn()).toEqual(["ledger", "light"]);
-  expect(option("Ledger").getAttribute("aria-pressed")).toBe("true");
+  expect(option("Notebook").getAttribute("aria-pressed")).toBe("true");
   expect(option("Original").getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByLabelText("Note")).toBe(note);
   expect(note.value).toBe("half a sentence");
@@ -72,7 +72,7 @@ test("looking at a theme without choosing it changes nothing", async () => {
 
 test("the last theme chosen wins, whichever stylesheet arrives first", async () => {
   open();
-  fireEvent.click(option("Ledger"));
+  fireEvent.click(option("Notebook"));
   fireEvent.click(option("Plain"));
   await arrive("plain");
   await arrive("ledger");

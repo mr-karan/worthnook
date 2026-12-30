@@ -8,6 +8,7 @@ import "./index.css";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Toaster } from "@/components/ui/toast";
 import { queryClient } from "@/lib/query";
+import { keepFocus } from "@/lib/keepFocus";
 import { keepInstallOffer } from "@/lib/install";
 import { followNewBuilds } from "@/lib/newBuild";
 import { recoverFromStaleBuild } from "@/lib/staleBuildRecovery";
@@ -26,6 +27,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 followKeyboard();
+keepFocus();
 keepInstallOffer();
 followNewBuilds({ router, isSaving: () => queryClient.isMutating() > 0 });
 

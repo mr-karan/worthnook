@@ -9,12 +9,13 @@ To install it and set up a person's first budget, follow install.md. It covers D
 ## Docs
 
 - [Set up your first budget](https://worthnook.app/docs/index.md): Enter your balances once, then log what you spend. Worthnook shows what each category has left. It doesn't connect to your bank.
-- [Plan your money](https://worthnook.app/docs/plan.md): Plan payday, Try a purchase, Fix an overspent category
-- [Log what you spend](https://worthnook.app/docs/log.md): Undo a change, Match your bank statement
+- [Plan your money](https://worthnook.app/docs/plan.md): Plan payday, Try a purchase, Fix an overspent category, Pay off a card, Change the order, Hide a category
+- [Log what you spend](https://worthnook.app/docs/log.md): Change several at once, When someone else changed the same entry, Undo a change, Match your bank statement, Log something your bank hasn't posted
+- [Accounts](https://worthnook.app/docs/accounts.md): Close an account, Loans and money you lend
 - [Import a CSV or an Actual budget](https://worthnook.app/docs/import.md): What a CSV needs, Check the file and choices, Move from Actual, Bring entries from YNAB, Import a newer file later, Undo and backups, What doesn’t come over
 - [Bills and cash flow](https://worthnook.app/docs/bills.md): Get alerts on your phone, Check cash flow
 - [Goals and reports](https://worthnook.app/docs/goals.md): Review a month, Total a trip or a project, Try a higher rent
-- [Household and phone](https://worthnook.app/docs/household.md): Sign in without a password, Install it on a phone, Look at your figures without the server, Change how it looks
+- [Household and phone](https://worthnook.app/docs/household.md): See who logged what, When somebody forgets their password, Log out another device, Sign in without a password, Install it on a phone, Look at your figures without the server, Change how it looks
 - [Connect an agent](https://worthnook.app/docs/agents.md): Let an agent only add expenses, Ask it something, Undo a change, Stop an agent
 - [Build an app](https://worthnook.app/docs/apps.md): Keep the token safe, What each area shows, Start from an example, Know the basics, See and undo what an app did
 - [Run your own server](https://worthnook.app/docs/self-hosting.md): Install with Compose, Install with docker run, Choose an image tag, Open it from other devices, Back up, Restore, Update, Go back to an older version, Uninstall, Reset a lost password, Settings

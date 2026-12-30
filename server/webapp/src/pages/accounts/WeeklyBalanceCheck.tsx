@@ -38,7 +38,11 @@ function nextCheck({ today, accounts }: Bootstrap) {
     try {
       last = window.localStorage.getItem(checkedKey(account.id));
     } catch { /* Treat unavailable history as unchecked. */ }
-    if (!last || !isIsoDate(last) || last > today) return account;
+    if (!last || !isIsoDate(last) || last > today) {
+      // A balance typed in this week, or one nothing has touched since, has nothing to compare yet.
+      if (iso(new Date(account.createdAt)) > iso(weekAgo) || account.balanceCents === account.openingBalanceCents) continue;
+      return account;
+    }
     if (last < oldest || (!next && last === oldest)) {
       oldest = last;
       next = account;
@@ -57,11 +61,14 @@ function CheckLink({ account, today }: { account: Account; today: string }) {
   const review = query.data;
   const current = query.isSuccess && review?.accountId === account.id && review.today === today
     && Number.isSafeInteger(review.clearedBalanceCents);
+  const pending = review?.entries.filter(entry => !entry.cleared).length;
+  const show = (cents: number) => balanceDisplay(account.kind === "credit_card", cents, fmtExact).text;
   return (
     <Link to={`/accounts?reconcile=${account.id}`} aria-busy={query.isLoading}
       className="focus-ring inline-flex w-fit max-w-full items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground">
       <span className="wrap-anywhere tabular-nums">
-        {current ? `Does ${account.name} match ${balanceDisplay(account.kind === "credit_card", review.clearedBalanceCents, fmtExact).text}?`
+        {current ? `Does your bank show ${show(review.clearedBalanceCents)} for ${account.name}?${pending
+          ? ` ${pending === 1 ? "1 pending entry is" : `${pending} pending entries are`} not counted. With ${pending === 1 ? "it" : "them"}: ${show(review.balanceCents)}.` : ""}`
           : `Compare ${account.name} with your bank statement`}
       </span>
       <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />

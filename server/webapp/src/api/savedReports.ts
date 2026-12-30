@@ -15,12 +15,13 @@ export interface ReportFilters {
   filterPayee?: string[];
   tag?: string[];
   excludeTag?: string[];
+  createdBy?: string[];
   uncategorised?: true;
 }
 
 export interface SavedReport { id: string; name: string; filters: ReportFilters }
 /** A filter value the ledger no longer has. The server then gives no total. */
-export interface GoneFilter { filter: "accountId" | "categoryId" | "excludeCategoryId" | "filterPayee" | "tag" | "excludeTag"; value: string; name: string | null }
+export interface GoneFilter { filter: "accountId" | "categoryId" | "excludeCategoryId" | "filterPayee" | "tag" | "excludeTag" | "createdBy"; value: string; name: string | null }
 
 interface Part { spendingCents: number; count: number }
 interface SpendingTotals extends Part {

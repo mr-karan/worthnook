@@ -14,7 +14,7 @@ export function payeeNames(db: DbOrTx, opts: { query?: string; limit: number }):
   const named = sql`${isNotNull(transactions.payeeName)} AND trim(${transactions.payeeName}) <> ''`;
   const rows = db.select({ name: transactions.payeeName, useCount })
     .from(transactions)
-    .where(opts.query ? and(named, sql`instr(lower(${transactions.payeeName}), ${opts.query.toLocaleLowerCase("en-US")}) > 0`) : named)
+    .where(opts.query ? and(named, sql`instr(lower(${transactions.payeeName}), ${opts.query.normalize("NFC").toLocaleLowerCase("en-US")}) > 0`) : named)
     .groupBy(transactions.payeeName)
     .orderBy(desc(useCount), transactions.payeeName)
     .limit(opts.limit).all();

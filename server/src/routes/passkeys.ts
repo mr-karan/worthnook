@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { AppEnv } from "../app.ts";
 import { publicOrigin } from "../auth/origin.ts";
 import { currentPassword, userFields } from "../auth/owner.ts";
+import { logRefusal } from "../auth/refusals.ts";
 import { assertLive, createSession, reauthenticate, setSessionCookie, signedIn, type LiveSession } from "../auth/sessions.ts";
 import type { Db } from "../db/index.ts";
 import { challenges, passkeys, users } from "../db/schema.ts";
@@ -24,7 +25,7 @@ const missing = () => new DomainError("Passkey not found.", 404, "passkey_not_fo
 function relyingParty(c: Context<AppEnv>) {
   const url = publicOrigin(c);
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) {
-    throw new DomainError("Use HTTPS to sign in with a passkey.", 400, "https_required");
+    throw new DomainError("Use HTTPS to log in with a passkey.", 400, "https_required");
   }
   return { expectedOrigin: url.origin, expectedRPID: url.hostname, requireUserVerification: true };
 }
@@ -119,21 +120,25 @@ operation(passkeysRouter, "POST", "/login/options", "passkey_login_options", "Be
 operation(passkeysRouter, "POST", "/login/verify", "passkey_login", "Sign in with a verified passkey.",
   z.strictObject({ challengeId: z.uuid(), response: login }), async (c, { challengeId, response }) => {
     const db = c.get("db");
+    const refused = () => {
+      logRefusal(c, "wrong_passkey");
+      return invalid();
+    };
     const expectedChallenge = consume(db, challengeId);
     const key = db.select().from(passkeys).where(eq(passkeys.credentialId, response.id)).get();
     if (!key || response.rawId !== response.id ||
-        (response.response.userHandle && response.response.userHandle !== Buffer.from(key.userId).toString("base64url"))) throw invalid();
+        (response.response.userHandle && response.response.userHandle !== Buffer.from(key.userId).toString("base64url"))) throw refused();
     const result = await verifyAuthenticationResponse({
       ...relyingParty(c), expectedChallenge, response,
       credential: { id: key.credentialId, publicKey: Buffer.from(key.publicKey, "base64url"), counter: key.counter },
     }).catch(() => null);
-    if (!result?.verified) throw invalid();
+    if (!result?.verified) throw refused();
     const { newCounter, credentialBackedUp } = result.authenticationInfo;
     const { user, session } = db.transaction(tx => {
       const user = tx.select(userFields).from(users).where(and(eq(users.id, key.userId), eq(users.disabled, false))).get();
       const saved = tx.update(passkeys).set({ counter: newCounter, lastUsedAt: nowMs(), backedUp: credentialBackedUp })
         .where(and(eq(passkeys.id, key.id), eq(passkeys.counter, key.counter))).returning(fields).get();
-      if (!user || !saved) throw invalid();
+      if (!user || !saved) throw refused();
       return { user, session: createSession(tx, user.id, c.req.header("user-agent")) };
     }, { behavior: "immediate" });
     setSessionCookie(c, session);

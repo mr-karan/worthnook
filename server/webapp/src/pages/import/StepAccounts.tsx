@@ -1,6 +1,9 @@
+import { AmountPreview } from "@/components/AmountPreview";
+import { accountKindLabel } from "@/components/accounts/AccountDialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -17,12 +20,7 @@ export interface AccountDraft {
   balance?: "keep" | "add";
 }
 
-const KIND_OPTIONS: readonly { value: AccountKind; label: string }[] = [
-  { value: "checking", label: "Current account" },
-  { value: "savings", label: "Savings account" },
-  { value: "cash", label: "Cash in hand" },
-  { value: "credit_card", label: "Credit card" },
-];
+const KIND_OPTIONS = (["checking", "savings", "cash", "credit_card"] as const).map(value => ({ value, label: accountKindLabel(value) }));
 
 export function parseOpeningBalance(text: string): { cents: number | null; error: string | null } {
   if (text.trim() === "") return { cents: 0, error: null };
@@ -40,6 +38,9 @@ export function StepAccounts({
   onBringBack,
   drafts,
   onChange,
+  useStarting,
+  onUseStarting,
+  startsInFile,
   preview,
   previewBusy,
   duplicateTargetIds,
@@ -55,6 +56,10 @@ export function StepAccounts({
   onBringBack: (name: string, accountId: string) => void;
   drafts: Record<string, AccountDraft>;
   onChange: (name: string, next: AccountDraft) => void;
+  /** Whether "Starting Balance" rows set starting balances instead of coming in as entries. */
+  useStarting: boolean;
+  onUseStarting: (next: boolean) => void;
+  startsInFile: Set<string>;
   preview: ImportPreviewReport | null;
   previewBusy: boolean;
   duplicateTargetIds: Set<string>;
@@ -66,6 +71,7 @@ export function StepAccounts({
   const fileByName = new Map((preview?.fileAccounts ?? []).map(a => [a.name, a]));
   const previewByName = new Map<string, AccountBalancePreview>((preview?.accounts ?? []).map(a => [a.name, a]));
   const importedBefore = (preview?.refused ?? []).some(r => r.code === "account_exists");
+  const unanswered = sourceAccounts.filter(name => drafts[name]?.action === "add" && !drafts[name]!.balance);
   const allSkipped = sourceAccounts.length > 0 && sourceAccounts.every(name => drafts[name]?.action === "skip");
 
   return (
@@ -77,17 +83,27 @@ export function StepAccounts({
           </h2>
         </CardTitle>
         <CardDescription>
-          Choose where each account in the file goes.{fileByName.size > 0 && " Actual doesn't say which accounts are credit cards, so check each type."}
+          Choose where each account in the file goes. The file doesn’t say which are credit cards, so check each type.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {preview?.startingBalances?.found ? (
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <Checkbox checked={useStarting} onCheckedChange={onUseStarting} className="mt-0.5" />
+            <span>
+              <span className="font-medium">Use “Starting Balance” rows as starting balances (recommended for YNAB)</span>
+              <span className="block text-muted-foreground">They then don’t count as income or spending.</span>
+            </span>
+          </label>
+        ) : null}
         {sourceAccounts.map((name, idx) => {
           const draft = drafts[name];
           if (!draft) return null;
           const idBase = `import-acct-${idx}`;
           const previewAcc = previewByName.get(name);
           const inFile = fileByName.get(name);
-          const opening = parseOpeningBalance(draft.openingText);
+          const opening = parseOpeningBalance(startsInFile.has(name) ? "" : draft.openingText);
+          const keptRow = useStarting ? preview?.startingBalances?.kept.find(row => row.account === name) : undefined;
           const target = draft.action === "add" ? existingById.get(draft.accountId) : undefined;
           const isDuplicateTarget = draft.action === "add" && duplicateTargetIds.has(draft.accountId);
           // A new account keeps the ID of the one an earlier import made from this name.
@@ -95,8 +111,9 @@ export function StepAccounts({
           const suggested = target?.name.trim().toLowerCase() === name.trim().toLowerCase();
 
           const added = previewAcc?.addedCents ?? 0;
+          const balanceAfter = inFile ? inFile.balanceCents : previewAcc ? (opening.cents ?? 0) + added : null;
           const afterIfAdd = target ? target.balanceCents + added : 0;
-          const newOpeningIfKeep = target ? target.openingBalanceCents - added : 0;
+          const newOpeningIfKeep = target ? target.openingBalanceCents - (added - (previewAcc?.startingCents ?? 0)) : 0;
 
           return (
             <section key={name} aria-labelledby={`${idBase}-title`} className="flex flex-col gap-4 rounded-xl border p-4">
@@ -183,7 +200,7 @@ export function StepAccounts({
                         ))}
                       </NativeSelect>
                     </Field>
-                    {!inFile && <Field data-invalid={opening.error ? true : undefined}>
+                    {!inFile && !startsInFile.has(name) && <Field data-invalid={opening.error ? true : undefined}>
                       <FieldLabel htmlFor={`${idBase}-opening`}>
                         Balance before first entry ({currencySymbol()})
                       </FieldLabel>
@@ -196,6 +213,7 @@ export function StepAccounts({
                         aria-invalid={opening.error ? true : undefined}
                         onChange={event => onChange(name, { ...draft, openingText: event.target.value })}
                       />
+                      <AmountPreview value={draft.openingText} allowNegative allowZero />
                       {opening.error ? (
                         <FieldError>{opening.error}</FieldError>
                       ) : draft.kind === "credit_card" ? (
@@ -203,9 +221,14 @@ export function StepAccounts({
                       ) : null}
                     </Field>}
                   </div>
-                  {(inFile ?? previewAcc) && (
+                  {/* A card left as a bank account would count its debt as missing cash. */}
+                  {draft.kind !== "credit_card" && balanceAfter !== null && balanceAfter < 0 && (
+                    <p className="text-sm">This ends below zero. If it is a credit card, change the account type.</p>
+                  )}
+                  {balanceAfter !== null && (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                      Balance after import: <strong className="text-foreground">{fmtExact(inFile ? inFile.balanceCents : (opening.cents ?? 0) + added)}</strong>
+                      {startsInFile.has(name) && <>Starting balance in the file: <strong className="text-foreground">{fmtExact(previewAcc!.startingCents)}</strong>. </>}
+                      Balance after import: <strong className="text-foreground">{fmtExact(balanceAfter)}</strong>
                       {inFile?.closed && ". It comes in archived."}
                     </p>
                   )}
@@ -287,6 +310,10 @@ export function StepAccounts({
                 </div>
               )}
 
+              {draft.action !== "skip" && keptRow && (
+                <p className="text-sm">Its “Starting Balance” of {fmtExact(keptRow.amountCents)} comes in as an ordinary entry. {keptRow.reason}</p>
+              )}
+
               {draft.action === "skip" && (
                 <p className="text-sm text-muted-foreground">Entries for this account will be left out.</p>
               )}
@@ -304,6 +331,11 @@ export function StepAccounts({
         {previewBusy && <p role="status" className="text-sm text-muted-foreground">Updating balances…</p>}
       </CardContent>
       <CardFooter className="flex-wrap justify-between gap-2 border-t">
+        {unanswered.length > 0 && (
+          <p className="w-full text-sm wrap-anywhere">
+            To continue, choose what happens to today’s balance for {unanswered[0]}{unanswered.length > 1 && ` and ${unanswered.length - 1} more`}.
+          </p>
+        )}
         <Button type="button" variant="ghost" onClick={onBack}>Back</Button>
         <Button type="button" disabled={!canContinue || previewBusy || allSkipped} onClick={onContinue}>
           Continue

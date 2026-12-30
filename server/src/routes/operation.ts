@@ -70,7 +70,7 @@ export function operation<P extends string, S extends z.ZodType | null>(
     const input = schema?.parse(raw) as z.output<S>;
     if (method === "GET") return handle(c, input);
     const app = c.get("app");
-    return ledgerOperation.run({ name, actor: () => actorName(c), ...(app && { change: { accessId: app.id } }) }, () => handle(c, input));
+    return ledgerOperation.run({ name, actor: () => actorName(c), person: c.get("session")?.user, ...(app && { change: { accessId: app.id } }) }, () => handle(c, input));
   };
   definitions.set(handler, { name, description, schema, handle, ...options });
   router.on(method, path, handler);

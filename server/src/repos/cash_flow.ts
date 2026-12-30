@@ -1,16 +1,17 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, gt, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
+import { insertAdjustment } from "../accounts/adjustment.ts";
 import { withBalances } from "../accounts/balances.ts";
-import { billLedger, CADENCE_MONTHS, stepDue } from "../bills/schedule.ts";
+import { billLedger, currentCycle, dueAt, stepDue } from "../bills/schedule.ts";
 import type { Db } from "../db/index.ts";
-import { accounts, type Recurrence, recurrences, transactions } from "../db/schema.ts";
+import { accounts, recurrences, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday } from "../ledger/settings.ts";
-import { addDays, dayDiff, monthsBetween, nowMs } from "../time.ts";
+import { addDays, dayDiff, nowMs } from "../time.ts";
 import { activityBucket } from "../transactions/activity_metrics.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
-import { type DbOrTx, recordCommand } from "./command.ts";
+import { type DbOrTx, recordChange } from "./command.ts";
 
 const rowFields = {
   id: transactions.id, date: transactions.date, amountCents: transactions.amountCents,
@@ -31,14 +32,6 @@ interface Event {
   amountCents: number;
 }
 
-// Unlike bills, missed paydays are never a source of funds. Jump to this cycle.
-function firstCycle(source: Recurrence, today: string) {
-  if (source.nextDueDate >= today) return 0;
-  return source.cadence === "weekly"
-    ? Math.ceil(dayDiff(today, source.nextDueDate) / 7)
-    : Math.floor(monthsBetween(source.nextDueDate.slice(0, 7), today.slice(0, 7)) / CADENCE_MONTHS[source.cadence]);
-}
-
 export function cashFlow(db: DbOrTx, today: string, through: string, accountId?: string, skipIncome?: string) {
   const active = db.select().from(accounts).where(and(eq(accounts.archived, false),
     accountId ? eq(accounts.id, accountId) : undefined)).orderBy(accounts.sortOrder, accounts.name).all();
@@ -49,7 +42,7 @@ export function cashFlow(db: DbOrTx, today: string, through: string, accountId?:
   const ids = [...projected.keys()];
   const schedules = db.select().from(recurrences).where(and(eq(recurrences.active, true), inArray(recurrences.accountId, ids))).all();
   const inflows = schedules.filter(s => s.amountCents > 0 && s.nextDueDate <= through);
-  const earliest = inflows.map(s => stepDue(s, s.nextDueDate, firstCycle(s, today) - 1)).sort()[0] ?? today;
+  const earliest = inflows.map(s => stepDue(s, s.nextDueDate, currentCycle(s, today) - 1)).sort()[0] ?? today;
   const rows = db.select({
     ...rowFields, accountId: transactions.accountId, recurrenceId: transactions.recurrenceId, bucket: activityBucket,
   }).from(transactions)
@@ -77,16 +70,16 @@ export function cashFlow(db: DbOrTx, today: string, through: string, accountId?:
     events.push({ id: bill.id, kind: "bill", accountId: bill.accountId, name: bill.name, date: dueDate, amountCents: bill.amountCents });
   }
   for (const source of inflows) {
-    const { id, accountId, amountCents, name, nextDueDate } = source;
+    const { id, accountId, amountCents, name } = source;
     const deposits = booked.get(depositKey(accountId, amountCents, source.payeeName ?? name)) ?? [];
-    const due = (cycle: number) => cycle === 0 ? nextDueDate : stepDue(source, nextDueDate, cycle);
-    for (let i = firstCycle(source, today); ; i++) {
-      const date = due(i);
-      if (date > through) break;
+    const cycleDate = (cycle: number) => cycle === 0 ? source.nextDueDate : stepDue(source, source.nextDueDate, cycle);
+    for (let i = currentCycle(source, today); ; i++) {
+      const date = dueAt(source, i);
+      if (date === null || date > through) break;
       if (date < today) continue;
       // Credit an early or late deposit once, against the closest payday. Midpoint ties go to the later cycle.
-      const from = addDays(date, -Math.floor(dayDiff(date, due(i - 1)) / 2));
-      const until = addDays(date, Math.ceil(dayDiff(due(i + 1), date) / 2));
+      const from = addDays(date, -Math.floor(dayDiff(date, cycleDate(i - 1)) / 2));
+      const until = addDays(date, Math.ceil(dayDiff(cycleDate(i + 1), date) / 2));
       const match = deposits.findIndex(d => d >= from && d < until);
       if (match !== -1) deposits.splice(match, 1);
       else events.push({ id, kind: "income", accountId, date, amountCents, name });
@@ -132,9 +125,9 @@ export function reviewAccount(db: DbOrTx, accountId: string) {
 }
 
 export function reconcileAccount(db: Db, accountId: string, input: {
-  revision: string; transactionIds: string[]; statementBalanceCents: number;
+  revision: string; transactionIds: string[]; statementBalanceCents: number; adjustmentCents?: number;
 }) {
-  return recordCommand(db, tx => {
+  const { value, changeId } = recordChange(db, tx => {
     const review = reviewAccount(tx, accountId);
     if (input.revision !== review.revision) {
       throw new DomainError("This account changed. Refresh and check the entries again.", 409, "stale_review");
@@ -144,14 +137,19 @@ export function reconcileAccount(db: Db, accountId: string, input: {
     if (input.transactionIds.length !== changes.length) {
       throw new DomainError("Choose each entry once from this account review.", 400, "invalid_selection");
     }
-    const cleared = changes.reduce((sum, e) => sum + (e.cleared ? -1n : 1n) * BigInt(e.amountCents), BigInt(review.clearedBalanceCents));
+    const cleared = changes.reduce((sum, e) => sum + (e.cleared ? -1n : 1n) * BigInt(e.amountCents), BigInt(review.clearedBalanceCents) + BigInt(input.adjustmentCents ?? 0));
     if (cleared !== BigInt(input.statementBalanceCents)) {
       throw new DomainError("These entries don’t match the statement balance.", 409, "balance_mismatch");
     }
     if (changes.length) {
-      tx.update(transactions).set({ cleared: sql`NOT ${transactions.cleared}`, updatedAt: nowMs() })
+      tx.update(transactions).set({ cleared: sql`NOT ${transactions.cleared}`, reconciledAt: null, updatedAt: nowMs() })
         .where(and(eq(transactions.accountId, accountId), inArray(transactions.id, input.transactionIds))).run();
     }
+    if (input.adjustmentCents) insertAdjustment(tx, accountId, input.adjustmentCents, review.today);
+    // Every entry the balance counts, not only those ticked now. One marked before keeps its first date.
+    tx.update(transactions).set({ reconciledAt: nowMs() })
+      .where(and(eq(transactions.accountId, accountId), eq(transactions.cleared, true), isNull(transactions.reconciledAt), lte(transactions.date, review.today))).run();
     return { accountId, clearedBalanceCents: input.statementBalanceCents, changed: changes.length };
   });
+  return { ...value, changeId };
 }

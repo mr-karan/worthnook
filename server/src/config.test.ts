@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import packageJson from "../package.json" with { type: "json" };
-import { isLoopbackHost, loadConfig, summarizeConfig } from "./config.ts";
+import { ConfigError, isLoopbackHost, loadConfig, summarizeConfig } from "./config.ts";
 
 // loadConfig reads process.env, so each test restores the keys it touches.
 const KEYS = [
@@ -73,10 +73,10 @@ test("an invalid currency or timezone refuses startup", () => {
   process.env.WORTHNOOK_DEFAULT_CURRENCY = "jpy";
   expect(loadConfig().defaultCurrency).toBe("JPY");
   process.env.WORTHNOOK_DEFAULT_CURRENCY = "NOPE";
-  expect(() => loadConfig()).toThrow(/currency/);
+  expect(() => loadConfig()).toThrow('config: WORTHNOOK_DEFAULT_CURRENCY must be a currency code such as INR, got "NOPE"');
   process.env.WORTHNOOK_DEFAULT_CURRENCY = "USD";
   process.env.WORTHNOOK_TIMEZONE = "Mars/Olympus";
-  expect(() => loadConfig()).toThrow(/timezone/);
+  expect(() => loadConfig()).toThrow('config: WORTHNOOK_TIMEZONE must be a timezone such as Europe/London, got "Mars/Olympus"');
 });
 
 test("a malformed port fails fast", () => {
@@ -86,16 +86,28 @@ test("a malformed port fails fast", () => {
 
 test("port out of range fails fast", () => {
   process.env.WORTHNOOK_PORT = "99999";
-  expect(() => loadConfig()).toThrow(/port/);
+  expect(() => loadConfig()).toThrow(/WORTHNOOK_PORT must be from 1 to 65535, got "99999"/);
 });
 
 test("model timeout must be between 1 ms and 5 minutes", () => {
   process.env.WORTHNOOK_MODEL_TIMEOUT_MS = "0";
-  expect(() => loadConfig()).toThrow(/modelTimeoutMs/);
+  expect(() => loadConfig()).toThrow(/WORTHNOOK_MODEL_TIMEOUT_MS must be from 1 to 300000/);
   process.env.WORTHNOOK_MODEL_TIMEOUT_MS = "300001";
-  expect(() => loadConfig()).toThrow(/modelTimeoutMs/);
+  expect(() => loadConfig()).toThrow(/WORTHNOOK_MODEL_TIMEOUT_MS/);
   process.env.WORTHNOOK_MODEL_TIMEOUT_MS = "70000";
   expect(loadConfig().modelTimeoutMs).toBe(70_000);
+});
+
+test("a public address must be a whole origin, and one with a password in it is not echoed", () => {
+  for (const value of ["budget.example.com", "ftp://budget.example.com", "https://budget.example.com/app", "https://me:s3cr3t@budget.example.com"]) {
+    process.env.WORTHNOOK_PUBLIC_URL = value;
+    const refused = (() => { try { loadConfig(); } catch (error) { return error as Error; } })();
+    expect(refused, value).toBeInstanceOf(ConfigError);
+    expect(refused!.message).toMatch(/WORTHNOOK_PUBLIC_URL must start with https/);
+    expect(refused!.message).not.toContain("s3cr3t");
+  }
+  process.env.WORTHNOOK_PUBLIC_URL = "https://budget.example.com";
+  expect(summarizeConfig(loadConfig())).toMatchObject({ publicUrl: "https://budget.example.com", trustProxy: false, backupDir: "../data/backups" });
 });
 
 test("requireAuth needs no static key: owner sessions are enough", () => {
@@ -205,11 +217,11 @@ test("a zero backup interval turns the schedule off", () => {
 
 test("malformed backup settings fail startup", () => {
   for (const [name, value, error] of [
-    ["WORTHNOOK_BACKUP_INTERVAL_HOURS", "-1", /backupIntervalHours/],
+    ["WORTHNOOK_BACKUP_INTERVAL_HOURS", "-1", /WORTHNOOK_BACKUP_INTERVAL_HOURS must be from 0 to 168/],
     ["WORTHNOOK_BACKUP_INTERVAL_HOURS", "1.5", /WORTHNOOK_BACKUP_INTERVAL_HOURS must be an integer/],
     ["WORTHNOOK_BACKUP_INTERVAL_HOURS", "daily", /WORTHNOOK_BACKUP_INTERVAL_HOURS must be an integer/],
-    ["WORTHNOOK_BACKUP_INTERVAL_HOURS", "169", /backupIntervalHours/],
-    ["WORTHNOOK_BACKUP_KEEP", "0", /backupKeep/],
+    ["WORTHNOOK_BACKUP_INTERVAL_HOURS", "169", /WORTHNOOK_BACKUP_INTERVAL_HOURS must be from 0 to 168/],
+    ["WORTHNOOK_BACKUP_KEEP", "0", /WORTHNOOK_BACKUP_KEEP must be at least 1/],
     ["WORTHNOOK_BACKUP_KEEP", "2.5", /WORTHNOOK_BACKUP_KEEP must be an integer/],
   ] as const) {
     process.env[name] = value;

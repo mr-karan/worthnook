@@ -30,6 +30,7 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
@@ -42,6 +43,7 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
@@ -64,6 +66,7 @@ docker compose up -d --wait
 <p>If port 8787 is taken, add <code>WORTHNOOK_HOST_PORT=8790</code> to a file named <code>.env</code> beside <code>docker-compose.yml</code> and run the last command again.</p>
 <h2 id="install-with-docker-run">Install with docker run</h2>
 <div class="copyable"><pre><code class="language-sh">docker run -d --name worthnook --restart unless-stopped \
+  --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:8787:8787 \
   -v worthnook-data:/data \
   ghcr.io/mr-karan/worthnook:0.15.0
@@ -139,17 +142,25 @@ docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>The server updates the database when it starts. With <code>docker run</code>, use <code>docker rm -f worthnook</code>, then the install command with the new tag.</p>
 <h2 id="go-back-to-an-older-version">Go back to an older version</h2>
-<p>Database updates can't be undone. Put the old version in <code>docker-compose.yml</code> and <a href="#restore">restore</a> the backup you made before the update. You lose everything logged since. Version 0.3.0 can't open a 0.2.0 ledger.</p>
+<p>Read the <a href="https://github.com/mr-karan/worthnook/releases">release notes</a> of every version you are going back past. Put the old version in <code>docker-compose.yml</code>, then:</p>
+<ul>
+<li>If they all say you can start the old version again, run <code>docker compose up -d --wait</code>. You keep what you logged since.</li>
+<li>If any says to restore a backup, <a href="#restore">restore</a> the one you made before the update. You lose everything logged since.</li>
+</ul>
+<p>Versions after 0.15.0 refuse to start on a ledger that a later version has updated. Version 0.3.0 can't open a 0.2.0 ledger.</p>
 <h2 id="uninstall">Uninstall</h2>
 <p><code>docker compose down</code> keeps your ledger. This command deletes it for good, with every backup in the volume:</p>
 <div class="copyable"><pre><code class="language-sh">docker compose down --volumes
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>With <code>docker run</code>, use <code>docker rm -f worthnook</code>, then <code>docker volume rm worthnook-data</code>.</p>
 <h2 id="reset-a-lost-password">Reset a lost password</h2>
-<p>Run this, type the new password and press Enter. Nothing shows as you type. It signs out every device.</p>
-<div class="copyable"><pre><code class="language-sh">read -rs PW &amp;&amp; printf '%s\n' &quot;$PW&quot; | docker compose exec -T worthnook bun run user:passwd --password-stdin; unset PW
+<p>Run this and type the new password twice. Nothing shows as you type. It signs that person out on every device.</p>
+<div class="copyable"><pre><code class="language-sh">docker compose exec worthnook bun run user:passwd
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>This resets the owner. For anyone else, add their username after <code>user:passwd</code>.</p>
+<p>With <code>docker run</code>:</p>
+<div class="copyable"><pre><code class="language-sh">docker exec -it worthnook bun run user:passwd
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>This resets the owner. For anyone else, or if there are several owners, add the username after <code>user:passwd</code>. To list everyone's username, run <code>user:status</code> the same way.</p>
 <h2 id="settings">Settings</h2>
 <p>You choose the currency when you create your login. An owner changes the rest in the app, under <strong>Settings</strong>:</p>
 <table>
@@ -157,7 +168,7 @@ docker compose up -d --wait
 <tr><th>Page</th><th>What you can set</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>Ledger</strong></td><td>Time zone, the day the month starts, and how often to back up. The currency too, until you add an account.</td></tr>
+<tr><td><strong>General</strong></td><td>Time zone, the day the month starts, and how often to back up. The currency too, until you add an account.</td></tr>
 <tr><td><strong>Assistant</strong></td><td>The provider's address and key, the models, and limits. <strong>Save and test</strong> checks that both models answer.</td></tr>
 <tr><td><strong>Alerts</strong></td><td>The Telegram bot that sends <a href="/docs/bills/#use-telegram-as-well">alerts</a></td></tr>
 </tbody>

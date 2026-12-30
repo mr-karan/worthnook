@@ -16,14 +16,13 @@ vi.mock("@simplewebauthn/browser", () => ({
 const copy = vi.fn();
 beforeEach(() => {
   stubMatchMedia();
-  vi.stubGlobal("confirm", () => true);
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copy } });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 const user = { id: "u", username: "sam", name: "Sam", role: "owner" };
 const signedIn = { ...authStatus, user, hasPassword: true };
-const signedOut = { ...authStatus, loggedIn: false, owner: undefined };
+const signedOut = { ...authStatus, loggedIn: false, hasPasskeys: true, owner: undefined };
 const recoveryCodes = Array.from({ length: 8 }, (_, i) => "ABCD-EFGH-JKLM-XYZ" + (i + 2));
 const ceremony = { options: { challenge: "nonce" }, challengeId: "challenge" };
 const registration = {
@@ -53,14 +52,14 @@ test.each(["passkey", "recovery"])("login by %s refreshes the session and opens 
   });
   renderPage("*", <Routes><Route path="/login" element={<LoginPage />} /><Route path="*" element={<Destination />} /></Routes>, "/login");
   if (mode === "passkey") {
-    await click("Sign in with Passkey");
+    await click("Log in with a passkey");
     await screen.findByText("/overview");
     expect(calls.find(c => c.path.endsWith("/verify"))?.body).toEqual({ challengeId: "challenge", response: { id: "assertion" } });
   } else {
-    await click("Use a recovery code");
+    await click("Forgot your password? Use a recovery code");
     fill("Username", "sam");
     fill("Recovery code", recoveryCodes[0]!);
-    await click("Sign in with recovery code");
+    await click("Log in with recovery code");
     await screen.findByText("/settings#security");
     expect(calls.find(c => c.path.endsWith("/recovery/login"))?.body).toEqual({ username: "sam", code: recoveryCodes[0] });
   }
@@ -71,7 +70,7 @@ test.each(["setup", "invite"])("%s keeps codes visible through passkey registrat
   let created = false;
   const calls = mockServer({
     "GET /api/v1/auth/status": () => created ? signedIn : { ...signedOut, setupRequired: !invite },
-    "GET /api/v1/auth/invites/link": { valid: true, role: "member" },
+    "GET /api/v1/auth/invites/link": { valid: true, role: "member", invitedBy: "Neha" },
     [invite ? "POST /api/v1/auth/invites/link/accept" : "POST /api/v1/auth/setup"]: () => {
       created = true;
       return { user, recoveryCodes };
@@ -91,7 +90,7 @@ test.each(["setup", "invite"])("%s keeps codes visible through passkey registrat
   await click("Create login");
   await click("Copy recovery codes");
   expect(copy).toHaveBeenCalledWith(recoveryCodes.join("\n"));
-  await click("Add a Passkey (Touch ID / Face ID)");
+  await click("Add a passkey (fingerprint, face or PIN)");
   await screen.findByText("Passkey added.");
   for (const code of recoveryCodes) expect(screen.getByText(code)).toBeTruthy();
   expect(calls.find(c => c.path.endsWith("/verify"))?.body).toEqual({ challengeId: "challenge", response: { id: "created" } });
@@ -124,10 +123,38 @@ test.each([[200, null], [409, /Could not set the currency/]])("setup saves the c
 });
 
 test("an expired invitation does not offer account creation", async () => {
-  mockServer({ "GET /api/v1/auth/invites/link": { valid: false } });
+  mockServer({ "GET /api/v1/auth/status": signedOut, "GET /api/v1/auth/invites/link": { valid: false, reason: "expired", message: "This invite link has expired." } });
   renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");
-  await screen.findByText(/invitation has expired/);
+  await screen.findByText("This invite link has expired.");
   expect(screen.queryByLabelText("Username")).toBeNull();
+});
+
+test.each([[signedIn, "You’re already in"], [signedOut, "Join Worthnook"]])("a used invite link opens the app for somebody logged in, and says so to anyone else", async (status, heading) => {
+  mockServer({ "GET /api/v1/auth/status": status, "GET /api/v1/auth/invites/link": { valid: false, reason: "used", message: "This invite link was already used." } });
+  renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");
+  await screen.findByText(/^This invite link was already used/);
+  expect((await screen.findByRole("heading")).textContent).toBe(heading);
+  expect(screen.getByRole("link", { name: status === signedIn ? "Open Worthnook" : "Log in" }).getAttribute("href")).toBe(status === signedIn ? "/overview" : "/login");
+});
+
+test("an invite says who sent it and that everything is shared, and a taken username keeps the passwords", async () => {
+  mockServer({
+    "GET /api/v1/auth/status": signedOut,
+    "GET /api/v1/auth/invites/link": { valid: true, role: "member", invitedBy: "Neha" },
+    "POST /api/v1/auth/invites/link/accept": () => Response.json({ error: "That username is taken. Choose another.", code: "username_taken" }, { status: 409 }),
+  });
+  renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");
+  await screen.findByText(/^Neha invited you to a shared household budget\. Everyone in it sees and can change all of it/);
+  fill("Username", "Sam K");
+  expect(screen.queryByText(/You will log in as/)).toBeNull();
+  fill("Username", "Sam");
+  screen.getByText("You will log in as: sam");
+  fill("Display name", "Sam");
+  fill("Password", "fixture password");
+  fill("Confirm password", "fixture password");
+  await click("Create login");
+  await screen.findByText("That username is taken. Choose another.");
+  for (const label of ["Password", "Confirm password"]) expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("fixture password");
 });
 
 const settings = {
@@ -152,12 +179,13 @@ test("a member can rename their passkey and regenerate codes without owner contr
   expect(screen.queryByText("Invite member")).toBeNull();
   for (const name of ["Agents", "Apps"]) expect(screen.queryByRole("link", { name })).toBeNull();
   expect(calls.some(c => c.path.includes("tokens"))).toBe(false);
-  expect(screen.getByRole("button", { name: "Delete" }).hasAttribute("disabled")).toBe(true);
-  await click("Rename");
+  expect(screen.getByRole("button", { name: "Delete Phone" }).hasAttribute("disabled")).toBe(true);
+  await click("Rename Phone");
   fill("Passkey name", "Laptop");
   await click("Save name");
   await screen.findByText("Laptop");
   await click("Regenerate recovery codes");
+  await click("Replace codes");
   await screen.findByText(recoveryCodes[0]!);
   await click("Hide codes");
   expect(screen.queryByText(recoveryCodes[0]!)).toBeNull();
@@ -168,7 +196,7 @@ test("older sessions can confirm their password to add a passkey", async () => {
     ...settings, ...registration,
     "POST /api/v1/auth/passkeys/register/options": (call: Call) =>
       (call.body as { currentPassword?: string }).currentPassword ? ceremony :
-        Response.json({ code: "reauth_required", error: "Sign in again." }, { status: 403 }),
+        Response.json({ code: "reauth_required", error: "Log in again." }, { status: 403 }),
   });
   renderPage("/settings", <SettingsPage />, "/settings#security");
   await click("Add passkey");
@@ -190,13 +218,46 @@ test("an owner can create, copy and revoke an invitation", async () => {
   });
   renderPage("/settings", <SettingsPage />, "/settings#household");
   await click("Invite member");
-  fill("Label (optional)", "Guest");
+  fill("Who is it for? (optional)", "Guest");
   await click("Create invite link");
   await click("Copy invite link");
   expect(copy).toHaveBeenCalledWith(url);
   expect(calls.find(c => c.method === "POST")?.body).toEqual({ label: "Guest", role: "member", expiresInDays: 7 });
-  await click("Revoke invite");
+  await click("Cancel invite for Guest");
   await waitFor(() => expect(screen.queryByText(url)).toBeNull());
+});
+
+test("an invite link that only works on this computer says so", async () => {
+  mockServer({ ...settings, "POST /api/v1/auth/invites": { id: "i", role: "member", label: null, expiresAt: 0, url: "http://localhost:8787/app/invite/link" } });
+  renderPage("/settings", <SettingsPage />, "/settings#household");
+  await click("Invite member");
+  await click("Create invite link");
+  await screen.findByText("This link only works on this computer.");
+});
+
+test("a member is removed only after the app's own question, by name", async () => {
+  const calls = mockServer({
+    ...settings,
+    "GET /api/v1/auth/members": { members: [{ ...user, passkeyCount: 0, hasPassword: true }, { ...user, id: "r", username: "ravi", name: "Ravi", role: "member", passkeyCount: 0, hasPassword: true }] },
+    "DELETE /api/v1/auth/members/r": {},
+  });
+  const removed = () => calls.filter(call => call.method === "DELETE").map(call => call.path);
+  renderPage("/settings", <SettingsPage />, "/settings#household");
+  await screen.findByText("@ravi · Password");
+  await click("Remove Ravi");
+  await screen.findByRole("alertdialog", { name: "Remove Ravi?" });
+  await click("Cancel");
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(removed()).toEqual([]);
+  await click("Remove Ravi");
+  await click("Remove");
+  await waitFor(() => expect(removed()).toEqual(["/api/v1/auth/members/r"]));
+});
+
+test("a token a restore paused says why", async () => {
+  mockServer({ ...settings, "GET /api/v1/tokens": { tokens: [{ id: "t", name: "Desktop", scope: "full", paused: true, pausedByRestore: true, expiresAt: null, lastUsedAt: null }] } });
+  renderPage("/settings", <SettingsPage />, "/settings#agents");
+  await screen.findByText("Full access · Paused when a backup was restored · Never used");
 });
 
 test.each(["read-only", "full"])("create a %s MCP token, copy the matching configuration, pause, resume and revoke", async scope => {
@@ -229,10 +290,11 @@ test.each(["read-only", "full"])("create a %s MCP token, copy the matching confi
   expect(calls.find(c => c.method === "POST")?.body).toEqual({ name: "Desktop", scope, expiresAt: null });
   await click("Hide token");
   expect(screen.queryByText("secret")).toBeNull();
-  await click("Pause");
+  await click("Pause Desktop");
   await screen.findByText("Paused");
-  await click("Resume");
+  await click("Resume Desktop");
   await screen.findByText("Active");
+  await click("Revoke Desktop");
   await click("Revoke");
   await waitFor(() => expect(screen.queryByText("Desktop")).toBeNull());
 });
@@ -273,9 +335,9 @@ test("an agent that only adds expenses is created for a person with its accounts
   expect(sent("POST")).toEqual([{ name: "Chat", userId: "r", expiresAt: null, accountIds: ["card", "bank"], maxAmountCents: 20_000_00 }]);
   await click("Hide token");
 
-  await click("Pause");
+  await click("Pause Chat");
   await screen.findByText("Paused");
-  await click("Edit");
+  await click("Edit Chat");
   expect((screen.getByLabelText("Usual account") as HTMLSelectElement).value).toBe("card");
   fireEvent.click(screen.getByRole("checkbox", { name: "Card" }));
   fill("Largest expense (₹)", "500");
@@ -284,10 +346,12 @@ test("an agent that only adds expenses is created for a person with its accounts
   expect(sent("PATCH", "/e")).toEqual([{ paused: true }, { name: "Chat", accountIds: ["bank"], maxAmountCents: 500_00 }]);
 
   await click("Undo everything it added");
+  await click("Undo expenses");
   await screen.findByText("1 expense stayed because somebody changed it.");
   await screen.findByText("2 expenses added by Chat removed");
   await click("Undo");
   await waitFor(() => expect(calls.find(call => call.path === "/api/v1/changes/undo")?.body).toEqual({ id: 9 }));
+  await click("Revoke Chat");
   await click("Revoke");
   await waitFor(() => expect(screen.queryByText("Chat")).toBeNull());
 });
@@ -309,9 +373,12 @@ test("an app gets a token once and only the access chosen, with what each area s
   fill("App name", "Bill calendar");
   const shows = (label: string) => document.getElementById(screen.getByLabelText(label).getAttribute("aria-describedby")!)!.textContent;
   expect(shows("Reports")).toMatch(/payee, with their names. A total can be a single purchase/);
-  expect(shows("Plan")).toMatch(/all your bank and cash money added up, what you spend in each category, the names of your cards and what bills still need/);
+  expect(shows("Plan")).toMatch(/all your bank and cash money added up, what you spend in each category, the names of your cards, and what bills and cards you are paying off still need/);
   expect(shows("Accounts")).toMatch(/balances, last four digits/);
   expect(shows("Bills")).toMatch(/payee, amount, dates, notes/);
+  await click("Create token");
+  await screen.findByText("Choose at least one area.");
+  expect(sent("POST")).toEqual([]);
   for (const label of ["Payees", "Reports"]) expect([...(screen.getByLabelText(label) as HTMLSelectElement).options].map(option => option.value)).toEqual(["", "read"]);
   fill("Reports", "read");
   expect(screen.queryByText(/moves figures in others/)).toBeNull();
@@ -328,7 +395,7 @@ test("an app gets a token once and only the access chosen, with what each area s
   await click("Hide token");
   expect(screen.queryByText("wnk_app_secret")).toBeNull();
   await screen.findByText("Changes bills · Reads reports · Never used");
-  await click("Edit");
+  await click("Edit Bill calendar");
   fill("Bills", "read");
   await click("Save");
   await screen.findByText("Reads bills, reports · Never used");
@@ -351,9 +418,10 @@ test("removing an app says what is not undone, offers to pause and undo it in th
     ["DELETE " + appsPath + "/a"]: () => { apps = []; return {}; },
   });
   renderPage("/settings", <SettingsPage />, "/settings#apps");
-  await click("Remove");
+  await click("Remove Bill calendar");
   await screen.findByText(/^3 changes by Bill calendar are not undone\..*only one by one\.$/);
   await click("Pause and undo everything");
+  await click("Undo changes");
   await screen.findByText("1 change undone. 2 changes stayed:");
   screen.getByText(/^Create category · Pets, .*2026\. Something added later depends on it\.$/);
   screen.getByText(/^Create bill, .*2026\. It was changed again since\.$/);
@@ -371,8 +439,9 @@ test("if an app can't be paused, nothing is undone", async () => {
     [`PATCH ${appsPath}/a`]: () => Response.json({ error: "Could not pause.", code: "x" }, { status: 503 }),
   });
   renderPage("/settings", <SettingsPage />, "/settings#apps");
-  await click("Remove");
+  await click("Remove Bill calendar");
   await click("Pause and undo everything");
+  await click("Undo changes");
   await screen.findByText("Could not pause.");
   expect(calls.some(call => call.path.endsWith("/undo"))).toBe(false);
 });
@@ -389,7 +458,7 @@ test("what an app changed is listed page by page, and one change can be undone",
     "POST /api/v1/changes/undo": ({ body }: Call) => { all.find(({ id }) => id === (body as { id: number }).id)!.undone = true; return {}; },
   });
   renderPage("/settings", <SettingsPage />, "/settings#apps");
-  await click("What it changed");
+  await click("What it changed, Bill calendar");
   await screen.findByText("Create bill · Bill 25 ·", { exact: false });
   expect(screen.getAllByText("Undone").length).toBe(1);
   expect(screen.queryByText(/Bill 5 ·/)).toBeNull();
@@ -416,4 +485,11 @@ test("a recovery session can reset a forgotten password without the old password
   await click("Save password");
   await screen.findByText(/Password changed/);
   expect(calls.find(call => call.method === "POST")?.body).toEqual({ newPassword: "new fixture password" });
+});
+
+test("login offers no passkey on a server where nobody has one", async () => {
+  mockServer({ "GET /api/v1/auth/status": { ...signedOut, hasPasskeys: false } });
+  renderPage("/login", <LoginPage />);
+  expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Log in with a passkey" })).toBeNull();
 });

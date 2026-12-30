@@ -69,8 +69,14 @@ function strategyDeltas(
   const setAssigned = (c: BudgetCategoryPlan, cents: number) => {
     if (cents !== c.assignedCents) deltas.set(c.categoryId, cents - c.assignedCents);
   };
+  const past = { assigned_last_month: history.lastAssigned, spent_last_month: history.lastSpent,
+    average_assigned: history.averageAssigned, average_spent: history.averageSpent }[strategy as string];
+  // With nothing to copy, copying would only empty the whole plan.
+  if (past && ![...past.values()].some(cents => cents !== 0)) return deltas;
   let budgetLeft = readyToAssign;
   for (const c of categories) {
+    // Copying the past must not put money where nobody looks for it.
+    if (past && c.hidden) continue;
     switch (strategy) {
       case "underfunded": {
         const toGo = Math.min(c.targetProgress?.toGoCents ?? 0, Math.max(0, budgetLeft));
@@ -117,6 +123,9 @@ export interface AutoAssignPreview {
   strategy: AutoAssignStrategy;
   /** Signed change to the month's total assignment. */
   deltaCents: number;
+  /** The two parts of `deltaCents`, neither negative: what it gives to categories and what it takes from them. */
+  addedCents: number;
+  removedCents: number;
   changedCount: number;
 }
 
@@ -129,10 +138,14 @@ export function previewAutoAssign(
   const categories = scopedCategories(plan, args.categoryIds);
   const history = planHistory(inputs);
   return AUTO_ASSIGN_STRATEGIES.map((strategy) => {
-    let deltaCents = 0;
+    let addedCents = 0;
+    let removedCents = 0;
     const deltas = strategyDeltas(strategy, categories, plan.readyToAssign, history);
-    for (const delta of deltas.values()) deltaCents += delta;
-    return { strategy, deltaCents, changedCount: deltas.size };
+    for (const delta of deltas.values()) {
+      if (delta > 0) addedCents += delta;
+      else removedCents -= delta;
+    }
+    return { strategy, deltaCents: addedCents - removedCents, addedCents, removedCents, changedCount: deltas.size };
   });
 }
 

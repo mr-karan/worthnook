@@ -26,7 +26,7 @@ import { operation } from "./operation.ts";
 export const importRouter = new Hono<AppEnv>();
 importRouter.use("*", async (c, next) => {
   if (signedIn(c).user.role !== "owner" || requestCredential(c)?.via !== "cookie") {
-    throw new DomainError("Sign in as an owner in the web app.", 403, "forbidden");
+    throw new DomainError("Log in as an owner in the web app.", 403, "forbidden");
   }
   if (c.get("config").demo) throw new DomainError("Import is off in the demo.", 403, "demo");
   return next();
@@ -62,7 +62,8 @@ function summary(entries: Entry[], choices: Decisions) {
     categoryGroups: Object.fromEntries(entries.flatMap(e => e.grouped && !left.has(e.account) ? [[e.category!, e.grouped]] : [])) };
 }
 
-const csvChoices = z.strictObject({ csv: csvOptions, ...decisions });
+const csvChoices = z.strictObject({ csv: csvOptions, ...decisions,
+  startingBalances: z.boolean().default(false).describe("Set the opening balance from a row whose payee is Starting Balance, instead of saving it as an entry") });
 const csvSource: Source<z.output<typeof csvChoices>> = {
   choices: csvChoices,
   open: async (bytes, choices) => tx => {
@@ -73,7 +74,9 @@ const csvSource: Source<z.output<typeof csvChoices>> = {
     const { place: _, addedMonth: __, ...result } = writeImport(tx, entries, choices);
     refused.push(...result.refused);
     skipped.push(...result.skipped);
-    return { ...result, refused, skipped, columns, total, ...summary(entries, choices), ready: Boolean(choices.csv.columns) };
+    const taken = new Set(result.startingBalances.taken.map(e => e.row));
+    return { ...result, refused, skipped, columns, total, ...summary(entries, choices),
+      sourceCategories: summary(entries.filter(e => !taken.has(e.row)), choices).sourceCategories, ready: Boolean(choices.csv.columns) };
   },
 };
 

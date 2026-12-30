@@ -2,7 +2,7 @@
 
 Enter your balances once, then log what you spend. Worthnook shows what each category has left. It doesn't connect to your bank.
 
-Try the [demo](https://demo.worthnook.app/app/login) first, or [run your own server](self-hosting.md).
+Try the [demo](https://demo.worthnook.app/app/login) first, or [run your own server](self-hosting.md). Running a server takes some technical knowledge. If someone else does that for you, ask them for the address and start here.
 
 1. In **Accounts**, choose **Add account** for each bank account, card and your cash. Enter today's balance and leave out earlier purchases.
 2. In **Plan**, choose **Add** to make groups and categories. Begin with rent, groceries and something you save for.
@@ -18,6 +18,7 @@ With ₹30,000, you might assign ₹18,000 to Rent, ₹8,000 to Groceries and �
 - [Log a refund or card payment](log.md)
 - [Import a CSV or an Actual budget](import.md)
 - [Match a bank statement](log.md#match-your-bank-statement)
+- [Close an account](accounts.md#close-an-account)
 - [Pay a bill](bills.md)
 - [Check cash flow](bills.md#check-cash-flow)
 - [Save for a goal](goals.md)

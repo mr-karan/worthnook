@@ -102,6 +102,17 @@ export const invites = sqliteTable("household_invites", {
   createdAt: integer("created_at").notNull().default(now),
 }, t => [check("invites_role", sql`${t.role} IN ${inList(roles)}`)]);
 
+// One use, made by an owner for a member who forgot their password.
+export const passwordResets = sqliteTable("password_resets", {
+  id: text("id").primaryKey(),
+  userId: userId().notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdByUserId: text("created_by_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+  usedAt: integer("used_at"),
+  createdAt: integer("created_at").notNull().default(now),
+}, t => [index("password_resets_user").on(t.userId)]);
+
 export const apiTokens = sqliteTable("api_tokens", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -241,6 +252,10 @@ export const transactions = sqliteTable("transactions", {
   recurrenceId: text("recurrence_id"),
   // Sorted names. No tag entity: a tag exists while a transaction has it, spelled the same on every one.
   tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
+  // The person who logged it. Null for rows from before this was recorded and for those an app, token or import made.
+  createdByUserId: text("created_by_user_id"),
+  // When a reconciliation last included it, or null.
+  reconciledAt: integer("reconciled_at"),
   createdAt: integer("created_at").notNull().default(now),
   updatedAt: integer("updated_at").notNull().default(now),
 }, (t) => [
@@ -255,7 +270,7 @@ export const transactions = sqliteTable("transactions", {
   check("transactions_origin_valid", sql`${t.origin} IN ${inList(TRANSACTION_ORIGINS)}`),
 ]);
 
-export const RECURRENCE_CADENCES = ["weekly", "monthly", "quarterly", "yearly"] as const;
+export const RECURRENCE_CADENCES = ["once", "weekly", "biweekly", "monthly", "quarterly", "semiannual", "yearly"] as const;
 export type RecurrenceCadence = (typeof RECURRENCE_CADENCES)[number];
 
 export const recurrences = sqliteTable("recurrences", {
@@ -268,7 +283,9 @@ export const recurrences = sqliteTable("recurrences", {
   amountCents: integer("amount_cents").notNull(),
   cadence: text("cadence", { enum: RECURRENCE_CADENCES }).notNull(),
   nextDueDate: text("next_due_date").notNull(),
-  // Day-of-month anchor for monthly, quarterly and yearly, so Jan 31 steps to Feb 28 and back to Mar 31.
+  // No payment falls due after this date. Null means no end.
+  endDate: text("end_date"),
+  // Day-of-month anchor for the cadences counted in months, so Jan 31 steps to Feb 28 and back to Mar 31.
   anchorDay: integer("anchor_day"),
   autopay: integer("autopay", { mode: "boolean" }).notNull().default(false),
   remindDaysBefore: integer("remind_days_before").notNull().default(2),

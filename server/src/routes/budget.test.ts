@@ -299,3 +299,27 @@ test("random target changes match a month-by-month list", () => {
     }
   }
 });
+
+test("copying a month with nothing in it leaves the plan alone", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  await send(app, "POST", "/assign", { categoryId: "rent", month: "2026-10", assignedCents: 100_00 });
+  for (const strategy of ["assigned_last_month", "spent_last_month", "average_assigned", "average_spent"]) {
+    expect(await (await send(app, "POST", "/auto-assign", { month: "2026-10", strategy })).json(), strategy).toMatchObject({ changes: [] });
+  }
+});
+
+test("an assignment made against an old amount is refused with the amount now", async () => {
+  const { app, db } = makeApp();
+  seed(db);
+  const assign = async (body: object) => {
+    const response = await app.request("/api/v1/budget/assign", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ categoryId: "food", month: "2026-12", ...body }) });
+    return { status: response.status, body: await response.json() };
+  };
+  expect((await assign({ assignedCents: 100, expectedAssignedCents: 0 })).status).toBe(200);
+  expect(await assign({ assignedCents: 300, expectedAssignedCents: 0 })).toMatchObject({ status: 409, body: { code: "assignment_changed", assignedCents: 100, changedBy: null } });
+  expect(db.select().from(schema.budgets).get()?.assignedCents).toBe(100);
+  expect((await assign({ assignedCents: 300, expectedAssignedCents: 100 })).status).toBe(200);
+  expect((await assign({ assignedCents: 500 })).status).toBe(200);
+});

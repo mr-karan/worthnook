@@ -24,6 +24,8 @@ export interface OwnerSettings {
   backups: { intervalHours: number | null; keep: number | null };
   /** The devices that get notifications, and the key that signs them. */
   push: PushSettings;
+  /** The agents and apps a restore paused, until somebody resumes them. src/backup/restore.ts writes it. */
+  restored: { paused: string[] };
 }
 
 export function readOwnerSettings(db: DbOrTx): Partial<OwnerSettings> {
@@ -40,6 +42,19 @@ export function saveOwnerSettings<N extends keyof OwnerSettings>(db: DbOrTx, nam
     const value = change(row?.value as OwnerSettings[N] | undefined);
     tx.insert(serverSettings).values({ name, value }).onConflictDoUpdate({ target: serverSettings.name, set: { value } }).run();
   }, { behavior: "immediate" });
+}
+
+/** Adds to each token whether a restore is why it is paused. */
+export function withRestorePause<T extends { id: string; paused: boolean }>(db: DbOrTx, tokens: T[]) {
+  const paused = new Set(readOwnerSettings(db).restored?.paused);
+  return tokens.map(token => ({ ...token, pausedByRestore: token.paused && paused.has(token.id) }));
+}
+
+/** Somebody has paused or resumed it since, so the restore is no longer the reason. */
+export function clearRestorePause(db: DbOrTx, id: string) {
+  if (readOwnerSettings(db).restored?.paused.includes(id)) {
+    saveOwnerSettings(db, "restored", saved => ({ paused: saved?.paused.filter(other => other !== id) ?? [] }));
+  }
 }
 
 /** The server's configuration with the owner's saved settings on top. */

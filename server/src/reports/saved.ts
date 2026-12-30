@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { accounts, categories, savedReports, transactions } from "../db/schema.ts";
+import { accounts, categories, savedReports, transactions, users } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import type { Db } from "../db/index.ts";
@@ -23,13 +23,14 @@ export const reportFilters = z.strictObject({
   filterPayee: z.array(nameField).min(1).max(200).optional().describe("Exact payee names"),
   tag: z.array(tagField).min(1).max(200).optional(),
   excludeTag: z.array(tagField).min(1).max(200).optional(),
+  createdBy: ids.optional().describe("IDs of the people who logged them"),
   uncategorised: z.literal(true).optional(),
 }).refine(({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate, "startDate must be on or before endDate");
 export type ReportFilters = z.output<typeof reportFilters>;
 
 type SavedReport = typeof savedReports.$inferSelect;
 /** A filter value that matches nothing the ledger still has. `name` is null when the change history no longer knows it. */
-export interface GoneFilter { filter: "accountId" | "categoryId" | "excludeCategoryId" | "filterPayee" | "tag" | "excludeTag"; value: string; name: string | null }
+export interface GoneFilter { filter: "accountId" | "categoryId" | "excludeCategoryId" | "filterPayee" | "tag" | "excludeTag" | "createdBy"; value: string; name: string | null }
 
 const REFERENCES = [["accountId", accounts], ["categoryId", categories], ["excludeCategoryId", categories]] as const;
 
@@ -45,6 +46,14 @@ export function goneFilters(db: DbOrTx, filters: ReportFilters): GoneFilter[] {
   if (filters.filterPayee) {
     const found = new Set(db.selectDistinct({ name: transactions.payeeName }).from(transactions).where(inArray(transactions.payeeName, filters.filterPayee)).all().map(row => row.name));
     for (const value of filters.filterPayee) if (!found.has(value)) gone.push({ filter: "filterPayee", value, name: value });
+  }
+  if (filters.createdBy) {
+    // Somebody removed from the household still has the entries they logged.
+    const found = new Set([
+      ...db.select({ id: users.id }).from(users).where(inArray(users.id, filters.createdBy)).all().map(row => row.id),
+      ...db.selectDistinct({ id: transactions.createdByUserId }).from(transactions).where(inArray(transactions.createdByUserId, filters.createdBy)).all().map(row => row.id),
+    ]);
+    for (const value of filters.createdBy) if (!found.has(value)) gone.push({ filter: "createdBy", value, name: null });
   }
   if (filters.tag || filters.excludeTag) {
     const { has } = tagSpelling(db);
@@ -66,7 +75,7 @@ function deletedName(db: DbOrTx, table: string, id: string): string | null {
 /** Refuse what no transaction could match, so a filter that is gone later was once real. */
 export function requireReportFilters(db: DbOrTx, filters: ReportFilters) {
   const gone = goneFilters(db, filters);
-  if (gone.length) throw new DomainError("A report cannot use an account, category, payee or tag that is not in the ledger.", 400, "report_filter_gone", { gone });
+  if (gone.length) throw new DomainError("A report cannot use an account, category, payee, tag or person that is not in the ledger.", 400, "report_filter_gone", { gone });
 }
 
 export function requireReport(db: DbOrTx, id: string): SavedReport {

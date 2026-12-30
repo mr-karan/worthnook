@@ -28,6 +28,7 @@ export function reportActivityUrl(filters: ReportFilters, { metric, report, tran
   for (const name of payeeName ? [payeeName] : filters.filterPayee ?? []) params.append("payee", name);
   for (const name of filters.tag ?? []) params.append("tag", name);
   for (const name of filters.excludeTag ?? []) params.append("exceptTag", name);
+  for (const id of filters.createdBy ?? []) params.append("by", id);
   if (filters.query) params.set("q", filters.query);
   if (metric) params.set("metric", metric);
   if (transaction) params.set("transaction", transaction);
@@ -36,7 +37,7 @@ export function reportActivityUrl(filters: ReportFilters, { metric, report, tran
 }
 
 /** The filters in words, without the period. `most` shortens a long list of names. */
-export function describeFilters(filters: ReportFilters, accountName: (id: string) => string, categoryName: (id: string) => string, most = Infinity): string[] {
+export function describeFilters(filters: ReportFilters, accountName: (id: string) => string, categoryName: (id: string) => string, personName: (id: string) => string, most = Infinity): string[] {
   const list = (label: string, values: string[] | undefined) => {
     if (!values) return [];
     const more = values.length - most;
@@ -49,6 +50,7 @@ export function describeFilters(filters: ReportFilters, accountName: (id: string
     ...list("Payee", filters.filterPayee),
     ...list("Tag", filters.tag),
     ...list("Except tag", filters.excludeTag),
+    ...list("Logged by", filters.createdBy?.map(personName)),
     ...(filters.uncategorised ? ["Uncategorised"] : []),
     ...(filters.query ? [`Text: ${filters.query}`] : []),
   ];

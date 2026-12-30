@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
@@ -14,14 +16,20 @@ const lastBackup = (at: number | null) =>
 export function BackupsPanel({ userId }: { userId: string }) {
   return <ServerCard userId={userId} id="backups" title="Backups"
     description={data => data ? lastBackup(data.backups.lastAt) : "Copies of the ledger, kept on the server."}>
-    {data => <BackupsForm userId={userId} saved={data.backups} />}
+    {data => <>
+      {data.backups.failure && <CardContent><Alert variant="destructive">
+        <AlertTitle>The last backup failed, {momentText(data.backups.failure.at)}.</AlertTitle>
+        <AlertDescription>{data.backups.failure.reason}</AlertDescription>
+      </Alert></CardContent>}
+      <BackupsForm userId={userId} saved={data.backups} />
+    </>}
   </ServerCard>;
 }
 
 function BackupsForm({ userId, saved }: { userId: string; saved: ServerSettings["backups"] }) {
   const [hours, setHours] = useState(saved.intervalHours);
   const [keep, setKeep] = useState(String(saved.keep));
-  const { busy, errors, message, save } = useServerForm(userId, "backups", ["keep"]);
+  const { busy, errors, message, save, formRef } = useServerForm(userId, "backups", ["keep"]);
   // The server can be set to any number of hours.
   const choices = { ...EVERY, ...(saved.intervalHours in EVERY ? {} : { [saved.intervalHours]: `Every ${saved.intervalHours} hours` }) };
 
@@ -33,7 +41,7 @@ function BackupsForm({ userId, saved }: { userId: string; saved: ServerSettings[
     });
   }
 
-  return <ServerForm id="backups" busy={busy} message={message} action="Save" onSave={submit}>
+  return <ServerForm formRef={formRef} id="backups" busy={busy} message={message} action="Save" onSave={submit}>
     <SettingsField id="backup-every" label="Back up">
       <NativeSelect id="backup-every" value={hours} disabled={busy !== null} onChange={event => setHours(Number(event.target.value))}>
         {Object.entries(choices).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

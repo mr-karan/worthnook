@@ -48,6 +48,18 @@ describe("web route namespace", () => {
     }
   });
 
+  test("pages and answers carry security headers, apps elsewhere may still call the API, and an invite link never leaves", async () => {
+    for (const path of ["/app/", "/app/overview", "/app/none.png", "/api/v1/health", "/api/v1/none"]) {
+      const { headers } = await app.request(path, { headers: { origin: "https://app.example" } });
+      expect(headers.get("x-content-type-options"), path).toBe("nosniff");
+      expect(headers.get("x-frame-options"), path).toBe("DENY");
+      expect(headers.get("content-security-policy"), path).toContain("frame-ancestors 'none'");
+      expect(headers.get("referrer-policy"), path).toBe("same-origin");
+      expect(headers.get("access-control-allow-origin"), path).toBe(path.startsWith("/api/") ? "*" : null);
+    }
+    expect((await app.request("/app/invite/secret")).headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
   test("does not intercept unknown API paths", async () => {
     const unknown = await app.request("/api/v1/missing");
     expect(unknown.status).toBe(404);

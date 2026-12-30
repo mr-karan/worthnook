@@ -145,7 +145,7 @@ test("a move takes from one envelope, or from Ready to Assign, and gives to anot
   expect(computeBudgetPlan(db, month, TEST_TODAY).readyToAssign).toBe(700_00);
 });
 
-test("upcomingCents: every unpaid occurrence ahead in the month counts; ones past today this month do not", () => {
+test("upcomingCents: every unpaid occurrence in the month counts, overdue ones included", () => {
   const db = makeDb();
   addAccount(db, "a1");
   addGroup(db, "g1");
@@ -157,7 +157,7 @@ test("upcomingCents: every unpaid occurrence ahead in the month counts; ones pas
   addRecurrence(db, { id: "r4", accountId: "a1", categoryId: "food", amountCents: -70_00, nextDueDate: "2026-09-05" });
 
   const aug = computeBudgetPlan(db, "2026-08", TEST_TODAY);
-  expect(findCat(aug, "food")!.upcomingCents).toBe(50_00);
+  expect(findCat(aug, "food")!.upcomingCents).toBe(50_00 + 30_00);
   expect(findCat(aug, "rent")!.upcomingCents).toBe(1000_00);
 
   // September holds r1 and r2's next monthly occurrences beside r4.

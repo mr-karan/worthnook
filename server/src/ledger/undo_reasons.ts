@@ -1,7 +1,8 @@
-import { sql } from "drizzle-orm";
+import { desc, eq, gt, sql } from "drizzle-orm";
+import { changes, transactions } from "../db/schema.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { DomainError } from "../errors.ts";
-import type { describeRow, RowChange } from "./journal.ts";
+import { type describeRow, type RowChange, rowId } from "./journal.ts";
 
 const labels: Record<string, [string, string]> = {
   transactions: ["entry", "entries"], recurrences: ["bill", "bills"], accounts: ["account", "accounts"],
@@ -23,16 +24,37 @@ function reasons(blockers: Blocker[]) {
   return { what: new Intl.ListFormat("en").format(list), details: { counts, blockers } };
 }
 
-export function superseded(rows: (RowChange & { deleted: boolean })[], first: ReturnType<typeof describeRow>) {
+/** The change being undone, and who asks. */
+export interface Later { id: number; actor?: string | null }
+
+/** Who last changed these rows after `by.id`: "You", one name, or null when it was several people or is not known. */
+function whoChanged(tx: DbOrTx, rows: RowChange[], by: Later): string | null {
+  const left = new Set(rows.map(rowId));
+  const actors = new Set<string | null>();
+  for (const { id } of tx.select({ id: changes.id }).from(changes).where(gt(changes.id, by.id)).orderBy(desc(changes.id)).all()) {
+    if (!left.size) break;
+    const change = tx.select({ actor: changes.actor, rows: changes.rows }).from(changes).where(eq(changes.id, id)).get()!;
+    if (change.rows.filter(row => left.delete(rowId(row))).length) actors.add(change.actor);
+  }
+  const [actor] = actors;
+  if (left.size || actors.size !== 1 || !actor) return null;
+  return actor === by.actor ? "You" : actor;
+}
+
+export function superseded(tx: DbOrTx, rows: (RowChange & { deleted: boolean })[], first: ReturnType<typeof describeRow>, by: Later) {
   const { what, details } = reasons(rows.map(({ table, after, before, deleted }): Blocker => {
-    const row = (after ?? before)!;
-    const month = row.month ?? row.startMonth;
-    return { table, id: String(row.id ?? row.categoryId ?? row.normalizedPayee), ...(month && { month: String(month) }), ...(deleted && { deleted }),
+    const saved = (after ?? before)!;
+    // The amount it has now is the one the reader can find.
+    const row = table === "transactions" && !deleted ? tx.select().from(transactions).where(eq(transactions.id, String(saved.id))).get()! : saved;
+    const month = saved.month ?? saved.startMonth;
+    return { table, id: String(saved.id ?? saved.categoryId ?? saved.normalizedPayee), ...(month && { month: String(month) }), ...(deleted && { deleted }),
       ...(table === "transactions" && { date: row.date as string, payeeName: row.payeeName as string | null, amountCents: row.amountCents as number }) };
   }));
   const gone = rows.filter(row => row.deleted).length;
   const did = !gone ? "changed" : gone === rows.length ? "deleted" : "changed or deleted";
-  return new DomainError(`Someone ${did} ${what} since then. Undo those changes first.`,
+  const who = whoChanged(tx, rows, by);
+  const happened = who ? `${who} ${did} ${what}` : `${what} ${rows.length === 1 ? "was" : "were"} ${did}`;
+  return new DomainError(`${happened} since then. Undo those changes first.`,
     409, "change_superseded", { ...details, row: first });
 }
 

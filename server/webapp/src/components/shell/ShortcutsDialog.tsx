@@ -21,6 +21,7 @@ const SINGLE_KEY_GROUPS: Array<{ title: string; rows: Array<[string[], string]> 
       [["G", "B"], "Bills"],
       [["G", "G"], "Goals"],
       [["G", "R"], "Reports"],
+      [["G", "H"], "History"],
     ],
   },
 ];
@@ -43,6 +44,10 @@ export function ShortcutsDialog({ open, onOpenChange, singleKeys, onSingleKeysCh
           <Kbd>J</Kbd>
           <span className="text-sm text-muted-foreground">Toggle Assistant</span>
         </div>}
+        <div className="flex items-center gap-3">
+          <Kbd>F6</Kbd>
+          <span className="text-sm text-muted-foreground">Go to the latest message, then Tab to its Undo button</span>
+        </div>
         <Field orientation="horizontal">
           <FieldContent>
             <FieldLabel htmlFor="single-key-shortcuts">Single-key shortcuts</FieldLabel>

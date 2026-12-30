@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 
 import { AUTH_STATUS_KEY, authApi, authStatusQuery, useAuthStatus } from "@/api/auth";
 import { invalidateLedger, ledgerRefreshes } from "@/api/ledger";
 import { passkeyLogin } from "@/api/passkeys";
-import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { api, UNAUTHORIZED_EVENT } from "@/lib/api";
 import { syncWaiting } from "@/lib/waiting";
 import type { Owner } from "@/lib/types";
 
@@ -13,15 +13,17 @@ export type SessionState =
   | { kind: "signedIn"; user: Owner }
   | { kind: "signedOut" };
 
+function forgetFigures(client: QueryClient) {
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== AUTH_STATUS_KEY[0] });
+  client.getMutationCache().clear();
+}
+
 /** The session is what /auth/status says; a 401 anywhere refetches it, and logging out drops every cached ledger read. */
 export function useSession() {
   const client = useQueryClient();
   const status = useAuthStatus();
 
-  const resetLedger = useCallback(() => {
-    client.removeQueries({ predicate: (query) => query.queryKey[0] !== AUTH_STATUS_KEY[0] });
-    client.getMutationCache().clear();
-  }, [client]);
+  const resetLedger = useCallback(() => forgetFigures(client), [client]);
 
   const refreshStatus = useCallback(() => client.invalidateQueries({ queryKey: AUTH_STATUS_KEY }), [client]);
 
@@ -62,6 +64,8 @@ export function SessionSync() {
     window.addEventListener(UNAUTHORIZED_EVENT, ended);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, ended);
   }, [client]);
+  const signedOut = data?.loggedIn === false;
+  useEffect(() => { if (signedOut) forgetFigures(client); }, [client, signedOut]);
   // A copy of the figures outlives the page, so it goes when the person does. An unreachable server says nothing about that.
   const username = data?.loggedIn ? data.user?.username ?? data.owner?.username : undefined;
   useEffect(() => {
@@ -81,6 +85,9 @@ export function SessionSync() {
       if (timer !== undefined) return;
       timer = window.setTimeout(() => {
         timer = undefined;
+        // Settings and people belong to the household too, and an open form must not save an old value back.
+        void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
+        void client.invalidateQueries({ queryKey: ["access"] });
         // The server announces this tab's own write too, just before the reply that starts its refresh.
         if (ledgerRefreshes === refreshesAtEvent) void invalidateLedger(client);
       }, 150);
@@ -118,6 +125,8 @@ export function SessionSync() {
         reconnect = true;
         retryAt = Date.now() + 60_000;
         connect();
+        // Refused, perhaps because this person was removed or logged out elsewhere. If so, the 401 closes the page.
+        void api.get("/api/v1/auth/me").catch(() => undefined);
       });
     }
     function visibilityChanged() {

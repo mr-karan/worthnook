@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { fmtExact } from "@/lib/money";
+import { namedCategories } from "@/api/ledger";
 import type { Bootstrap } from "@/lib/types";
 import { formatPeriodDate } from "@/pages/overview/periodDates";
 
@@ -76,7 +77,7 @@ function billName(bootstrap: Bootstrap | undefined, id: string): string | undefi
 
 function blockerLink(blocker: UndoBlocker, indexInTable: number, countInTable: number, bootstrap?: Bootstrap): UndoBlockerLink {
   const suffix = countInTable > 1 ? ` ${indexInTable + 1}` : "";
-  const category = bootstrap?.categories.find(c => c.id === blocker.id)?.name;
+  const category = namedCategories(bootstrap).find(c => c.id === blocker.id)?.name;
   switch (blocker.table) {
     case "transactions": {
       const txn = bootstrap?.recentTransactions.find(t => t.id === blocker.id);
@@ -166,12 +167,8 @@ export function parseUndoRefusal(error: unknown, bootstrap?: Bootstrap): ParsedU
       }))
     : "";
   const code = typeof error.details.code === "string" ? error.details.code : "";
-  const gone = blockers.filter(b => b.deleted).length;
-  const did = !gone ? "changed" : gone === blockers.length ? "deleted" : "changed or deleted";
-  const summary = what
-    ? code === "projection_invalid"
-      ? `${what} added since use accounts or categories from this change. Undo those changes first.`
-      : `Someone ${did} ${what} since then. Undo those changes first.`
+  const summary = what && code === "projection_invalid"
+    ? `${what} added since use accounts or categories from this change. Undo those changes first.`
     : error.message;
 
   const totals = new Map<string, number>();

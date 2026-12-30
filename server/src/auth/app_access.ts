@@ -14,7 +14,8 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   [{}, ["get_app", "get_settings", "get_month", "events"]],
 
   [{ transactions: "read" }, ["search_transactions", "get_transaction", "list_tags"]],
-  [{ transactions: "change" }, ["create_transaction", "update_transaction", "bulk_update_transactions",
+  [{ transactions: "change" }, ["create_transaction", "update_transaction", "bulk_update_transactions", "bulk_delete_transactions",
+    // Deleting a payment also moves its bill's date back. The reply names the bill only to apps that can read bills.
     "tag_matching_transactions", "delete_transaction", "convert_to_transfer", "rename_tag", "delete_tag"]],
 
   [{ accounts: "read" }, ["list_accounts", "get_account"]],
@@ -26,7 +27,7 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
 
   [{ plan: "read" }, ["list_category_groups", "list_categories", "budget_plan", "preview_auto_assign"]],
   [{ plan: "change" }, ["create_category_group", "update_category_group", "delete_category_group", "create_category",
-    "update_category", "assign_budget", "move_budget", "set_target", "set_targets", "clear_target", "auto_assign"]],
+    "update_category", "move_category", "move_category_group", "assign_budget", "move_budget", "set_target", "set_targets", "clear_target", "auto_assign"]],
   // Payday covers what is owed on each card, which is the card's balance.
   [{ plan: "read", accounts: "read" }, ["preview_plan", "compare_plans"]],
   [{ plan: "change", accounts: "read" }, ["apply_plan"]],
@@ -37,11 +38,13 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   [{ plan: "read", accounts: "read", bills: "read", transactions: "read" }, ["list_alerts"]],
 
   [{ bills: "read" }, ["list_bills"]],
+  // It names the bills a deleted payment makes due again.
+  [{ bills: "read", transactions: "read" }, ["preview_delete_transaction"]],
   // It lists possible payments, what each bill's category has left, and what is owed on each card.
   [{ bills: "read", transactions: "read", plan: "read", accounts: "read" }, ["bills_summary"]],
   [{ bills: "change" }, ["create_bill", "update_bill"]],
-  // Deleting a bill takes it off its payments.
-  [{ bills: "change", transactions: "change" }, ["mark_bill_paid", "delete_bill"]],
+  // Deleting a bill takes it off its payments. Skipping a date also links earlier charges that match the bill.
+  [{ bills: "change", transactions: "change" }, ["mark_bill_paid", "skip_bill", "delete_bill"]],
 
   [{ payees: "read" }, ["list_payees"]],
   // Its lines have account names.
@@ -59,6 +62,7 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   // Sign-in, people, devices, tokens and the server itself.
   [null, [...IMPORT_PREVIEWS, ...IMPORTS, "list_imports", "health", "auth_status", "setup_owner", "login", "logout", "change_password", "get_user", "recovery_login",
     "regenerate_recovery_codes", "passkey_login_options", "passkey_login", "passkey_registration_options", "create_passkey",
+    "list_sessions", "end_session", "end_other_sessions", "create_password_reset", "check_password_reset", "reset_password",
     "list_passkeys", "rename_passkey", "delete_passkey", "list_members", "remove_member", "create_invite", "revoke_invite",
     "check_invite", "accept_invite", "get_server_settings", "update_assistant", "test_assistant", "update_alerts",
     "test_alerts", "update_backups", "get_push", "add_push_device", "test_push", "remove_push_device",

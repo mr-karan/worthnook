@@ -1,16 +1,16 @@
 /** @vitest-environment jsdom */
-import { act, cleanup } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { useBootstrap, useHouseholdMonth } from "@/api/ledger";
 import { useUpdateTransaction } from "@/api/transactions";
 import { authStatus, bootstrap, deferred, mockServer, renderPage } from "@/test/harness";
-import { SessionSync } from "./useSession";
+import { SessionSync, useSession } from "./useSession";
 
 let stream: EventTarget;
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("EventSource", class extends EventTarget { constructor() { super(); stream = this; } close() {} });
+  vi.stubGlobal("EventSource", class extends EventTarget { static CLOSED = 2; constructor() { super(); stream = this; } close() {} });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -60,6 +60,25 @@ test("an event that arrives after the write's own refresh began refreshes again"
   committed();
   await wait(1_000);
   expect(reads()).toBe(2);
+});
+
+test("a refused stream checks the session, and a person removed elsewhere loses the figures on screen", async () => {
+  let removed = false;
+  mockServer({
+    "GET /api/v1/auth/status": () => ({ ...authStatus, loggedIn: !removed }),
+    "GET /api/v1/auth/me": () => Response.json({ error: "Log in to continue.", code: "unauthorized" }, { status: 401 }),
+    "GET /api/v1/bootstrap": bootstrap,
+  });
+  const Page = () => <p>{useSession().session.kind === "signedIn" ? <Figures /> : "Logged out"}</p>;
+  const Figures = () => <>{useBootstrap().data?.accounts[0]?.name}</>;
+  renderPage("/", <><SessionSync /><Page /></>);
+  await wait(20);
+  screen.getByText("HDFC Savings");
+  removed = true;
+  Object.assign(stream, { readyState: 2 });
+  stream.dispatchEvent(new Event("error"));
+  await wait(20);
+  screen.getByText("Logged out");
 });
 
 test("a first load that was already running during the write starts again", async () => {

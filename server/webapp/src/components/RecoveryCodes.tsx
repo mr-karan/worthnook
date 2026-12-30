@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useArrival } from "@/lib/keepFocus";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState("");
@@ -17,10 +18,16 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
   </div>;
 }
 
+export function SaveNow() {
+  const arrival = useArrival<HTMLElement>();
+  return <strong ref={arrival} tabIndex={-1} className="focus-ring rounded-sm">Save this token now. You won’t see it again.</strong>;
+}
+
 export function RecoveryCodes({ codes }: { codes: string[] }) {
+  const arrival = useArrival<HTMLHeadingElement>();
   return <section className="flex flex-col gap-3 rounded-xl bg-muted p-4">
-    <h2 className="font-semibold">Save your recovery codes</h2>
-    <p>Keep these in a safe place. Each code works once. You won’t see them again.</p>
+    <h2 ref={arrival} tabIndex={-1} className="focus-ring rounded-sm font-semibold">Save your recovery codes</h2>
+    <p>If you forget your password, one of these codes lets you in. Each works once. Write them down or save them now: you won’t see them again.</p>
     <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19ch),1fr))] gap-2 font-mono text-sm tabular-nums">
       {codes.map(code => <li key={code}>{code}</li>)}
     </ul>

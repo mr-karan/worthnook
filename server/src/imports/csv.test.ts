@@ -101,3 +101,7 @@ test("every refused CSV issue carries a stable code", () => {
   expect(read('d;a\n"2025-01-31;1\n2025-01-31;2').refused).toMatchObject([{ row: 2, code: "unclosed_quote" }]);
   expect(read("d;a\n Total ;1").refused).toMatchObject([{ row: 2, code: "bad_row", text: "Total, 1" }]);
 });
+
+test("an empty date is called empty", () => {
+  expect(read("d;a\n ;1").refused).toMatchObject([{ row: 2, code: "bad_row", reason: "The date is empty." }]);
+});

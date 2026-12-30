@@ -45,13 +45,13 @@ saves them. The app catches up when you return to a hidden tab. In
 - **Plan** → **Add** creates a group or a category. Search by either name,
   select an assigned amount to edit it, or select an available amount to
   move money. Auto-Assign acts on the whole month, including filtered rows.
-- **Plan payday** suggests amounts you can change before applying. **What if?**
+- **Plan this money** suggests amounts you can change before applying. **What if?**
   lets you pin a price and try another. Only funding changes when you apply.
 - **Goals** previews a finish date as you type a monthly contribution.
   Change the actual target in **Plan**.
 - **Accounts → Cash flow** shows upcoming payments over 30 or 90 days. Add
   expected income in **Bills** and try skipping a payday in the calendar.
-  Log income when it arrives. **Reconcile** matches cleared transactions to
+  Log income when it arrives. **Check balance** matches cleared transactions to
   your statement. The weekly reminder remembers the last check date in this browser.
 - **Bills** shows one payment action per bill, on its oldest unpaid date.
   When an existing expense might pay the bill, choose **Mark paid** to link

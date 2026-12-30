@@ -146,6 +146,7 @@ function entry(row: number, fields: string[], o: Format): Entry {
   const account = c.fixedAccount ?? name(c.account);
   if (!account) throw new Error("Missing account.");
   if (c.currency !== undefined && get(c.currency) !== o.currency) throw new Error(`Currency must be ${o.currency}.`);
+  if (!get(c.date)) throw new Error("The date is empty.");
   const date = parseDate(short(c.date), o.dateOrder, o.latest);
   let cents: number;
   if (c.amount !== undefined) cents = amount(short(c.amount), o);

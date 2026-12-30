@@ -6,18 +6,15 @@ import type {
   CsvGrouping,
 } from "./types";
 
+import { fullDate } from "@/lib/dates";
+
 const DELIMITERS: readonly CsvDelimiter[] = [",", ";", "\t", "|"];
 const DECIMALS: readonly CsvDecimal[] = [".", ","];
 const GROUPINGS: readonly CsvGrouping[] = ["", ",", ".", " ", "'", "\u00a0", "\u202f"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const CLEARED_VALUES = new Set(["", "0", "1", "y", "n", "yes", "no", "true", "false", "cleared", "uncleared", "reconciled"]);
 
-const entryDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-/** Formats YYYY-MM-DD as "5 Dec 2026" in UTC so the date never shifts with browser timezone. */
-export function formatEntryDate(ymd: string): string {
-  return entryDateFormatter.format(new Date(`${ymd}T00:00:00Z`));
-}
+export const formatEntryDate = fullDate;
 
 export interface ParsedRecord {
   record: number;

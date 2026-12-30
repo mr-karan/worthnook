@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { fullDate, iso } from "@/lib/dates";
 import { parseUndoRefusal, UndoRefusalLinks } from "@/undo/UndoRefusal";
 import { SettingsField } from "./SettingsField";
 
@@ -68,16 +69,16 @@ export function AccessRow({ title, detail, children }: { title: ReactNode; detai
   </div>;
 }
 
-export const shortDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" });
+export const shortDate = (ms: number) => fullDate(iso(new Date(ms)));
 
 /** Whether a token still works, as a badge, and when it ends and was last used. */
-export function tokenState(token: { paused: boolean; expiresAt: number | null; lastUsedAt: number | null }) {
+export function tokenState(token: { paused: boolean; pausedByRestore?: boolean; expiresAt: number | null; lastUsedAt: number | null }) {
   const expired = token.expiresAt !== null && token.expiresAt <= Date.now();
   const status = expired ? "Expired" : token.paused ? "Paused" : "Active";
   return {
     expired,
     badge: <Badge variant={status === "Active" ? "positive" : "secondary"}>{status}</Badge>,
-    when: [...(token.expiresAt ? [(expired ? "Expired " : "Expires ") + shortDate(token.expiresAt)] : []),
+    when: [...(!expired && token.pausedByRestore ? ["Paused when a backup was restored"] : []), ...(token.expiresAt ? [(expired ? "Expired " : "Expires ") + shortDate(token.expiresAt)] : []),
       token.lastUsedAt ? "Last used " + shortDate(token.lastUsedAt) : "Never used"],
   };
 }

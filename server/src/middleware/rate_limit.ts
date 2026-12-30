@@ -43,14 +43,16 @@ export function rateLimit(opts: {
 
   return async (c, next) => {
     const [max, maxConcurrent] = [opts.max, opts.maxConcurrent ?? 0].map(limit => typeof limit === "function" ? limit() : limit) as [number, number];
-    if (max > 0 && !withinWindow(c, max)) {
-      return jsonError(c, 429, "rate_limited", "Too many requests");
+    const wait = max > 0 ? secondsToWait(c, max) : 0;
+    if (wait > 0) {
+      c.header("retry-after", String(wait));
+      return jsonError(c, 429, "rate_limited", `Too many tries. Try again in ${wait} ${wait === 1 ? "second" : "seconds"}.`, { retryAfterSeconds: wait });
     }
     if (maxConcurrent > 0) {
       if (inFlight >= maxConcurrent) {
         // Only running requests to wait for, so the retry hint is the shortest the header can express.
         c.header("retry-after", "1");
-        return jsonError(c, 429, "rate_limited", "Too many concurrent requests");
+        return jsonError(c, 429, "rate_limited", "Too many requests at once. Try again in a moment.");
       }
       inFlight += 1;
       try {
@@ -63,8 +65,8 @@ export function rateLimit(opts: {
     return next();
   };
 
-  /** False once the window is spent, after setting `retry-after` on the response. */
-  function withinWindow(c: Context<AppEnv>, max: number): boolean {
+  /** Zero until the window is spent, then the seconds left in it. */
+  function secondsToWait(c: Context<AppEnv>, max: number): number {
     const key = `${opts.bucket}:${clientAddress(c, opts.trustProxy) ?? "global"}`;
     const now = Date.now();
 
@@ -76,9 +78,7 @@ export function rateLimit(opts: {
     w.count += 1;
 
     if (w.count > max) {
-      const retryAfterS = Math.max(1, Math.ceil((w.resetAt - now) / 1000));
-      c.header("retry-after", String(retryAfterS));
-      return false;
+      return Math.max(1, Math.ceil((w.resetAt - now) / 1000));
     }
 
     // Sweep expired windows when a new one is created so the Map tracks only active peers.
@@ -88,6 +88,6 @@ export function rateLimit(opts: {
       }
     }
 
-    return true;
+    return 0;
   }
 }

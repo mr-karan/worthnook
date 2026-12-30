@@ -1,12 +1,13 @@
 // Owner recovery on the host. A password comes from an echo-off prompt or one line on stdin, never argv or env.
 
-import { hashPassword, passwordField, userFields } from "../src/auth/owner.ts";
+import { hashPassword, PASSWORD_MAX_CHARS, PASSWORD_MIN_CHARS, passwordField, userFields } from "../src/auth/owner.ts";
 import { revokeSessions } from "../src/auth/sessions.ts";
 import { loadConfig } from "../src/config.ts";
 import { getDb, getSqliteConnection } from "../src/db/index.ts";
 import { migrateAndLog } from "../src/db/migrate.ts";
 import { sessions, users } from "../src/db/schema.ts";
 import { ensureLedgerSettings } from "../src/ledger/settings.ts";
+import { orExit } from "../src/startup.ts";
 import { nowMs } from "../src/time.ts";
 import { and, eq, gt } from "drizzle-orm";
 
@@ -55,15 +56,18 @@ async function readNewPassword(fromStdin: boolean): Promise<string> {
     password = typed!;
   }
   const checked = passwordField.safeParse(password);
-  if (!checked.success) throw new Error(`Password: ${checked.error.issues[0]?.message}. Nothing was changed.`);
+  if (!checked.success) throw new Error(`Use ${PASSWORD_MIN_CHARS} to ${PASSWORD_MAX_CHARS} characters. Nothing was changed.`);
   return checked.data;
 }
 
 const [command, ...rest] = process.argv.slice(2);
-const config = loadConfig();
-const db = getDb(config.dbPath);
-migrateAndLog(db, getSqliteConnection());
-ensureLedgerSettings(db, config);
+const db = orExit(() => {
+  const config = loadConfig();
+  const db = getDb(config.dbPath);
+  migrateAndLog(db, getSqliteConnection());
+  ensureLedgerSettings(db, config);
+  return db;
+});
 
 try {
   if (command === "status") {
@@ -79,7 +83,7 @@ try {
     const candidates = db.select(userFields).from(users)
       .where(names[0] ? eq(users.username, names[0].toLowerCase()) : eq(users.role, "owner")).all();
     const user = candidates[0];
-    if (!user || candidates.length !== 1) throw new Error("Specify one existing username. Run status to list the household.");
+    if (!user || candidates.length !== 1) throw new Error("Add the username of one person in the household. Run user:status to list them.");
     const passwordHash = await hashPassword(await readNewPassword(rest.includes("--password-stdin")));
     db.transaction(tx => {
       if (!tx.update(users).set({ passwordHash, updatedAt: nowMs() }).where(eq(users.id, user.id)).returning().get()) {

@@ -36,7 +36,7 @@ test("an uncategorised card-bill payment links the stored card credit", async ()
   expect(res.body.transaction.transferGroupId).toBe(created?.transferGroupId);
 });
 
-test("with nothing stored, the card gets a synthetic uncleared leg", async () => {
+test("with nothing stored, the card gets a synthetic leg with the same cleared status", async () => {
   const ctx = setup(false);
   expect((await ctx.create()).status).toBe(201);
   const after = ctx.rows();
@@ -45,7 +45,7 @@ test("with nothing stored, the card gets a synthetic uncleared leg", async () =>
   const leg = after.find((r) => r.accountId === "card");
   expect(bank?.transferGroupId).not.toBeNull();
   expect(leg?.transferGroupId).toBe(bank?.transferGroupId);
-  expect(leg).toMatchObject({ origin: "transfer", cleared: false, amountCents: 5000 });
+  expect(leg).toMatchObject({ origin: "transfer", cleared: bank!.cleared, amountCents: 5000 });
 });
 
 test("an omitted cleared saves cleared and an explicit false stays uncleared", async () => {

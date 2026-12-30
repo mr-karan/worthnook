@@ -90,6 +90,8 @@ const PAIRS: Pair[] = [
   ...on(["card"], 3, ["transfer"]),
   ...on(["card", "background", "popover"], 3, ["control-border", "ring"]),
   ...on(["sidebar", "sidebar-accent"], 3, ["sidebar-ring"]),
+  // The bar beside the row a key is on, in a menu or list.
+  ...on(["accent"], 3, ["ring"]),
   // Surfaces only have to be told apart.
   ...on(["card"], 1.12, ["money-in-soft", "warning-soft", "money-out-soft"]),
   ["sidebar-accent", "sidebar", 1.05],
@@ -131,6 +133,21 @@ test.each(LOOKS.flatMap((look) => ["light", "dark"].map((shade) => [look, shade]
   expect.soft(contrast(rail, oklch(block, "background")) >= 1.02 || contrast(oklch(block, "sidebar-border"), rail) >= 3, "rail edge").toBe(true);
   const panel = themeBlock(shared, ".bg-panel, .lead") + block;
   expect.soft(contrast(oklch(panel, "ring"), oklch(panel, "panel")), "ring on panel").toBeGreaterThanOrEqual(3);
+});
+
+test("the row a key is on has a bar in the ring colour, and stays visible in a contrast theme", () => {
+  const marked = ':is([role="menuitem"], [role="option"]):is([data-highlighted], [data-selected="true"])';
+  expect(shared.split(`${marked} {`)[1]).toMatch(/^[^}]*&::before \{[^}]*background: var\(--ring\)/);
+  const forced = shared.split("@media (forced-colors: active) {")[1]!.split("\n}")[0]!;
+  expect(forced).toMatch(/\[aria-current\][^{]*\[aria-pressed="true"\][^{]*\{[^}]*background: Highlight;\s*color: HighlightText;/);
+  expect(forced).toContain(`${marked}::before`);
+  expect(forced).toMatch(/svg \{ color: ButtonText; \}/);
+});
+
+test.each(LOOKS)("%s asks the browser for controls that match its shade", (look) => {
+  const css = look === "original" ? shared : sheet(look);
+  expect(css).toMatch(/color-scheme: light;/);
+  expect(css).toMatch(/\[data-theme="dark"\] \{\s*color-scheme: dark;/);
 });
 
 test("the focus ring uses the ring colour", () => {

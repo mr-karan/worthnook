@@ -23,10 +23,10 @@ test("a refused session ends it everywhere, but a wrong password stays a form er
 
 test("a write whose reply is lost says it may have been saved, and is not sent again", async () => {
   vi.stubGlobal("fetch", async () => { throw new TypeError("offline"); });
-  await expect(api.post("/api/v1/transactions")).rejects.toThrow("Could not confirm the change.");
+  await expect(api.post("/api/v1/transactions")).rejects.toThrow("Can’t reach the server, so this may not have been saved.");
   await expect(api.get("/api/v1/bootstrap")).rejects.toThrow("Could not reach the server.");
   const send = vi.fn(() => api.post("/api/v1/transactions"));
-  await expect(new MutationObserver(queryClient, { mutationFn: send }).mutate()).rejects.toThrow("Could not confirm the change.");
+  await expect(new MutationObserver(queryClient, { mutationFn: send }).mutate()).rejects.toThrow("Can’t reach the server, so this may not have been saved.");
   expect(send).toHaveBeenCalledOnce();
 });
 
@@ -58,7 +58,7 @@ test("a read gives up after 20 seconds, and an expense in the time it has, wheth
   const failed = vi.fn();
   void api.post("/api/v1/transactions", {}, 6_000).catch(failed);
   await vi.advanceTimersByTimeAsync(6_000);
-  expect(failed).toHaveBeenCalledWith(new ApiError("Could not confirm the change. Check before trying again.", 0));
+  expect(failed).toHaveBeenCalledWith(new ApiError("Can’t reach the server, so this may not have been saved. When it is back, check before you try again.", 0));
 });
 
 test("leaving a page stops its read, and does not mean the server is gone", async () => {
@@ -77,4 +77,14 @@ test("a problem with a field the form does not show still reaches the person", (
   expect(show(refused("amountCents"))).toEqual({ fields: { amount: "Must be at most 5." }, form: null });
   expect(show(refused("amountCents", "occurredAt")).form).toBe("Some values are not valid. Check them and try again.");
   expect(show(new Error("Reply lost."))).toEqual({ fields: {}, form: "Reply lost." });
+});
+
+test.each([
+  [{ code: "validation_failed", error: "Invalid request: access: Choose at least one area.", issues: [{ path: "access", message: "Choose at least one area." }] }, "Choose at least one area."],
+  [{ code: "projection_invalid", error: "transactions/92be4e7c.categoryId references missing entity e9c9d87a" }, "That category was deleted. Choose another."],
+  [{ code: "projection_invalid", error: "recurrences/r1.nextDueDate is not a real YYYY-MM-DD date" }, "This change does not fit the rest of your ledger, so it was not saved. Check the dates and amounts."],
+  [{ code: "invalid_search", error: "startDate must be on or before endDate" }, "Choose an end date on or after the start date."],
+])("a refusal reaches a person without request keys or row IDs", async (body, text) => {
+  vi.stubGlobal("fetch", async () => Response.json(body, { status: 400 }));
+  await expect(api.post("/api/v1/transactions")).rejects.toMatchObject({ message: text, status: 400 });
 });

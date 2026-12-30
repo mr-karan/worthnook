@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import { useAccountReview } from "@/api/accounts";
 import { invalidateLedger } from "@/api/ledger";
+import { AmountPreview } from "@/components/AmountPreview";
 import { balanceDisplay } from "@/components/shell/balanceDisplay";
 import { accountRegisterUrl } from "@/components/shell/nav";
 import { ErrorState } from "@/components/states";
@@ -16,20 +17,25 @@ import { toast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { currencyMinorDigits, currencySymbol, fmtCents, moneyColumn, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import type { Account } from "@/lib/types";
+import { useUndo } from "@/undo/UndoProvider";
 import { formatPeriodDate } from "../overview/periodDates";
 import { rememberBalanceCheck } from "./WeeklyBalanceCheck";
 
 export function ReconcileDialog({ account, onClose }: { account: Account; onClose: () => void }) {
+  const cash = account.kind === "cash";
   const client = useQueryClient();
+  const { trackChange } = useUndo();
   const path = `/api/v1/accounts/${account.id}/reconcile`;
   const query = useAccountReview(account.id);
   const review = query.data;
   const save = useMutation({
-    mutationFn: (input: { revision: string; statementBalanceCents: number; transactionIds: string[] }) =>
-      api.post<{ changed: number }>(path, input),
-    onSuccess: () => {
-      if (review && account.kind !== "cash") rememberBalanceCheck(account.id, review.today);
-      toast.add({ title: `${account.name} reconciled`, type: "success" });
+    mutationFn: (input: { revision: string; statementBalanceCents: number; transactionIds: string[]; adjustmentCents?: number }) =>
+      api.post<{ changed: number; changeId: number | null }>(path, input),
+    onSuccess: ({ changeId }) => {
+      if (review && !cash) rememberBalanceCheck(account.id, review.today);
+      const label = cash ? `${account.name} checked` : `${account.name} matches your statement`;
+      if (changeId) trackChange({ changeId, label });
+      else toast.add({ title: label, type: "success" });
       onClose();
       void invalidateLedger(client);
     },
@@ -51,13 +57,17 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
     Number(!b.cleared && b.amountCents === initialGap) - Number(!a.cleared && a.amountCents === initialGap)) : entries;
   const stale = save.error instanceof ApiError && save.error.status === 409;
   const busy = save.isPending || query.isFetching;
+  const confirm = (adjustmentCents?: number) => {
+    if (!review || statement === null || busy || (gap !== 0 && adjustmentCents !== gap)) return;
+    save.mutate({ revision: review.revision, statementBalanceCents: statement, transactionIds: [...changes], ...(adjustmentCents && { adjustmentCents }) });
+  };
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !save.isPending) onClose(); }}>
       <DialogContent className="flex flex-col gap-4 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="wrap-anywhere">Reconcile {account.name}</DialogTitle>
-          <DialogDescription>Compare the posted balance with your statement. Leave pending payments unchecked.</DialogDescription>
+          <DialogTitle className="wrap-anywhere">{cash ? `Check ${account.name}` : `Check ${account.name} against your bank statement`}</DialogTitle>
+          <DialogDescription>{cash ? "Count your cash, then tick the entries it already includes." : "Enter the balance on your statement, then tick the entries your bank shows. Leave pending payments unticked."}</DialogDescription>
         </DialogHeader>
         {query.isLoadingError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
           : !review || posted === undefined ? <Skeleton className="h-56" /> : <>
@@ -73,7 +83,7 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
             </div>
             {query.isRefetchError && <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />}
             <div className="grid gap-1">
-              <label htmlFor="statement-balance">Statement balance ({currencySymbol()})</label>
+              <label htmlFor="statement-balance">{cash ? "Cash you have" : "Statement balance"} ({currencySymbol()})</label>
               <div className="flex gap-2">
                 <Input id="statement-balance" autoFocus inputMode="decimal" placeholder="0" value={amount} disabled={save.isPending}
                   onChange={e => setAmount(e.target.value)} />
@@ -82,10 +92,14 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                   <NativeSelectOption value="-">{card ? "Owed" : "Negative"}</NativeSelectOption>
                 </NativeSelect>
               </div>
+              <AmountPreview value={amount} allowZero />
               <p role="status" className="min-h-5 font-medium tabular-nums">
                 {!reading.ok && amount ? majorUnitErrorText(reading.error, currencyMinorDigits())
-                  : gap === 0 ? "Balances match" : gap === null ? null : `${fmtCents(Math.abs(gap))} difference`}
+                  : gap === 0 ? "Balances match" : gap === null ? null
+                  : `Worthnook shows ${fmtCents(Math.abs(gap))} ${card ? gap < 0 ? "less owed" : "more owed" : gap < 0 ? "more" : "less"} than your ${cash ? "count" : "statement"}. ${gap < 0
+                    ? "Look for a payment you haven’t logged or ticked, or money in logged twice." : "Look for money in you haven’t logged or ticked, or a payment logged twice."}`}
               </p>
+              {gap ? <p className="text-sm text-muted-foreground">If you can’t find the reason, record the difference as a “Balance adjustment” entry, dated today.</p> : null}
             </div>
             {review.entries.length > 0 && <div className="min-h-24 overflow-y-auto overscroll-contain border-y">
               <ul aria-label="Pending and recent entries" className="divide-y">
@@ -119,10 +133,10 @@ export function ReconcileDialog({ account, onClose }: { account: Account; onClos
                 save.reset();
                 void query.refetch();
               }}>Refresh entries</Button> :
-              <Button disabled={busy || query.isError || gap !== 0} onClick={() => {
-                if (statement === null || busy || gap !== 0) return;
-                save.mutate({ revision: review.revision, statementBalanceCents: statement, transactionIds: [...changes] });
-              }}>{save.isPending ? "Checking…" : "Reconcile"}</Button>}
+              gap ? <Button variant="outline" disabled={busy || query.isError} onClick={() => confirm(gap)}>
+                {save.isPending ? "Checking…" : `Record ${fmtCents(gap)} adjustment`}
+              </Button> :
+              <Button disabled={busy || query.isError || gap !== 0} onClick={() => confirm()}>{save.isPending ? "Checking…" : "Confirm match"}</Button>}
             </DialogFooter>
           </>}
       </DialogContent>

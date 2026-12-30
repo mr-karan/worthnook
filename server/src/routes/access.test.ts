@@ -8,6 +8,7 @@ import { expect, test } from "vitest";
 import { hashToken } from "../auth/sessions.ts";
 import * as schema from "../db/schema.ts";
 import { memoryDatabase, seedSettings } from "../db/test_database.ts";
+import { onLedgerChange } from "../repos/command.ts";
 import { send, testApp } from "../test_support.ts";
 
 const account = { username: "owner", password: "fixture passphrase" };
@@ -61,6 +62,9 @@ test("recovery codes are hashed, replaced, single-use and allow a password reset
   const login = await recover(code);
   expect(login.status).toBe(200);
   expect((await recover(code)).status).toBe(401);
+  for (const [index, typed] of [(c: string) => c.replaceAll("-", ""), (c: string) => ` ${c.toLowerCase().replaceAll("-", " ")} `].entries()) {
+    expect((await recover(typed(renewed.body.recoveryCodes[index + 1]))).status).toBe(200);
+  }
   const recovered = bearer(login.body.token);
   expect((await send(app, "POST", base + "/password", { newPassword: "new password" }, recovered)).status).toBe(200);
   expect((await send(app, "GET", base + "/me", undefined, auth)).status).toBe(401);
@@ -72,14 +76,14 @@ test("household shares ledger access, only owners administer, removal revokes th
   const created = await post("/invites", { label: "Family" });
   expect(created.body.url).toMatch(/^https:\/\/home.example\/app\/invite\/[\w-]{43}$/);
   const path = base + "/invites/" + created.body.url.split("/").pop();
-  expect((await send(app, "GET", path)).body).toEqual({ valid: true, role: "member", label: "Family", expiresAt: created.body.expiresAt });
+  expect((await send(app, "GET", path)).body).toEqual({ valid: true, role: "member", expiresAt: created.body.expiresAt, invitedBy: "owner" });
   const accept = (username: string) => send(app, "POST", path + "/accept", { ...account, username });
   expect((await accept("owner")).status).toBe(409);
   const joined = await accept("sam");
   expect(joined.body.user.role).toBe("member");
   expect(joined.body.recoveryCodes).toHaveLength(8);
   expect((await accept("another")).status).toBe(404);
-  expect((await send(app, "GET", path)).body.valid).toBe(false);
+  expect((await send(app, "GET", path)).body).toMatchObject({ valid: false, reason: "used", message: "This invite link was already used. If you used it, log in." });
   const member = bearer(joined.body.token);
   expect((await send(app, "POST", "/api/v1/accounts", { name: "Shared" }, member)).status).toBe(201);
   expect((await send(app, "GET", "/api/v1/accounts", undefined, auth)).body.accounts[0].name).toBe("Shared");
@@ -109,7 +113,45 @@ test("pending invites can expire or be revoked and never disclose the link again
     expect(listing.body.invites).toEqual([{ id: body.id, role: "owner", label: null, expiresAt: body.expiresAt }]);
     if (expire) db.update(schema.invites).set({ expiresAt: 1 }).run();
     else expect((await send(app, "DELETE", base + "/invites/" + body.id, undefined, auth)).status).toBe(200);
-    expect((await send(app, "GET", base + "/invites/" + body.url.split("/").pop())).body.valid).toBe(false);
+    const link = base + "/invites/" + body.url.split("/").pop();
+    const { message } = (await send(app, "GET", link)).body;
+    expect(message).toBe(expire ? "This invite link has expired. Ask for a new one." : "This invite link was cancelled. Ask for a new one.");
+    expect(await send(app, "POST", link + "/accept", { ...account, username: "sam" })).toMatchObject({ status: 404, body: { error: message } });
+    expect((await send(app, "GET", base + "/members", undefined, auth)).body.invites).toEqual([]);
+  }
+});
+
+test("joining, removing and cancelling an invitation reach other open pages", async () => {
+  const { app, db, auth, post } = await household();
+  let told = 0;
+  onLedgerChange(db, () => { told += 1; });
+  const link = async () => (await post("/invites")).body;
+  const invite = await link();
+  const joined = await send(app, "POST", base + "/invites/" + invite.url.split("/").pop() + "/accept", { ...account, username: "sam" });
+  expect(told).toBe(1);
+  await send(app, "DELETE", base + "/members/" + joined.body.user.id, undefined, auth);
+  expect(told).toBe(2);
+  await send(app, "DELETE", base + "/invites/" + (await link()).id, undefined, auth);
+  expect(told).toBe(3);
+});
+
+test("tokens a restore paused say so until somebody resumes them", async () => {
+  const { app, db, auth, body: { user } } = await household();
+  await send(app, "POST", "/api/v1/accounts", { name: "Bank" }, auth);
+  const accountId = (await send(app, "GET", "/api/v1/accounts", undefined, auth)).body.accounts[0].id;
+  const tokens = "/api/v1/tokens";
+  const ids = [
+    (await send(app, "POST", tokens, { name: "Agent", scope: "full" }, auth)).body.id,
+    (await send(app, "POST", tokens + "/expenses", { name: "Chat", userId: user.id, accountIds: [accountId], maxAmountCents: 100 }, auth)).body.id,
+    (await send(app, "POST", tokens + "/apps", { name: "App", access: { bills: "read" } }, auth)).body.app.id,
+  ];
+  for (const table of [schema.apiTokens, schema.expenseTokens, schema.apps]) db.update(table).set({ paused: true }).run();
+  db.insert(schema.serverSettings).values({ name: "restored", value: { paused: ids } }).run();
+  for (const [index, [path, key]] of ([["", "tokens"], ["/expenses", "tokens"], ["/apps", "apps"]] as const).entries()) {
+    const read = async () => (await send(app, "GET", tokens + path, undefined, auth)).body[key][0].pausedByRestore;
+    expect(await read(), path).toBe(true);
+    for (const paused of [false, true]) await send(app, "PATCH", `${tokens}${path}/${ids[index]}`, { paused }, auth);
+    expect(await read(), path).toBe(false);
   }
 });
 

@@ -174,7 +174,7 @@ test("what it cannot place or may not add is refused, with the choices, and noth
   await asOwner("PATCH", tokensPath + "/" + access.id, { accountIds: ["card"] });
   expect(await access.add({ account: "Bank" })).toMatchObject({ status: 400, body: { code: "unknown_account" } });
   expect((await access.add({ category: "gifts2", date: "2026-10-28" })).body.expense).toMatchObject({ account: "Card", category: "Gifts" });
-  await asOwner("PATCH", "/api/v1/accounts/card", { archived: true });
+  await asOwner("PATCH", "/api/v1/accounts/card", { archived: true, adjustmentCents: 45000 });
   expect(await access.add({ payee: "Late" })).toMatchObject({ status: 409, body: { code: "no_account" } });
 });
 

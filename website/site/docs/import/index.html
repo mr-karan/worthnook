@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Import a CSV or an Actual budget · Worthnook docs</title>
-    <meta name="description" content="Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from Actual also brings its accounts, category groups, transfers and assigned amounts. In Settings, open Ledger and choose Import. On an empty ledger, you can also start from the first screen.">
+    <meta name="description" content="Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from Actual also brings its accounts, category groups, transfers and assigned amounts. In Settings, open General and choose Import. On an empty ledger, you can also start from the first screen.">
     <link rel="canonical" href="https://worthnook.app/docs/import/">
     <link rel="alternate" type="text/markdown" href="/docs/import.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -30,6 +30,7 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#bring-entries-from-ynab">Bring entries from YNAB</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
@@ -42,6 +43,7 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/" aria-current="page">Import a CSV or an Actual budget</a><ul><li><a href="#what-a-csv-needs">What a CSV needs</a></li><li><a href="#check-the-file-and-choices">Check the file and choices</a></li><li><a href="#move-from-actual">Move from Actual</a></li><li><a href="#bring-entries-from-ynab">Bring entries from YNAB</a></li><li><a href="#import-a-newer-file-later">Import a newer file later</a></li><li><a href="#undo-and-backups">Undo and backups</a></li><li><a href="#what-doesnt-come-over">What doesn’t come over</a></li></ul></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
@@ -52,7 +54,7 @@
       <main id="main">
         <article id="start">
 <h1 id="import-a-csv-or-an-actual-budget">Import a CSV or an Actual budget</h1>
-<p>Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from <a href="https://actualbudget.org">Actual</a> also brings its accounts, category groups, transfers and assigned amounts. In <strong>Settings</strong>, open <strong>Ledger</strong> and choose <strong>Import</strong>. On an empty ledger, you can also start from the first screen.</p>
+<p>Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from <a href="https://actualbudget.org">Actual</a> also brings its accounts, category groups, transfers and assigned amounts. In <strong>Settings</strong>, open <strong>General</strong> and choose <strong>Import</strong>. On an empty ledger, you can also start from the first screen.</p>
 <p>Only the household owner signed in on the web app can import. This also applies when login is turned off on your server: sign in first. Import is off in the demo.</p>
 <h2 id="what-a-csv-needs">What a CSV needs</h2>
 <ul>
@@ -67,11 +69,11 @@
 <h2 id="check-the-file-and-choices">Check the file and choices</h2>
 <ol>
 <li><strong>File.</strong> Drop or choose your file. For a CSV, Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open <strong>How the file is written</strong> for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.</li>
-<li><strong>Accounts.</strong> For each account in the file, choose <strong>New account</strong> (with its type and the balance before the first entry), <strong>Add to existing</strong>, or <strong>Skip</strong>. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose <strong>Keep today’s balance</strong> (for older history, adjusting the starting balance) or <strong>Add on top</strong> (for missing entries).</li>
+<li><strong>Accounts.</strong> For each account in the file, choose <strong>New account</strong> (with its type and the balance before the first entry; the type is guessed from the name, so check which are credit cards), <strong>Add to existing</strong>, or <strong>Skip</strong>. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose <strong>Keep today’s balance</strong> (for older history, adjusting the starting balance) or <strong>Add on top</strong> (for missing entries).</li>
 <li><strong>Decisions.</strong> Shown only when something needs a choice, with matching rows grouped together:
 <ul>
 <li><strong>Categories.</strong> An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A new category with money in asks whether it is income, or spending with refunds. If money also went out, Worthnook shows both totals and suggests the likelier answer when the file makes one clear.</li>
-<li><strong>Money in without a category.</strong> Mark as income or refund and choose a category for all rows at once, by payee, or one row at a time.</li>
+<li><strong>Money in without a category.</strong> Mark as income or refund and choose a category, from the file or your ledger, for all rows at once, by payee, or one row at a time.</li>
 <li><strong>Possible transfers.</strong> Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries. If both sides name each other in the payee, as in “Transfer : Savings”, and neither has a category, they are paired for you.</li>
 <li><strong>Rows that can’t be read.</strong> Shown with their row number, their text and the reason. Leaving them out is always your choice.</li>
 <li><strong>Likely duplicates and deleted entries.</strong> Left out unless you choose to keep them or bring them back.</li>
@@ -105,9 +107,22 @@
 <li><strong>Transfers</strong> between accounts in your plan are paired by YNAB's payee, such as “Transfer : Savings”.</li>
 <li><strong>Reconciled</strong> entries count as cleared.</li>
 <li><strong>Tracking accounts.</strong> Choose <strong>Skip</strong>. Money you sent there stays an entry in its category.</li>
-<li><strong>Starting balances and balance adjustments</strong> come in as ordinary entries, so they can count as income or spending. Look at them in <strong>Activity</strong> after the import and change the category if it is wrong, or undo the import.</li>
-<li><strong>Assigned amounts and targets</strong> don't come over.</li>
+<li><strong>Starting balances.</strong> YNAB keeps an account's starting balance as an entry with the payee “Starting Balance”. The <strong>Accounts</strong> step uses these rows as starting balances, so they don't count as income or spending. Turn that off to bring them in as ordinary entries. A row stays an ordinary entry when the account has older entries or already has a starting balance, and the step tells you why.</li>
+<li><strong>Balance adjustments</strong> come in as ordinary entries, so they can count as income or spending. Look at them in <strong>Activity</strong> after the import and change the category if it is wrong, or undo the import.</li>
+<li><strong>Splits</strong> come in as one entry for each part.</li>
+<li><strong>Assigned amounts and targets</strong> don't come over. If you have no plan yet, money left in a category in an earlier month still carries forward.</li>
 </ul>
+<h3 id="if-you-know-ynab">If you know YNAB</h3>
+<p>Plan, <strong>Ready to Assign</strong> and targets work much as you know them. These things differ:</p>
+<table>
+<thead>
+<tr><th>In YNAB</th><th>In Worthnook</th></tr>
+</thead>
+<tbody>
+<tr><td>Split a transaction</td><td>Each entry has one category. Log one entry for each part of the receipt, with the same payee and date.</td></tr>
+<tr><td>An entry you type starts uncleared</td><td>It starts cleared. Untick <strong>Cleared</strong> if your bank hasn't posted it.</td></tr>
+</tbody>
+</table>
 <h2 id="import-a-newer-file-later">Import a newer file later</h2>
 <p>You can export a wider date range later and import it into the same account. Rows already imported are recognised and skipped, so only new entries come in.</p>
 <p>The same file imported into a different account is not recognised as already imported, because two accounts can really have identical entries.</p>
@@ -117,7 +132,7 @@
 <li>An entry you deleted by hand after an earlier import is listed as <strong>Deleted since the last import</strong> and left out unless you bring it back.</li>
 </ul>
 <h2 id="undo-and-backups">Undo and backups</h2>
-<p>One import is saved as one change. Choose <strong>Undo import</strong> right after saving, or later in <strong>Settings → Ledger → Import</strong>, to put accounts, categories and balances back as they were. That list shows every import you can still undo something from, with its date and number of entries.</p>
+<p>One import is saved as one change. Choose <strong>Undo import</strong> right after saving, or later in <strong>Settings → General → Import</strong>, to put accounts, categories and balances back as they were. That list shows every import you can still undo something from, with its date and number of entries.</p>
 <p>If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way. Put it back as it was, then undo the import from the list. If a newer import added to the same account, undo that one first. Entries you deleted since don’t get in the way.</p>
 <p>Before every import, Worthnook saves a backup in <code>backups/imports</code> on the server, even when scheduled backups are off. It keeps the newest three import backups apart from your scheduled backups.</p>
 <h2 id="what-doesnt-come-over">What doesn’t come over</h2>

@@ -1,4 +1,5 @@
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
+import { APICallError } from "ai";
 import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -84,7 +85,8 @@ test("ask streams tool, delta and done frames, and the model sees the real ledge
   ]);
 });
 
-test("a model failure ends the stream with one error frame", async () => {
+test("a model failure ends the stream with one error frame and logs one line", async () => {
+  const logged = [vi.spyOn(console, "error"), vi.spyOn(console, "warn"), vi.spyOn(console, "log")].map(spy => spy.mockImplementation(() => {}));
   const model = new MockLanguageModelV4({
     doStream: async () => {
       throw new Error("upstream exploded");
@@ -95,6 +97,19 @@ test("a model failure ends the stream with one error frame", async () => {
   expect(events).toHaveLength(1);
   expect(events[0]).toMatchObject({ type: "error" });
   expect(events[0].message).toContain("upstream exploded");
+  const lines = logged.flatMap(spy => spy.mock.calls).map(call => JSON.parse(call.map(String).join(" ")) as { event: string });
+  expect(lines.map(line => line.event).filter(event => event !== "http_request")).toEqual(["ask_failed"]);
+  vi.restoreAllMocks();
+});
+
+test("a provider that cannot be reached is named, without the library's words", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const model = new MockLanguageModelV4({
+    doStream: async () => { throw new APICallError({ message: "Cannot connect to API: ECONNREFUSED", url: "http://model.invalid/v1/x", requestBodyValues: {}, isRetryable: false }); },
+  });
+  const { events } = await ask(ledger(model), { messages: [{ role: "user", content: "hi" }] });
+  expect(events[0].message).toBe("Could not connect to http://model.invalid. An owner can check the API address in Settings, under Assistant.");
+  vi.restoreAllMocks();
 });
 
 test("ask labels the arguments a tool was called with", async () => {

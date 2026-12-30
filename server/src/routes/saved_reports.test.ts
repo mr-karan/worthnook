@@ -45,7 +45,9 @@ test("renaming or archiving keeps a report whole, and deleting what it filters b
   const both = await save("House", { categoryId: ["interiors", "furniture"] });
   const except = await save("Without interiors", { excludeCategoryId: ["interiors"] });
   const account = await save("Old bank", { accountId: ["old"] });
-  await call("PATCH", "categories/interiors", { name: "Home interiors", hidden: true });
+  // Only a category with nothing left in it can be hidden.
+  await call("POST", "budget/assign", { categoryId: "interiors", month: "2026-12", assignedCents: 10_000_00 });
+  expect((await call("PATCH", "categories/interiors", { name: "Home interiors", hidden: true })).status).toBe(200);
   await call("PATCH", "accounts/bank", { archived: true });
   expect((await read(only)).totals.spendingCents).toBe(100_000_00);
   expect((await read(only)).totals.categories).toMatchObject([{ name: "Home interiors" }]);

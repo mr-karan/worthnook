@@ -3,11 +3,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { and, eq, inArray, max } from "drizzle-orm";
 import { canonicalCreditCardPaymentsGroupId } from "../canonical_ids.ts";
 import { categories, changes, transactions } from "../db/schema.ts";
+import type { User } from "../auth/owner.ts";
 import type { Db } from "../db/index.ts";
 import { ProjectionValidationError, type TransactionScope, validateProjectedState } from "../db/integrity.ts";
 import { DomainError } from "../errors.ts";
 import { dependencies } from "../ledger/undo_reasons.ts";
-import { refuseCurrencyChange } from "../ledger/settings.ts";
+import { refuseCurrencyChange, refuseMemberSettings } from "../ledger/settings.ts";
 import { readJournal, type RowChange, startJournal } from "../ledger/journal.ts";
 import { nowMs } from "../time.ts";
 
@@ -19,6 +20,8 @@ type CommandContext = { tx: DbOrTx; scope?: TransactionScope };
 interface LedgerOperation {
   name: string;
   actor: () => string | null;
+  /** Set when somebody signed in did it, and not an app or token. */
+  person?: User;
   change?: { requestId?: string; requestHash?: string; undoes?: number; accessId?: string };
 }
 export const ledgerOperation = new AsyncLocalStorage<LedgerOperation>();
@@ -118,6 +121,7 @@ export function checkCommand(tx: DbOrTx, scope?: TransactionScope): RowChange[] 
   const rows = readJournal(tx);
   refusePaymentEnvelopes(tx, rows);
   refuseCurrencyChange(tx, rows);
+  refuseMemberSettings(rows, ledgerOperation.getStore()?.person);
   return rows;
 }
 
@@ -170,7 +174,8 @@ export function recordTogether<T>(db: Db, callback: (tx: DbOrTx) => T): T {
   return value;
 }
 
-function notifyObservers(db: DbOrTx) {
+/** For a commit outside the ledger that open pages show, such as who is in the household. */
+export function notifyObservers(db: DbOrTx) {
   for (const notify of observers.get(db) ?? []) {
     try { notify(ledgerOperation.getStore()?.name); } catch { /* A disconnected observer cannot undo a commit. */ }
   }

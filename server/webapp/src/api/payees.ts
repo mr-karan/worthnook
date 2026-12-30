@@ -16,8 +16,8 @@ export const payeesQuery = (search = "") =>
 /** `query` narrows on the server, so a name past the most-used page can still be found. */
 export const usePayees = (enabled = true, query = "") => useQuery({ ...payeesQuery(query.trim()), enabled, placeholderData: keepPreviousData });
 
-/** The category to suggest for money out to this payee, asked for once typing stops. Null until the answer is for this name. */
-export function usePayeeCategory(payee: string, enabled: boolean): string | null {
+/** The category to suggest for money out to this payee or in from it, asked for once typing stops. Null until the answer is for this name. */
+export function usePayeeCategory(payee: string, direction: "out" | "in", enabled: boolean): string | null {
   const name = payee.trim();
   const [settled, setSettled] = useState(name);
   useEffect(() => {
@@ -25,11 +25,11 @@ export function usePayeeCategory(payee: string, enabled: boolean): string | null
     return () => clearTimeout(timer);
   }, [name]);
   const { data } = useQuery({
-    queryKey: [LEDGER, "payees", "category", settled],
+    queryKey: [LEDGER, "payees", "category", direction, settled],
     enabled: enabled && settled !== "",
     // The next expense must not start from what was remembered before the last one.
     gcTime: 0,
-    queryFn: ({ signal }) => api.get<{ categoryId: string | null }>(`/api/v1/payees/category?${new URLSearchParams({ payee: settled })}`, signal),
+    queryFn: ({ signal }) => api.get<{ categoryId: string | null }>(`/api/v1/payees/category?${new URLSearchParams({ payee: settled, ...(direction === "in" && { direction }) })}`, signal),
   });
   return enabled && settled === name ? data?.categoryId ?? null : null;
 }
@@ -41,11 +41,11 @@ export interface EntrySuggestion {
   accountId: string | null;
 }
 
-export function usePayeeSuggestions(enabled = true) {
+export function usePayeeSuggestions(enabled = true, direction: "out" | "in" = "out") {
   return useQuery({
-    queryKey: [LEDGER, "payees", "suggestions"],
+    queryKey: [LEDGER, "payees", "suggestions", direction],
     enabled,
-    queryFn: ({ signal }) => api.get<{ suggestions: EntrySuggestion[] }>("/api/v1/payees/suggestions", signal),
+    queryFn: ({ signal }) => api.get<{ suggestions: EntrySuggestion[] }>(`/api/v1/payees/suggestions${direction === "in" ? "?direction=in" : ""}`, signal),
     select: (d) => d.suggestions,
   });
 }

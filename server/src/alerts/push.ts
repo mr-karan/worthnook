@@ -95,6 +95,7 @@ export function removeDevice(db: Db, matches: (device: PushDevice) => boolean) {
 /** The page that deals with an alert. */
 function pageFor({ id }: Alert) {
   if (/^(over(assigned|spent)):/.test(id)) return "budget";
+  if (id.startsWith("backup:")) return "settings";
   return id.startsWith("low:") ? "accounts?view=calendar" : "bills";
 }
 

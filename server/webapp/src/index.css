@@ -9,6 +9,10 @@
 @source not "../plumber.config.ts";
 @source not "../.plumber";
 
+/* Scrollbars, date icons and other browser-drawn parts follow the theme. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 /* Bind the shadcn dark variant to `data-theme` on <html> so the toggle drives both style layers. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -251,6 +255,20 @@
         }
     }
 
+    /* The row a key or the pointer is on in a menu or list. Its wash is too faint to be the only sign, so a bar marks it. */
+    :is([role="menuitem"], [role="option"]):is([data-highlighted], [data-selected="true"]) {
+        position: relative;
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: calc(var(--spacing) * 1.5);
+            inset-inline-start: 0;
+            inline-size: var(--bar-thin);
+            border-radius: var(--radius-full);
+            background: var(--ring);
+        }
+    }
+
     body {
         @apply bg-background text-foreground;
         overscroll-behavior: none;
@@ -333,10 +351,20 @@
     .plan-table, .plan-table :is(thead, tbody) { display: block; }
     .plan-table tr {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 32);
+        /* Each row gives an amount the width it needs, so it never breaks. */
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
     }
 }
+
+/* The rail is dark in a light theme too, where the browser would draw a light scrollbar on it. */
+.workspace-rail nav {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--sidebar-foreground) 45%, transparent) transparent;
+}
+
+/* The selection bar lies over the end of the list, so a row reached with Tab stops above it. */
+:has(> main [data-slot="selection-bar"]) { scroll-padding-block-end: calc(var(--touch) * 2); }
 
 /* The landscape stays behind the figures and recedes on narrow panels. */
 .valley {
@@ -464,6 +492,41 @@ details[open] > summary::after {
     }
 
     [data-slot="sheet-content"] { border-block-end: env(safe-area-inset-bottom, 0px) solid transparent; }
+}
+
+/* At 400% zoom a dialog's title and buttons would leave no room between them, so all of it scrolls. */
+@media (max-height: 20rem) {
+    [data-slot="dialog-content"] {
+        grid-template-rows: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        & > * {
+            flex: none;
+            overflow: visible;
+        }
+    }
+}
+
+/* Windows contrast themes replace every fill, so what is on needs the system's own colours. */
+@media (forced-colors: active) {
+    /* The clear outline a control waits with is drawn here too, so each would look focused. */
+    :is(a, button, summary, input, textarea, [tabindex]):not(:focus-visible) { outline: none; }
+    :is(a, button):is([aria-current]:not([aria-current="false"]), [aria-pressed="true"]),
+    [data-slot="tabs-trigger"][data-active] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+        & * {
+            background: none;
+            color: inherit;
+        }
+    }
+    :is([role="menuitem"], [role="option"]):is([data-highlighted], [data-selected="true"])::before {
+        forced-color-adjust: none;
+        background: Highlight;
+    }
+    /* An icon keeps the colour it had, which can be the one the button now has. */
+    button:not([aria-pressed="true"]):not(:disabled) > svg { color: ButtonText; }
 }
 
 @media (pointer: coarse) {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import * as schema from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
 
@@ -31,7 +32,7 @@ test("bootstrap returns everything a client paints on launch, agreeing with the 
   const { status, body } = await send(app, "GET", "/api/v1/bootstrap");
   expect(status).toBe(200);
   expect(Object.keys(body)).toEqual([
-    "settings", "owner", "today", "month", "period", "accounts", "categoryGroups", "categories", "budget", "bills", "recentTransactions",
+    "settings", "owner", "today", "month", "period", "accounts", "cardCategories", "categoryGroups", "categories", "hiddenCategories", "budget", "bills", "recentTransactions",
   ]);
   expect(body.settings).toEqual({ currencyCode: "INR", minorDigits: 2, salaryDay: 1, timezone: "UTC", aiEnabled: true });
   expect(body.owner).toBeNull();
@@ -40,8 +41,10 @@ test("bootstrap returns everything a client paints on launch, agreeing with the 
     ["HDFC Savings", 10_000_00 - (35 * 36 / 2) * 100, "4821", "savings", null],
     ["HDFC Millennia", 0, "7730", "credit_card", 23],
   ]);
+  expect(body.cardCategories).toEqual({ [canonicalCreditCardPaymentCategoryId("card")]: "card" });
   expect(body.categoryGroups.map((g: any) => g.name)).toContain("Bills");
   expect(body.categories.map((c: any) => c.name)).not.toContain("Hidden");
+  expect(body.hiddenCategories.map((c: any) => c.name)).toEqual(["Hidden"]);
   expect(body.bills.dueSoon.map((r: any) => r.bill.name)).toEqual(["Netflix"]);
   expect(body.recentTransactions).toHaveLength(30);
 
@@ -110,7 +113,7 @@ test("bulk edits are atomic, preserve payee memory and reject unsupported or ove
   expect((await post(["a", "b"], { categoryId: "missing" })).status).toBe(422);
   expect((await post(["a"], { amountCents: 123 })).status).toBe(400);
   expect((await post(["a", "a"])).status).toBe(400);
-  expect((await post(Array.from({ length: 201 }, (_, i) => String(i)))).status).toBe(400);
+  expect((await post(Array.from({ length: 2001 }, (_, i) => String(i)))).status).toBe(400);
   expect(db.select().from(schema.payeeCategories).all()).toEqual([]);
   expect(db.select().from(schema.transactions).all().every(row => !row.cleared)).toBe(true);
   expect((await post(["a", "b"])).body).toMatchObject({ changedCount: 2, transactions: [patch, patch] });
@@ -130,9 +133,9 @@ test("auto-assign distinguishes a zero-sum change from a no-op and binds undo to
   const path = "/api/v1/budget/auto-assign";
   const strategy = "assigned_last_month";
   const preview = async () => (await send(app, "GET", path + "?month=" + month)).body.strategies;
-  expect(await preview()).toContainEqual({ strategy, changedCount: 2, deltaCents: 0 });
+  expect(await preview()).toContainEqual({ strategy, changedCount: 2, deltaCents: 0, addedCents: 100, removedCents: 100 });
   const { body: { undo } } = await send(app, "POST", path, { month, strategy });
-  expect(await preview()).toContainEqual({ strategy, changedCount: 0, deltaCents: 0 });
+  expect(await preview()).toContainEqual({ strategy, changedCount: 0, deltaCents: 0, addedCents: 0, removedCents: 0 });
   expect((await send(app, "POST", "/api/v1/budget/apply", undo)).status).toBe(200);
   expect((await send(app, "POST", "/api/v1/budget/apply", undo)).status).toBe(409);
 });

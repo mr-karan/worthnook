@@ -25,6 +25,9 @@ export const bootstrapQuery = queryOptions({
   queryFn: ({ signal }) => api.get<Bootstrap>("/api/v1/bootstrap", signal),
 });
 
+/** Every category by name, the hidden ones too. `categories` alone is the list to choose from. */
+export const namedCategories = (data: Bootstrap | undefined) => data ? [...data.categories, ...data.hiddenCategories ?? []] : [];
+
 export const useBootstrap = () => useQuery(bootstrapQuery);
 
 /** One household month's window, for ranges the bootstrap does not carry. */

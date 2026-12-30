@@ -362,7 +362,8 @@ test("deleting what any other change added still blocks its undo", async () => {
 test("an account imported before and then archived says to bring it back", async () => {
   const { save, call, entries, upload } = setup();
   await save();
-  await call("accounts/" + entries()[0]!.accountId, { archived: true }, "PATCH");
+  const archive = (body: object) => call("accounts/" + entries()[0]!.accountId, { archived: true, ...body }, "PATCH");
+  await archive({ adjustmentCents: (await archive({})).body.adjustmentCents });
   const { body } = await upload(file + "2025-02-04,-2,Bank,Store,Food,\n", choices);
   expect(body.refused).toMatchObject([{ code: "account_exists", reason: "Bank was imported before and is archived. Bring it back, then add to it instead of making a new account." }]);
 });
@@ -658,4 +659,120 @@ test("the balance choice counts entries that still need a decision", async () =>
   const { body } = await upload(file + "2025-02-03,40,Bank,Pay,,\n", { csv, accounts: [{ name: "Bank", action: "add", accountId: account.id }] });
   expect(body.accounts).toMatchObject([{ beforeCents: 5000, addedCents: 3690 }]);
   expect(body.refused.map((r: { code: string }) => r.code)).toEqual(["inflow_needs_category", "balance_mode_needed"]);
+});
+
+test("money in without a category goes into the file's own category, also when that category's entries are duplicates", async () => {
+  const { save, upload, call, db } = setup();
+  const { id } = (await call("accounts", { name: "Bank", kind: "checking" })).body.account;
+  await call("transactions", { accountId: id, date: "2025-02-01", amountCents: -310, payeeName: "Typed by hand" });
+  const data = "Date,Amount,Account,Payee,Group,Category\n2025-02-01,-3.10,Bank,Cafe,Food,Dining Out\n2025-02-02,2.00,Bank,Cafe,,\n";
+  const options = { csv: { currency: "INR", columns: { date: 0, amount: 1, account: 2, payee: 3, categoryGroup: 4, category: 5 } },
+    accounts: [{ name: "Bank", action: "add", accountId: id, balance: "add" }], inflows: [{ row: 3, category: "Food: Dining Out", kind: "refund" }] };
+  expect((await upload(data, options)).body.likelyDuplicates.count).toBe(1);
+  await save(data, options);
+  await save(data, { ...options, keepDuplicates: [2] });
+  expect(db.select().from(schema.categories).all().map(c => c.name)).toEqual(["Dining Out"]);
+  expect(db.select().from(schema.categoryGroups).all().map(g => g.name)).toEqual(["Food"]);
+});
+
+const starting = "Date,Amount,Account,Payee,Category,Note\n2025-02-01,-3.10,Bank,Cafe,Food,\n2025-01-01,3000,Bank,Starting Balance,Ready,\n2025-01-01,-800,Visa,starting balance,,\n2025-02-03,-50,Visa,Grocer,Food,\n";
+const startingAccounts = [{ name: "Bank", action: "new", kind: "checking" }, { name: "Visa", action: "new", kind: "credit_card" }];
+const fold = { csv, accounts: startingAccounts, startingBalances: true };
+
+test("starting balance rows become opening balances, outside income and spending, and undo restores them", async () => {
+  const { save, dump, undo, entries, db, upload } = setup();
+  const before = dump();
+  const { changeId, count, preview } = await save(starting, fold);
+  expect(count).toBe(2);
+  expect(preview.sourceCategories).toEqual(["Food"]);
+  expect(preview.startingBalances).toMatchObject({ found: 2, kept: [], taken: [{ row: 3, amountCents: 300000 }, { row: 4, amountCents: -80000 }] });
+  expect(preview.accounts).toMatchObject([
+    { name: "Bank", openingBalanceCents: 300000, afterCents: 299690, addedCents: 299690, startingCents: 300000 },
+    { name: "Visa", openingBalanceCents: -80000, afterCents: -85000, addedCents: -85000 }]);
+  expect(entries().map(e => e.payeeName)).toEqual(["Cafe", "Grocer"]);
+  expect(periodFlows(db, "2025-01-01", "2025-02-28").flows).toMatchObject({ incomeCents: 0, spendingCents: 5310 });
+
+  // The same file again knows the rows, whichever way the choice stands.
+  const [bankId, visaId] = preview.accounts.map((a: any) => a.id);
+  const again = [{ name: "Bank", action: "add", accountId: bankId, balance: "add" }, { name: "Visa", action: "add", accountId: visaId, balance: "add" }];
+  for (const startingBalances of [true, false]) {
+    expect((await upload(starting, { ...fold, accounts: again, startingBalances })).body).toMatchObject({ count: 0, alreadyImported: 4, refused: [],
+      startingBalances: { found: 0 }, accounts: [{ afterCents: 299690 }, { afterCents: -85000 }] });
+  }
+  expect((await undo(changeId)).status).toBe(200);
+  expect(dump()).toEqual(before);
+  expect((await upload(starting, fold)).body).toMatchObject({ count: 2, startingBalances: { found: 2 } });
+});
+
+test("without the choice, starting balance rows stay ordinary entries and the choice can come later without doubling them", async () => {
+  const { save, upload } = setup();
+  const options = { csv, accounts: startingAccounts, categories: [{ name: "Ready", income: true }] };
+  const { preview } = await save(starting, options);
+  expect(preview).toMatchObject({ count: 4, startingBalances: { found: 2, taken: [] } });
+  const again = preview.accounts.map((a: any) => ({ name: a.name, action: "add", accountId: a.id, balance: "add" }));
+  expect((await upload(starting, { ...fold, accounts: again })).body).toMatchObject({ count: 0, alreadyImported: 4, startingBalances: { found: 0 } });
+});
+
+test("an opening balance that is already there is never replaced, and keeping today's balance works it out again", async () => {
+  const { call, dump, save, undo, upload } = setup();
+  const { body: { account } } = await call("accounts", { name: "Current", openingBalanceCents: 5000 });
+  const only = header + "2025-01-01,3000,Bank,Starting Balance,,\n2025-02-01,-3.10,Bank,Cafe,Food,\n";
+  const to = (balance?: string) => ({ csv, startingBalances: true, accounts: [{ name: "Bank", action: "add", accountId: account.id, ...(balance && { balance }) }] });
+  expect((await upload(only, to("add"))).body).toMatchObject({ startingBalances: { taken: [], kept: [{ row: 2, reason: "The account already has a starting balance." }] },
+    refused: [{ row: 2, code: "inflow_needs_category" }], accounts: [{ openingBalanceCents: 5000 }] });
+  expect((await upload(only, { ...fold, accounts: [{ ...startingAccounts[0], openingBalanceCents: 100 }] })).body.startingBalances.taken).toEqual([]);
+  const before = dump();
+  const { changeId, preview } = await save(only, to("keep"));
+  expect(preview.accounts).toMatchObject([{ beforeCents: 5000, afterCents: 5000, oldOpeningBalanceCents: 5000, openingBalanceCents: 5310, addedCents: 299690, startingCents: 300000 }]);
+  expect((await upload(only, to("add"))).body).toMatchObject({ alreadyImported: 2, accounts: [{ afterCents: 5000 }] });
+  expect((await undo(changeId)).status).toBe(200);
+  expect(dump()).toEqual(before);
+});
+
+test("an existing account without an opening balance takes the row, and one made by an earlier import asks first", async () => {
+  const { call, save, upload } = setup();
+  const { body: { account } } = await call("accounts", { name: "Current" });
+  const only = header + "2025-01-01,3000,Bank,Starting Balance,,\n";
+  const { count, preview } = await save(only, { csv, startingBalances: true, accounts: [{ name: "Bank", action: "add", accountId: account.id, balance: "add" }] });
+  expect(count).toBe(0);
+  expect(preview.accounts).toMatchObject([{ beforeCents: 0, afterCents: 300000, openingBalanceCents: 300000 }]);
+  await save(header + "2025-02-01,-3.10,Visa,Cafe,Food,\n", { csv, accounts: [startingAccounts[1]] });
+  expect((await upload(header + "2025-01-01,-800,Visa,Starting Balance,,\n", { ...fold, accounts: [startingAccounts[1]] })).body.refused)
+    .toMatchObject([{ code: "account_exists" }]);
+});
+
+test.each([
+  ["an earlier entry in the file", "2025-01-01,3000,Bank,Starting Balance,,\n2024-12-31,-5,Bank,Cafe,Food,\n", "The account has entries from before that date."],
+  ["two such rows", "2025-01-01,3000,Bank,Starting Balance,,\n2025-01-01,20,Bank,Starting Balance,,\n", "The account has more than one of these rows."],
+])("%s keeps a starting balance as an ordinary entry and says so", async (_, rows, reason) => {
+  const { upload } = setup();
+  const { body } = await upload(header + rows, { ...fold, accounts: [startingAccounts[0]] });
+  expect(body.startingBalances.taken).toEqual([]);
+  expect(body.startingBalances.kept[0]).toMatchObject({ row: 2, account: "Bank", amountCents: 300000, reason });
+});
+
+test("money a refund left in a past month stays in its category, unless the ledger already has a plan", async () => {
+  const rows = header + "2025-10-04,50,Bank,Shop,Clothes,\n2025-10-05,-20,Bank,Cafe,Food,\n2025-11-02,-1,Bank,Cafe,Food,\n";
+  const options = { ...choices, categories: [{ name: "Clothes", income: false }] };
+  const available = async ({ call }: Pick<ReturnType<typeof setup>, "call">, month: string) => {
+    const { body } = await call("budget/plan?month=" + month, undefined, "GET");
+    return { ready: body.readyToAssign, clothes: body.groups.flatMap((g: any) => g.categories).find((c: any) => c.categoryName === "Clothes").availableCents };
+  };
+  const fresh = setup();
+  await fresh.save(rows, options);
+  const clothes = fresh.db.select().from(schema.categories).all().find(c => c.name === "Clothes")!;
+  await fresh.call("budget/assign", { categoryId: clothes.id, month: "2025-11", assignedCents: 100 });
+  expect(await available(fresh, "2025-11")).toEqual({ ready: 10000 + 5000 - 2000 - 100 - 5000, clothes: 5100 });
+  // A zero is not an assignment, so a category can still turn out to be income.
+  const other = setup();
+  await other.save(rows, options);
+  expect((await other.call("category-groups/" + clothes.groupId, { isIncome: true }, "PATCH")).status).toBe(200);
+
+  const planned = setup();
+  const group = (await planned.call("category-groups", { name: "Home" })).body.group;
+  const rent = (await planned.call("categories", { name: "Rent", groupId: group.id })).body.category;
+  await planned.call("budget/assign", { categoryId: rent.id, month: "2025-11", assignedCents: 700 });
+  await planned.save(rows, options);
+  expect(planned.db.select().from(schema.budgets).all()).toEqual([{ categoryId: rent.id, month: "2025-11", assignedCents: 700 }]);
+  expect((await available(planned, "2025-11")).clothes).toBe(0);
 });

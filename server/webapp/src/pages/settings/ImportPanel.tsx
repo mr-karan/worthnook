@@ -15,10 +15,10 @@ type PastImport = { id: number; at: number; operation: string; count: number };
 /** Without `userId`, login is off and nobody has signed in. */
 export function ImportPanel({ userId }: { userId?: string }) {
   return <AccessPanel title="Import" description="Bring entries in from a CSV, or a whole budget from Actual.">
-    {!userId && <p className="text-sm text-muted-foreground">Sign in as the owner to import.</p>}
+    {!userId && <p className="text-sm text-muted-foreground">Log in as the owner to import.</p>}
     {userId
       ? <Link to="/import" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Import</Link>
-      : <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Sign in</Link>}
+      : <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>Log in</Link>}
     {userId && <PastImports userId={userId} />}
   </AccessPanel>;
 }

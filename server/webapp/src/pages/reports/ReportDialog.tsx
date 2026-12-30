@@ -30,7 +30,7 @@ export function ReportDialog({ report, filters, periods = [], onSaved, onClose }
           <FieldGroup className="gap-4">
             <Field>
               <FieldLabel htmlFor="report-name">Name</FieldLabel>
-              <Input id="report-name" autoFocus required maxLength={200} placeholder="Goa trip" value={name} disabled={save.isPending} onChange={(e) => setName(e.target.value)} />
+              <Input id="report-name" autoFocus required maxLength={200} placeholder="Summer trip" value={name} disabled={save.isPending} onChange={(e) => setName(e.target.value)} />
             </Field>
             {periods.length > 1 ? (
               <Field>

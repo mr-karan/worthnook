@@ -14,6 +14,8 @@ export interface BillInput {
   amountCents: number;
   cadence: BillCadence;
   nextDueDate: string;
+  endDate: string | null;
+  active?: boolean;
   autopay: boolean;
   remindDaysBefore: number;
 }
@@ -37,6 +39,17 @@ export function useDeleteBill() {
   });
 }
 
+/** Passes over one date without a payment. */
+export function useSkipBill() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ billId, dueDate }: { billId: string; dueDate: string }) =>
+      api.post<{ bill: Bill; changeId: number | null }>(`/api/v1/bills/${billId}/skip`, { dueDate }),
+    onError: (error) => { if (error instanceof ApiError && error.status === 409) return invalidateLedger(client); },
+    onSuccess: () => invalidateLedger(client),
+  });
+}
+
 type BillPayment = { billId: string; dueDate: string } & (
   | { id: string; transactionId?: never }
   | { transactionId: string; id?: never }
@@ -46,7 +59,7 @@ export function useMarkBillPaid() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ billId, ...body }: BillPayment) =>
-      api.post<{ bill: Bill; transaction: Transaction }>(`/api/v1/bills/${billId}/mark-paid`, body),
+      api.post<{ bill: Bill; transaction: Transaction; changeId: number | null }>(`/api/v1/bills/${billId}/mark-paid`, body),
     onError: (error) => { if (error instanceof ApiError && error.status === 409) return invalidateLedger(client); },
     onSuccess: () => invalidateLedger(client),
   });

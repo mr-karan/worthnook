@@ -6,9 +6,9 @@ import type { DbOrTx } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { detectCardPayment } from "./card_payments/rules.ts";
 
-/** "  Swiggy   Instamart " and "swiggy instamart" are one payee. */
+/** "  Swiggy   Instamart " and "swiggy instamart" are one payee, and so are two encodings of one Hindi word. */
 export function normalizePayeeKey(name: string | null | undefined): string | null {
-  const key = name?.trim().replace(/\s+/g, " ").toLowerCase();
+  const key = name?.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
   return key ? key : null;
 }
 
@@ -22,16 +22,16 @@ export function learnPayeeCategory(tx: DbOrTx, payeeName: string | null | undefi
     .run();
 }
 
-/** The category to offer when money goes out to this payee, or null. */
-export function rememberedCategory(db: DbOrTx, payeeName: string): string | null {
+/** The category to offer when money goes out to this payee, or the income category when it comes in. Null if the last one was the other kind. */
+export function rememberedCategory(db: DbOrTx, payeeName: string, direction: "out" | "in" = "out"): string | null {
   const key = normalizePayeeKey(payeeName);
   if (key === null) return null;
   // Left uncategorised, a card payment is saved as a transfer. A category would make it spending.
-  if (detectCardPayment({ payeeName, notes: null, amountCents: -1, accountKind: "savings" })?.confidence === "strong") return null;
+  if (direction === "out" && detectCardPayment({ payeeName, notes: null, amountCents: -1, accountKind: "savings" })?.confidence === "strong") return null;
   return db.select({ id: categories.id }).from(payeeCategories)
     .innerJoin(categories, eq(categories.id, payeeCategories.categoryId))
     .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-    .where(and(eq(payeeCategories.normalizedPayee, key), eq(categories.hidden, false), eq(categoryGroups.isIncome, false),
+    .where(and(eq(payeeCategories.normalizedPayee, key), eq(categories.hidden, false), eq(categoryGroups.isIncome, direction === "in"),
       ne(categoryGroups.id, canonicalCreditCardPaymentsGroupId())))
     .get()?.id ?? null;
 }

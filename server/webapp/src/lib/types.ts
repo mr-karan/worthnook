@@ -17,6 +17,10 @@ export interface Account {
   balanceCents: number;
   clearedBalanceCents: number;
   unclearedBalanceCents: number;
+  /** The balance once the `futureCount` entries dated after today have happened. */
+  upcomingBalanceCents: number;
+  futureCount: number;
+  entryCount: number;
 }
 
 export interface CategoryGroup {
@@ -56,6 +60,11 @@ export interface Transaction {
   transferGroupId: string | null;
   recurrenceId: string | null;
   tags: string[];
+  /** When a balance check last counted it, or null. */
+  reconciledAt?: number | null;
+  /** The person who logged it, or null when the server does not know. Search and detail replies also carry their name. */
+  createdByUserId?: string | null;
+  createdByName?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -85,6 +94,8 @@ export interface LedgerSettings {
 export interface AuthStatus extends LedgerSettings {
   setupRequired: boolean;
   loggedIn: boolean;
+  /** Signed out: whether anyone here has a passkey. Signed in: whether this person does. */
+  hasPasskeys?: boolean;
   owner?: Owner;
   user?: HouseholdUser;
   authenticated?: boolean;
@@ -125,6 +136,9 @@ export interface BudgetCategoryPlan {
   monthLeftCents: number;
   upcomingCents: number;
   isCreditCardPayment: boolean;
+  hidden?: true;
+  /** Hidden, and with nothing in this month that needs a look, so lists leave it out. */
+  tucked?: true;
   cashOverspentCents: number;
   creditOverspentCents: number;
   /** The target for this month, or the next one to start. */
@@ -173,7 +187,7 @@ export type AutoAssignStrategy =
 
 // Bills
 
-export type BillCadence = "weekly" | "monthly" | "quarterly" | "yearly";
+export type BillCadence = "once" | "weekly" | "biweekly" | "monthly" | "quarterly" | "semiannual" | "yearly";
 
 export interface Bill {
   id: string;
@@ -185,6 +199,8 @@ export interface Bill {
   amountCents: number;
   cadence: BillCadence;
   nextDueDate: string;
+  /** No payment falls due after this date. */
+  endDate: string | null;
   anchorDay: number | null;
   autopay: boolean;
   remindDaysBefore: number;
@@ -195,6 +211,8 @@ export interface Bill {
   accountName: string;
   categoryName: string | null;
 }
+
+export type OtherBill = Bill & { ended: boolean };
 
 export interface DueBill {
   bill: Bill;
@@ -244,7 +262,8 @@ export interface BillsSummary {
   dueSoon: DueBill[];
   upcoming: DueBill[];
   paidThisMonth: PaidBill[];
-  otherBills: Bill[];
+  /** `ended`: every payment is made or skipped, as opposed to paused. */
+  otherBills: OtherBill[];
   reminders: BillReminder[];
 }
 
@@ -256,9 +275,13 @@ export interface Bootstrap {
   period: BudgetPlan["period"];
   /** Open accounts only. */
   accounts: Account[];
+  /** The card account each payment category pays, by category ID. */
+  cardCategories: Record<string, string>;
   categoryGroups: CategoryGroup[];
   /** Visible categories only. */
   categories: Category[];
+  /** For the names of past entries. Missing from a copy kept on the device by an older version. */
+  hiddenCategories?: Category[];
   budget: BudgetPlan;
   bills: BillsSummary;
   recentTransactions: Transaction[];

@@ -14,6 +14,7 @@ import { isAppToken, resolveApp } from "./apps.ts";
 import { expenseTokenMay, isExpenseToken, resolveExpenseToken } from "./expense_tokens.ts";
 import { hashToken, resolveToken } from "./tokens.ts";
 import { publicOrigin } from "./origin.ts";
+import { logRefusal } from "./refusals.ts";
 import { userFields, type User } from "./owner.ts";
 import { nowMs } from "../time.ts";
 
@@ -63,7 +64,7 @@ export interface LiveSession {
 
 export function signedIn(c: Context<AppEnv>) {
   const session = c.get("session");
-  if (!session) throw new DomainError("Sign in to continue.", 401, "unauthorized");
+  if (!session) throw new DomainError("Log in to continue.", 401, "unauthorized");
   return session;
 }
 
@@ -85,7 +86,7 @@ export function actorName(c: Context<AppEnv>) {
 export function assertLive(db: DbOrTx, session: LiveSession) {
   if (!db.select({ id: sessions.id }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.id, session.id), gt(sessions.expiresAt, nowMs()), eq(users.disabled, false))).get()) {
-    throw new DomainError("Sign in again.", 401, "unauthorized");
+    throw new DomainError("Log in again.", 401, "unauthorized");
   }
 }
 
@@ -95,10 +96,11 @@ export async function reauthenticate(c: Context<AppEnv>, password?: string, rese
   const row = db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, session.user.id)).get();
   if (password) {
     if (!row?.hash || !await Bun.password.verify(password, row.hash)) {
+      logRefusal(c, "wrong_password", { username: session.user.username });
       throw new DomainError("The current password is wrong.", 403, "invalid_credentials");
     }
   } else if (nowMs() - session.createdAt > RECENT_SESSION_MS || (reset && row?.hash && !session.recovery)) {
-    throw new DomainError("Enter your current password or sign in again.", 403, "reauth_required");
+    throw new DomainError("Enter your current password or log in again.", 403, "reauth_required");
   }
   assertLive(db, session);
   return session;
@@ -164,6 +166,8 @@ export const PUBLIC_API_PATHS = new Set([
   "/api/v1/auth/login",
   "/api/v1/auth/logout",
   "/api/v1/auth/recovery/login",
+  "/api/v1/auth/password-reset",
+  "/api/v1/auth/password-reset/check",
   "/api/v1/auth/passkeys/login/options",
   "/api/v1/auth/passkeys/login/verify",
 ]);
@@ -191,6 +195,16 @@ function crossSiteWrite(c: Context<AppEnv>): boolean {
   }
 }
 
+function refuseOrigin(c: Context<AppEnv>) {
+  const here = c.req.header("origin");
+  const expected = publicOrigin(c).origin;
+  logRefusal(c, "wrong_origin", { origin: here, expected });
+  const advice = c.get("config").publicUrl
+    ? `Worthnook is set up for ${expected}, and this page is at ${here}. Open Worthnook at that address, or change WORTHNOOK_PUBLIC_URL on the server.`
+    : `This page is at ${here}, but the request reached Worthnook as ${expected}. Set WORTHNOOK_PUBLIC_URL on the server to the address you open.`;
+  return jsonError(c, 403, "cross_site_request", advice);
+}
+
 /** Resolves the session on every API request; `/api/v1/*` outside the public set needs one unless auth is off. */
 export function sessionAuth(requireAuth: boolean, operationNames: (c: Context<AppEnv>) => string[]): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
@@ -201,7 +215,11 @@ export function sessionAuth(requireAuth: boolean, operationNames: (c: Context<Ap
     const admin = tokenAdmin || path.startsWith("/api/v1/auth/");
     if (admin) c.header("Cache-Control", "no-store");
     const forbidden = () => jsonError(c, 403, "forbidden", "An owner session is required.");
-    const unauthorized = () => jsonError(c, 401, "unauthorized", "Sign in to continue.");
+    const unauthorized = () => {
+      if (credential?.via !== "bearer") return jsonError(c, 401, "unauthorized", "Log in to continue.");
+      logRefusal(c, "unknown_token");
+      return jsonError(c, 401, "unauthorized", "This token is wrong, expired or revoked. An owner can create a new one in Worthnook's settings.");
+    };
     // Existing session secrets are 43 characters and can start with wnk_ by chance.
     if (credential?.token.startsWith("wnk_") && credential.token.length > 43) {
       if (credential.via !== "bearer") return unauthorized();
@@ -231,9 +249,9 @@ export function sessionAuth(requireAuth: boolean, operationNames: (c: Context<Ap
       if (!token) return unauthorized();
       if (token.paused) return jsonError(c, 403, "token_paused", "This token is paused.");
       if (admin) return forbidden();
-      if (token.scope === "read-only" && path !== REVIEW_ENDPOINT &&
-          (path.startsWith("/api/v1/mcp") || !isLedgerRead(c.req.method, path))) {
-        return jsonError(c, 403, "read_only", "This token can only read ledger data.");
+      if (token.scope === "read-only" && path !== REVIEW_ENDPOINT) {
+        if (path.startsWith("/api/v1/mcp")) return jsonError(c, 403, "read_only", `This token can only read ledger data. Use it at ${REVIEW_ENDPOINT}.`);
+        if (!isLedgerRead(c.req.method, path)) return jsonError(c, 403, "read_only", "This token can only read ledger data.");
       }
       if (token.scope === "full" && path === REVIEW_ENDPOINT) {
         return jsonError(c, 403, "review_token_required", "Use a read-only token.");
@@ -256,17 +274,17 @@ export function sessionAuth(requireAuth: boolean, operationNames: (c: Context<Ap
       c.set("sessionId", session?.id ?? null);
     }
     if (credential?.via !== "bearer" && (admin || credential) && crossSiteWrite(c)) {
-      return jsonError(c, 403, "cross_site_request", "This request came from another site.");
+      return refuseOrigin(c);
     }
     if (isPublicApi(c.req.method, path)) return next();
     if (admin) {
       const session = c.get("session");
       if (!session) return unauthorized();
       const ownerOnly = tokenAdmin || path.startsWith("/api/v1/auth/invites") || path.startsWith("/api/v1/auth/server") ||
-        (c.req.method === "DELETE" && path.startsWith("/api/v1/auth/members/"));
+        path.startsWith("/api/v1/auth/members/");
       if (ownerOnly && session.user.role !== "owner") return forbidden();
     }
     if (!requireAuth || c.get("sessionId") !== null) return next();
-    return jsonError(c, 401, "unauthorized", "Sign in to continue.");
+    return unauthorized();
   };
 }

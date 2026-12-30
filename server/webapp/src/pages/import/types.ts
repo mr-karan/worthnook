@@ -70,7 +70,7 @@ export interface InflowChoicePayload {
 }
 
 /** A CSV needs to be told how it is written. An Actual export only says which currency the person expects. */
-export type ImportChoicesPayload = ImportDecisions & ({ csv: CsvOptionsPayload } | { currency: string });
+export type ImportChoicesPayload = ImportDecisions & ({ csv: CsvOptionsPayload; startingBalances: boolean } | { currency: string });
 
 export interface ImportDecisions {
   accounts: AccountChoicePayload[];
@@ -123,6 +123,15 @@ export interface AccountBalancePreview {
   openingBalanceCents: number;
   clearedBalanceCents: number;
   addedCents: number;
+  /** What of that becomes the starting balance if today's balance is kept. */
+  startingCents: number;
+}
+
+/** The file's "Starting Balance" rows: how many are new, and which became an account's starting balance. */
+export interface StartingBalances {
+  found: number;
+  taken: { row: number; account: string; date: string; amountCents: number }[];
+  kept: { row: number; account: string; amountCents: number; reason: string }[];
 }
 
 /** A category with money both in and out. `income` is the likelier answer, or null when it isn't clear. */
@@ -156,6 +165,7 @@ export interface ImportPreviewReport {
   sourceAccounts: string[];
   sourceCategories: string[];
   mixedCategories: MixedCategory[];
+  startingBalances: StartingBalances;
   /** For a CSV with a group column, the group and the name behind each of `sourceCategories`. */
   categoryGroups: Record<string, { group: string; name: string }>;
   fingerprint: string | null;

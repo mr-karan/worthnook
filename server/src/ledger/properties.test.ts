@@ -69,13 +69,16 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     delete_category_group: () => ({ id: group() }),
     create_category: () => ({ body: { groupId: group(), name: name() } }),
     update_category: () => ({ id: category(), body: { name: name(), hidden: r.maybe(0.5), ...(r.maybe(0.3) && { groupId: group() }) } }),
+    move_category: () => ({ id: category(), body: { beforeId: r.maybe(0.3) ? null : category() } }),
+    move_category_group: () => ({ id: group(), body: { beforeId: r.maybe(0.3) ? null : group() } }),
     delete_category: () => ({ id: category() }),
     create_transaction: () => ({ body: { accountId: account(), date: day(), amountCents: r.maybe(0.3) ? cents() * 2 : -cents(), payeeName: name(), cleared: r.maybe(0.7), ...(r.maybe(0.5) && { tags: tags() }),
       ...(r.maybe(0.3) ? { transferAccountId: account() } : { categoryId: r.maybe(0.15) ? null : category() }) } }),
     update_transaction: () => ({ id: transaction(), body: r.pick<object>([{ amountCents: -cents() }, { amountCents: cents() }, { categoryId: category() }, { date: day() }, { notes: name() }, { accountId: account() }, { tags: tags() }]) }),
-    bulk_update_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction(), transaction()])], patch: r.pick<object>([{ categoryId: category() }, { addTags: [tag()], removeTags: [tag()] }]) } }),
+    bulk_update_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction(), transaction()])], patch: r.pick<object>([{ categoryId: category() }, { accountId: account() }, { addTags: [tag()], removeTags: [tag()] }]) } }),
+    bulk_delete_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction()])], ...(r.maybe(0.5) && { changeReconciled: true }) } }),
     tag_matching_transactions: () => ({ body: { filters: { startDate: "2026-01-01", endDate: "2027-12-31", ...reportFilters() }, count: 1, addTags: [tag()], ...(r.maybe(0.5) && { removeTags: [tag()] }) } }),
-    delete_transaction: () => ({ id: transaction() }),
+    delete_transaction: () => ({ id: transaction(), ...(r.maybe(0.5) && { changeReconciled: "true" }) }),
     convert_to_transfer: () => ({ id: transaction(), body: { counterpartAccountId: account() } }),
     assign_budget: () => ({ body: { month: month(), categoryId: category(), assignedCents: cents() } }),
     move_budget: () => ({ body: { month: month(), fromCategoryId: r.maybe(0.3) ? null : category(), toCategoryId: category(), amountCents: cents() } }),
@@ -84,10 +87,11 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     clear_target: () => ({ categoryId: category(), month: month(), ...months() }),
     auto_assign: () => ({ body: { month: month(), strategy: r.pick(["underfunded", "reset_assigned"]) } }),
     apply_plan: () => ({ body: { month: month(), scenario: { kind: "payday" }, revision: "0".repeat(64) } }),
-    create_bill: () => ({ body: { name: name(), accountId: account(), categoryId: category(), amountCents: -cents(), cadence: r.pick(["weekly", "monthly"]), nextDueDate: day() } }),
+    create_bill: () => ({ body: { name: name(), accountId: account(), categoryId: category(), amountCents: -cents(), cadence: r.pick(["once", "weekly", "biweekly", "monthly"]), nextDueDate: day(), ...(r.maybe(0.2) && { endDate: day() }) } }),
     update_bill: () => ({ id: bill(), body: { amountCents: -cents() } }),
     delete_bill: () => ({ id: bill() }),
     mark_bill_paid: () => { const id = bill(); return { id, body: { id: crypto.randomUUID(), dueDate: dueDates.get(id) ?? day() } }; },
+    skip_bill: () => { const id = bill(); return { id, body: { dueDate: dueDates.get(id) ?? day() } }; },
     bootstrap_ledger: () => ({ body: { id: crypto.randomUUID(), accounts: [{ key: "a", name: name(), kind: "checking", openingBalanceCents: cents() }], categoryGroups: [], categories: [], assignments: [], bills: [] } }),
   };
   const tool = r.pick(tools);
@@ -97,7 +101,8 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   if (tool === "reconcile_account") {
     const { body } = await send(app, "GET", `/api/v1/accounts/${args.id}/reconcile`);
     const row = body.entries?.[0];
-    if (row) Object.assign(args.body, { revision: body.revision, transactionIds: [row.id], statementBalanceCents: body.clearedBalanceCents + (row.cleared ? -1 : 1) * row.amountCents });
+    const adjustmentCents = r.maybe(0.3) ? cents() : 0;
+    if (row) Object.assign(args.body, { revision: body.revision, transactionIds: [row.id], adjustmentCents, statementBalanceCents: adjustmentCents + body.clearedBalanceCents + (row.cleared ? -1 : 1) * row.amountCents });
   }
   if (tool === "tag_matching_transactions") {
     const query = new URLSearchParams({ totals: "register", limit: "1" });
@@ -122,11 +127,16 @@ function expectedWorth(db: Db, steps: Step[]): number | null {
   for (const { tool, args: { id = "", body } } of steps) {
     const row = rows.get(id), bill = bills.get(id);
     if (tool === "convert_to_transfer") return null;
+    if (tool === "reconcile_account") extra += body.adjustmentCents ?? 0;
     if (tool === "create_account") extra += body.openingBalanceCents;
     if (tool === "bootstrap_ledger") extra += body.accounts[0].openingBalanceCents;
     if (tool === "create_transaction" && !body.transferAccountId) rows.set(crypto.randomUUID(), { account: body.accountId, cents: body.amountCents });
     if (tool === "update_transaction" && row) rows.set(id, { account: body.accountId ?? row.account, cents: body.amountCents ?? row.cents });
     if (tool === "delete_transaction") rows.delete(id);
+    if (tool === "bulk_delete_transactions") for (const one of body.transactionIds) rows.delete(one);
+    if (tool === "bulk_update_transactions" && body.patch.accountId) {
+      for (const one of body.transactionIds) if (rows.has(one)) rows.set(one, { ...rows.get(one)!, account: body.patch.accountId });
+    }
     if (tool === "update_bill" && bill) bill.cents = body.amountCents;
     if (tool === "mark_bill_paid" && bill) rows.set(body.id, { ...bill });
     if (tool === "delete_account") {
@@ -160,10 +170,11 @@ async function checkAccounts(app: App, rows: Row[], worth: number | null) {
   const { accounts } = (await send(app, "GET", "/api/v1/accounts")).body;
   for (const account of accounts) {
     const own = rows.filter(row => row.account === account.id);
-    expect([account.balanceCents, account.clearedBalanceCents], "balances of " + account.name).toEqual(
-      [account.openingBalanceCents + moneyIn(own), account.openingBalanceCents + moneyIn(own.filter(row => row.cleared))]);
+    const now = own.filter(row => row.date <= TODAY);
+    expect([account.balanceCents, account.clearedBalanceCents, account.upcomingBalanceCents], "balances of " + account.name).toEqual(
+      [moneyIn(now), moneyIn(now.filter(row => row.cleared)), moneyIn(own)].map(cents => account.openingBalanceCents + cents));
   }
-  if (worth !== null) expect(sum(accounts, (account: any) => account.balanceCents), "money created or lost").toBe(worth);
+  if (worth !== null) expect(sum(accounts, (account: any) => account.upcomingBalanceCents), "money created or lost").toBe(worth);
   for (const group of new Set(rows.map(row => row.group).filter(Boolean))) {
     const [a, b, ...more] = rows.filter(row => row.group === group);
     expect([more, a!.cents + b!.cents, a!.date === b!.date, a!.other, b!.other, a!.category, b!.category], "transfer legs").toEqual([[], 0, true, b!.account, a!.account, null, null]);
@@ -372,7 +383,7 @@ test("no ledger write leaves an old answer looking current", async () => {
     budget_plan: "?month=2026-12", preview_auto_assign: "?month=2026-12", get_month: "?month=2026-12", period_report: "?startDate=2026-11-01&endDate=2026-12-31",
     search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100", payee_category: "?payee=Swiggy1",
   };
-  const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", read_saved_report: "saved_reports" };
+  const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", preview_delete_transaction: "transactions", read_saved_report: "saved_reports" };
   const reads = operations(app).filter(op => op.method === "GET" && !/^\/api\/v1\/(auth|tokens|app|health|events|expenses)\b/.test(op.path));
   const seen = new Map<string, { etag: string; body: unknown }>();
   /** Asks again with the last tag. A 304 is right only when a full answer still matches the last one. */

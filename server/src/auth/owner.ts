@@ -33,7 +33,7 @@ export function createUser(db: DbOrTx, input: z.output<typeof signup>, passwordH
   const user = db.insert(users).values({
     id: newId(), username: input.username, name: input.name ?? input.username, passwordHash, role,
   }).onConflictDoNothing().returning(userFields).get();
-  if (!user) throw new DomainError("Choose another username.", 409, "username_taken");
+  if (!user) throw new DomainError("That username is taken. Choose another.", 409, "username_taken");
   return user;
 }
 

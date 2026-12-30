@@ -162,15 +162,29 @@ operation(reportsRouter, "GET", "/spending-room", "spending_room",
 
 const minor = z.string().regex(/^\d+$/).refine(s => Number.isSafeInteger(Number(s))).optional();
 operation(reportsRouter, "GET", "/goals", "goal_outlook",
-  "Project dated goals with an optional monthly contribution. The result includes the first contribution date.",
-  z.strictObject({ categoryId: id.optional(), monthlyCents: minor }), (c, input) =>
-    c.json(goals(c.get("db"), input.categoryId, input.monthlyCents === undefined ? undefined : Number(input.monthlyCents))));
+  "Project dated goals, and cards with a payoff target, with an optional monthly contribution. The result includes the first contribution date.",
+  z.strictObject({ categoryId: id.optional(), monthlyCents: minor }), (c, input) => {
+    const rows = goals(c.get("db"), input.categoryId, input.monthlyCents === undefined ? undefined : Number(input.monthlyCents));
+    // What is owed on a card is an account balance.
+    const app = c.get("app");
+    return c.json(app && !app.access.accounts ? rows.filter(goal => goal.owedCents === undefined) : rows);
+  });
 
 operation(reportsRouter, "GET", "/forecast", "compare_forecast",
   "Compare scheduled balances with everyday spending, an extra cost and a spending cut per month.",
   z.strictObject({ months: z.enum(["3", "6", "12"]).optional(), everydayCents: minor, extraCents: minor, cutCents: minor }),
   (c, input) => c.json(forecast(c.get("db"), Number(input.months ?? 6), Number(input.everydayCents ?? 0),
     Number(input.extraCents ?? 0), Number(input.cutCents ?? 0))));
+
+const LARGEST_CHANGES = 5;
+
+function biggestChanges(rows: { categoryId: string | null; name: string; deltaCents: number | null }[]): MonthReview["changes"] {
+  const moved = rows.flatMap(({ categoryId, name, deltaCents }) => deltaCents ? [{ categoryId, name, deltaCents }] : [])
+    .sort((a, b) => Math.abs(b.deltaCents) - Math.abs(a.deltaCents) || a.name.localeCompare(b.name));
+  const sum = (list: typeof moved) => list.reduce((total, row) => total + row.deltaCents, 0);
+  const others = moved.slice(LARGEST_CHANGES);
+  return { largest: moved.slice(0, LARGEST_CHANGES), otherCount: others.length, otherCents: sum(others), totalCents: sum(moved) };
+}
 
 operation(reportsRouter, "GET", "/review", "monthly_review",
   "Review recorded income, spending, merchants and category changes for a budget month.",
@@ -193,6 +207,9 @@ operation(reportsRouter, "GET", "/review", "monthly_review",
     for (const row of before.categories) {
       if (!now.has(row.categoryId)) now.set(row.categoryId, { ...row, spendingCents: 0, count: 0 });
     }
+    const reviewed = [...now.values()].map(row => ({
+      ...row, deltaCents: previous ? row.spendingCents - (previousAmounts.get(row.categoryId) ?? 0) : null,
+    }));
     const result: MonthReview = {
       goalAssignments: db.select({ categoryId: budgets.categoryId, name: categories.name, assignedCents: budgets.assignedCents })
         .from(budgets).innerJoin(categories, eq(categories.id, budgets.categoryId))
@@ -202,9 +219,7 @@ operation(reportsRouter, "GET", "/review", "monthly_review",
         .orderBy(categories.name).all(),
       month, startDate: report.startDate, endDate: end, incomeCents: report.incomeCents,
       investingCents: report.investingCents, spendingCents: report.spendingCents, refundsCents: report.refundsCents, netCents: report.netCents,
-      previous, categories: [...now.values()].map(row => ({
-        ...row, deltaCents: previous ? row.spendingCents - (previousAmounts.get(row.categoryId) ?? 0) : null,
-      })),
+      previous, categories: reviewed, changes: previous && biggestChanges(reviewed),
       payees: report.payees, history: historyRows(db, startDay, month, 6, end),
     };
     return c.json(result);

@@ -1,5 +1,64 @@
 # Changelog
 
+## [Unreleased]
+
+Updating changes the database's structure. Make a backup first: to go back to 0.15.0, restore a backup made before the update. The old version refuses to open an updated ledger.
+
+### Added
+
+- **Undo** is offered after you mark a bill paid, log a transaction, delete a category or group, or archive an account. It stays for 10 seconds.
+- **Bills** suggests charges that repeat every month, and shows what is due next across the end of a month.
+- **Log income** remembers the category of a payee and starts from your recent income.
+- Amounts can be typed with a currency mark, dates as `5/1/27`, and a timezone as a city. Search finds amounts.
+- **Auto-Assign** says what it adds and removes, and asks before it removes money.
+- **Settings** says when a backup failed.
+- **Bills** can repeat every 2 weeks or every 6 months, or be due once. They can have an end date, and you can skip one payment.
+- **Check balance** can record a difference you cannot explain as one adjustment. Entries it counted get a lock, and changing one asks first.
+- **Plan** can change the order of groups and categories and hide a category that holds no money.
+- A credit card can have a payoff target, by month or by date. **Goals** lists it under **Paying off debt**.
+- **Activity** says who logged an entry and can filter by person. You can clear, move, rename and delete several entries together.
+- An owner can make a link that lets a member set a new password. It works once, for one hour.
+- **Settings** lists the devices where you are logged in and can log them out.
+- Amounts accept sums such as `200+50`, and decimal commas in currencies with 2 decimals.
+- If two people change the same entry or planned amount, Worthnook asks which to keep.
+- **Reports** shows the age of money.
+- A YNAB import can use **Starting Balance** rows as the starting balances of accounts.
+
+### Changed
+
+- **Reconcile** is now **Check balance**, **Uncleared** is **Pending**, and **Plan payday** is **Plan this money**.
+- Overdue bills count in the unpaid bills on **Plan**, as they do on **Bills**.
+- The monthly cost of repeating bills in **Reports** includes bills without a payee.
+- Closing a form with something typed in it asks first. On a phone, Back closes the open form.
+- Copying last month in **Auto-Assign** leaves the plan alone if there is nothing to copy.
+- The assistant cannot be turned on without an API key.
+- Deleting a bill's latest payment makes the bill due again.
+- An account must be at zero before you archive it. Worthnook can add the entry that brings it there.
+- Account balances stop at today. Later entries are shown beside them.
+- An account below zero lowers the everyday spending figure on **Overview** by what it lacks, instead of setting it to zero.
+- When a category is overspent on two credit cards, the latest purchases are the debt. Money set aside for each card, also in past months, can differ from before. If a card's payment category had gone below zero, **Ready to Assign** can differ too.
+- Both sides of a transfer start with the same cleared state.
+- Only an owner can change the month start, timezone and currency.
+- Suggestions in **Log expense** leave out what other people logged.
+
+### Fixed
+
+- Pressing **Mark paid** or **Add account** twice records it once.
+- A restore refuses to run while the server is running, and an older version refuses a ledger from a newer one.
+- **Plan** shows empty groups and income groups.
+- With a keyboard or a screen reader, focus stays where you were after you save, delete or undo. Buttons say which row they belong to, page changes are announced, and high contrast mode shows what is selected.
+- At high zoom and in short windows, lists stay on the screen and the bars no longer fill it.
+
+### API
+
+- `POST /api/v1/transactions`, `mark-paid`, and the category, group and account changes return `changeId`, which **Undo** takes.
+- `GET /api/v1/payees/suggestions` accepts `direction=in`.
+- `DELETE /api/v1/transactions/:id` and edits of an entry in a checked balance return 409 `entry_reconciled` unless `changeReconciled` is true.
+- `PATCH /api/v1/accounts/:id` refuses to archive an account that is not at zero, unless `adjustmentCents` brings it there.
+- Transaction edits accept `expectedUpdatedAt`, and plan amounts accept `expectedAssignedCents`. A stale value returns 409.
+- New: bulk delete, skip a bill, move a category or group, and a preview of what deleting a transaction does.
+- The invite check returns `invitedBy`, or `reason` and `message`, instead of `label`.
+
 ## [0.15.0] - 2026-12-29
 
 Updating does not change the database's structure. To go back to 0.14.0, start the old version again. You do not need to restore a backup.

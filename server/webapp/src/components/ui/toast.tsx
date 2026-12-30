@@ -33,19 +33,65 @@ function useTouchInput(): () => boolean {
   )
 }
 
+const BUTTON_ROWS = ':is([role="dialog"], [role="alertdialog"]) [data-slot$="-footer"]'
+const CLEARANCE_PX = 8
+
+/** How far up the messages have to go to leave the focused control and a dialog's buttons in view. */
+function useClearance(ref: React.RefObject<HTMLDivElement | null>): number {
+  const count = ToastPrimitive.useToastManager().toasts.length
+  const [lift, setLift] = React.useState(0)
+  React.useEffect(() => {
+    if (!count) return
+    let frame = 0
+    const measure = () => {
+      cancelAnimationFrame(frame)
+      // Focusing can scroll too, so look after that.
+      frame = requestAnimationFrame(() => {
+        const viewport = ref.current
+        if (!viewport) return
+        const { left, right } = viewport.getBoundingClientRect()
+        const height = viewport.querySelector<HTMLElement>('[data-slot="toast"]')?.offsetHeight ?? 0
+        // Where the messages would be without a lift.
+        const lowest = viewport.offsetTop + viewport.offsetHeight
+        const keep = [document.activeElement, ...document.querySelectorAll(BUTTON_ROWS)]
+          .filter((element) => element !== null && element !== document.body && !viewport.contains(element))
+          .map((element) => element!.getBoundingClientRect())
+          .filter((box) => box.right > left && box.left < right)
+          .sort((a, b) => b.top - a.top)
+        let bottom = lowest
+        for (const box of keep) if (box.bottom > bottom - height && box.top < bottom) bottom = box.top - CLEARANCE_PX
+        // Something as tall as the page cannot be cleared.
+        setLift(bottom - height < 0 ? 0 : lowest - bottom)
+      })
+    }
+    measure()
+    const events = ["focusin", "scrollend", "animationend", "resize"] as const
+    for (const event of events) window.addEventListener(event, measure, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      for (const event of events) window.removeEventListener(event, measure, true)
+    }
+  }, [count, ref])
+  return count ? lift : 0
+}
+
 function ToastViewport({ className, onMouseEnter, onMouseMove, ...props }: ToastPrimitive.Viewport.Props) {
   const touchInput = useTouchInput()
+  const viewport = React.useRef<HTMLDivElement>(null)
+  const lift = useClearance(viewport)
   const unlessTouch = (handler: ((event: ViewportMouseEvent) => void) | undefined) => (event: ViewportMouseEvent) => {
     if (touchInput()) event.preventBaseUIHandler()
     handler?.(event)
   }
   return (
     <ToastPrimitive.Viewport
+      ref={viewport}
       data-slot="toast-viewport"
+      style={lift ? { translate: `0 ${-lift}px` } : undefined}
       onMouseEnter={unlessTouch(onMouseEnter)}
       onMouseMove={unlessTouch(onMouseMove)}
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-inset,0px)+--spacing(4))] z-overlay mx-auto w-auto max-w-sm rounded-2xl focus-ring sm:end-4 sm:start-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-inset,0px)+--spacing(4))] z-overlay mx-auto w-auto max-w-sm rounded-2xl transition-transform focus-ring sm:end-4 sm:start-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
@@ -97,7 +143,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn("text-sm font-medium", className)}
+      className={cn("line-clamp-4 text-sm font-medium wrap-anywhere", className)}
       {...props}
     />
   )
@@ -110,7 +156,7 @@ function ToastDescription({
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-sm wrap-anywhere text-muted-foreground", className)}
       {...props}
     />
   )

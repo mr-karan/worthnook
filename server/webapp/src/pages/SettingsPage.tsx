@@ -7,6 +7,7 @@ import { SALARY_DAY_MAX, SALARY_DAY_MIN, useUpdateSettings } from "@/api/setting
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/states";
+import { PayeeCombobox } from "@/components/TransactionFields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError, FieldGroup } from "@/components/ui/field";
@@ -15,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/hooks/useSession";
 import { api } from "@/lib/api";
+import { useFirstInvalid } from "@/lib/keepFocus";
+import { readTimezone, TIMEZONES } from "@/lib/timezones";
 import { cn } from "cn";
 import { MAX_PASSWORD_LENGTH } from "@/lib/loginFields";
 import { formatPeriodRange } from "./overview/periodDates";
@@ -24,6 +27,7 @@ import { AppearancePanel } from "./settings/AppearancePanel";
 import { AppsPanel } from "./settings/AppsPanel";
 import { AssistantPanel } from "./settings/AssistantPanel";
 import { BackupsPanel } from "./settings/BackupsPanel";
+import { DevicesPanel } from "./settings/DevicesPanel";
 import { HouseholdPanel } from "./settings/HouseholdPanel";
 import { ImportPanel } from "./settings/ImportPanel";
 import { NotificationsPanel } from "./settings/NotificationsPanel";
@@ -40,7 +44,7 @@ export function SettingsPage() {
   const ownerId = user?.role === "owner" && !data?.demo ? user.id : undefined;
   const showImport = data?.user?.role === "owner" && !data?.demo;
   const sections = [
-    { id: "ledger", label: "Ledger", content: <><LedgerPanel />{showImport && <ImportPanel userId={ownerId} />}<TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
+    { id: "ledger", label: "General", content: <><LedgerPanel />{showImport && <ImportPanel userId={ownerId} />}<TagsPanel />{ownerId && <BackupsPanel userId={ownerId} />}</> },
     { id: "appearance", label: "Appearance", content: <AppearancePanel /> },
     ...(ownerId ? [
       { id: "assistant", label: "Assistant", content: <AssistantPanel userId={ownerId} /> },
@@ -54,6 +58,7 @@ export function SettingsPage() {
     { id: "security", label: "Security", content: <>
       <AccountPanel />
       {user && <SecurityPanel userId={user.id} hasPassword={data?.hasPassword !== false} />}
+      {user && !data?.demo && <DevicesPanel userId={user.id} />}
       {user && !data?.demo && <OfflinePanel userId={user.id} username={user.username} />}
     </> },
   ];
@@ -70,7 +75,7 @@ export function SettingsPage() {
         </Link>)}
       </nav>
       <div className="flex min-w-0 flex-col gap-4">
-        {data?.authenticated === false && <Link className="text-primary underline" to="/login" state={{ from: "/settings" }}>Sign in to manage access</Link>}
+        {data?.authenticated === false && <Link className="text-primary underline" to="/login" state={{ from: "/settings" }}>Log in to manage access</Link>}
         {data?.authenticated === false && current.id === "security" ? null : current.content}
       </div>
     </div>
@@ -108,14 +113,15 @@ function LedgerPanel() {
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState("");
 
-  useEffect(() => {
-    if (!status.data) return;
-    setDay(String(status.data.salaryDay));
-    setTimezone(status.data.timezone);
-    setCurrency(status.data.currencyCode);
-  }, [status.data]);
+  // Each on its own, so what somebody else saves reaches this form without clearing what is typed in another field.
+  const member = status.data?.authenticated !== false && status.data?.user?.role === "member";
+  const { salaryDay: savedDay, timezone: savedTimezone, currencyCode: savedCurrency } = status.data ?? {};
+  useEffect(() => { if (savedDay !== undefined) setDay(String(savedDay)); }, [savedDay]);
+  useEffect(() => { if (savedTimezone !== undefined) setTimezone(savedTimezone); }, [savedTimezone]);
+  useEffect(() => { if (savedCurrency !== undefined) setCurrency(savedCurrency); }, [savedCurrency]);
 
   const salaryDay = parseSalaryDay(day);
+  const { form, focusInvalid } = useFirstInvalid();
   const [previewDay, setPreviewDay] = useState<number | null>(null);
   useEffect(() => {
     const timer = setTimeout(() => setPreviewDay(salaryDay), 250);
@@ -123,14 +129,15 @@ function LedgerPanel() {
   }, [salaryDay]);
   const preview = useMonthPreview(previewDay === salaryDay && salaryDay !== status.data?.salaryDay ? salaryDay : null);
   const dayError = submitted && salaryDay === null ? `Enter a whole number from ${SALARY_DAY_MIN} to ${SALARY_DAY_MAX}.` : "";
-  const timezoneError = submitted && !timezone.trim() ? "Enter a timezone such as Asia/Kolkata." : "";
+  const zone = readTimezone(timezone);
+  const timezoneError = submitted && !zone ? "Choose a timezone from the list, such as Europe/London." : "";
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setSubmitted(true);
     setFailure("");
-    if (salaryDay === null || !timezone.trim()) return;
-    save.mutate({ salaryDay, timezone: timezone.trim(), ...(status.data?.currencyLocked ? {} : { currencyCode: currency }) }, {
+    if (salaryDay === null || !zone) return focusInvalid();
+    save.mutate({ salaryDay, timezone: zone, ...(status.data?.currencyLocked ? {} : { currencyCode: currency }) }, {
       onSuccess: () => {
         setSubmitted(false);
         toast.add({ title: "Settings saved.", type: "success" });
@@ -142,14 +149,24 @@ function LedgerPanel() {
   return (
     <Card aria-labelledby="ledger-heading">
       <CardHeader>
-        <CardTitle><h2 id="ledger-heading">Ledger</h2></CardTitle>
+        <CardTitle><h2 id="ledger-heading">General</h2></CardTitle>
       </CardHeader>
       {status.isPending ? (
         <CardContent><Skeleton role="status" aria-label="Loading settings" className="h-24 w-full" /></CardContent>
       ) : status.isLoadingError ? (
         <CardContent><ErrorState title="Could not load the settings." message={status.error.message} onRetry={() => void status.refetch()} /></CardContent>
+      ) : member ? (
+        <CardContent>
+          <FieldGroup>
+            <p className="text-sm text-muted-foreground">Month start, timezone and currency apply to everyone in the household. Only an owner can change them.</p>
+            {([["Month starts on", `Day ${savedDay}`], ["Timezone", savedTimezone], ["Currency", savedCurrency]] as const).map(([label, value], index) =>
+              <SettingsField key={label} id={`ledger-${index}`} label={label} staticLabel>
+                <p aria-labelledby={`ledger-${index}-label`} className="wrap-anywhere md:py-2">{value}</p>
+              </SettingsField>)}
+          </FieldGroup>
+        </CardContent>
       ) : (
-        <form aria-labelledby="ledger-heading" onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <form ref={form} aria-labelledby="ledger-heading" onSubmit={submit} noValidate className="flex flex-col gap-6">
           <CardContent>
             <FieldGroup>
               <SettingsField id="month-start-day" label="Month starts on" hint="Choose a day from 1 to 28." error={dayError}>
@@ -166,9 +183,9 @@ function LedgerPanel() {
                     </div> : null
                 ) : null}
               </SettingsField>
-              <SettingsField id="timezone" label="Timezone" hint="Use a name such as Asia/Kolkata." error={timezoneError}>
-                <Input id="timezone" value={timezone} autoCapitalize="none" spellCheck={false} onChange={(e) => setTimezone(e.target.value)}
-                  aria-invalid={!!timezoneError || undefined} />
+              <SettingsField id="timezone" label="Timezone" hint="Type your city, or a large one near it." error={timezoneError}>
+                <PayeeCombobox id="timezone" value={timezone} onChange={setTimezone} options={TIMEZONES}
+                  placeholder="Europe/London" listLabel="Timezones" />
               </SettingsField>
               {status.data.currencyLocked ? (
                 <SettingsField id="currency" label="Currency" staticLabel hint="Locked, because your amounts are in it.">
@@ -230,6 +247,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState("");
   const [saved, setSaved] = useState(false);
+  const { form, focusInvalid } = useFirstInvalid();
   const [open, setOpen] = useState(!!status.data?.recoverySession);
   const currentError = !reset && !currentPassword ? "Enter your current password." : "";
   const newError = !newPassword ? "Enter a new password."
@@ -241,7 +259,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
     setSubmitted(true);
     setSaved(false);
     setFailure("");
-    if (currentError || newError || confirmationError) return;
+    if (currentError || newError || confirmationError) return focusInvalid();
     setPending(true);
     try {
       await authApi.changePassword(reset ? undefined : currentPassword, newPassword);
@@ -260,7 +278,7 @@ function ChangePasswordForm({ username, loggingOut, onLogOut }: { username: stri
   }
 
   return (
-    <form aria-labelledby="login-heading" onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
+    <form ref={form} aria-labelledby="login-heading" onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
       <CardContent>
         <FieldGroup>
           <SettingsField id="login-username" label="Username" staticLabel>

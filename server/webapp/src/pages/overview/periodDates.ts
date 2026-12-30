@@ -1,9 +1,7 @@
-import { iso, parseIsoDate } from "@/lib/dates";
+import { fullDate, iso, parseIsoDate } from "@/lib/dates";
 import { formatRegisterDate } from "@/pages/transactions/filters";
 
-export function formatPeriodDate(date: string): string {
-  return formatRegisterDate(date, { day: "numeric", month: "short", year: "numeric" });
-}
+export const formatPeriodDate = fullDate;
 
 export function formatPeriodRange(startDate: string, endDate: string): string {
   const start = startDate.slice(0, 4) === endDate.slice(0, 4)

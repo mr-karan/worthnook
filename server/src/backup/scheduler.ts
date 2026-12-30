@@ -1,4 +1,8 @@
+import { sql } from "drizzle-orm";
+
 import type { BackupSchedule } from "../config.ts";
+import type { Db } from "../db/index.ts";
+import { accounts, changes, users } from "../db/schema.ts";
 import { log } from "../log.ts";
 import { createOnlineBackup, readBackupPointer } from "./online_backup.ts";
 import { pruneGenerations } from "./retention.ts";
@@ -10,10 +14,22 @@ export interface BackupScheduler {
   stop(): Promise<void>;
 }
 
+/** The last scheduled backup's failure, until one succeeds. Shared, so a changed schedule does not forget it. */
+export interface BackupStatus {
+  failure: { at: number; reason: string } | null;
+}
+
+/** A server nobody has set up yet. Its empty backup would be the newest in the list just when an older ledger is being moved in. */
+export function nothingToBackUp(db: Db): boolean {
+  return ![users, accounts, changes].some(table => db.select({ one: sql`1` }).from(table).limit(1).get());
+}
+
 /** A due backup waits this long after boot so it does not compete with startup migrations. */
 export const STARTUP_DELAY_MS = 30_000;
 
 const HOUR_MS = 60 * 60 * 1000;
+/** How soon to look again after skipping. */
+const SKIP_DELAY_MS = 10 * 60 * 1000;
 
 const unrefTimer: SetTimer = (callback, delayMs) => {
   const timer = setTimeout(callback, delayMs);
@@ -25,6 +41,9 @@ const unrefTimer: SetTimer = (callback, delayMs) => {
 export async function startBackupScheduler(options: {
   dbPath: string;
   schedule: BackupSchedule;
+  status?: BackupStatus;
+  /** Asked before each run. */
+  skip?: () => boolean;
   now?: () => Date;
   setTimer?: SetTimer;
 }): Promise<BackupScheduler> {
@@ -41,6 +60,7 @@ export async function startBackupScheduler(options: {
     if (stopped) return;
     cancel = setTimer(() => {
       cancel = null;
+      if (options.skip?.()) return arm(SKIP_DELAY_MS);
       running = runBackup().finally(() => {
         running = null;
         arm(intervalMs);
@@ -59,13 +79,15 @@ export async function startBackupScheduler(options: {
         now,
       });
       generation = manifest.generation;
+      if (options.status) options.status.failure = null;
       log.info("backup_succeeded", {
         generation,
         bytes: manifest.databases.reduce((sum, db) => sum + db.bytes, 0),
         durationMs: Math.round(performance.now() - startedAt),
       });
     } catch (error) {
-      log.error("backup_failed", { err: errorMessage(error) });
+      log.error("backup_failed", { dir: schedule.dir, err: errorMessage(error) });
+      if (options.status) options.status.failure = { at: now().getTime(), reason: failureReason(error, schedule.dir) };
       return;
     }
     try {
@@ -109,6 +131,14 @@ export async function startBackupScheduler(options: {
       await running;
     },
   };
+}
+
+/** What an owner can do about it. The log has the rest. */
+function failureReason(error: unknown, dir: string): string {
+  const code = String((error as { code?: unknown } | null)?.code ?? "");
+  if (/^(EACCES|EPERM|EROFS)$/.test(code)) return `Worthnook can't write to ${dir}.`;
+  if (code === "ENOSPC" || /disk is full/.test(errorMessage(error))) return "The server's disk is full.";
+  return "The server's log says why.";
 }
 
 function errorMessage(error: unknown): string {

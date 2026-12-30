@@ -3,6 +3,8 @@ import { useMemo } from "react";
 
 import { api, ApiError } from "@/lib/api";
 import type { DateRange } from "@/lib/dates";
+import { changedElsewhere, clashes } from "@/lib/conflict";
+import { withReconciled } from "@/lib/reconciled";
 import { sameTags } from "@/lib/tags";
 import type { Transaction } from "@/lib/types";
 
@@ -21,13 +23,13 @@ export function useTransaction(id: string | null) {
   });
 }
 
-/** The name of the agent that added it with access to add expenses only, or null. */
+/** Who added it: a person, or the name of an agent with access to add expenses only. */
 export const useAddedBy = (id: string, enabled: boolean) => useQuery({
   queryKey: [LEDGER, "transaction", id],
   enabled,
   retry: false,
   queryFn: ({ signal }) => api.get<{ transaction: Transaction; addedBy: string | null }>(`/api/v1/transactions/${encodeURIComponent(id)}`, signal),
-  select: (d) => d.addedBy,
+  select: ({ transaction: { createdByUserId = null, createdByName = null }, addedBy }) => ({ createdByUserId, createdByName, addedBy }),
 });
 
 /** The server's figures for the whole filtered window, never a sum of a loaded page. */
@@ -96,6 +98,17 @@ export const useSearchCount = (search: string, enabled: boolean) => useQuery({
   select: (d) => d.totals?.entryCount,
 });
 
+/** Money spent from these accounts up to a date without a category: how much, and in how many transactions. */
+export const useUncategorisedSpending = (accountIds: string[], endDate: string, enabled: boolean) => {
+  const search = new URLSearchParams([["startDate", "1900-01-01"], ["endDate", endDate], ["uncategorised", "true"], ["filterFlow", "out"], ...accountIds.map((id) => ["accountId", id])]).toString();
+  return useQuery({
+    queryKey: [LEDGER, "transaction-count", search],
+    enabled: enabled && accountIds.length > 0,
+    queryFn: ({ signal }) => api.get<TransactionSearchResponse>(`/api/v1/transactions/search?${search}&totals=register&limit=1`, signal),
+    select: (d) => d.totals,
+  });
+};
+
 export const transactionPagesQuery = (range: DateRange, filters: string, search?: string, metric?: string) =>
   infiniteQueryOptions({
     queryKey: [LEDGER, "transaction-search", range, filters, search, metric],
@@ -115,12 +128,12 @@ export function useTransactionPages(range: DateRange, filters: string, query?: s
 /** Whether the register on screen is loading or refreshing. */
 export const useRegisterBusy = () => useIsFetching({ queryKey: [LEDGER, "transaction-search"], type: "active" }) > 0;
 
-export type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[] };
+export type NewTransaction = Pick<Transaction, "id" | "accountId" | "amountCents" | "date" | "occurredAt" | "categoryId" | "payeeName" | "notes" | "transferAccountId"> & { tags?: string[]; cleared?: boolean };
 
 // A phone with no way home gets no answer at all. Sending again is safe, because the ID stays the same.
 const CREATE_TIMEOUT_MS = 20_000;
 const postTransaction = (body: NewTransaction, timeout = CREATE_TIMEOUT_MS) =>
-  api.post<{ transaction: Transaction }>("/api/v1/transactions", body, timeout);
+  api.post<{ transaction: Transaction; changeId: number | null }>("/api/v1/transactions", body, timeout);
 
 export const SAVED_DIFFERENTLY = "saved_differently";
 
@@ -136,7 +149,7 @@ export async function createTransaction(body: NewTransaction, timeout?: number) 
     if (Object.entries(fields).some(([key, value]) => transaction[key as keyof typeof fields] !== value) || !sameTags(tags, transaction.tags)) {
       throw new ApiError("An earlier version was already saved. Check Activity before editing it.", 409, { code: SAVED_DIFFERENTLY });
     }
-    return { transaction };
+    return { transaction, changeId: null };
   }
 }
 
@@ -148,7 +161,7 @@ export function useCreateTransaction(timeout?: number) {
   });
 }
 
-// The server's limit for one bulk update (server/src/routes/transactions.ts).
+// How many one request sets. The server takes more, but a refusal then only holds back its own batch.
 export const BULK_UPDATE_MAX = 200;
 
 export const setCategory = ({ ids, categoryId }: { ids: string[]; categoryId: string | null }) => bulkUpdate(ids, { categoryId });
@@ -174,6 +187,31 @@ export function useBulkSetCategory() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: setCategory,
+    onSettled: () => invalidateLedger(client),
+  });
+}
+
+/** The most the server takes in one bulk change. */
+const BULK_CHANGE_MAX = 2000;
+export type BulkChange = { cleared: boolean } | { payeeName: string } | { accountId: string } | "delete";
+
+/** Changes or deletes all of them in one undoable change, or none. */
+export function useBulkChange() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, change }: { ids: string[]; change: BulkChange }) => {
+      if (ids.length > BULK_CHANGE_MAX) throw new Error(`Select at most ${BULK_CHANGE_MAX.toLocaleString()} transactions at a time.`);
+      const [path, body] = change === "delete" ? ["bulk-delete", {}] : ["bulk-update", { patch: change }];
+      try {
+        return await withReconciled((changeReconciled) => api.post<{ changeId: number | null; dueAgain?: DueAgain[] }>(
+          `/api/v1/transactions/${path}`, { transactionIds: ids, ...body, ...(changeReconciled && { changeReconciled }) }), ids.length > 1);
+      } catch (error) {
+        if (error instanceof ApiError && error.details?.code === "transaction_not_found") {
+          throw new Error("Some of these were deleted meanwhile. Nothing was changed. Select them again.");
+        }
+        throw error;
+      }
+    },
     onSettled: () => invalidateLedger(client),
   });
 }
@@ -204,11 +242,31 @@ export function useTagMatching() {
   });
 }
 
+interface TransactionEdit {
+  id: string;
+  patch: TransactionUpdate;
+  /** The entry the edit started from. With it, a change someone else made to the same field meanwhile stops the save. */
+  base?: Transaction;
+}
+
+async function saveEdit({ id, patch, base }: TransactionEdit) {
+  for (let seen = base; ;) {
+    try {
+      return await withReconciled((changeReconciled) => api.patch<{ transaction: Transaction; changeId: number | null }>(
+        `/api/v1/transactions/${id}`, { ...patch, ...(seen && { expectedUpdatedAt: seen.updatedAt }), ...(changeReconciled && { changeReconciled }) }));
+    } catch (error) {
+      const now = changedElsewhere(error)?.transaction;
+      if (!seen || !now || clashes(patch, seen, now).length) throw error;
+      // They changed something else, which this edit leaves alone.
+      seen = now;
+    }
+  }
+}
+
 export function useUpdateTransaction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { id: string; patch: TransactionUpdate }) =>
-      api.patch<{ transaction: Transaction }>(`/api/v1/transactions/${vars.id}`, vars.patch),
+    mutationFn: saveEdit,
     // Show the row the server confirmed now. Totals keep the server's last figures until the refresh, which reads every loaded page.
     onSuccess: ({ transaction: saved }) => {
       const confirm = (rows: Transaction[]) => rows.map((row) => (row.id === saved.id ? saved : row));
@@ -221,10 +279,22 @@ export function useUpdateTransaction() {
   });
 }
 
+/** A bill that deleting its latest payment makes due again. */
+export interface DueAgain { billId: string; name: string; dueDate: string }
+
+export const useDeletePreview = (id: string, enabled: boolean) => useQuery({
+  queryKey: [LEDGER, "delete-preview", id],
+  enabled,
+  retry: false,
+  queryFn: ({ signal }) => api.get<{ dueAgain: DueAgain[] }>(`/api/v1/transactions/${encodeURIComponent(id)}/delete-preview`, signal),
+  select: (d) => d.dueAgain,
+});
+
 export function useDeleteTransaction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.del<{ deleted: boolean; id: string; removedIds: string[]; changeId: number | null }>(`/api/v1/transactions/${id}`),
+    mutationFn: (id: string) => withReconciled((confirmed) => api.del<{ deleted: boolean; id: string; removedIds: string[]; changeId: number | null; dueAgain?: DueAgain[] }>(
+      `/api/v1/transactions/${id}${confirmed ? "?changeReconciled=true" : ""}`)),
     onSuccess: () => invalidateLedger(client),
   });
 }

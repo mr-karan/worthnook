@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileChartColumn, Plus } from "lucide-react";
 
 import { useAccounts } from "@/api/accounts";
-import { useBootstrap } from "@/api/ledger";
+import { useMembers } from "@/api/household";
+import { namedCategories, useBootstrap } from "@/api/ledger";
 import { type GoneFilter, type SavedReport, savedReportsQuery, useDeleteReport, useSavedReport } from "@/api/savedReports";
 import { Figure } from "@/components/Figure";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -28,17 +29,20 @@ const NEW = "/transactions?range=all";
 function useFilterNames() {
   const boot = useBootstrap();
   const accounts = useAccounts();
+  const { personName } = useMembers();
   if (!boot.data) return null;
   const accountNames = new Map((accounts.data ?? boot.data.accounts).map((a) => [a.id, a.name]));
-  const categoryNames = new Map(boot.data.categories.map((c) => [c.id, c.name]));
+  const categoryNames = new Map(namedCategories(boot.data).map((c) => [c.id, c.name]));
   return ({ report, gone }: { report: SavedReport; gone: GoneFilter[] }, most?: number) => {
     const goneName = (value: string) => { const name = gone.find((row) => row.value === value)?.name; return name ? `${name} (deleted)` : "deleted"; };
-    return describeFilters(report.filters, (value) => accountNames.get(value) ?? goneName(value), (value) => categoryNames.get(value) ?? goneName(value), most);
+    return describeFilters(report.filters, (value) => accountNames.get(value) ?? goneName(value), (value) => categoryNames.get(value) ?? goneName(value),
+      personName, most);
   };
 }
 
-/** Its part of the total. Never a flat 0% or 100% for a part that is not. */
+/** Its part of all spending before net refunds. Never a flat 0% or 100% for a part that is not. */
 function share(cents: number, total: number): string | null {
+  if (cents < 0) return "Net refund";
   if (total <= 0) return null;
   const percent = cents / total * 100, rounded = Math.round(percent);
   if (percent > 0 && rounded === 0) return "<1%";
@@ -83,6 +87,7 @@ function List() {
 function goneSentence({ filter, name }: GoneFilter): string {
   if (filter === "tag" || filter === "excludeTag") return `No transaction has the tag ${name} any more.`;
   if (filter === "filterPayee") return `No transaction has the payee ${name} any more.`;
+  if (filter === "createdBy") return "Somebody in this filter has left the household and has no entries.";
   const kind = filter === "accountId" ? "account" : "category";
   return name ? `The ${kind} ${name} was deleted.` : `One ${kind} was deleted.`;
 }
@@ -105,6 +110,7 @@ function Report({ id }: { id: string }) {
   const oneCategory = totals?.categories.length === 1 ? totals.categories[0]!.name : null;
   const onePayee = totals?.payees.length === 1;
   // Both lists open to the same length, so neither column runs far past the other.
+  const spent = totals?.categories.reduce((sum, row) => sum + Math.max(0, row.spendingCents), 0) ?? 0;
   const show = totals ? Math.min(8, Math.max(5, Math.min(totals.categories.length, onePayee ? totals.largest.length : totals.payees.length))) : 5;
 
   return <>
@@ -159,7 +165,7 @@ function Report({ id }: { id: string }) {
         {totals.periods.length > 1 ? <SpendingColumns byDay={byDay} columns={totals.periods.map((row) => ({ ...row, to: row.count ? url(row) : null }))} /> : null}
         <div className={cn("grid items-start gap-4", !oneCategory && "@3xl/page:grid-cols-2")}>
           {oneCategory ? null : <Ranking title="Categories" show={show} column={roundedColumn} rows={totals.categories.map((row) => ({
-            name: row.name, cents: row.spendingCents, detail: share(row.spendingCents, totals.spendingCents), to: url({ categoryId: row.categoryId }),
+            name: row.name, cents: row.spendingCents, detail: share(row.spendingCents, spent), to: url({ categoryId: row.categoryId }),
           }))} />}
           {onePayee ? <Ranking title="Largest payments" show={show} column={roundedColumn} rows={totals.largest.map((row) => ({
             name: `${formatPeriodDate(row.date)} · ${row.payeeName || "No merchant"}`, cents: -row.amountCents, to: url({ transaction: row.id }),

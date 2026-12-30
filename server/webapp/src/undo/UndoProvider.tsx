@@ -16,7 +16,9 @@ import { useSession } from "@/hooks/useSession";
 import { useQueryClient } from "@tanstack/react-query";
 import { bootstrapQuery, invalidateLedger } from "@/api/ledger";
 import { api, ApiError } from "@/lib/api";
+import { ReconciledConfirm } from "@/components/ReconciledConfirm";
 import { toast } from "@/components/ui/toast";
+import { focusPage } from "@/lib/keepFocus";
 import { parseUndoRefusal, UndoRefusalLinks } from "./UndoRefusal";
 
 const MAX_ENTRIES = 25;
@@ -44,6 +46,8 @@ export interface TrackTxnEdit {
 export interface TrackChange {
   changeId: number;
   label: string;
+  /** What the message says, when it is more than the label. */
+  title?: string;
 }
 
 type UndoEntry =
@@ -58,7 +62,8 @@ interface UndoState {
   trackPlan: (info: { undo: ApplyInput; label: string }) => void;
   trackTxnCategory: (info: TrackTxnCategory) => void;
   trackTxnEdit: (info: TrackTxnEdit) => void;
-  trackChange: (info: TrackChange) => void;
+  /** Returns the message's ID, so more can be added to it. */
+  trackChange: (info: TrackChange) => string | null;
 }
 
 const UndoContext = createContext<UndoState | null>(null);
@@ -114,6 +119,8 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     const request = {};
     inFlightRef.current = request;
     const top = stack[0];
+    // The button in the message is about to go.
+    if (document.activeElement?.closest('[data-slot="toast"]')) focusPage();
     dismissFeedback();
     try {
       await runInverse(top);
@@ -182,15 +189,16 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   const push = useCallback(
     (entry: UndoEntry) => {
-      if (session.kind !== "signedIn" || sessionRef.current !== session) return;
+      if (session.kind !== "signedIn" || sessionRef.current !== session) return null;
       entriesRef.current = [entry, ...entriesRef.current].slice(0, MAX_ENTRIES);
       dismissFeedback();
       feedbackId.current = toast.add({
-        title: entry.label,
+        title: entry.kind === "change" ? entry.title ?? entry.label : entry.label,
         type: "success",
-        timeout: 6000,
+        timeout: 10_000,
         actionProps: { children: "Undo", onClick: () => void undoRef.current() },
       });
+      return feedbackId.current;
     },
     [dismissFeedback, session],
   );
@@ -209,6 +217,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   return (
     <UndoContext.Provider value={value}>
       {children}
+      <ReconciledConfirm />
     </UndoContext.Provider>
   );
 }

@@ -2,6 +2,7 @@ import { eq, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { insertAdjustment } from "../accounts/adjustment.ts";
 import { withBalances } from "../accounts/balances.ts";
 import type { AppEnv } from "../app.ts";
 import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
@@ -14,10 +15,12 @@ import {
   transactions,
 } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
+import { householdToday } from "../ledger/settings.ts";
 import { saveCardEnvelope } from "../repos/budget.ts";
 import { hasBudgetHistory, removeCategory } from "../repos/categories.ts";
-import { newId, recordCommand } from "../repos/command.ts";
+import { newId, recordChange, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
+import { refuseReconciled } from "../transactions/reconciled.ts";
 import { createdJson, moneyField, nameField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
@@ -43,6 +46,8 @@ const patchSchema = z.strictObject({
   last4: last4Field.optional(),
   openingBalanceCents: moneyField.optional(),
   archived: z.boolean().optional(),
+  adjustmentCents: moneyField.optional()
+    .describe("Only when archiving an account that still holds money: the entry that brings its balance to 0, as given by the account_not_empty refusal."),
   sortOrder: z.number().int().optional(),
   statementDay: billingDayField.optional(),
   paymentDueDay: billingDayField.optional(),
@@ -50,30 +55,37 @@ const patchSchema = z.strictObject({
 
 function accountWithBalance(db: Db, id: string) {
   const row = db.select().from(accounts).where(eq(accounts.id, id)).get();
-  if (!row) throw new DomainError(`Account not found: ${id}`, 404, "account_not_found");
-  return withBalances(db, [row])[0]!;
+  if (!row) throw new DomainError("This account was deleted.", 404, "account_not_found");
+  return withBalances(db, [row], householdToday(db))[0]!;
 }
 
 export const accountsRouter = new Hono<AppEnv>();
 
 operation(accountsRouter, "GET", "/", "list_accounts",
-  "List accounts and current balances, including archived accounts.", null, (c) => {
+  "List accounts, including archived ones, with their balances today. upcomingBalanceCents also counts entries dated later.", null, (c) => {
   const db = c.get("db");
   const rows = db.select().from(accounts).orderBy(accounts.sortOrder, accounts.createdAt).all();
-  return c.json({ accounts: withBalances(db, rows) });
+  return c.json({ accounts: withBalances(db, rows, householdToday(db)) });
 });
 
 operation(accountsRouter, "GET", "/:id", "get_account",
   "Read one account with its current balance.", null, (c) => c.json({ account: accountWithBalance(c.get("db"), c.req.param("id")) }));
 
 operation(accountsRouter, "POST", "/", "create_account",
-  "Create a cash, bank or credit card account. Opening balance uses signed minor units.", createSchema, (c, parsed) => {
+  "Create a cash, bank or credit card account. Opening balance uses signed minor units. Send an id to retry safely.",
+  createSchema.extend({ id: z.uuid().optional() }), (c, parsed) => {
   const db = c.get("db");
-  const id = newId();
+  const id = parsed.id ?? newId();
   recordCommand(db, (tx) => {
+    // A double click or a retry finds the account it already made.
+    const existing = parsed.id && tx.select().from(accounts).where(eq(accounts.id, id)).get();
+    if (existing) {
+      if (Object.entries(parsed).every(([field, value]) => (existing[field as keyof typeof existing] ?? null) === (value ?? null))) return;
+      throw new DomainError("This account was already added. Close this and edit it instead.", 409, "account_exists");
+    }
     tx.insert(accounts).values({
-      id,
       ...parsed,
+      id,
       last4: parsed.last4 ?? null,
       statementDay: parsed.statementDay ?? null,
       paymentDueDay: parsed.paymentDueDay ?? null,
@@ -84,14 +96,26 @@ operation(accountsRouter, "POST", "/", "create_account",
 });
 
 operation(accountsRouter, "PATCH", "/:id", "update_account",
-  "Edit an account or archive it without removing transactions.", patchSchema, (c, partial) => {
+  "Edit an account or archive it without removing transactions. Its balance must be 0 to archive it, counting entries dated later.", patchSchema, (c, { adjustmentCents, ...partial }) => {
   const db = c.get("db");
   const id = c.req.param("id");
-  recordCommand(db, (tx) => {
+  const { changeId } = recordChange(db, (tx) => {
     const existing = tx.select().from(accounts).where(eq(accounts.id, id)).get();
     if (!existing) throw new DomainError("Account not found", 404, "account_not_found");
-    if (!Object.keys(partial).length) return;
     const next = { ...existing, ...partial };
+    if (adjustmentCents !== undefined && (existing.archived || !next.archived)) {
+      throw new DomainError("An adjustment only goes with archiving an account.", 400, "invalid_adjustment");
+    }
+    if (!Object.keys(partial).length) return;
+    if (next.archived && !existing.archived) {
+      const { upcomingBalanceCents } = withBalances(tx, [next])[0]!;
+      const needed = 0 - upcomingBalanceCents;
+      if ((adjustmentCents ?? 0) !== needed) {
+        throw new DomainError(adjustmentCents === undefined ? "This account still holds money. Bring its balance to 0 before you archive it."
+          : "This account’s balance changed. Check it and try again.", 409, "account_not_empty", { adjustmentCents: needed });
+      }
+      if (needed) insertAdjustment(tx, id, needed, householdToday(tx));
+    }
     if (existing.kind === "credit_card" && next.kind !== "credit_card") {
       const envelopeId = canonicalCreditCardPaymentCategoryId(id);
       const used = tx.select({ id: transactions.id }).from(transactions)
@@ -104,19 +128,24 @@ operation(accountsRouter, "PATCH", "/:id", "update_account",
     tx.update(accounts).set(partial).where(eq(accounts.id, id)).run();
     if (next.kind === "credit_card") saveCardEnvelope(tx, next);
   });
-  return c.json({ account: accountWithBalance(db, id) });
+  return c.json({ account: accountWithBalance(db, id), changeId });
 });
 
 /** Removes the account's rows, the other leg of each of its transfers, its bills and, for a card, its payment envelope. */
 operation(accountsRouter, "DELETE", "/:id", "delete_account",
-  "Permanently delete an account, its transactions, transfer counterparts and linked bills.", null, (c) => {
+  "Permanently delete an account, its transactions, transfer counterparts and linked bills.",
+  z.strictObject({ changeReconciled: z.enum(["true", "false"]).optional()
+    .describe("true to go ahead even if it removes the other side of a transfer from a balance already reconciled in another account") }), (c, input) => {
   const db = c.get("db");
   const id = c.req.param("id");
   if (!db.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, id)).get()) {
     throw new DomainError("Account not found", 404, "account_not_found");
   }
   const paymentCategoryId = canonicalCreditCardPaymentCategoryId(id);
-  recordCommand(db, (tx) => {
+  const { changeId } = recordChange(db, (tx) => {
+    for (const leg of tx.select().from(transactions).where(eq(transactions.transferAccountId, id)).all()) {
+      refuseReconciled(leg, null, input.changeReconciled === "true");
+    }
     tx.delete(transactions).where(or(eq(transactions.accountId, id), eq(transactions.transferAccountId, id))).run();
     const ownedBills = tx.select({ id: recurrences.id }).from(recurrences).where(eq(recurrences.accountId, id));
     tx.update(transactions).set({ recurrenceId: null, updatedAt: nowMs() }).where(inArray(transactions.recurrenceId, ownedBills)).run();
@@ -124,5 +153,5 @@ operation(accountsRouter, "DELETE", "/:id", "delete_account",
     removeCategory(tx, paymentCategoryId);
     tx.delete(accounts).where(eq(accounts.id, id)).run();
   });
-  return c.json({ deleted: true, id });
+  return c.json({ deleted: true, id, changeId });
 });
