@@ -86,7 +86,8 @@ webRouter.use(
   }),
 );
 
-webRouter.get("/app/invite/:token", c => {
+// Links made before 0.17.0 carry the token in the path.
+webRouter.on("GET", ["/app/invite", "/app/invite/:token"], c => {
   c.header("Cache-Control", "no-store");
   c.header("Referrer-Policy", "no-referrer");
   return c.html(spaIndex());

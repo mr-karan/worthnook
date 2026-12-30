@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { useDocumentTitle } from "@/components/shell/documentTitle";
@@ -48,8 +48,10 @@ type Invite = { valid: true; role: string; invitedBy: string } | { valid: false;
 type OpenInvite = Extract<Invite, { valid: true }> & { token: string };
 
 export function InviteAcceptPage() {
+  // Links from before 0.17.0 have the token in the path.
   const { token } = useParams();
-  return <Invitation key={token} token={token!} />;
+  const hash = useLocation().hash.slice(1);
+  return <Invitation key={token ?? hash} token={token ?? (hash || "none")} />;
 }
 
 function Invitation({ token }: { token: string }) {
@@ -59,10 +61,9 @@ function Invitation({ token }: { token: string }) {
   const { session } = useSession();
   useDocumentTitle("Join Worthnook");
   useEffect(() => {
-    const controller = new AbortController();
-    api.get<Invite>("/api/v1/auth/invites/" + encodeURIComponent(token), controller.signal)
-      .then(setInvite).catch(() => { if (!controller.signal.aborted) setFailed(true); });
-    return () => controller.abort();
+    let left = false;
+    api.post<Invite>("/api/v1/auth/invites/check", { token }).then(result => { if (!left) setInvite(result); }, () => { if (!left) setFailed(true); });
+    return () => { left = true; };
   }, [token, attempt]);
   if (invite?.valid === false && invite.reason === "used" && session.kind === "signedIn") {
     return <main id="main-content" className="m-auto flex max-w-md flex-col items-start gap-4 p-6">

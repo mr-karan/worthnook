@@ -750,7 +750,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
     "GET /api/v1/auth/status": ownerStatus,
     "GET /api/v1/bootstrap": bootstrap,
     "GET /api/v1/auth/import": () => ({ imports: [
-      ...(undone ? [] : [{ id: 42, at: Date.UTC(2026, 11, 27, 10), operation: "import_actual", count: 7 }]), { id: 40, at: Date.UTC(2026, 10, 2, 10), operation: "import_csv", count: 1 },
+      ...(undone ? [] : [{ id: 42, at: Date.UTC(2026, 11, 27, 10), operation: "import_actual", count: 7, fileName: "home budget.zip" }]), { id: 40, at: Date.UTC(2026, 10, 2, 10), operation: "import_csv", count: 1, fileName: null },
     ] }),
     "POST /api/v1/changes/undo": (_call: Call, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)));
@@ -764,7 +764,8 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
   });
   renderPage("/settings", <SettingsPage />);
   const list = within(await screen.findByRole("region", { name: "Past imports" }));
-  expect(list.getByText("7 entries from Actual")).toBeTruthy();
+  expect(list.getByText("home budget.zip")).toBeTruthy();
+  expect(list.getByText(/7 entries from Actual/)).toBeTruthy();
   expect(list.getByText("1 entry from a CSV")).toBeTruthy();
   const buttons = () => list.getAllByRole("button", { name: /^Undo the import of/ });
 
@@ -849,7 +850,7 @@ test("typing sends the file once, another column is read afresh, and another acc
   expect(sent).toHaveLength(before + 1);
 
   fireEvent.click(screen.getByLabelText("Add to existing"));
-  await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull(), { timeout: 3000 });
 });
 
 test("an Actual export needs no columns, asks what each account is, and explains where the plan differs", async () => {

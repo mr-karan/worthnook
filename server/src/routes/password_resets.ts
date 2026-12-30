@@ -5,9 +5,9 @@ import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
 import { publicOrigin } from "../auth/origin.ts";
-import { currentPassword, hashPassword, passwordField, userFields } from "../auth/owner.ts";
+import { currentPassword, hashPassword, passwordField, replaceCodes, userFields } from "../auth/owner.ts";
 import { assertLive, hashToken, reauthenticate, revokeSessions } from "../auth/sessions.ts";
-import { passwordResets, users } from "../db/schema.ts";
+import { passkeys, passwordResets, users } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { type DbOrTx, newId, notifyObservers } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
@@ -76,20 +76,22 @@ operation(passwordResetsRouter, "POST", "/password-reset/check", "check_password
   });
 
 operation(passwordResetsRouter, "POST", "/password-reset", "reset_password",
-  "Set a new password with a reset link and end that person's sessions.",
+  "Set a new password with a reset link. Ends that person's sessions, removes their passkeys and replaces their recovery codes.",
   z.strictObject({ token, newPassword: passwordField }), async (c, body) => {
     const db = c.get("db");
     if (!holder(db, body.token)) throw invalid(db, body.token);
     const passwordHash = await hashPassword(body.newPassword);
-    const username = db.transaction(tx => {
+    const done = db.transaction(tx => {
       const person = holder(tx, body.token);
       if (!person) throw invalid(tx, body.token);
       tx.update(passwordResets).set({ usedAt: nowMs() }).where(eq(passwordResets.id, person.resetId)).run();
       tx.update(users).set({ passwordHash, updatedAt: nowMs() }).where(eq(users.id, person.id)).run();
       revokeSessions(tx, person.id);
-      return person.username;
+      // Someone else may hold these, and only the person with the link should be able to log in now.
+      tx.delete(passkeys).where(eq(passkeys.userId, person.id)).run();
+      return { username: person.username, recoveryCodes: replaceCodes(tx, person.id) };
     }, { behavior: "immediate" });
     // Closes the pages of the sessions that ended.
     notifyObservers(db);
-    return c.json({ username });
+    return c.json(done);
   });

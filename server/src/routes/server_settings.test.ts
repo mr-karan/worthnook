@@ -150,8 +150,8 @@ test("bad settings are refused and nothing is saved", async () => {
 
 test("only an owner's own login reaches the settings", async () => {
   const { app, auth, get } = await household();
-  const invite = (await send(app, "POST", "/api/v1/auth/invites", {}, auth)).body.url.split("/").pop();
-  const member = bearer((await send(app, "POST", `/api/v1/auth/invites/${invite}/accept`, { username: "member", password: "fixture passphrase" })).body.token);
+  const invite = (await send(app, "POST", "/api/v1/auth/invites", {}, auth)).body.url.split("#")[1];
+  const member = bearer((await send(app, "POST", "/api/v1/auth/invites/accept", { token: invite, username: "member", password: "fixture passphrase" })).body.token);
   const agent = bearer((await send(app, "POST", "/api/v1/tokens", { name: "Agent", scope: "full" }, auth)).body.token);
   const { apiKey: _, ready: __, ...body } = await get();
   for (const who of [member, agent]) {

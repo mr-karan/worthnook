@@ -371,9 +371,13 @@ test("one assignment editor per category supports Enter, Shift+Enter and Escape 
   fireEvent.keyDown(rent, { key: "Enter" });
   await screen.findByText("Assignment refused");
   expect(screen.getByDisplayValue("23500")).toBe(document.activeElement);
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
   fireEvent.keyDown(rent, { key: "Enter" });
   const food = await screen.findByLabelText("Assigned to Dining out");
   expect(document.activeElement).toBe(food);
+  // A plain focus puts a box that is out of view in the middle of a phone screen, which looks like a jump.
+  expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+  focus.mockRestore();
   fireEvent.keyDown(food, { key: "Enter", shiftKey: true });
   const again = await screen.findByLabelText("Assigned to Rent");
   expect(document.activeElement).toBe(again);

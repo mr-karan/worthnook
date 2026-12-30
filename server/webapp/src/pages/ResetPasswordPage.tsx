@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 
 import { AUTH_STATUS_KEY } from "@/api/auth";
+import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { useDocumentTitle } from "@/components/shell/documentTitle";
 import { ErrorState } from "@/components/states";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -32,9 +33,9 @@ function Reset({ token }: { token: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState("");
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
+  const [codes, setCodes] = useState<string[]>();
   const { form, focusInvalid } = useFirstInvalid();
-  const title = done ? "Your password is changed" : "Set a new password";
+  const title = codes ? "Your password is changed" : "Set a new password";
   useDocumentTitle(title);
   useEffect(() => {
     let left = false;
@@ -50,8 +51,7 @@ function Reset({ token }: { token: string }) {
     if (passwordError(password) || confirmationError(password, confirmation)) return focusInvalid();
     setPending(true);
     try {
-      await api.post(PATH, { token, newPassword: password });
-      setDone(true);
+      setCodes((await api.post<{ recoveryCodes: string[] }>(PATH, { token, newPassword: password })).recoveryCodes);
       // This browser may have been logged in as the same person.
       void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
     } catch (error) {
@@ -66,11 +66,12 @@ function Reset({ token }: { token: string }) {
     <Card variant="surface">
       <CardHeader>
         <CardTitle><h1 className="display-title text-3xl">{title}</h1></CardTitle>
-        {check?.valid && !done && <CardDescription className="wrap-anywhere">For {check.name}. You’ll be logged out on every device.</CardDescription>}
+        {check?.valid && !codes && <CardDescription className="wrap-anywhere">For {check.name}. You’ll be logged out on every device. Your passkeys and old recovery codes stop working.</CardDescription>}
       </CardHeader>
       <CardContent>
-        {done && check?.valid ? <div className="flex flex-col items-start gap-4">
-          <p role="status">Log in with your new password.</p>
+        {codes && check?.valid ? <div className="flex flex-col items-start gap-4">
+          <p role="status">Log in with your new password. You can add a passkey again in Settings.</p>
+          <RecoveryCodes codes={codes} />
           <Link className={buttonVariants()} to="/login" state={{ username: check.username }}>Log in</Link>
         </div> : failed ? <ErrorState title="Could not check the reset link." message="Check your connection."
           onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} />

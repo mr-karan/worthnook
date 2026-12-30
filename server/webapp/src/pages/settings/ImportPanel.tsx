@@ -10,7 +10,7 @@ import { momentText } from "@/lib/dates";
 import { ExpandableList } from "../import/ExpandableList";
 import { AccessPanel, AccessRow, useAccessPanel } from "./AccessPanel";
 
-type PastImport = { id: number; at: number; operation: string; count: number };
+type PastImport = { id: number; at: number; operation: string; count: number; fileName: string | null };
 
 /** Without `userId`, login is off and nobody has signed in. */
 export function ImportPanel({ userId }: { userId?: string }) {
@@ -40,11 +40,11 @@ function PastImports({ userId }: { userId: string }) {
   };
   return <section aria-labelledby="past-imports" className="flex flex-col gap-3">
     <h3 id="past-imports" className="font-semibold">Past imports</h3>
-    <ExpandableList items={data.imports} keyOf={item => item.id} className="flex flex-col gap-3" renderItem={({ id, at, operation, count }) => {
+    <ExpandableList items={data.imports} keyOf={item => item.id} className="flex flex-col gap-3" renderItem={({ id, at, operation, count, fileName }) => {
       const when = momentText(at);
       return <div className="flex flex-col gap-2">
-        <AccessRow title={when} detail={`${count.toLocaleString()} ${count === 1 ? "entry" : "entries"} from ${operation === "import_actual" ? "Actual" : "a CSV"}`}>
-          <Button variant="outline" size="sm" disabled={busy} aria-label={`Undo the import of ${when}`} onClick={() => undo(id)}>
+        <AccessRow title={fileName ?? when} detail={`${fileName ? `${when} · ` : ""}${count.toLocaleString()} ${count === 1 ? "entry" : "entries"} from ${operation === "import_actual" ? "Actual" : "a CSV"}`}>
+          <Button variant="outline" size="sm" disabled={busy} aria-label={`Undo the import of ${fileName ? `${fileName}, ` : ""}${when}`} onClick={() => undo(id)}>
             {busy && chosen === id ? "Undoing…" : "Undo"}
           </Button>
         </AccessRow>

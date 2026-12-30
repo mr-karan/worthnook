@@ -122,7 +122,7 @@ export type MajorUnitError =
   | "not_a_number"
   | "negative"
   | "below_zero"
-  | "use_a_dot"
+  | "unclear_comma"
   | "zero"
   | "too_many_decimals"
   | "too_large"
@@ -135,6 +135,8 @@ const WHOLE = String.raw`\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}`;
 const AMOUNT = new RegExp(`^(-?)(${WHOLE})(?:\\.(\\d+))?$`);
 // The European way, with a comma before the decimals: 32,50, 1.234,56 or 12 345,67.
 const DECIMAL_COMMA = /^(-?)(\d+|[1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,2}(?:\s\d{3})+),(\d+)$/;
+// With three decimals this is 1500 or 1.500, and nothing in it says which.
+const UNCLEAR_COMMA = /^-?[1-9]\d{0,2},\d{3}$/;
 // Nobody groups 500 as 0,500. It is half of something, or a slip.
 const ZERO_GROUP = /^-?0+,/;
 
@@ -146,12 +148,10 @@ export function readMajorUnitsAt(
 ): MajorUnitReading {
   const value = raw.trim();
   if (value === "") return { ok: false, error: "empty" };
-  // 1,234 always means 1234. A comma starts decimals only where that reading is impossible.
-  const grouped = ZERO_GROUP.test(value) ? null : AMOUNT.exec(value);
-  const match = grouped ?? DECIMAL_COMMA.exec(value);
+  if (digits >= 3 && UNCLEAR_COMMA.test(value)) return { ok: false, error: "unclear_comma" };
+  // Otherwise 1,234 means 1234. A comma starts decimals only where that reading is impossible.
+  const match = (ZERO_GROUP.test(value) ? null : AMOUNT.exec(value)) ?? DECIMAL_COMMA.exec(value);
   if (!match) return { ok: false, error: "not_a_number" };
-  // With three decimals, 1,500 and 1,50 look too alike to guess.
-  if (!grouped && digits >= 3) return { ok: false, error: "use_a_dot" };
   if (match[1] === "-" && !allowNegative) return { ok: false, error: "negative" };
   const fraction = match[3] ?? "";
   if (fraction.length > digits) return { ok: false, error: "too_many_decimals" };
@@ -179,8 +179,8 @@ function withoutCurrencyMarks(raw: string): string {
   else if (after) value = value.slice(0, -after.length);
   if (active.code === "INR") value = value.replace(/\/-\s*$/, "");
   value = value.trim();
-  // "12 500" is 12,500. Spaces and commas are never mixed.
-  if (/^\d{1,3}(?:\s\d{2,3})*\s\d{3}(?:\.\d+)?$/.test(value)) value = value.replace(/\s/g, ",");
+  // "12 500" is 12500. Spaces and commas are never mixed.
+  if (/^[1-9]\d{0,2}(?:\s\d{2,3})*\s\d{3}(?:\.\d+)?$/.test(value)) value = value.replace(/\s/g, "");
   return minus + value;
 }
 
@@ -208,13 +208,12 @@ function readSum(raw: string, { allowNegative = false, allowZero = false }: Majo
   return { ok: true, minor: total };
 }
 
-/** What the typed text comes to, when that is not plain from the text itself: a sum, or a comma that could be read two ways. */
+/** What the typed text comes to, when that is not plain from the text itself: a sum, or a comma before the decimals. */
 export function amountPreview(raw: string, options: MajorUnitParseOptions = {}): string | null {
   const reading = readMajorUnits(raw, options);
   if (!reading.ok) return null;
   const plain = withoutCurrencyMarks(raw);
-  const clear = AMOUNT.test(plain) && !(active.minorDigits >= 3 && /^-?\d{1,3},\d{3}$/.test(plain));
-  return clear ? null : `= ${fmtExact(reading.minor)}`;
+  return AMOUNT.test(plain) && !ZERO_GROUP.test(plain) ? null : `= ${fmtExact(reading.minor)}`;
 }
 
 /** One plain sentence per reason, with an example at the currency's own scale. */
@@ -224,7 +223,7 @@ export function majorUnitErrorText(error: MajorUnitError, digits: number): strin
     case "empty": return "Enter an amount.";
     case "not_a_number": return `Enter a number, such as ${example}.`;
     case "below_zero": return "This comes to less than zero.";
-    case "use_a_dot": return `Use a dot for decimals, such as 1.${"5".padEnd(digits, "0")}.`;
+    case "unclear_comma": return `This comma could mean thousands or decimals. Type 1500 or 1.${"5".padEnd(digits, "0")}.`;
     case "negative": return "Enter the amount without a minus sign.";
     case "zero": return "Enter an amount more than zero.";
     case "too_many_decimals":

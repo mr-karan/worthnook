@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 import { deviceName } from "../auth/device_name.ts";
 import { hashToken } from "../auth/sessions.ts";
-import { passwordResets, sessions, users } from "../db/schema.ts";
+import { passkeys, passwordResets, sessions, users } from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
 
 const auth = "/api/v1/auth";
@@ -18,7 +18,7 @@ async function household() {
   const owner = bearer(setup.token);
   const join = async (username: string, role: string) => {
     const { url } = (await send(app, "POST", auth + "/invites", { role }, owner)).body;
-    return (await send(app, "POST", `${auth}/invites/${url.split("/").pop()}/accept`, { username, password })).body;
+    return (await send(app, "POST", auth + "/invites/accept", { token: url.split("#")[1], username, password })).body;
   };
   const member = await join("arjun", "member");
   const create = (id = member.user.id, as = owner, body?: unknown) => send(app, "POST", `${auth}/members/${id}/password-reset`, body, as);
@@ -32,7 +32,7 @@ async function household() {
 }
 
 test("an owner's reset link sets a new password once and ends that member's sessions", async () => {
-  const { app, db, owner, member, create, check, redeem, login } = await household();
+  const { app, db, owner, ownerId, member, create, check, redeem, login } = await household();
   const made = await create();
   expect(made.status).toBe(201);
   const [page, token] = made.body.url.split("#");
@@ -44,8 +44,14 @@ test("an owner's reset link sets a new password once and ends that member's sess
   expect(await check(token)).toEqual({ valid: true, name: "arjun", username: "arjun" });
   expect((await send(app, "POST", auth + "/password-reset", { token, newPassword: "short" })).status).toBe(400);
 
+  const key = (id: string, userId: string) => ({ id, userId, credentialId: id, publicKey: "fixture", deviceType: "multiDevice", name: id });
+  db.insert(passkeys).values([key("theirs", member.user.id), key("owners", ownerId)]).run();
   const done = await redeem(token);
   expect(done).toMatchObject({ status: 200, body: { username: "arjun" } });
+  expect(done.body.recoveryCodes).toHaveLength(8);
+  expect(db.select().from(passkeys).all().map(row => row.id)).toEqual(["owners"]);
+  const recover = async (code: string) => (await send(app, "POST", auth + "/recovery/login", { username: "arjun", code })).status;
+  expect([await recover(member.recoveryCodes[0]), await recover(done.body.recoveryCodes[0])]).toEqual([401, 200]);
   expect(done.headers.get("set-cookie")).toBeNull();
   expect((await send(app, "GET", auth + "/me", undefined, bearer(member.token))).status).toBe(401);
   expect((await send(app, "GET", auth + "/me", undefined, owner)).status).toBe(200);

@@ -57,6 +57,7 @@ describe("web route namespace", () => {
       expect(headers.get("referrer-policy"), path).toBe("same-origin");
       expect(headers.get("access-control-allow-origin"), path).toBe(path.startsWith("/api/") ? "*" : null);
     }
+    expect((await app.request("/app/invite")).headers.get("referrer-policy")).toBe("no-referrer");
     expect((await app.request("/app/invite/secret")).headers.get("referrer-policy")).toBe("no-referrer");
   });
 

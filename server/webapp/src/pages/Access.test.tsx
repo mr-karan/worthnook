@@ -70,8 +70,8 @@ test.each(["setup", "invite"])("%s keeps codes visible through passkey registrat
   let created = false;
   const calls = mockServer({
     "GET /api/v1/auth/status": () => created ? signedIn : { ...signedOut, setupRequired: !invite },
-    "GET /api/v1/auth/invites/link": { valid: true, role: "member", invitedBy: "Neha" },
-    [invite ? "POST /api/v1/auth/invites/link/accept" : "POST /api/v1/auth/setup"]: () => {
+    "POST /api/v1/auth/invites/check": { valid: true, role: "member", invitedBy: "Neha" },
+    [invite ? "POST /api/v1/auth/invites/accept" : "POST /api/v1/auth/setup"]: () => {
       created = true;
       return { user, recoveryCodes };
     },
@@ -79,9 +79,9 @@ test.each(["setup", "invite"])("%s keeps codes visible through passkey registrat
   });
   renderPage("*", <Routes>
     <Route path="/setup" element={<SetupPage />} />
-    <Route path="/invite/:token" element={<InviteAcceptPage />} />
+    <Route path="/invite/:token?" element={<InviteAcceptPage />} />
     <Route path="/overview" element={<Destination />} />
-  </Routes>, invite ? "/invite/link" : "/setup");
+  </Routes>, invite ? "/invite#link" : "/setup");
   await screen.findByLabelText("Username");
   fill("Username", "sam");
   fill("Display name", "Sam");
@@ -122,16 +122,23 @@ test.each([[200, null], [409, /Could not set the currency/]])("setup saves the c
   else expect(screen.queryByText(/Could not set/)).toBeNull();
 });
 
+test.each(["/invite#link", "/invite/link"])("%s sends its token in the body, never in an address", async (address) => {
+  const calls = mockServer({ "GET /api/v1/auth/status": signedOut, "POST /api/v1/auth/invites/check": { valid: true, role: "member", invitedBy: "Neha" } });
+  renderPage("/invite/:token?", <InviteAcceptPage />, address);
+  await screen.findByLabelText("Username");
+  expect(calls.find(c => c.path.endsWith("/check"))?.body).toEqual({ token: "link" });
+});
+
 test("an expired invitation does not offer account creation", async () => {
-  mockServer({ "GET /api/v1/auth/status": signedOut, "GET /api/v1/auth/invites/link": { valid: false, reason: "expired", message: "This invite link has expired." } });
-  renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");
+  mockServer({ "GET /api/v1/auth/status": signedOut, "POST /api/v1/auth/invites/check": { valid: false, reason: "expired", message: "This invite link has expired." } });
+  renderPage("/invite/:token?", <InviteAcceptPage />, "/invite#link");
   await screen.findByText("This invite link has expired.");
   expect(screen.queryByLabelText("Username")).toBeNull();
 });
 
 test.each([[signedIn, "You’re already in"], [signedOut, "Join Worthnook"]])("a used invite link opens the app for somebody logged in, and says so to anyone else", async (status, heading) => {
-  mockServer({ "GET /api/v1/auth/status": status, "GET /api/v1/auth/invites/link": { valid: false, reason: "used", message: "This invite link was already used." } });
-  renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");
+  mockServer({ "GET /api/v1/auth/status": status, "POST /api/v1/auth/invites/check": { valid: false, reason: "used", message: "This invite link was already used." } });
+  renderPage("/invite/:token?", <InviteAcceptPage />, "/invite#link");
   await screen.findByText(/^This invite link was already used/);
   expect((await screen.findByRole("heading")).textContent).toBe(heading);
   expect(screen.getByRole("link", { name: status === signedIn ? "Open Worthnook" : "Log in" }).getAttribute("href")).toBe(status === signedIn ? "/overview" : "/login");
@@ -140,10 +147,10 @@ test.each([[signedIn, "You’re already in"], [signedOut, "Join Worthnook"]])("a
 test("an invite says who sent it and that everything is shared, and a taken username keeps the passwords", async () => {
   mockServer({
     "GET /api/v1/auth/status": signedOut,
-    "GET /api/v1/auth/invites/link": { valid: true, role: "member", invitedBy: "Neha" },
-    "POST /api/v1/auth/invites/link/accept": () => Response.json({ error: "That username is taken. Choose another.", code: "username_taken" }, { status: 409 }),
+    "POST /api/v1/auth/invites/check": { valid: true, role: "member", invitedBy: "Neha" },
+    "POST /api/v1/auth/invites/accept": () => Response.json({ error: "That username is taken. Choose another.", code: "username_taken" }, { status: 409 }),
   });
-  renderPage("/invite/:token", <InviteAcceptPage />, "/invite/link");
+  renderPage("/invite/:token?", <InviteAcceptPage />, "/invite#link");
   await screen.findByText(/^Neha invited you to a shared household budget\. Everyone in it sees and can change all of it/);
   fill("Username", "Sam K");
   expect(screen.queryByText(/You will log in as/)).toBeNull();
@@ -208,7 +215,7 @@ test("older sessions can confirm their password to add a passkey", async () => {
 
 test("an owner can create, copy and revoke an invitation", async () => {
   const invite = { id: "i", role: "member", label: "Guest", expiresAt: Date.now() + 60000 };
-  const url = "https://home.example/app/invite/link";
+  const url = "https://home.example/app/invite#link";
   let pending = false;
   const calls = mockServer({
     ...settings,
@@ -228,7 +235,7 @@ test("an owner can create, copy and revoke an invitation", async () => {
 });
 
 test("an invite link that only works on this computer says so", async () => {
-  mockServer({ ...settings, "POST /api/v1/auth/invites": { id: "i", role: "member", label: null, expiresAt: 0, url: "http://localhost:8787/app/invite/link" } });
+  mockServer({ ...settings, "POST /api/v1/auth/invites": { id: "i", role: "member", label: null, expiresAt: 0, url: "http://localhost:8787/app/invite#link" } });
   renderPage("/settings", <SettingsPage />, "/settings#household");
   await click("Invite member");
   await click("Create invite link");

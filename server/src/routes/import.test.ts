@@ -284,7 +284,7 @@ test("the list has only imports that are not undone, and undo works after the en
   const later = entries().at(-1)!.id;
   const second = await save(file + "2025-02-04,-2,Bank,Store,Food,\n",
     { csv, accounts: [{ name: "Bank", action: "add", accountId: entries()[0]!.accountId, balance: "add" }] });
-  expect(await list()).toEqual([{ id: second.changeId, at: expect.any(Number), operation: "import_csv", count: 1 }, { id: first.changeId, at: expect.any(Number), operation: "import_csv", count: 1 }]);
+  expect(await list()).toEqual([{ id: second.changeId, at: expect.any(Number), operation: "import_csv", count: 1, fileName: "data.csv" }, { id: first.changeId, at: expect.any(Number), operation: "import_csv", count: 1, fileName: "data.csv" }]);
 
   const { body: { id: undoId } } = await undo(second.changeId);
   expect(await list()).toMatchObject([{ id: first.changeId }]);

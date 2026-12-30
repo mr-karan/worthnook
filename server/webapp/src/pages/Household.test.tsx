@@ -41,7 +41,7 @@ test("a reset link sets a new password and leads to the login", async () => {
   const calls = mockServer({
     "GET /api/v1/auth/status": { ...authStatus, loggedIn: false, owner: undefined },
     "POST /api/v1/auth/password-reset/check": { valid: true, name: "Arjun", username: "arjun" },
-    "POST /api/v1/auth/password-reset": { username: "arjun" },
+    "POST /api/v1/auth/password-reset": { username: "arjun", recoveryCodes: ["fixture-code-1", "fixture-code-2"] },
   });
   renderPage("*", <Routes><Route path="/reset" element={<ResetPasswordPage />} /><Route path="/login" element={<LoginPage />} /></Routes>, "/reset#secret");
   await screen.findByLabelText("New password");
@@ -51,6 +51,7 @@ test("a reset link sets a new password and leads to the login", async () => {
   fill("Confirm new password", "another password");
   await click("Save password");
   expect(await screen.findByRole("heading", { name: "Your password is changed" })).toBeTruthy();
+  expect(screen.getByText("fixture-code-1")).toBeTruthy();
   // The token travels in the body only.
   expect(calls.filter(call => call.method === "POST")).toEqual([
     { method: "POST", path: "/api/v1/auth/password-reset/check", body: { token: "secret" } },

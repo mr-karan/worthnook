@@ -24,7 +24,7 @@ A recovery code always works: on the login page, choose **Forgot your password? 
 
 1. In **Settings**, open **Household** and choose **Create reset link** beside their name.
 2. Send them the link privately. It works once, for one hour. A new link replaces the old one.
-3. They open it and choose a new password. That logs them out on every device.
+3. They open it, choose a new password and save the new recovery codes. That logs them out on every device, and their passkeys and old recovery codes stop working. They can add a passkey again after they log in.
 
 Owners can't get a reset link. An owner uses a recovery code, a passkey, or [a new password set on the server](self-hosting.md#reset-a-lost-password).
 

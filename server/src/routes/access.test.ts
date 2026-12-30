@@ -74,25 +74,26 @@ test("recovery codes are hashed, replaced, single-use and allow a password reset
 test("household shares ledger access, only owners administer, removal revokes the member", async () => {
   const { app, db, auth, body, post } = await household();
   const created = await post("/invites", { label: "Family" });
-  expect(created.body.url).toMatch(/^https:\/\/home.example\/app\/invite\/[\w-]{43}$/);
-  const path = base + "/invites/" + created.body.url.split("/").pop();
-  expect((await send(app, "GET", path)).body).toEqual({ valid: true, role: "member", expiresAt: created.body.expiresAt, invitedBy: "owner" });
-  const accept = (username: string) => send(app, "POST", path + "/accept", { ...account, username });
+  expect(created.body.url).toMatch(/^https:\/\/home.example\/app\/invite#[\w-]{43}$/);
+  const token = created.body.url.split("#")[1];
+  const check = () => send(app, "POST", base + "/invites/check", { token });
+  expect((await check()).body).toEqual({ valid: true, role: "member", expiresAt: created.body.expiresAt, invitedBy: "owner" });
+  const accept = (username: string) => send(app, "POST", base + "/invites/accept", { token, ...account, username });
   expect((await accept("owner")).status).toBe(409);
   const joined = await accept("sam");
   expect(joined.body.user.role).toBe("member");
   expect(joined.body.recoveryCodes).toHaveLength(8);
   expect((await accept("another")).status).toBe(404);
-  expect((await send(app, "GET", path)).body).toMatchObject({ valid: false, reason: "used", message: "This invite link was already used. If you used it, log in." });
+  expect((await check()).body).toMatchObject({ valid: false, reason: "used", message: "This invite link was already used. If you used it, log in." });
   const member = bearer(joined.body.token);
   expect((await send(app, "POST", "/api/v1/accounts", { name: "Shared" }, member)).status).toBe(201);
   expect((await send(app, "GET", "/api/v1/accounts", undefined, auth)).body.accounts[0].name).toBe("Shared");
   const listing = await send(app, "GET", base + "/members", undefined, member);
   expect(listing.body.members).toHaveLength(2);
   expect(listing.body).not.toHaveProperty("invites");
-  const token = await send(app, "POST", "/api/v1/tokens", { name: "App", scope: "full" }, auth);
+  const appToken = await send(app, "POST", "/api/v1/tokens", { name: "App", scope: "full" }, auth);
   const ownerPath = base + "/members/" + body.user.id;
-  for (const credential of [member, bearer(token.body.token)]) {
+  for (const credential of [member, bearer(appToken.body.token)]) {
     for (const [method, url] of [["GET", "/api/v1/tokens"], ["POST", base + "/invites"],
       ["DELETE", base + "/invites/" + created.body.id], ["DELETE", ownerPath]] as const) {
       expect(await send(app, method, url, undefined, credential)).toMatchObject({ status: 403, body: { code: "forbidden" } });
@@ -113,10 +114,10 @@ test("pending invites can expire or be revoked and never disclose the link again
     expect(listing.body.invites).toEqual([{ id: body.id, role: "owner", label: null, expiresAt: body.expiresAt }]);
     if (expire) db.update(schema.invites).set({ expiresAt: 1 }).run();
     else expect((await send(app, "DELETE", base + "/invites/" + body.id, undefined, auth)).status).toBe(200);
-    const link = base + "/invites/" + body.url.split("/").pop();
-    const { message } = (await send(app, "GET", link)).body;
+    const token = body.url.split("#")[1];
+    const { message } = (await send(app, "POST", base + "/invites/check", { token })).body;
     expect(message).toBe(expire ? "This invite link has expired. Ask for a new one." : "This invite link was cancelled. Ask for a new one.");
-    expect(await send(app, "POST", link + "/accept", { ...account, username: "sam" })).toMatchObject({ status: 404, body: { error: message } });
+    expect(await send(app, "POST", base + "/invites/accept", { token, ...account, username: "sam" })).toMatchObject({ status: 404, body: { error: message } });
     expect((await send(app, "GET", base + "/members", undefined, auth)).body.invites).toEqual([]);
   }
 });
@@ -127,7 +128,7 @@ test("joining, removing and cancelling an invitation reach other open pages", as
   onLedgerChange(db, () => { told += 1; });
   const link = async () => (await post("/invites")).body;
   const invite = await link();
-  const joined = await send(app, "POST", base + "/invites/" + invite.url.split("/").pop() + "/accept", { ...account, username: "sam" });
+  const joined = await send(app, "POST", base + "/invites/accept", { token: invite.url.split("#")[1], ...account, username: "sam" });
   expect(told).toBe(1);
   await send(app, "DELETE", base + "/members/" + joined.body.user.id, undefined, auth);
   expect(told).toBe(2);
@@ -262,7 +263,7 @@ test("an owner invitation grants administration and a password change affects on
   const { app, auth, post, body } = await household();
   const invite = await post("/invites", { role: "owner" });
   const input = { ...account, username: "sam" };
-  const accepted = await send(app, "POST", base + "/invites/" + invite.body.url.split("/").pop() + "/accept", input);
+  const accepted = await send(app, "POST", base + "/invites/accept", { token: invite.body.url.split("#")[1], ...input });
   const other = bearer(accepted.body.token);
   const login = await send(app, "POST", base + "/login", input);
   expect((await send(app, "GET", "/api/v1/tokens", undefined, other)).status).toBe(200);
@@ -289,7 +290,7 @@ test("registration challenges belong to one session and reject expired attempts"
 
 test("public sign-in and invitation endpoints limit repeated requests", async () => {
   const { app } = testApp({ requireAuth: true });
-  for (const [method, path] of [["POST", "/passkeys/login/options"], ["POST", "/recovery/login"], ["GET", "/invites/link"]] as const) {
+  for (const [method, path] of [["POST", "/passkeys/login/options"], ["POST", "/recovery/login"], ["POST", "/invites/check"]] as const) {
     const attempt = () => send(app, method, base + path, method === "POST" ? {} : undefined);
     for (let i = 0; i < 20; i++) expect((await attempt()).status).not.toBe(429);
     expect((await attempt()).status).toBe(429);
