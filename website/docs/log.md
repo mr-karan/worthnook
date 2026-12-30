@@ -13,7 +13,7 @@ If you have used the payee before, its last category is filled in and marked **R
 
 Without a connection, the save fails and nothing is kept on your device. If you turned on [Offline figures](household.md#look-at-your-figures-without-the-server), an expense waits on the device and is sent later.
 
-You can type a sum in an amount, such as 120+45. The total shows below the box before you save. Decimals can follow a dot or a comma, unless your currency has three decimals. Then use a dot, such as 1.500.
+You can type a sum in an amount, such as 120+45. The total shows below the box before you save. Decimals can follow a dot or a comma. If your currency has three decimals, type 1500 or 1.500, because 1,500 could mean either.
 
 ## Change several at once
 

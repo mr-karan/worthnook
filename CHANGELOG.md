@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+Updating adds a column to the database. Make a backup first: 0.16.0 refuses to open an updated ledger, so to go back, restore a backup made before the update.
+
+### Added
+
+- **Past imports** shows the name of the file. Imports made before this version show only their date.
+
+### Changed
+
+- An invite link now has its token after `#`, so it stays out of server and proxy logs. Links you already sent keep working. In the API, `POST /auth/invites/check` and `POST /auth/invites/accept` take the token in the body and replace the addresses that had it in the path.
+- After a password reset by link, the member's passkeys and old recovery codes stop working. The page shows new recovery codes.
+- Currencies with three decimals, such as KWD, accept decimal commas. An amount such as `1,500`, which could mean 1500 or 1.500, is refused with both ways to type it.
+
+### Fixed
+
+- On a phone, **Plan** no longer jumps to the middle of the page when Enter opens the next amount.
+
 ## [0.16.0] - 2026-12-30
 
 Updating changes the database's structure. Make a backup first: to go back to 0.15.0, restore a backup made before the update. Do not start 0.15.0 on an updated ledger. It opens without a warning, but does not know the new bill schedules, end dates and locks, and could change your figures.

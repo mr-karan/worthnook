@@ -172,10 +172,11 @@ export const PUBLIC_API_PATHS = new Set([
   "/api/v1/auth/passkeys/login/verify",
 ]);
 
+// Only as POST: DELETE on the same shape cancels an invitation, which needs an owner.
+const PUBLIC_INVITE_PATHS = new Set(["/api/v1/auth/invites/check", "/api/v1/auth/invites/accept"]);
+
 export function isPublicApi(method: string, path: string) {
-  return PUBLIC_API_PATHS.has(path) ||
-    (method === "GET" && /^\/api\/v1\/auth\/invites\/[^/]+$/.test(path)) ||
-    (method === "POST" && /^\/api\/v1\/auth\/invites\/[^/]+\/accept$/.test(path));
+  return PUBLIC_API_PATHS.has(path) || (method === "POST" && PUBLIC_INVITE_PATHS.has(path));
 }
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

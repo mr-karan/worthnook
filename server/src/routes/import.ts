@@ -18,7 +18,7 @@ import { IMPORTS } from "../imports/kinds.ts";
 import { decisions, type Entry, type Issue, writeImport } from "../imports/write.ts";
 import { currencyLocked, readSettings } from "../ledger/settings.ts";
 import { undoneChanges } from "../ledger/undo.ts";
-import { checkCommand, type DbOrTx, recordChange } from "../repos/command.ts";
+import { checkCommand, type DbOrTx, ledgerOperation, recordChange } from "../repos/command.ts";
 import { ownerConfig } from "../server_settings.ts";
 import { latestTransactionDate, todayInTimezone } from "../time.ts";
 import { operation } from "./operation.ts";
@@ -124,10 +124,10 @@ async function prepare<C extends Decisions>(source: Source<C>, { file, choices }
 class Preview { constructor(readonly report: ReturnType<typeof run>) {} }
 
 operation(importRouter, "GET", "/", "list_imports",
-  "List the imports that still have something to undo, newest first, with how many entries each one added.", null, c => {
+  "List the imports that still have something to undo, newest first, with the name of the file and how many entries each one added.", null, c => {
     const db = c.get("db");
-    return c.json({ imports: db.all<{ id: number; at: number; operation: string; count: number }>(sql`
-      SELECT id, at, operation, (SELECT count(*) FROM json_each(${changes.rows}) WHERE value ->> '$.table' = 'transactions') AS count
+    return c.json({ imports: db.all<{ id: number; at: number; operation: string; count: number; fileName: string | null }>(sql`
+      SELECT id, at, operation, file_name AS fileName, (SELECT count(*) FROM json_each(${changes.rows}) WHERE value ->> '$.table' = 'transactions') AS count
       FROM ${changes} WHERE ${changes.operation} IN (SELECT value FROM json_each(${JSON.stringify(IMPORTS)}))
         AND ${changes.id} NOT IN (SELECT value FROM json_each(${JSON.stringify([...undoneChanges(db)])}))
         AND EXISTS (SELECT 1 FROM json_each(${changes.rows}) WHERE value ->> '$.after.id' IN (
@@ -176,6 +176,7 @@ function importer<C extends Decisions>(source: Source<C>, path: "" | "/actual", 
         if (!body.fingerprint.startsWith(revision(tx, input) + ".")) throw stale();
         const report = run(tx, input, write);
         if (report.fingerprint !== body.fingerprint) throw stale();
+        ledgerOperation.getStore()!.change = { fileName: body.file.name.slice(-200) };
         return report.count;
       });
       return c.json({ changeId, count, backupAt });

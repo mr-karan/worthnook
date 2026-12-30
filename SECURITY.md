@@ -12,9 +12,9 @@ Security fixes target the latest release. Development on the default branch is b
 
 ## People and sign-in
 
-- Owners invite people with links that expire after 1 to 30 days and work once. Revoke an invitation you no longer need. Members can read and change the whole ledger. Owners also manage people and API tokens, and only owners change the month start, timezone and currency.
+- Owners invite people with links that expire after 1 to 30 days and work once. The token follows `#` in the address, so it stays out of server and proxy logs. Revoke an invitation you no longer need. Members can read and change the whole ledger. Owners also manage people and API tokens, and only owners change the month start, timezone and currency.
 - People sign in with a passkey, a password or a one-time recovery code. Passkeys need HTTPS or `localhost`. Store recovery codes offline. An owner who loses every method can set a new password on the host with `docker compose exec worthnook bun run user:passwd`.
-- An owner can create a password reset link for a member, never for another owner. It works once, for one hour, a new link or a changed password cancels it, and using it ends that member's sessions. It leaves their passkeys and recovery codes as they are and logs nobody in. The token follows `#` in the address, so it stays out of server and proxy logs. Anyone who holds the link can use it, so send it privately.
+- An owner can create a password reset link for a member, never for another owner. It works once, for one hour, a new link or a changed password cancels it, and using it ends that member's sessions. It also removes their passkeys, replaces their recovery codes and logs nobody in. The token follows `#` in the address, so it stays out of server and proxy logs. Anyone who holds the link can use it, so send it privately.
 - Everyone can list and sign out their own sessions in **Settings → Security**.
 - Entries record the person who logged them. Apps can't read people's names. API tokens can.
 - Browser sessions use the HttpOnly `worthnook_session` cookie. Worthnook stores only SHA-256 hashes of session tokens, API tokens, invitations, reset links and recovery codes.

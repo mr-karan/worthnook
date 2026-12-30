@@ -167,29 +167,29 @@ describe("every shape an amount can take, by number of decimals", () => {
   const read = (text: string, options = {}) => { const reading = readMajorUnits(text, options); return reading.ok ? reading.minor : reading.error; };
   const shapes: [string, jpy: number | string, pln: number | string, kwd: number | string][] = [
     ["1234", 1234, 123_400, 1_234_000],
-    ["1,234", 1234, 123_400, 1_234_000],
+    ["1,234", 1234, 123_400, "unclear_comma"],
     ["1 234", 1234, 123_400, 1_234_000],
     ["1,234,567", 1_234_567, 123_456_700, 1_234_567_000],
     ["1,00,000", 100_000, 10_000_000, 100_000_000],
     ["32.50", "too_many_decimals", 3250, 32_500],
     ["1.234", "too_many_decimals", "too_many_decimals", 1234],
     ["1,234.50", "too_many_decimals", 123_450, 1_234_500],
-    ["32,50", "too_many_decimals", 3250, "use_a_dot"],
-    ["5,5", "too_many_decimals", 550, "use_a_dot"],
-    ["200,00", "too_many_decimals", 20_000, "use_a_dot"],
-    ["1234,56", "too_many_decimals", 123_456, "use_a_dot"],
-    ["1.234,56", "too_many_decimals", 123_456, "use_a_dot"],
-    ["12 345,67", "too_many_decimals", 1_234_567, "use_a_dot"],
-    ["12\u202f345,67", "too_many_decimals", 1_234_567, "use_a_dot"],
-    ["1.234.567,8", "too_many_decimals", 123_456_780, "use_a_dot"],
-    ["1.234,500", "too_many_decimals", "too_many_decimals", "use_a_dot"],
-    ["0,500", "too_many_decimals", "too_many_decimals", "use_a_dot"],
-    ["0,50", "too_many_decimals", 50, "use_a_dot"],
+    ["32,50", "too_many_decimals", 3250, 32_500],
+    ["5,5", "too_many_decimals", 550, 5_500],
+    ["200,00", "too_many_decimals", 20_000, 200_000],
+    ["1234,56", "too_many_decimals", 123_456, 1_234_560],
+    ["1.234,56", "too_many_decimals", 123_456, 1_234_560],
+    ["12 345,67", "too_many_decimals", 1_234_567, 12_345_670],
+    ["12\u202f345,67", "too_many_decimals", 1_234_567, 12_345_670],
+    ["1.234.567,8", "too_many_decimals", 123_456_780, 1_234_567_800],
+    ["1.234,500", "too_many_decimals", "too_many_decimals", 1_234_500],
+    ["0,500", "too_many_decimals", "too_many_decimals", 500],
+    ["0,50", "too_many_decimals", 50, 500],
     ["1.234.567", "not_a_number", "not_a_number", "not_a_number"],
     ["200+50", 250, 25_000, 250_000],
     ["1200 - 150", 1050, 105_000, 1_050_000],
-    ["1,234+1", 1235, 123_500, 1_235_000],
-    ["32,50+1,25", "too_many_decimals", 3375, "use_a_dot"],
+    ["1,234+1", 1235, 123_500, "unclear_comma"],
+    ["32,50+1,25", "too_many_decimals", 3375, 33_750],
     ["50-80", "below_zero", "below_zero", "below_zero"],
     ["50-50", "zero", "zero", "zero"],
     ["-5", "negative", "negative", "negative"],
@@ -220,6 +220,7 @@ describe("every shape an amount can take, by number of decimals", () => {
       .toEqual(["= $250.00", "= $32.50", null, null, null, null, null, null]);
     expect(amountPreview("50-80", { allowNegative: true })).toBe("= -$30.00");
     setActiveCurrencyMetadata("KWD", 3);
-    expect(amountPreview("1,500")).toMatch(/1,500\.000$/);
+    expect(amountPreview("1,500")).toBeNull();
+    expect(amountPreview("0,500")).toMatch(/0\.500$/);
   });
 });

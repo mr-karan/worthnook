@@ -141,7 +141,7 @@ async function exchange<T>(path: string, init: RequestInit, read: (res: Response
     }
     if (res.status === 401) {
       // Auth forms have their own errors. A protected Settings read still ends the session.
-      const protectedRead = method === "GET" && path !== "/api/v1/auth/status" && !path.startsWith("/api/v1/auth/invites/");
+      const protectedRead = method === "GET" && path !== "/api/v1/auth/status";
       if (!path.startsWith("/api/v1/auth/") || protectedRead) {
         window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
         throw new ApiError("Your session ended. Log in again.", 401);

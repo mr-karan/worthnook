@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowDownUp, ArrowRight, Calculator, ChevronDown, ChevronLeft, ChevronRight, CreditCard, FolderOpen, FolderPlus, ListFilter, MoveRight, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -109,7 +109,7 @@ export function BudgetPage() {
     if (selectedId !== null) return;
     const previous = returnFocusTo.current;
     returnFocusTo.current = null;
-    if (previous) document.getElementById(categoryTriggerId(previous))?.focus();
+    if (previous) focusInPlace(document.getElementById(categoryTriggerId(previous)));
   }, [selectedId]);
 
   // A new group is empty, so its next step is its first category.
@@ -631,7 +631,7 @@ function CategoryRow({ category, short, balanceCents, onMove, month, selected, o
           variant="bare"
           size="bare"
           id={categoryTriggerId(category.categoryId)}
-          className="relative min-h-7 w-full"
+          className="relative min-h-7 w-full scroll-my-14"
           aria-pressed={selected}
           onClick={(event) => { event.stopPropagation(); onSelect(category.categoryId); }}
         >
@@ -786,6 +786,12 @@ function CategoryInspector({ category, month, readyToAssign, balanceCents, onMov
   );
 }
 
+/** The browser would put a control that is out of view in the middle of the screen, and the row just edited off it. */
+function focusInPlace(element: HTMLElement | null | undefined) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
 function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month: string }) {
   const assign = useAssignBudget();
   const { trackAssign } = useUndo();
@@ -798,7 +804,8 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
   const client = useQueryClient();
   const committedRef = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  const focusCategory = () => document.getElementById(categoryTriggerId(category.categoryId))?.focus();
+  const focusCategory = () => focusInPlace(document.getElementById(categoryTriggerId(category.categoryId)));
+  useLayoutEffect(() => { if (editing) focusInPlace(input.current); }, [editing]);
 
   function finish(direction: number) {
     setEditing(false);
@@ -807,7 +814,7 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
     const cells = Array.from(current.closest("table")?.querySelectorAll<HTMLElement>("[data-assignment]") ?? []);
     const next = cells[cells.indexOf(current) + direction];
     if (next instanceof HTMLButtonElement) next.click();
-    else if (next) next.focus();
+    else if (next) focusInPlace(next);
     else focusCategory();
   }
 
@@ -858,10 +865,9 @@ function AssignedCell({ category, month }: { category: BudgetCategoryPlan; month
       <Input
         ref={input}
         data-assignment
-        autoFocus
         readOnly={assign.isPending}
         aria-busy={assign.isPending}
-        variant="cell" className="w-28 max-w-full"
+        variant="cell" className="w-28 max-w-full scroll-my-14"
         type="text"
         inputMode="decimal"
         aria-label={`Assigned to ${category.categoryName}`}

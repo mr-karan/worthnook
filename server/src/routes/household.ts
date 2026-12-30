@@ -47,8 +47,9 @@ operation(householdRouter, "POST", "/invites", "create_invite", "Create a single
   z.strictObject({
     label: nameField.nullish(), role: z.enum(["member", "owner"]).default("member"), expiresInDays: z.int().min(1).max(30).default(7),
   }), (c, input) => {
+    // After the #, so that it stays out of the logs of this server and any proxy.
     const token = randomBytes(32).toString("base64url");
-    const url = new URL("/app/invite/" + token, publicOrigin(c)).href;
+    const url = new URL("/app/invite#" + token, publicOrigin(c)).href;
     const invite = c.get("db").insert(invites).values({
       id: newId(), createdByUserId: signedIn(c).user.id, tokenHash: hashToken(token),
       label: input.label, role: input.role, expiresAt: nowMs() + input.expiresInDays * 86_400_000,
@@ -64,18 +65,18 @@ operation(householdRouter, "DELETE", "/invites/:id", "revoke_invite", "Revoke an
   return c.json({ deleted: true });
 });
 
-operation(householdRouter, "GET", "/invites/:token", "check_invite", "Check a household invitation.", null, c => {
+const inviteToken = z.string().min(1).max(200);
+
+operation(householdRouter, "POST", "/invites/check", "check_invite", "Check a household invitation.", z.strictObject({ token: inviteToken }), (c, { token }) => {
   const db = c.get("db");
-  const token = c.req.param("token");
   // Without the label, which the owner wrote for themselves.
   const invite = db.select({ role: invites.role, expiresAt: invites.expiresAt, invitedBy: users.name }).from(invites)
     .innerJoin(users, eq(users.id, invites.createdByUserId)).where(available(token)).get();
   return c.json(invite ? { valid: true, ...invite } : { valid: false, ...refusal(db, token) });
 });
 
-operation(householdRouter, "POST", "/invites/:token/accept", "accept_invite", "Join the shared ledger.", signup, async (c, input) => {
+operation(householdRouter, "POST", "/invites/accept", "accept_invite", "Join the shared ledger.", signup.extend({ token: inviteToken }), async (c, { token, ...input }) => {
   const db = c.get("db");
-  const token = c.req.param("token");
   if (!db.select({ id: invites.id }).from(invites).where(available(token)).get()) throw invalid(db, token);
   const hash = await hashPassword(input.password);
   const { user, session, codes } = db.transaction(tx => {

@@ -14,7 +14,7 @@ async function household() {
   const setup = (await send(app, "POST", v1 + "/auth/setup", { username: "priya", name: "Priya", password })).body;
   const priya = bearer(setup.token);
   const { url } = (await send(app, "POST", v1 + "/auth/invites", {}, priya)).body;
-  const joined = (await send(app, "POST", `${v1}/auth/invites/${url.split("/").pop()}/accept`, { username: "arjun", name: "Arjun", password })).body;
+  const joined = (await send(app, "POST", v1 + "/auth/invites/accept", { token: url.split("#")[1], username: "arjun", name: "Arjun", password })).body;
   const arjun = bearer(joined.token);
   const account = async (name: string) => (await send(app, "POST", v1 + "/accounts", { name }, priya)).body.account.id as string;
   const bank = await account("Bank"), savings = await account("Savings");

@@ -29,7 +29,7 @@ export function App() {
           <Route element={<AuthShell />}>
             <Route index element={<AppEntry />} />
             <Route path="login" element={<LoginPage />} />
-            <Route path="invite/:token" element={<Suspense fallback={<SessionPending />}><InviteAcceptPage /></Suspense>} />
+            <Route path="invite/:token?" element={<Suspense fallback={<SessionPending />}><InviteAcceptPage /></Suspense>} />
             <Route path="reset" element={<Suspense fallback={<SessionPending />}><ResetPasswordPage /></Suspense>} />
             <Route path="setup" element={<Suspense fallback={<SessionPending />}><SetupPage /></Suspense>} />
             <Route path="*" element={<NotFoundPage />} />

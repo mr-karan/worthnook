@@ -22,7 +22,7 @@ interface LedgerOperation {
   actor: () => string | null;
   /** Set when somebody signed in did it, and not an app or token. */
   person?: User;
-  change?: { requestId?: string; requestHash?: string; undoes?: number; accessId?: string };
+  change?: { requestId?: string; requestHash?: string; undoes?: number; accessId?: string; fileName?: string };
 }
 export const ledgerOperation = new AsyncLocalStorage<LedgerOperation>();
 type Listener = (operation?: string) => void;

@@ -311,6 +311,8 @@ export const changes = sqliteTable("changes", {
   // Sent by make_changes, so a retry finds what it already saved. add_expense stores only the hash.
   requestId: text("request_id").unique(),
   requestHash: text("request_hash"),
+  // The name of the imported file.
+  fileName: text("file_name"),
   rows: text("rows", { mode: "json" }).$type<RowChange[]>().notNull(),
 }, (t) => [index("idx_changes_access").on(t.accessId, t.at).where(sql`access_id IS NOT NULL`)]);
 
