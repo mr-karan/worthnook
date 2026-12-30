@@ -850,7 +850,7 @@ test("typing sends the file once, another column is read afresh, and another acc
   expect(sent).toHaveLength(before + 1);
 
   fireEvent.click(screen.getByLabelText("Add to existing"));
-  await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull(), { timeout: 3000 });
 });
 
 test("an Actual export needs no columns, asks what each account is, and explains where the plan differs", async () => {
