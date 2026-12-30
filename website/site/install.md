@@ -357,6 +357,6 @@ Add `WORTHNOOK_TRUST_PROXY=true` only if the proxy overwrites `X-Forwarded-For`,
 | 401 on an API call | The token file is wrong or the token was revoked. Ask the person, then create a new token. |
 | 403 `token_paused` | The person paused the token. Ask them to resume it in **Settings → Agents**. |
 | 403 `read_only` | A read-only token cannot write. Use a `full` token. |
-| The browser shows `Invalid host` or refuses to save | Open Worthnook at the `WORTHNOOK_PUBLIC_URL` address. |
+| The browser refuses to save, with 403 `cross_site_request` | Open Worthnook at the `WORTHNOOK_PUBLIC_URL` address. |
 | The passkey option is missing | The page is not on HTTPS or `localhost`. Use the SSH tunnel or HTTPS. |
 | The MCP tools do not appear | The client loads servers on start. Ask the person to restart it. HTTP works meanwhile. |

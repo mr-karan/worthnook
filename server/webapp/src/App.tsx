@@ -12,6 +12,7 @@ import { AppShell, PAGES } from "@/pages/pages";
 // Seen once per person, so everyone else's first load does without them.
 const SetupPage = lazy(() => import("@/pages/SetupPage").then((module) => ({ default: module.SetupPage })));
 const InviteAcceptPage = lazy(() => import("@/pages/SetupPage").then((module) => ({ default: module.InviteAcceptPage })));
+const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })));
 
 export function App() {
   const { data } = useAuthStatus();
@@ -29,6 +30,7 @@ export function App() {
             <Route index element={<AppEntry />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="invite/:token" element={<Suspense fallback={<SessionPending />}><InviteAcceptPage /></Suspense>} />
+            <Route path="reset" element={<Suspense fallback={<SessionPending />}><ResetPasswordPage /></Suspense>} />
             <Route path="setup" element={<Suspense fallback={<SessionPending />}><SetupPage /></Suspense>} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

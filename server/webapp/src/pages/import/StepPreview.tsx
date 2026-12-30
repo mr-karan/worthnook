@@ -55,8 +55,11 @@ export function StepPreview({
     skippedByReason.set(item.reason, list);
   }
 
-  const buttonLabel = preview.count === 0
+  const starting = preview.startingBalances?.taken ?? [];
+  const nothingNew = preview.count === 0 && starting.length === 0;
+  const buttonLabel = nothingNew
     ? "Nothing new to import"
+    : preview.count === 0 ? "Import starting balances"
     : `Import ${preview.count.toLocaleString()} ${preview.count === 1 ? "entry" : "entries"}`;
 
   return (
@@ -84,7 +87,7 @@ export function StepPreview({
           <Alert variant="warning">
             <AlertTitle>Compare these balances with YNAB</AlertTitle>
             <AlertDescription>
-              This was not tested with a real YNAB export. Starting balances and balance adjustments come in as ordinary entries, so they can count as income or spending.
+              This was not tested with a real YNAB export. {starting.length > 0 ? "Balance adjustments" : "Starting balances and balance adjustments"} come in as ordinary entries, so they can count as income or spending.
             </AlertDescription>
           </Alert>
         )}
@@ -120,6 +123,9 @@ export function StepPreview({
                           · {isExisting ? accountKindLabel(account.kind) : `New ${accountKindLabel(account.kind).toLowerCase()}`}
                         </span>
                       </p>
+                      {!isExisting && starting.some(row => row.account === account.name) && (
+                        <p className="text-xs text-muted-foreground tabular-nums">Starting balance {fmtExact(account.openingBalanceCents)}</p>
+                      )}
                       {openingChanged && (
                         <p className="text-xs text-muted-foreground tabular-nums">
                           Starting balance moves from {fmtExact(account.oldOpeningBalanceCents)} to {fmtExact(account.openingBalanceCents)}
@@ -192,7 +198,7 @@ export function StepPreview({
         <div className="flex flex-col items-start gap-2 border-t pt-4">
           <Button
             type="button"
-            disabled={saving || !canImport || preview.count === 0}
+            disabled={saving || !canImport || nothingNew}
             onClick={onImport}
           >
             {saving ? "Importing…" : buttonLabel}

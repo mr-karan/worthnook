@@ -101,19 +101,20 @@ test("explicit statement match sends only reviewed changes, and stale selections
     },
   });
   renderPage("/accounts", <AccountsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Reconcile HDFC Savings" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Check balance of HDFC Savings" }));
   fireEvent.change(await screen.findByLabelText("Statement balance (₹)"), { target: { value: "39660" } });
   expect(screen.getByText(/Matches difference/)).toBeTruthy();
+  expect(screen.getByText(/^Worthnook shows ₹340 more than your statement\. Look for a payment/)).toBeTruthy();
   expect(screen.getAllByRole("listitem")[0]?.textContent).toContain("Lunch");
-  expect((screen.getByRole("button", { name: "Reconcile" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "Confirm match" })).toBeNull();
   fireEvent.click(screen.getByRole("checkbox", { name: /Lunch/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Reconcile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm match" }));
   fireEvent.click(await screen.findByRole("button", { name: "Refresh entries" }));
   expect(window.localStorage.length).toBe(0);
   await waitFor(() => expect((screen.getByRole("checkbox", { name: /Lunch/ }) as HTMLInputElement).checked).toBe(false));
   fireEvent.click(screen.getByRole("checkbox", { name: /Lunch/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Reconcile" }));
-  expect(await screen.findByText("HDFC Savings reconciled")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm match" }));
+  expect(await screen.findByText("HDFC Savings matches your statement")).toBeTruthy();
   expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual(["old", "new"].map(revision =>
     ({ revision, statementBalanceCents: 3966000, transactionIds: ["purchase"] })));
 });
@@ -122,10 +123,10 @@ test("weekly check uses today's posted balance, then moves to the next account o
   const calls = serve({
     "GET /api/v1/accounts/a-hdfc/reconcile": { ...review, clearedBalanceCents: 4200000 },
     "POST /api/v1/accounts/a-hdfc/reconcile": { changed: 0 },
-    "GET /api/v1/accounts/a-card/reconcile": { ...review, accountId: card.id, clearedBalanceCents: -300000 },
+    "GET /api/v1/accounts/a-card/reconcile": { ...review, accountId: card.id, clearedBalanceCents: -300000, balanceCents: -300000, entries: [] },
   });
   renderPage("/accounts", <AccountsPage />);
-  const name = "Does HDFC Savings match ₹42,000.00?";
+  const name = "Does your bank show ₹42,000.00 for HDFC Savings? 1 pending entry is not counted. With it: ₹39,660.00.";
   const check = await screen.findByRole("link", { name });
   expect(check.getAttribute("href")).toBe("/accounts?reconcile=a-hdfc");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -135,8 +136,8 @@ test("weekly check uses today's posted balance, then moves to the next account o
   expect(window.localStorage.length).toBe(0);
   fireEvent.click(await screen.findByRole("link", { name }));
   fireEvent.change(await screen.findByLabelText("Statement balance (₹)"), { target: { value: "42000" } });
-  fireEvent.click(screen.getByRole("button", { name: "Reconcile" }));
-  await screen.findByRole("link", { name: "Does Amex match ₹3,000.00 owed?" });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm match" }));
+  await screen.findByRole("link", { name: "Does your bank show ₹3,000.00 owed for Amex?" });
   expect(Object.entries(window.localStorage)).toEqual([["worthnook_checked_a-hdfc", bootstrap.today]]);
 });
 
@@ -160,10 +161,10 @@ test("on narrow screens a card's positive amount owed confirms the signed bank b
     "POST /api/v1/accounts/a-card/reconcile": { changed: 0 },
   });
   renderPage("/accounts", <AccountsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Reconcile Amex" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Check balance of Amex" }));
   fireEvent.change(await screen.findByLabelText("Statement balance (₹)"), { target: { value: "3000" } });
   expect(screen.getByText("Balances match")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Reconcile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm match" }));
   await waitFor(() => expect(calls.find(c => c.method === "POST")?.body).toEqual({
     revision: review.revision, statementBalanceCents: -300000, transactionIds: [],
   }));
@@ -189,7 +190,7 @@ test("live ledger changes refresh a visible statement without interrupting typin
     ["GET " + path]: () => ({ ...review, entries: [{ ...review.entries[0], name }] }),
   });
   renderPage("/accounts", <><SessionSync /><AccountsPage /></>);
-  fireEvent.click(await screen.findByRole("button", { name: "Reconcile HDFC Savings" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Check balance of HDFC Savings" }));
   const input = await screen.findByLabelText<HTMLInputElement>("Statement balance (₹)");
   input.focus();
   fireEvent.change(input, { target: { value: "123." } });
@@ -245,7 +246,7 @@ test("on narrow screens every balance shows paise when one of them has paise", a
   const accounts = [{ ...bank, balanceCents: 40_000_00 }, { ...bank, id: "a-cash", name: "Cash", kind: "cash", balanceCents: 1_234_50 }];
   serve({ "GET /api/v1/bootstrap": { ...bootstrap, accounts }, "GET /api/v1/accounts": { accounts } });
   const { container } = renderPage("/accounts", <AccountsPage />);
-  await screen.findByRole("button", { name: "Reconcile Cash" });
+  await screen.findByRole("button", { name: "Check balance of Cash" });
   expect([...container.querySelectorAll("[data-slot=account-balance]")].map(node => node.textContent)).toEqual(["₹40,000.00", "₹1,234.50"]);
 });
 
@@ -255,11 +256,11 @@ test("an overdrawn statement matches after a posted row is unchecked", async () 
     "POST /api/v1/accounts/a-hdfc/reconcile": { changed: 1 },
   });
   renderPage("/accounts", <AccountsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Reconcile HDFC Savings" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Check balance of HDFC Savings" }));
   fireEvent.change(await screen.findByLabelText("Statement balance (₹)"), { target: { value: "160" } });
   fireEvent.change(screen.getByLabelText("Balance sign"), { target: { value: "-" } });
   fireEvent.click(screen.getByRole("checkbox", { name: /Lunch/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Reconcile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm match" }));
   await waitFor(() => expect(calls.find(c => c.method === "POST")?.body).toMatchObject({ statementBalanceCents: -160_00, transactionIds: ["purchase"] }));
 });
 
@@ -273,4 +274,81 @@ test.each([-3_000_00, 500_00])("renaming a card keeps its opening balance of %i"
   fireEvent.change(await screen.findByLabelText("Account name"), { target: { value: "Platinum" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.find(c => c.method === "PATCH")?.body).toMatchObject({ name: "Platinum", openingBalanceCents }));
+});
+
+test("a new account, and one nothing has touched, is not asked about", async () => {
+  const calls = serve();
+  const today = "2026-12-07";
+  const created = { ...bank, balanceCents: 1_00, openingBalanceCents: 0, createdAt: Date.parse("2026-12-04T12:00:00Z") };
+  const untouched = { ...card, balanceCents: -3_000_00, openingBalanceCents: -3_000_00 };
+  const page = renderPage("/", <WeeklyBalanceCheck data={{ ...bootstrap, today, accounts: [created, untouched] }} />);
+  expect(screen.queryByRole("link")).toBeNull();
+  page.unmount();
+  renderPage("/", <WeeklyBalanceCheck data={{ ...bootstrap, today: "2026-12-12", accounts: [created, untouched] }} />);
+  expect(await screen.findByRole("link", { name: "Compare HDFC Savings with your bank statement" })).toBeTruthy();
+  expect(calls.some(c => c.path.includes("a-card"))).toBe(false);
+});
+
+test("the calendar names an account already below zero, with no bills at all", async () => {
+  serve({ "GET /api/v1/cash-flow": { ...cashFlow, accounts: [{ ...bank, balanceCents: -725_00 }, card], events: [] } });
+  renderPage("/accounts", <AccountsPage />, "/accounts?view=calendar");
+  expect(await screen.findByText("HDFC Savings is ₹725 below zero now")).toBeTruthy();
+});
+
+test("a second click adds the account once, and a retry sends the same id", async () => {
+  let fail = true;
+  const calls = serve({ "POST /api/v1/accounts": () => fail ? new Response("{}", { status: 502 }) : { account: bank } });
+  renderPage("/accounts", <AccountsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
+  fireEvent.change(await screen.findByLabelText("Account name"), { target: { value: "Bank" } });
+  const form = screen.getByRole("dialog").querySelector("form")!;
+  fireEvent.submit(form);
+  const posts = () => calls.filter(c => c.method === "POST").map(c => (c.body as { id: string }).id);
+  await screen.findByRole("alert");
+  fail = false;
+  await waitFor(() => { fireEvent.submit(form); expect(posts().length).toBe(2); });
+  fireEvent.submit(form);
+  await screen.findByText("Bank added");
+  expect(posts()).toEqual([posts()[0], posts()[0]]);
+  expect(posts()[0]).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test("cash has no last digits to ask for", async () => {
+  const accounts = [{ ...bank, id: "a-cash", name: "Wallet", kind: "cash", last4: "1234" }, bank];
+  const calls = serve({ "GET /api/v1/accounts": { accounts }, "PATCH /api/v1/accounts/a-cash": { account: bank } });
+  renderPage("/accounts", <AccountsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit HDFC Savings" }));
+  expect(await screen.findByLabelText("Last 4 digits of the account number (optional)")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Edit Wallet" }));
+  await screen.findByRole("dialog", { name: "Edit Wallet" });
+  expect(screen.queryByLabelText(/Last 4 digits/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.find(c => c.method === "PATCH")?.body).toMatchObject({ last4: null }));
+});
+
+test("a balance that will not match can be recorded as one adjustment, which Undo takes back", async () => {
+  const calls = serve({
+    "GET /api/v1/auth/status": authStatus,
+    "POST /api/v1/accounts/a-hdfc/reconcile": { changed: 1, changeId: 12 },
+    "POST /api/v1/changes/undo": { id: 13 },
+  });
+  renderPage("/accounts", <AccountsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Check balance of HDFC Savings" }));
+  fireEvent.change(await screen.findByLabelText("Statement balance (₹)"), { target: { value: "39500" } });
+  fireEvent.click(screen.getByRole("button", { name: "Record -₹500 adjustment" }));
+  expect(await screen.findByText("HDFC Savings matches your statement")).toBeTruthy();
+  expect(calls.filter(c => c.method === "POST").map(c => c.body)).toEqual([
+    { revision: "abcdef", statementBalanceCents: 39_500_00, transactionIds: [], adjustmentCents: -500_00 },
+  ]);
+  fireEvent.click(await screen.findByRole("button", { name: /^Undo/ }));
+  await waitFor(() => expect(calls.find(c => c.path === "/api/v1/changes/undo")?.body).toEqual({ id: 12 }));
+});
+
+test("an account with entries dated later shows today's balance and what they bring it to", async () => {
+  serve({ "GET /api/v1/accounts": { accounts: [{ ...bank, futureCount: 2, upcomingBalanceCents: 15_000_00 }, card] } });
+  renderPage("/accounts", <AccountsPage />);
+  expect(await screen.findByText("₹15,000 after 2 future entries")).toBeTruthy();
+  expect(screen.getAllByText("₹40,000").length).toBeGreaterThan(0);
 });

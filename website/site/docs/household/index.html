@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Household and phone · Worthnook docs</title>
-    <meta name="description" content="One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents.">
+    <meta name="description" content="One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents, and only they can change the month start, the timezone and the currency.">
     <link rel="canonical" href="https://worthnook.app/docs/household/">
     <link rel="alternate" type="text/markdown" href="/docs/household.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -30,10 +30,11 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/" aria-current="page">Household and phone</a><ul><li><a href="#sign-in-without-a-password">Sign in without a password</a></li><li><a href="#install-it-on-a-phone">Install it on a phone</a></li><li><a href="#look-at-your-figures-without-the-server">Look at your figures without the server</a></li><li><a href="#change-how-it-looks">Change how it looks</a></li></ul></li>
+<li><a href="/docs/household/" aria-current="page">Household and phone</a><ul><li><a href="#see-who-logged-what">See who logged what</a></li><li><a href="#when-somebody-forgets-their-password">When somebody forgets their password</a></li><li><a href="#log-out-another-device">Log out another device</a></li><li><a href="#sign-in-without-a-password">Sign in without a password</a></li><li><a href="#install-it-on-a-phone">Install it on a phone</a></li><li><a href="#look-at-your-figures-without-the-server">Look at your figures without the server</a></li><li><a href="#change-how-it-looks">Change how it looks</a></li></ul></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
@@ -42,17 +43,18 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/" aria-current="page">Household and phone</a><ul><li><a href="#sign-in-without-a-password">Sign in without a password</a></li><li><a href="#install-it-on-a-phone">Install it on a phone</a></li><li><a href="#look-at-your-figures-without-the-server">Look at your figures without the server</a></li><li><a href="#change-how-it-looks">Change how it looks</a></li></ul></li>
+<li><a href="/docs/household/" aria-current="page">Household and phone</a><ul><li><a href="#see-who-logged-what">See who logged what</a></li><li><a href="#when-somebody-forgets-their-password">When somebody forgets their password</a></li><li><a href="#log-out-another-device">Log out another device</a></li><li><a href="#sign-in-without-a-password">Sign in without a password</a></li><li><a href="#install-it-on-a-phone">Install it on a phone</a></li><li><a href="#look-at-your-figures-without-the-server">Look at your figures without the server</a></li><li><a href="#change-how-it-looks">Change how it looks</a></li></ul></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
 <h1 id="household-and-phone">Household and phone</h1>
-<p>One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents.</p>
+<p>One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents, and only they can change the month start, the timezone and the currency.</p>
 <ol>
 <li>In <strong>Settings</strong>, open <strong>Household</strong> and choose <strong>Invite member</strong>.</li>
 <li>Pick a role and how many days the link lasts.</li>
@@ -60,6 +62,20 @@
 </ol>
 <figure><div class="shot household"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/household-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/household-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/household-dark.webp"><img src="/media/household.webp" alt="" loading="lazy"></picture></div><figcaption>Settings, Household, with two people</figcaption></figure>
 <p>Removing a person ends their access and keeps their entries.</p>
+<h2 id="see-who-logged-what">See who logged what</h2>
+<p>Open a transaction and choose <strong>Details</strong> to see who logged it. When two or more people share the budget, <strong>Activity</strong> also has a <strong>Logged by</strong> filter, and a saved report can keep it.</p>
+<p>Entries from an import, an app or an agent have no person. Neither do entries from before Worthnook kept this.</p>
+<p><strong>Log expense</strong> suggests recent payees from your own entries, not from what somebody else logged. Everything still shows in <strong>Activity</strong>, so a surprise is not hidden there.</p>
+<h2 id="when-somebody-forgets-their-password">When somebody forgets their password</h2>
+<p>A recovery code always works: on the login page, choose <strong>Forgot your password? Use a recovery code</strong>. A member without one can ask an owner:</p>
+<ol>
+<li>In <strong>Settings</strong>, open <strong>Household</strong> and choose <strong>Create reset link</strong> beside their name.</li>
+<li>Send them the link privately. It works once, for one hour. A new link replaces the old one.</li>
+<li>They open it and choose a new password. That logs them out on every device.</li>
+</ol>
+<p>Owners can't get a reset link. An owner uses a recovery code, a passkey, or <a href="/docs/self-hosting/#reset-a-lost-password">a new password set on the server</a>.</p>
+<h2 id="log-out-another-device">Log out another device</h2>
+<p>In <strong>Settings</strong>, open <strong>Security</strong>. <strong>Logged-in devices</strong> lists where you are logged in. Choose <strong>Log out</strong> beside one, or <strong>Log out all other devices</strong> to keep only this one. You see only your own devices.</p>
 <h2 id="sign-in-without-a-password">Sign in without a password</h2>
 <p>In <strong>Settings</strong>, open <strong>Security</strong> and choose <strong>Add passkey</strong>. Passkeys need HTTPS or <code>localhost</code>. Keep your recovery codes somewhere safe. If an owner loses every way in, <a href="/docs/self-hosting/#reset-a-lost-password">reset the password on the server</a>.</p>
 <h2 id="install-it-on-a-phone">Install it on a phone</h2>

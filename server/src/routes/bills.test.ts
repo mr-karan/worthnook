@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { createSession } from "../auth/sessions.ts";
 import * as schema from "../db/schema.ts";
 import { send, testApp } from "../test_support.ts";
 
@@ -119,6 +120,16 @@ test("mark-paid books the payment, learns the payee, clamps the next due date, a
   expect(availableOf(after, "subs") - availableOf(before, "subs")).toBe(-2 * 649_00);
 });
 
+test("undoing mark-paid removes the payment and makes the bill due again", async () => {
+  const { app, db } = makeApp();
+  const bill = await createBill(app, { ...netflix, accountId: "bank", nextDueDate: "2026-12-01" });
+  const paid = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, {});
+  expect(paid.body.changeId).toEqual(expect.any(Number));
+  expect((await send(app, "POST", "/api/v1/changes/undo", { id: paid.body.changeId })).status).toBe(200);
+  expect(db.select().from(schema.recurrences).all()).toMatchObject([{ nextDueDate: "2026-12-01" }]);
+  expect(db.select().from(schema.transactions).all().some((row) => row.recurrenceId === bill.id)).toBe(false);
+});
+
 test("mark-paid with a retry id books once", async () => {
   const { app, db } = makeApp();
   const bill = await createBill(app, netflix);
@@ -128,7 +139,8 @@ test("mark-paid with a retry id books once", async () => {
   expect(first.body.transaction).toMatchObject({ id, amountCents: -699_00, accountId: "bank" });
   const retry = await send(app, "POST", `/api/v1/bills/${bill.id}/mark-paid`, { id, amountCents: -699_00, accountId: "bank" });
   expect(retry.status).toBe(200);
-  expect(retry.body).toEqual(first.body);
+  // The retry changed nothing, so there is nothing of its own to undo.
+  expect(retry.body).toEqual({ ...first.body, changeId: null });
   expect(db.select().from(schema.transactions).all()).toHaveLength(1);
   expect(retry.body.bill.nextDueDate).toBe("2027-02-28");
 });
@@ -384,4 +396,81 @@ test("a bill due today is due soon, not overdue, and an unreadable request does 
   expect(body.totals).toMatchObject({ overdueCents: 0, dueSoonCents: 649_00 });
   expect((await app.request(`/api/v1/bills/${bill.id}/mark-paid`, { method: "POST", body: '{"dueDate":' })).status).toBe(400);
   expect(db.select().from(schema.transactions).all()).toEqual([]);
+});
+
+test("a bill due in the first days of next month is due soon at month end, outside this month's totals", async () => {
+  vi.setSystemTime(new Date("2026-12-29T10:00:00Z"));
+  const { app } = makeApp();
+  const bill = await createBill(app, { ...netflix, nextDueDate: "2027-01-02" });
+  await createBill(app, { ...netflix, name: "Later", payeeName: "Later", nextDueDate: "2027-01-06" });
+  const { body } = await send(app, "GET", "/api/v1/bills/summary");
+  expect(body.dueSoon.map((r: any) => [r.bill.id, r.dueDate, r.daysUntilDue])).toEqual([[bill.id, "2027-01-02", 4]]);
+  expect(body.otherBills.map((b: any) => b.name)).toEqual(["Later"]);
+  expect(body.totals).toMatchObject({ unpaidCents: 0, dueSoonCents: 0 });
+  expect((await send(app, "GET", "/api/v1/bills/summary?month=2026-11")).body.dueSoon).toEqual([]);
+});
+
+test("the second person to pay a bill is told who paid it and when it is next due", async () => {
+  const { app, db } = testApp({ requireAuth: true });
+  const person = (name: string, role: "owner" | "member") => {
+    const { token } = createSession(db, db.insert(schema.users).values({ id: name, name, username: name.toLowerCase(), role }).returning().get().id);
+    return (path: string, body: unknown, method = "POST") => send(app, method, "/api/v1/" + path, body, { authorization: "Bearer " + token });
+  };
+  const asha = person("Asha", "owner"), ravi = person("Ravi", "member");
+  const accountId = (await asha("accounts", { name: "Bank" })).body.account.id;
+  const { id } = (await asha("bills", { name: "Rent", accountId, amountCents: -100_00, cadence: "monthly", nextDueDate: "2026-12-06" })).body.bill;
+  const pay = (who: typeof asha) => who(`bills/${id}/mark-paid`, { dueDate: "2026-12-06" });
+  expect((await pay(asha)).status).toBe(201);
+  expect(await pay(ravi)).toMatchObject({ status: 409, body: { code: "bill_changed", error: "Asha already marked Rent paid. Next due 6 Jan 2027." } });
+  expect((await pay(asha)).body.error).toBe("Rent was already marked paid. Next due 6 Jan 2027.");
+  // An edited date is a change, not a payment.
+  await asha(`bills/${id}`, { nextDueDate: "2027-02-06" }, "PATCH");
+  expect((await ravi(`bills/${id}/mark-paid`, { dueDate: "2027-01-06" })).body.error).toMatch(/^This bill changed/);
+});
+
+test("skipping moves a bill on without a payment, once, and can be undone", async () => {
+  const { app, db } = makeApp();
+  const { id } = await createBill(app, { ...netflix, nextDueDate: "2026-11-30" });
+  const skip = (dueDate: string) => send(app, "POST", `/api/v1/bills/${id}/skip`, { dueDate });
+  const { status, body } = await skip("2026-11-30");
+  expect(status).toBe(200);
+  expect(body.bill).toMatchObject({ nextDueDate: "2026-12-30", active: true });
+  expect(await skip("2026-11-30")).toMatchObject({ status: 409, body: { code: "bill_changed" } });
+  expect(db.select().from(schema.transactions).all()).toEqual([]);
+  expect((await send(app, "POST", "/api/v1/changes/undo", { id: body.changeId })).status).toBe(200);
+  expect(db.select().from(schema.recurrences).get()).toMatchObject({ nextDueDate: "2026-11-30" });
+  expect((await send(app, "POST", `/api/v1/bills/${id}/skip`, {})).status).toBe(400);
+});
+
+test("a skipped one-off ends, and Undo makes it due again", async () => {
+  const { app } = makeApp();
+  const { id } = await createBill(app, { ...netflix, cadence: "once", nextDueDate: "2026-12-08", endDate: "2027-12-08" });
+  const { body } = await send(app, "POST", `/api/v1/bills/${id}/skip`, { dueDate: "2026-12-08" });
+  expect(body.bill).toMatchObject({ active: false, nextDueDate: "2026-12-08", endDate: null });
+  const summary = () => send(app, "GET", "/api/v1/bills/summary").then(({ body }) => body);
+  expect(await summary()).toMatchObject({ dueSoon: [], otherBills: [{ id, ended: true }] });
+  await send(app, "POST", "/api/v1/changes/undo", { id: body.changeId });
+  expect((await summary()).dueSoon).toMatchObject([{ dueDate: "2026-12-08", bill: { id, active: true } }]);
+});
+
+test("a bill ends when its next date would pass the end date, and shows in no later month", async () => {
+  const { app } = makeApp();
+  const { id } = await createBill(app, { ...netflix, nextDueDate: "2026-12-10", endDate: "2027-01-31" });
+  const march = await send(app, "GET", "/api/v1/bills/summary?month=2027-03");
+  expect(march.body.upcoming).toEqual([]);
+  const pay = (dueDate: string) => send(app, "POST", `/api/v1/bills/${id}/mark-paid`, { dueDate });
+  expect((await pay("2026-12-10")).body.bill).toMatchObject({ active: true, nextDueDate: "2027-01-10" });
+  expect((await pay("2027-01-10")).body.bill).toMatchObject({ active: false });
+  expect((await pay("2027-01-10")).body.error).toBe("Netflix was already marked paid.");
+  expect((await pay("2027-02-10")).status).toBe(409);
+  // It can go on only with a later end date.
+  const resume = (patch: Record<string, unknown>) => send(app, "PATCH", `/api/v1/bills/${id}`, { active: true, ...patch });
+  expect(await resume({})).toMatchObject({ status: 400, body: { code: "invalid_end_date" } });
+  expect((await resume({ endDate: null })).body.bill).toMatchObject({ active: true, nextDueDate: "2027-02-10" });
+});
+
+test("an end date before the next payment is refused", async () => {
+  const { app } = makeApp();
+  expect(await send(app, "POST", "/api/v1/bills", { ...netflix, endDate: "2027-01-30" })).toMatchObject({ status: 400, body: { code: "invalid_end_date" } });
+  await createBill(app, { ...netflix, endDate: netflix.nextDueDate });
 });

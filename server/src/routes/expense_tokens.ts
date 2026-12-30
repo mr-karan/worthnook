@@ -9,6 +9,7 @@ import { accounts, expenseTokens, users } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { addedToday, undoAccess } from "../transactions/agent_expenses.ts";
+import { clearRestorePause, withRestorePause } from "../server_settings.ts";
 import { createdJson, nameField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
@@ -30,7 +31,7 @@ operation(expenseTokensRouter, "GET", "/", "list_expense_tokens", "List the toke
   const db = c.get("db");
   const tokens = db.select({ ...expenseTokenFields, person: users.name }).from(expenseTokens)
     .innerJoin(users, eq(users.id, expenseTokens.userId)).orderBy(expenseTokens.createdAt).all();
-  return c.json({ tokens: tokens.map(({ tries: _, triesOn: __, ...token }) => ({ ...token, addedToday: addedToday(db, token.id) })) });
+  return c.json({ tokens: withRestorePause(db, tokens).map(({ tries: _, triesOn: __, ...token }) => ({ ...token, addedToday: addedToday(db, token.id) })) });
 });
 
 operation(expenseTokensRouter, "POST", "/", "create_expense_token", "Issue a token that can only add expenses. Store the returned secret now.",
@@ -57,6 +58,7 @@ operation(expenseTokensRouter, "PATCH", "/:id", "update_expense_token", "Rename,
     checkAccounts(db, patch.accountIds);
     const row = db.update(expenseTokens).set(patch).where(eq(expenseTokens.id, c.req.param("id"))).returning(expenseTokenFields).get();
     if (!row) throw missing();
+    if (patch.paused !== undefined) clearRestorePause(db, row.id);
     return c.json(row);
   });
 

@@ -34,8 +34,8 @@ export function SideRail({ children, onOpenAddAccount, onShortcuts }: {
   const [balancesOpen, setBalancesOpen] = usePersistedDisclosure("wn.nav.balances", true);
 
   return (
-    <aside className="workspace-rail flex w-(--rail-width) shrink-0 flex-col gap-5 bg-sidebar px-3 py-4 text-sidebar-foreground">
-      <div className="flex flex-col gap-6 px-2 pbs-2">
+    <aside className="workspace-rail flex w-(--rail-width) shrink-0 flex-col gap-4 bg-sidebar px-3 py-4 text-sidebar-foreground">
+      <div className="flex flex-col gap-4 px-2 pbs-2">
         <Brand />
         {children}
       </div>
@@ -71,7 +71,7 @@ function SpineLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   return (
     <Link to={item.to} aria-current={active ? "page" : undefined}
-      className={cn("focus-ring flex min-h-10 items-center gap-3 rounded-lg px-3 text-base font-semibold hover:bg-sidebar-accent active:bg-primary/15",
+      className={cn("focus-ring flex min-h-9 items-center gap-3 rounded-lg px-3 text-base font-semibold hover:bg-sidebar-accent active:bg-primary/15",
         active ? "bg-sidebar-accent text-sidebar-primary hover:bg-sidebar-accent" : "text-sidebar-foreground/85")}>
       <Icon className="size-[1.125rem]" strokeWidth={active ? 2.2 : 1.75} aria-hidden="true" />
       {item.label}
@@ -120,7 +120,7 @@ function AccountGroup({ group, currentAccountId, onNavigate }: {
           const balance = balanceDisplay(group.key === "credit", account.balanceCents, format);
           return (
             <Link key={account.id} to={accountRegisterUrl(account.id)} onClick={onNavigate} aria-current={active ? "page" : undefined}
-              className={cn("focus-ring flex min-h-9 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-accent active:bg-accent pointer-coarse:min-h-touch",
+              className={cn("focus-ring flex min-h-8 items-center justify-between gap-2 rounded-lg px-3 py-1 text-sm hover:bg-accent active:bg-accent pointer-coarse:min-h-touch",
                 active && "bg-accent font-semibold")}>
               <span className="min-w-0 flex-1 wrap-anywhere">{account.name}</span>
               <span className={cn("min-w-0 text-end text-xs tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</span>

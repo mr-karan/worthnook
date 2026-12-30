@@ -27,7 +27,7 @@ test("each change says who, what and when, and undoing one marks it", async () =
   });
   renderPage("/history", <HistoryPage />);
   const [first, second] = await screen.findAllByRole("listitem");
-  await waitFor(() => expect(first!.textContent).toContain("Swiggy · -\u2060₹450.00 · Dec 5, 2026 · Dining out · HDFC Savings"));
+  await waitFor(() => expect(first!.textContent).toContain("Swiggy · -\u2060₹450.00 · 5 Dec 2026 · Dining out · HDFC Savings"));
   expect(within(first!).getByRole("heading", { name: "Create transaction" })).toBeTruthy();
   expect(within(first!).getByText(/^Claude · /)).toBeTruthy();
   expect(within(second!).getByText("Undone")).toBeTruthy();
@@ -43,13 +43,13 @@ test("each change says who, what and when, and undoing one marks it", async () =
 test("a refused undo stays on its row and links to what is in the way", async () => {
   serve({
     "GET /api/v1/changes": { changes: [change({ id: 2 }), change({ id: 1 })] },
-    "POST /api/v1/changes/undo": () => Response.json({ error: "Someone changed 1 entry since then.", code: "change_superseded", counts: { transactions: 1 },
+    "POST /api/v1/changes/undo": () => Response.json({ error: "You changed 1 entry since then. Undo those changes first.", code: "change_superseded", counts: { transactions: 1 },
       blockers: [{ table: "transactions", id: "t", date: "2026-12-05", payeeName: "Swiggy", amountCents: -500_00 }] }, { status: 409 }),
   });
   renderPage("/history", <HistoryPage />);
   const [first, second] = await screen.findAllByRole("listitem");
   fireEvent.click(within(second!).getByRole("button", { name: /^Undo/ }));
-  expect((await within(second!).findByRole("alert")).textContent).toContain("Undo those changes first.");
+  expect((await within(second!).findByRole("alert")).textContent).toContain("You changed 1 entry since then. Undo those changes first.");
   expect(within(second!).getByRole("link", { name: /Swiggy/ }).getAttribute("href")).toContain("transaction=t");
   expect(within(first!).queryByRole("alert")).toBeNull();
 });
@@ -81,4 +81,19 @@ test("a change is described by names and amounts, never by IDs", () => {
   expect(lines("newer", [{ table: "not_here_yet", key: {}, before: null, after: { id: "x" } }], { not_here_yet: 1 })).toEqual(["Added Item"]);
   expect(lines("update_category", [{ table: "categories", key: { id: "c" }, name: "Food", before: { icon: "a" }, after: { icon: "b" } }], { categories: 1 })).toEqual(["Food: updated"]);
   expect([null, "newer_thing", "make_changes"].map(operationText)).toEqual(["Change", "Newer thing", "Several changes together"]);
+});
+
+test("an edit names the entry by its amount, and a deleted category keeps its name", async () => {
+  const names = { categories: new Map<string, string>(), accounts: new Map<string, string>() };
+  const edit = (before: object, after: object) => changeLines({ operation: "update_transaction", rowCounts: { transactions: 1 },
+    rows: [{ table: "transactions", key: { id: "t" }, name: "Swiggy", amountCents: -500_00, before, after } as Change["rows"][number]] }, names);
+  expect(edit({ cleared: 0 }, { cleared: 1 })).toEqual(["Swiggy (-₹500.00): Cleared no → yes"]);
+  expect(edit({ amountCents: -400_00 }, { amountCents: -500_00 })).toEqual(["Swiggy: Amount -₹400.00 → -₹500.00"]);
+
+  serve({ "GET /api/v1/changes": { changes: [
+    change({ id: 2, operation: "delete_category", rowCounts: { categories: 1 }, rows: [{ table: "categories", key: { id: "c-old" }, name: "Pets", before: { groupId: "g-bills" }, after: null }] }),
+    change({ id: 1, rows: [{ table: "transactions", key: { id: "t" }, name: "Vet", before: null, after: { amountCents: -900_00, categoryId: "c-old" } }] }),
+  ] } });
+  renderPage("/history", <HistoryPage />);
+  expect(await screen.findByText(/^Vet · .* · Pets$/)).toBeTruthy();
 });

@@ -23,7 +23,7 @@ operation(expensesRouter, "GET", "/choices", "expense_choices",
 operation(expensesRouter, "POST", "/", "add_expense",
   "Log one expense. Read the summary back to the person. If the answer is already_logged, ask them before you send it again.",
   z.strictObject({
-    amountCents: z.int().min(1).describe("What was spent, in minor units and positive: 450 rupees is 45000"),
+    amountCents: z.int().min(1).describe("What was spent, positive and in minor units. minorDigits from expense_choices says how many decimals: with 2, 450 is 45000; with 3, 450000; with 0, 450"),
     payee: nameField.describe("The shop or person paid"),
     account: z.string().min(1).optional().describe("Name or ID from expense_choices. Leave it out for the usual account."),
     category: z.string().min(1).optional().describe("Name or ID from expense_choices. Leave it out to use the one last used for this payee."),

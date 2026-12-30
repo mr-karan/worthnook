@@ -117,7 +117,7 @@ if (part === "prepare") {
   await poster();
   if (mobile) return;
   await wait(950);
-  await click(text("Plan payday"));
+  await click(text("Plan this money"));
   await wait(390);
   await cursor(684, 250, 520);
   await wait(430);

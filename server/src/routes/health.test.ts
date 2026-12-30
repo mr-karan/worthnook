@@ -11,7 +11,7 @@ interface Health {
   db: boolean;
 }
 
-function appWith(overrides: { dbFails?: boolean }) {
+function appWith(overrides: { dbFails?: boolean; backupFails?: boolean }) {
   const db = {
     run: () => {
       if (overrides.dbFails) throw new Error("database is gone");
@@ -20,6 +20,7 @@ function appWith(overrides: { dbFails?: boolean }) {
   } as unknown as Db;
   return createApp({
     db,
+    backupStatus: { failure: overrides.backupFails ? { at: 1, reason: "Worthnook can't write to /backup." } : null },
     config: {
       version: "0.1.0",
       revision: "9c1f4c7a2b6e",
@@ -46,6 +47,10 @@ describe("/api/v1/health build identity", () => {
       revision: "9c1f4c7a2b6e",
       db: true,
     });
+  });
+
+  test("failing backups show, without saying where or why to a stranger", async () => {
+    expect(await health(appWith({ backupFails: true }))).toEqual({ status: "ok", version: "0.1.0", revision: "9c1f4c7a2b6e", db: true, backups: "failed" });
   });
 
   test("a database that cannot be read is degraded, and says so", async () => {

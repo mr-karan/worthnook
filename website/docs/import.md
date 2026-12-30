@@ -1,6 +1,6 @@
 # Import a CSV or an Actual budget
 
-Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from [Actual](https://actualbudget.org) also brings its accounts, category groups, transfers and assigned amounts. In **Settings**, open **Ledger** and choose **Import**. On an empty ledger, you can also start from the first screen.
+Bring past entries in from your bank or another budget app without typing them by hand. A CSV brings entries. A budget exported from [Actual](https://actualbudget.org) also brings its accounts, category groups, transfers and assigned amounts. In **Settings**, open **General** and choose **Import**. On an empty ledger, you can also start from the first screen.
 
 Only the household owner signed in on the web app can import. This also applies when login is turned off on your server: sign in first. Import is off in the demo.
 
@@ -17,10 +17,10 @@ Only the household owner signed in on the web app can import. This also applies 
 ## Check the file and choices
 
 1. **File.** Drop or choose your file. For a CSV, Worthnook works out the text encoding, separator, header row, columns, date order, decimal mark and number grouping. Change a column on the page, or open **How the file is written** for the rest. If every date can be read both day-first and month-first, Worthnook asks instead of guessing. Check the first five entries as they will be saved, with the month as a word, before you continue.
-2. **Accounts.** For each account in the file, choose **New account** (with its type and the balance before the first entry), **Add to existing**, or **Skip**. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose **Keep today’s balance** (for older history, adjusting the starting balance) or **Add on top** (for missing entries).
+2. **Accounts.** For each account in the file, choose **New account** (with its type and the balance before the first entry; the type is guessed from the name, so check which are credit cards), **Add to existing**, or **Skip**. An existing account with the same name is suggested automatically. If an earlier import made the account and you archived it since, you can bring it back from here. When adding to an existing account, choose **Keep today’s balance** (for older history, adjusting the starting balance) or **Add on top** (for missing entries).
 3. **Decisions.** Shown only when something needs a choice, with matching rows grouped together:
    - **Categories.** An existing category with the same name is chosen by default; if two share a name, Worthnook asks. Card payment categories are never suggested. A new category with money in asks whether it is income, or spending with refunds. If money also went out, Worthnook shows both totals and suggests the likelier answer when the file makes one clear.
-   - **Money in without a category.** Mark as income or refund and choose a category for all rows at once, by payee, or one row at a time.
+   - **Money in without a category.** Mark as income or refund and choose a category, from the file or your ledger, for all rows at once, by payee, or one row at a time.
    - **Possible transfers.** Opposite amounts on the same day across two accounts can be paired as a transfer or kept as separate entries. If both sides name each other in the payee, as in “Transfer : Savings”, and neither has a category, they are paired for you.
    - **Rows that can’t be read.** Shown with their row number, their text and the reason. Leaving them out is always your choice.
    - **Likely duplicates and deleted entries.** Left out unless you choose to keep them or bring them back.
@@ -57,8 +57,19 @@ In YNAB's web app, choose **Export Plan**. YNAB [exports two files](https://supp
 - **Transfers** between accounts in your plan are paired by YNAB's payee, such as “Transfer : Savings”.
 - **Reconciled** entries count as cleared.
 - **Tracking accounts.** Choose **Skip**. Money you sent there stays an entry in its category.
-- **Starting balances and balance adjustments** come in as ordinary entries, so they can count as income or spending. Look at them in **Activity** after the import and change the category if it is wrong, or undo the import.
-- **Assigned amounts and targets** don't come over.
+- **Starting balances.** YNAB keeps an account's starting balance as an entry with the payee “Starting Balance”. The **Accounts** step uses these rows as starting balances, so they don't count as income or spending. Turn that off to bring them in as ordinary entries. A row stays an ordinary entry when the account has older entries or already has a starting balance, and the step tells you why.
+- **Balance adjustments** come in as ordinary entries, so they can count as income or spending. Look at them in **Activity** after the import and change the category if it is wrong, or undo the import.
+- **Splits** come in as one entry for each part.
+- **Assigned amounts and targets** don't come over. If you have no plan yet, money left in a category in an earlier month still carries forward.
+
+### If you know YNAB
+
+Plan, **Ready to Assign** and targets work much as you know them. These things differ:
+
+| In YNAB | In Worthnook |
+| --- | --- |
+| Split a transaction | Each entry has one category. Log one entry for each part of the receipt, with the same payee and date. |
+| An entry you type starts uncleared | It starts cleared. Untick **Cleared** if your bank hasn't posted it. |
 
 ## Import a newer file later
 
@@ -73,7 +84,7 @@ A newer export of the same Actual budget works the same way: entries already imp
 
 ## Undo and backups
 
-One import is saved as one change. Choose **Undo import** right after saving, or later in **Settings → Ledger → Import**, to put accounts, categories and balances back as they were. That list shows every import you can still undo something from, with its date and number of entries.
+One import is saved as one change. Choose **Undo import** right after saving, or later in **Settings → General → Import**, to put accounts, categories and balances back as they were. That list shows every import you can still undo something from, with its date and number of entries.
 
 If you later edit an imported entry, or add an entry, bill or plan amount that uses an imported account or category, undo refuses without changing anything and links to what is in the way. Put it back as it was, then undo the import from the list. If a newer import added to the same account, undo that one first. Entries you deleted since don’t get in the way.
 

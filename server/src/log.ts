@@ -9,9 +9,17 @@ const LEVEL_ORDER: Record<LogLevel, number> = {
   error: 3,
 };
 
-function configuredLevel(): LogLevel {
-  const raw = (process.env.WORTHNOOK_LOG_LEVEL ?? "info").trim().toLowerCase();
-  return raw === "debug" || raw === "warn" || raw === "error" ? raw : "info";
+export function logLevel(): LogLevel {
+  const raw = (process.env.WORTHNOOK_LOG_LEVEL ?? "").trim().toLowerCase();
+  return Object.hasOwn(LEVEL_ORDER, raw) ? raw as LogLevel : "info";
+}
+
+/** Too much log beats a server that will not start, so a level that does not exist is only reported. */
+export function warnOfUnknownLevel(): void {
+  const raw = process.env.WORTHNOOK_LOG_LEVEL?.trim();
+  if (raw && raw.toLowerCase() !== logLevel()) {
+    log.warn("config_ignored", { message: `config: WORTHNOOK_LOG_LEVEL must be one of ${Object.keys(LEVEL_ORDER).join(", ")}, got "${raw}". Using info.` });
+  }
 }
 
 const SECRET_ENV_NAME = /(key|secret|token|password|credential)/i;
@@ -40,7 +48,7 @@ function redact(text: string): string {
 }
 
 function emit(level: LogLevel, event: string, fields?: Record<string, unknown>): void {
-  if (LEVEL_ORDER[level] < LEVEL_ORDER[configuredLevel()]) return;
+  if (LEVEL_ORDER[level] < LEVEL_ORDER[logLevel()]) return;
   const line = redact(
     JSON.stringify({ time: new Date().toISOString(), level, event, ...fields }),
   );

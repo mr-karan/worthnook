@@ -57,7 +57,7 @@ test("after the first screen, a page and the month before open without the netwo
   fireEvent.click(screen.getByRole("link", { name: "Previous month" }));
   expect(await screen.findByText("₹777")).toBeTruthy();
   fireEvent.click(screen.getByRole("link", { name: "Activity" }));
-  expect(await screen.findByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ })).toBeTruthy();
 });
 
 test("Plan opens the months on both sides without the network, and its arrows work while a month loads", async () => {

@@ -1,6 +1,7 @@
 // Display only: nothing here classifies a row or adds money up.
 
 import { useAuthStatus } from "@/api/auth";
+import { dateIn, dateLocale, fullDate } from "@/lib/dates";
 import { formatRegisterDate } from "./filters";
 
 export function dayHeading(date: string, today: string | null = null): string {
@@ -44,10 +45,14 @@ export function splitMinorDigits(formatted: string, minorDigits: number): { whol
 
 export function timestampLabel(epochMs: number, timeZone: string | null): string {
   if (!timeZone) return "Loading household time…";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(dateLocale(), {
     year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone,
   }).format(epochMs);
 }
+
+/** The household's date at a moment, such as when a balance was checked. */
+export const momentDate = (epochMs: number, timeZone: string | null) =>
+  fullDate(dateIn(timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, new Date(epochMs)));
 
 export function uncategorizedNote(count: number): string {
   return `${count} ${count === 1 ? "needs" : "need"} a category`;

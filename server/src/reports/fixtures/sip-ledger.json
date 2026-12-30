@@ -148,6 +148,7 @@
         "amountCents": -10000,
         "cadence": "monthly",
         "nextDueDate": "2026-11-05",
+        "endDate": null,
         "anchorDay": 5,
         "autopay": false,
         "remindDaysBefore": 2,
@@ -156,7 +157,8 @@
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000,
         "accountName": "Bank",
-        "categoryName": "SIP"
+        "categoryName": "SIP",
+        "ended": false
       }
     ],
     "reminders": [
@@ -179,6 +181,7 @@
     "through": "2026-10-31",
     "payday": null,
     "everydayCents": 0,
+    "heldBack": [],
     "availableCents": 0,
     "shortfallCents": 0,
     "dailyCents": 0,
@@ -187,7 +190,8 @@
         "name": "Bank",
         "lowCents": 1031100
       }
-    ]
+    ],
+    "shortAccounts": []
   },
   "cash": {
     "today": "2026-10-16",
@@ -293,6 +297,8 @@
         "transferGroupId": null,
         "recurrenceId": null,
         "tags": [],
+        "createdByUserId": null,
+        "reconciledAt": null,
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -311,6 +317,8 @@
         "transferGroupId": null,
         "recurrenceId": null,
         "tags": [],
+        "createdByUserId": null,
+        "reconciledAt": null,
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -329,6 +337,8 @@
         "transferGroupId": null,
         "recurrenceId": null,
         "tags": [],
+        "createdByUserId": null,
+        "reconciledAt": null,
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -347,6 +357,8 @@
         "transferGroupId": null,
         "recurrenceId": null,
         "tags": [],
+        "createdByUserId": null,
+        "reconciledAt": null,
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       },
@@ -365,6 +377,8 @@
         "transferGroupId": null,
         "recurrenceId": null,
         "tags": [],
+        "createdByUserId": null,
+        "reconciledAt": null,
         "createdAt": 1792152000000,
         "updatedAt": 1792152000000
       }
@@ -887,74 +901,65 @@
       {
         "month": "2025-11",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2025-12",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-01",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-02",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-03",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-04",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-05",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-06",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-07",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-08",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-09",
         "actualCents": 0,
-        "committedCents": 0
+        "committedCents": 10000
       },
       {
         "month": "2026-10",
-        "actualCents": 0,
-        "committedCents": 0
+        "actualCents": 5000,
+        "committedCents": 10000
       }
     ],
-    "suggestions": [
-      {
-        "accountId": "00000000-0000-4000-8000-000000000003",
-        "categoryId": "00000000-0000-4000-8000-000000000006",
-        "payeeName": "Index",
-        "amountCents": -10000,
-        "nextDueDate": "2026-11-05",
-        "firstDate": "2026-08-05"
-      }
-    ],
+    "suggestions": [],
     "flags": []
   },
   "goals": [],
@@ -1090,6 +1095,23 @@
         "deltaCents": 900
       }
     ],
+    "changes": {
+      "largest": [
+        {
+          "categoryId": "00000000-0000-4000-8000-000000000006",
+          "name": "SIP",
+          "deltaCents": 3000
+        },
+        {
+          "categoryId": null,
+          "name": "Uncategorised",
+          "deltaCents": 900
+        }
+      ],
+      "otherCount": 0,
+      "otherCents": 0,
+      "totalCents": 3900
+    },
     "payees": [
       {
         "payeeName": "Index",

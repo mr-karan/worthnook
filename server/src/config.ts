@@ -1,9 +1,11 @@
 
-import { z } from "zod";
-
 import packageJson from "../package.json" with { type: "json" };
+import { logLevel } from "./log.ts";
 
 const PACKAGE_VERSION: string = packageJson.version;
+
+/** Something the operator must fix before the server can start. The message names the setting. */
+export class ConfigError extends Error {}
 
 function getEnv(name: string, fallback: string): string {
   return getOptionalEnv(name) ?? fallback;
@@ -23,16 +25,19 @@ function getBooleanEnv(name: string, fallback: boolean): boolean {
   const normalized = value.toLowerCase();
   if (TRUE_VALUES.has(normalized)) return true;
   if (FALSE_VALUES.has(normalized)) return false;
-  throw new Error(`config: ${name} must be true or false, got "${value}"`);
+  throw new ConfigError(`config: ${name} must be true or false, got "${value}"`);
 }
 
 /** Strict integer env: a malformed value crashes on boot instead of becoming NaN. */
-function getIntEnv(name: string, fallback: number): number {
+function getIntEnv(name: string, fallback: number, min = -Infinity, max = Infinity): number {
   const raw = getOptionalEnv(name);
   if (raw === undefined) return fallback;
   const n = Number(raw);
   if (!Number.isInteger(n)) {
-    throw new Error(`config: ${name} must be an integer, got "${raw}"`);
+    throw new ConfigError(`config: ${name} must be an integer, got "${raw}"`);
+  }
+  if (n < min || n > max) {
+    throw new ConfigError(`config: ${name} must be ${max === Infinity ? `at least ${min}` : `from ${min} to ${max}`}, got "${raw}"`);
   }
   return n;
 }
@@ -129,7 +134,7 @@ function getModelReasoningEffort(
   if ((MODEL_REASONING_EFFORTS as readonly string[]).includes(raw)) {
     return raw as ModelReasoningEffort;
   }
-  throw new Error(
+  throw new ConfigError(
     `config: ${name} must be one of ${MODEL_REASONING_EFFORTS.join(", ")}, got "${raw}"`,
   );
 }
@@ -154,21 +159,18 @@ function isOpenRouter(baseUrl: string): boolean {
   try {
     return new URL(baseUrl).hostname === "openrouter.ai";
   } catch {
-    throw new Error("config: WORTHNOOK_MODEL_BASE_URL is not a URL");
+    throw new ConfigError("config: WORTHNOOK_MODEL_BASE_URL must be an address such as https://openrouter.ai/api/v1");
   }
 }
 
-// Operationally-critical scalars get a schema so a bad value fails at boot.
-const criticalSchema = z.object({
-  port: z.number().int().min(1).max(65535),
-  currencyMinorDigits: z.number().int().min(0).max(6),
-  modelTimeoutMs: z.number().int().min(1).max(300_000),
-  host: z.string().min(1),
-  dbPath: z.string().min(1),
-  // One timer waits the whole interval, so the 32-bit timer limit applies; a week is the cap.
-  backupIntervalHours: z.number().int().min(0).max(168),
-  backupKeep: z.number().int().min(1),
-});
+/** Names the setting in the error of a check that is shared with the app. */
+function checked<T>(name: string, value: string, rule: string, check: (value: string) => T): T {
+  try {
+    return check(value);
+  } catch {
+    throw new ConfigError(`config: ${name} must be ${rule}, got "${value}"`);
+  }
+}
 
 export function loadConfig(): AppConfig {
   const dataDir = getEnv("WORTHNOOK_DATA_DIR", "../data");
@@ -187,19 +189,19 @@ export function loadConfig(): AppConfig {
     ?? (openAiApiKey && !openRouterApiKey ? "https://api.openai.com/v1" : OPENROUTER_BASE_URL);
   // summarizeConfig prints this URL at boot, so credentials in it would leak into the log.
   if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i.test(modelBaseUrl)) {
-    throw new Error("config: WORTHNOOK_MODEL_BASE_URL must not contain credentials");
+    throw new ConfigError("config: WORTHNOOK_MODEL_BASE_URL must not contain credentials");
   }
   const explicitModelId = getOptionalEnv("WORTHNOOK_MODEL_ID");
   // Only OpenRouter gets a default model; a guessed name on another provider fails on the first request instead of at boot.
   if (realModelApiKey && !explicitModelId && !isOpenRouter(modelBaseUrl)) {
-    throw new Error("config: set WORTHNOOK_MODEL_ID, because only OpenRouter has a default model");
+    throw new ConfigError("config: set WORTHNOOK_MODEL_ID, because only OpenRouter has a default model");
   }
   const modelId = explicitModelId ?? DEFAULT_OPENROUTER_MODEL;
-  const port = getIntEnv("WORTHNOOK_PORT", 8787);
+  const port = getIntEnv("WORTHNOOK_PORT", 8787, 1, 65535);
   const defaultCurrency = getEnv("WORTHNOOK_DEFAULT_CURRENCY", "INR").toUpperCase();
-  const defaultCurrencyMinorDigits = currencyMinorDigits(defaultCurrency);
-  const timezone = validatedTimezone(getEnv("WORTHNOOK_TIMEZONE", "UTC"));
-  const modelTimeoutMs = getIntEnv("WORTHNOOK_MODEL_TIMEOUT_MS", 60_000);
+  checked("WORTHNOOK_DEFAULT_CURRENCY", defaultCurrency, "a currency code such as INR", currencyMinorDigits);
+  const timezone = checked("WORTHNOOK_TIMEZONE", getEnv("WORTHNOOK_TIMEZONE", "UTC"), "a timezone such as Europe/London", validatedTimezone);
+  const modelTimeoutMs = getIntEnv("WORTHNOOK_MODEL_TIMEOUT_MS", 60_000, 1, 300_000);
   const modelParserReasoningEffort = getModelReasoningEffort(
     "WORTHNOOK_MODEL_PARSER_REASONING_EFFORT",
     "none",
@@ -209,9 +211,10 @@ export function loadConfig(): AppConfig {
   const reachable = !isLoopbackHost(host);
   const publicUrl = getOptionalEnv("WORTHNOOK_PUBLIC_URL");
   if (publicUrl) {
-    const url = new URL(publicUrl);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-      throw new Error("config: WORTHNOOK_PUBLIC_URL must be an HTTP or HTTPS origin");
+    const url = URL.parse(publicUrl);
+    if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      // Not echoed, because it can hold a password.
+      throw new ConfigError("config: WORTHNOOK_PUBLIC_URL must start with https:// or http:// and end after the host, such as https://budget.example.com");
     }
   }
   const requireAuth = getBooleanEnv("WORTHNOOK_REQUIRE_AUTH", reachable);
@@ -220,29 +223,16 @@ export function loadConfig(): AppConfig {
     const username = getOptionalEnv("WORTHNOOK_DEMO_USERNAME");
     const password = getOptionalEnv("WORTHNOOK_DEMO_PASSWORD");
     if (!username || !password) {
-      throw new Error("config: demo mode requires WORTHNOOK_DEMO_USERNAME and WORTHNOOK_DEMO_PASSWORD");
+      throw new ConfigError("config: demo mode requires WORTHNOOK_DEMO_USERNAME and WORTHNOOK_DEMO_PASSWORD");
     }
     demo = { username, password };
   }
   const botToken = getOptionalEnv("WORTHNOOK_TELEGRAM_BOT_TOKEN"), chatId = getOptionalEnv("WORTHNOOK_TELEGRAM_CHAT_ID");
-  if (!botToken !== !chatId) throw new Error("config: set both WORTHNOOK_TELEGRAM_BOT_TOKEN and WORTHNOOK_TELEGRAM_CHAT_ID, or neither");
+  if (!botToken !== !chatId) throw new ConfigError("config: set both WORTHNOOK_TELEGRAM_BOT_TOKEN and WORTHNOOK_TELEGRAM_CHAT_ID, or neither");
   const backupDir = getEnv("WORTHNOOK_BACKUP_DIR", `${dataDir}/backups`);
-  const backupIntervalHours = getIntEnv("WORTHNOOK_BACKUP_INTERVAL_HOURS", 24);
-  const backupKeep = getIntEnv("WORTHNOOK_BACKUP_KEEP", 14);
-  const parsed = criticalSchema.safeParse({
-    port,
-    currencyMinorDigits: defaultCurrencyMinorDigits,
-    modelTimeoutMs,
-    host,
-    dbPath,
-    backupIntervalHours,
-    backupKeep,
-  });
-  if (!parsed.success) {
-    throw new Error(
-      `config: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`,
-    );
-  }
+  // One timer waits the whole interval, so the 32-bit timer limit applies; a week is the cap.
+  const backupIntervalHours = getIntEnv("WORTHNOOK_BACKUP_INTERVAL_HOURS", 24, 0, 168);
+  const backupKeep = getIntEnv("WORTHNOOK_BACKUP_KEEP", 14, 1);
   return {
     version: PACKAGE_VERSION,
     revision: getEnv("WORTHNOOK_BUILD_REVISION", "dev"),
@@ -290,6 +280,10 @@ export function summarizeConfig(config: AppConfig): Record<string, unknown> {
     host: config.host,
     port: config.port,
     dbPath: config.dbPath.replace(/^.*\//, ".../"),
+    backupDir: config.backup.dir,
+    publicUrl: config.publicUrl ?? null,
+    trustProxy: config.trustProxy,
+    logLevel: logLevel(),
     timezone: config.timezone,
     // Names an open server and whether anyone but this machine can reach it.
     auth: config.requireAuth

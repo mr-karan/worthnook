@@ -19,6 +19,7 @@ import {
   removeIfPresent,
   syncPath,
 } from "./online_backup.ts";
+import { ledgerIsHeld } from "./running.ts";
 
 export interface RestoreOptions {
   /** A generation directory: it holds `manifest.json` and the snapshot. */
@@ -47,6 +48,9 @@ export async function restoreGeneration(
 ): Promise<RestoreResult> {
   const from = resolve(options.from);
   const to = resolve(options.to);
+  if (ledgerIsHeld(to)) {
+    throw new Error("Worthnook is running. Stop it first with `docker compose stop`, then run the restore again.");
+  }
   const manifest = await readManifest(from);
   // A forced restore moves and later deletes existing paths, so only regular files are touched: a --to naming a directory or symlink is refused first.
   for (const path of [to, `${to}-wal`, `${to}-shm`]) {
@@ -79,8 +83,13 @@ export async function restoreGeneration(
     const staged = new Database(tempPath);
     try {
       const has = (table: string) => staged.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
-      for (const table of ["api_tokens", "expense_tokens", "apps"]) {
-        if (has(table)) staged.run(`UPDATE ${table} SET paused = 1 WHERE paused = 0`);
+      const paused = ["api_tokens", "expense_tokens", "apps"].flatMap(table => has(table)
+        ? staged.query<{ id: string }, []>(`UPDATE ${table} SET paused = 1 WHERE paused = 0 RETURNING id`).all().map(row => row.id) : []);
+      // Settings says why they are paused. A token still paused from an earlier restore keeps its reason.
+      if (paused.length && has("server_settings")) {
+        const earlier = staged.query<{ value: string }, []>("SELECT value FROM server_settings WHERE name = 'restored'").get();
+        const before: string[] = earlier ? JSON.parse(earlier.value).paused : [];
+        staged.query("INSERT OR REPLACE INTO server_settings (name, value) VALUES ('restored', ?)").run(JSON.stringify({ paused: [...before, ...paused] }));
       }
       // A second copy must not notify people's phones. Each phone adds itself again when the app is next opened there.
       if (has("server_settings")) staged.run("UPDATE server_settings SET value = json_set(value, '$.devices', json('[]')) WHERE name = 'push'");

@@ -28,12 +28,13 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
   groups: CategoryPickerGroup[];
   onChange: (id: string | null) => void;
   disabled?: boolean;
+  /** Comes with its own name. Without one, the button is called "Category: " and the choice. */
   trigger?: ReactElement;
   label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const hasCategories = groups.some((group) => group.categories.length > 0);
-  const name = label ?? groups.flatMap((group) => group.categories).find((category) => category.id === value)?.name;
+  const name = label ?? groups.flatMap((group) => group.categories).find((category) => category.id === value)?.name ?? "Uncategorised";
   function choose(next: string | null) {
     setOpen(false);
     onChange(next);
@@ -41,11 +42,11 @@ export function CategoryPicker({ id, value, groups, onChange, disabled, trigger,
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger id={id} disabled={disabled}
-        render={trigger ?? <Button type="button" variant="field" className="w-full justify-start" />}>
-        {name ?? "Uncategorised"}
+        render={trigger ?? <Button type="button" variant="field" aria-label={`Category: ${name}`} className="w-full justify-start" />}>
+        {name}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
-        <Command label="Find category" filter={(value: string, search: string, keywords?: string[]) => [value, ...(keywords ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0}>
+        <Command className="min-h-0" label="Find category" filter={(value: string, search: string, keywords?: string[]) => [value, ...(keywords ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0}>
           <CommandInput placeholder="Set category…" aria-label="Find category" autoFocus />
           <CommandList>
             {hasCategories ? <CommandEmpty>No category found.</CommandEmpty> : null}

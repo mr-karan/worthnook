@@ -33,11 +33,15 @@ export const listQuery = z.strictObject({
 /** Carries a preview's result out of the transaction it rolls back. */
 class Preview<T> { constructor(readonly result: T) {} }
 
+/** Added and deleted rows that others hang from. The entries a deleted category leaves behind say less than the category. */
+const OWNERS = ["accounts", "category_groups", "categories", "recurrences"];
+const rank = ({ table, before, after }: RowChange) => before && after || !OWNERS.includes(table) ? OWNERS.length : OWNERS.indexOf(table);
+
 /** How many rows changed in each table, and the first few in full. */
 function summary(rows: RowChange[], shown = 5) {
   const rowCounts: Record<string, number> = {};
   for (const { table } of rows) rowCounts[table] = (rowCounts[table] ?? 0) + 1;
-  return { rowCounts, rows: rows.slice(0, shown).map(describeRow) };
+  return { rowCounts, rows: rows.toSorted((a, b) => rank(a) - rank(b)).slice(0, shown).map(describeRow) };
 }
 
 /** One saved change as a list shows it. */

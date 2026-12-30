@@ -49,6 +49,8 @@ function ledger(requireAuth = false) {
   db.insert(budgets).values([
     { categoryId: FOOD, month: "2026-07", assignedCents: 9_117_31 }, { categoryId: FUN, month: "2026-07", assignedCents: 422_19 },
     { categoryId: TRIP, month: "2026-07", assignedCents: 3_131_41 }, { categoryId: "cat-gifts", month: "2026-07", assignedCents: 555_01 },
+    // Last month too, so that every auto-assign strategy has something to copy.
+    { categoryId: TRIP, month: "2026-06", assignedCents: 1_271_93 },
   ]).run();
   db.insert(categoryTargets).values([
     { categoryId: FOOD, kind: "monthly", behavior: "set_aside", amountCents: 12_345_67, dueDay: 25 },
@@ -105,6 +107,12 @@ function ledger(requireAuth = false) {
     bill("phone", BANK, FUN, -499_01, "2026-08-05"), bill("power", CARD, FOOD, -1_877_41, "2026-07-10"),
     bill("insurance", BANK, TRIP, -1_303_07, "2026-07-28"), bill("salary", BANK, "cat-salary", 60_102_53, "2026-08-01"),
   ]).run();
+  // The phone bill was marked paid here, so deleting that payment makes it due again.
+  const saved = (row: object) => Object.fromEntries(Object.entries(row).map(([field, value]) => [field, typeof value === "boolean" ? Number(value) : value]));
+  const phone = saved(db.select().from(recurrences).where(eq(recurrences.id, "bill-phone")).get()!);
+  const payment = saved(db.select().from(transactions).where(eq(transactions.id, "tx-13")).get()!);
+  db.insert(changes).values({ rows: [{ table: "transactions", before: null, after: payment },
+    { table: "recurrences", before: { ...phone, nextDueDate: "2026-07-05" }, after: phone }] }).run();
   db.insert(savedReports).values({ id: "report-1", name: "Reportname Food", filters: { accountId: [BANK], categoryId: [FOOD], filterPayee: ["Payeename Grocer"], tag: ["Tagname trip"] } }).run();
   db.insert(payeeCategories).values({ normalizedPayee: "payeename grocer", categoryId: FOOD }).run();
   return { app, db };
@@ -198,7 +206,7 @@ const each = (names: string[], values: string[]) => Object.fromEntries(names.map
 /** Known exceptions, by operation. One that is not here fails, and so does one that is no longer true. */
 const SHOWS: Record<string, string[]> = {
   // A row has the names of its account and category.
-  ...each(["list_bills", "create_bill", "update_bill", "mark_bill_paid"], ["account name", "category name"]),
+  ...each(["list_bills", "create_bill", "update_bill", "mark_bill_paid", "skip_bill"], ["account name", "category name"]),
   ...each(["search_transactions", "overview", "read_saved_report"], ["category name"]),
   recurring_report: ["account name"],
   // The category for a card's bill has the card's name. The plan also says what the bills in a category still need, and what
@@ -219,6 +227,8 @@ const ONLY_TOTALS: Record<string, Area[]> = { compare_forecast: ["accounts", "bi
 const ALSO_CHANGES: Record<string, string[]> = {
   // Saving a category for a payee remembers it for the next time.
   ...each(["create_transaction", "update_transaction", "bulk_update_transactions", "mark_bill_paid", "delete_category"], ["payee_categories"]),
+  // The bill it paid is due again.
+  ...each(["delete_transaction", "bulk_delete_transactions"], ["recurrences"]),
   // A credit card has a category that holds the money for its bill.
   ...each(["create_account", "update_account"], ["categories"]),
   // A report that filters by the tag follows its new name.
@@ -258,8 +268,10 @@ const CALLS: Record<string, Call[]> = {
     { body: { transactionIds: ["tx-1"], patch: { categoryId: ENVELOPE } }, status: 409, code: "card_payment_category" },
     { body: { transactionIds: ["tx-1"], patch: { categoryId: "nope" } }, status: 422 },
     { body: { transactionIds: ["tx-2"], patch: { addTags: Array.from({ length: 20 }, (_, i) => "t" + i) } }, status: 400, code: "too_many_tags" }],
+  bulk_delete_transactions: [{ body: { transactionIds: ["tx-1", "tx-13", "tx-17"] } }, { body: { transactionIds: ["tx-1", "nope"] }, status: 404 }],
   tag_matching_transactions: [{ body: { filters: { categoryId: FOOD }, count: 9, addTags: ["new"] } },
     { body: { filters: { categoryId: FOOD }, count: 1, addTags: ["new"] }, status: 409, code: "count_changed" }],
+  preview_delete_transaction: [{ id: "tx-13" }, { id: "nope", status: 404 }],
   delete_transaction: [{ id: "tx-1" }, { id: "tx-17" }, { id: "tx-13" }, { id: "nope", status: 404 }],
   convert_to_transfer: [{ id: "tx-3", body: { counterpartAccountId: CASH } },
     { id: "tx-16", body: { counterpartAccountId: CASH, counterpartTransactionId: "tx-14" } },
@@ -296,6 +308,8 @@ const CALLS: Record<string, Call[]> = {
   update_category_group: [{ id: "group-daily", body: { name: "New" } }, { id: "group-daily", body: { isIncome: true }, status: 409, code: "budget_history" }, { id: "nope", body: {}, status: 404 }],
   delete_category_group: [{ id: "group-empty" }, { id: "group-daily", status: 409, code: "group_not_empty" }, { id: "nope", status: 404 }],
   create_category: [{ body: { name: "New", groupId: "group-daily" }, status: 201 }, { body: { name: "New", groupId: "nope" }, status: 404 }],
+  move_category: [{ id: FOOD, body: { beforeId: null } }, { id: ENVELOPE, body: { beforeId: null }, status: 409, code: "card_payment_category" }, { id: "nope", body: { beforeId: null }, status: 404 }],
+  move_category_group: [{ id: "group-daily", body: { beforeId: null } }, { id: "nope", body: { beforeId: null }, status: 404 }],
   update_category: [{ id: FOOD, body: { name: "New" } }, { id: ENVELOPE, body: { name: "New" }, status: 409, code: "card_payment_category" },
     { id: FOOD, body: { groupId: "group-income" }, status: 409, code: "budget_history" }, { id: "nope", body: {}, status: 404 }],
   delete_category: [{ id: TRIP }, { id: FOOD }, { id: ENVELOPE, status: 409, code: "card_payment_category" }, { id: "nope", status: 404 }],
@@ -324,6 +338,11 @@ const CALLS: Record<string, Call[]> = {
     { id: "bill-power", body: { dueDate: "2026-07-09" }, status: 409, code: "bill_changed" }, { id: "bill-power", body: { transactionId: "tx-13" }, status: 409, code: "transaction_linked_elsewhere" },
     { id: "bill-power", body: { transactionId: "tx-17" }, status: 400, code: "invalid_payment" }, { id: "bill-power", body: { amountCents: 5 }, status: 400, code: "invalid_amount" },
     { id: "bill-power", body: { accountId: "nope" }, status: 422 }, { id: "nope", body: {}, status: 404 }, { id: "bill-power", body: { transactionId: "nope" }, status: 404 }],
+  skip_bill: [{ id: "bill-power", body: { dueDate: "2026-07-10" } },
+    // It links the charge that already covers the first date, and skips the next.
+    { id: "bill-rent", body: { dueDate: "2026-08-16" } },
+    { id: "bill-power", body: { dueDate: "2026-07-09" }, status: 409, code: "bill_changed" },
+    { id: "nope", body: { dueDate: "2026-07-10" }, status: 404 }],
   list_payees: [{}, { query: "query=Groc" }, { query: "limit=0", status: 400 }],
   entry_suggestions: [{}],
   period_report: [{ query: range }, { query: "startDate=nope&endDate=nope", status: 400 }],
@@ -360,6 +379,14 @@ test("every operation has one entry, and every entry is an operation", () => {
   expect([...entries].sort()).toEqual(all.map(op => op.name).sort());
   expect(open.map(([name]) => name).filter(name => name !== "events").sort()).toEqual(Object.keys(CALLS).sort());
   for (const name of Object.keys({ ...SHOWS, ...ALSO_CHANGES, ...ONLY_TOTALS })) expect(CALLS).toHaveProperty(name);
+});
+
+test("an app that cannot read bills may delete a bill's payment, but isn't told about the bill", async () => {
+  const { app, db } = ledger();
+  const paid = async () => (await send(app, "POST", "/api/v1/bills/bill-power/mark-paid", { dueDate: "2026-07-10" })).body.transaction.id;
+  const remove = async (access: AppAccess) => (await send(app, "DELETE", "/api/v1/transactions/" + await paid(), undefined, { authorization: "Bearer " + appWith(db, access) })).body;
+  expect(await remove({ transactions: "change" } as AppAccess)).not.toHaveProperty("dueAgain");
+  expect((await remove({ transactions: "change", bills: "read" } as AppAccess)).dueAgain).toMatchObject([{ billId: "bill-power", dueDate: "2026-07-10" }]);
 });
 
 test("OpenAPI says what an app needs for each operation and filter, and describes the replies as they are", async () => {
@@ -486,6 +513,8 @@ test("the filters an app can send without reading transactions are a fixed list"
   // Text, notes, tags or a transaction's ID would let an app guess, and watch a total for the answer.
   expect(Object.fromEntries(filters)).toEqual({
     preview_auto_assign: ["categoryId"], goal_outlook: ["categoryId", "monthlyCents"], list_payees: ["query"],
+    // In or out only, for names an app with payees can already list.
+    entry_suggestions: ["direction"],
     // Reports show every category already. An account needs its own area, below.
     spending_trends: ["categoryId", "accountId"], income_expense: ["categoryId", "accountId"],
     compare_forecast: ["everydayCents", "extraCents", "cutCents"],
@@ -551,7 +580,7 @@ test("a change that an app makes has the app's name", async () => {
   const { app, db } = ledger(true);
   const { token } = addApp(db, { name: "Bill calendar", access: { bills: "change" } });
   await call(app, "update_bill", CALLS.update_bill![0]!, token);
-  expect(db.select({ actor: changes.actor, operation: changes.operation }).from(changes).all()).toEqual([{ actor: "Bill calendar", operation: "update_bill" }]);
+  expect(db.select({ actor: changes.actor, operation: changes.operation }).from(changes).orderBy(desc(changes.id)).limit(1).all()).toEqual([{ actor: "Bill calendar", operation: "update_bill" }]);
 });
 
 const reader = (response: Response) => {

@@ -6,7 +6,7 @@ import { CurrencySelect } from "@/components/CurrencySelect";
 import { useDocumentTitle } from "@/components/shell/documentTitle";
 import { ErrorState } from "@/components/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { AUTH_STATUS_KEY } from "@/api/auth";
 import { addPasskey, supportsPasskeys } from "@/api/passkeys";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { api, ApiError } from "@/lib/api";
+import { useFirstInvalid } from "@/lib/keepFocus";
 import {
   answerLost,
   confirmationError,
@@ -43,7 +44,8 @@ function browserTimezone(server: string): { timezone?: string } {
   return own && own !== Intl.DateTimeFormat("en", { timeZone: server }).resolvedOptions().timeZone ? { timezone: own } : {};
 }
 
-type Invite = { valid: boolean; role: string; label?: string };
+type Invite = { valid: true; role: string; invitedBy: string } | { valid: false; reason: "used" | "revoked" | "expired" | "unknown"; message: string };
+type OpenInvite = Extract<Invite, { valid: true }> & { token: string };
 
 export function InviteAcceptPage() {
   const { token } = useParams();
@@ -54,18 +56,27 @@ function Invitation({ token }: { token: string }) {
   const [invite, setInvite] = useState<Invite>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { session } = useSession();
+  useDocumentTitle("Join Worthnook");
   useEffect(() => {
     const controller = new AbortController();
     api.get<Invite>("/api/v1/auth/invites/" + encodeURIComponent(token), controller.signal)
       .then(setInvite).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [token, attempt]);
+  if (invite?.valid === false && invite.reason === "used" && session.kind === "signedIn") {
+    return <main id="main-content" className="m-auto flex max-w-md flex-col items-start gap-4 p-6">
+      <h1 className="display-title text-3xl">You’re already in</h1>
+      <p>This invite link was already used, and you are logged in as {session.user.name}.</p>
+      <Link className={buttonVariants()} to="/overview">Open Worthnook</Link>
+    </main>;
+  }
   if (invite?.valid) return <SetupPage invite={{ ...invite, token }} />;
   return <main id="main-content" className="m-auto flex max-w-md flex-col gap-4 p-6">
     <h1 className="display-title text-3xl">Join Worthnook</h1>
     {failed ? <ErrorState title="Could not check the invitation." message="Check your connection."
       onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} /> :
-      invite ? <><p>This invitation has expired or is no longer available. Ask the owner for another link.</p>
+      invite ? <><p>{invite.message}</p>
         <Link className="text-primary underline" to="/login">Log in</Link></> : <p role="status">Checking invitation…</p>}
   </main>;
 }
@@ -92,14 +103,14 @@ function Onboarding({ codes, currencyFailed }: { codes: string[]; currencyFailed
     {currencyFailed && <FieldError role="alert">Could not set the currency. Choose it in Settings before you add an account.</FieldError>}
     {added ? <p role="status">Passkey added.</p> : supportsPasskeys() ?
       <Button type="button" size="wrap" className="justify-center" variant="outline" disabled={pending} onClick={enroll}>
-        Add a Passkey (Touch ID / Face ID)
+        Add a passkey (fingerprint, face or PIN)
       </Button> : <p>You can add a passkey in Settings on a supported device.</p>}
     {error && <FieldError role="alert">{error}</FieldError>}
     <Button type="button" disabled={pending} onClick={() => navigate("/overview", { replace: true })}>Continue to Worthnook</Button>
   </div>;
 }
 
-export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
+export function SetupPage({ invite }: { invite?: OpenInvite }) {
   const title = invite ? "Join Worthnook" : "Set up Worthnook";
   useDocumentTitle(title);
   const { session, status, setUp } = useSession();
@@ -116,6 +127,7 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
   const [failure, setFailure] = useState("");
   const [outcome, setOutcome] = useState<Outcome>({ kind: "editing" });
 
+  const { form, focusInvalid } = useFirstInvalid();
   const sending = outcome.kind === "sending";
   const errors: LoginFieldErrors = submitted && !sending ? {
     username: usernameError(username) ?? serverErrors.username,
@@ -135,7 +147,7 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
     setSubmitted(true);
     setServerErrors({});
     setFailure("");
-    if (usernameError(username) || displayNameError(name) || passwordError(password) || confirmationError(password, confirmation)) return;
+    if (usernameError(username) || displayNameError(name) || passwordError(password) || confirmationError(password, confirmation)) return focusInvalid();
     const login = { username: username.trim(), password };
     setOutcome({ kind: "sending" });
     forgetSecrets();
@@ -147,13 +159,13 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
       if (!invite) void client.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
       setOutcome({ kind: "created", codes: recoveryCodes, currencyFailed });
     } catch (error) {
-      await settleRefusal(error, login.username);
+      await settleRefusal(error, login);
       return;
     }
     setSubmitted(false);
   }
 
-  async function settleRefusal(error: unknown, entered: string) {
+  async function settleRefusal(error: unknown, { username: entered, password: typed }: { username: string; password: string }) {
     if (invite && answerLost(error)) {
       setSubmitted(false);
       setOutcome({ kind: "claimed", username: entered });
@@ -172,9 +184,14 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
     }
     setOutcome({ kind: "editing" });
     setSubmitted(false);
+    // Nothing was made, so only what was refused needs typing again.
+    setPassword(typed);
+    setConfirmation(typed);
     const fieldErrors = serverFieldError(error);
-    if (fieldErrors) setServerErrors(fieldErrors);
-    else setFailure(error instanceof Error ? error.message : "Could not create the owner. Try again.");
+    if (fieldErrors) {
+      setServerErrors(fieldErrors);
+      focusInvalid();
+    } else setFailure(error instanceof Error ? error.message : "Could not create the owner. Try again.");
   }
 
   async function refreshSetup(entered: string) {
@@ -234,7 +251,7 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
     body = <ErrorState title="Could not load Worthnook." message={status.error.message} onRetry={() => void status.refetch()} />;
   } else {
     body = (
-      <form onSubmit={(event) => void submit(event)} noValidate>
+      <form ref={form} onSubmit={(event) => void submit(event)} noValidate>
         <FieldGroup>
           <Field data-invalid={errors.username ? true : undefined}>
             <FieldLabel htmlFor="setup-username">Username</FieldLabel>
@@ -289,7 +306,7 @@ export function SetupPage({ invite }: { invite?: Invite & { token: string } }) {
             <h1 className="display-title text-3xl">{outcome.kind === "created" ? "Your login is ready" : title}</h1>
           </CardTitle>
           {outcome.kind !== "created" && <CardDescription className="wrap-anywhere">{invite
-            ? `Join the shared ledger as ${invite.role === "owner" ? "an owner" : "a member"}.${invite.label ? " " + invite.label : ""}`
+            ? `${invite.invitedBy} invited you to a shared household budget. Everyone in it sees and can change all of it, including what you add.${invite.role === "owner" ? " As an owner you can also invite people and change the server’s settings." : ""}`
             : "Create the owner login for this server."}</CardDescription>}
         </CardHeader>
         <CardContent>{body}</CardContent>

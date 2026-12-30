@@ -1,6 +1,6 @@
 # Household and phone
 
-One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents.
+One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents, and only they can change the month start, the timezone and the currency.
 
 1. In **Settings**, open **Household** and choose **Invite member**.
 2. Pick a role and how many days the link lasts.
@@ -9,6 +9,28 @@ One server holds one budget. Everyone you invite can see and edit all of it. Own
 ![Settings, Household, with two people](https://worthnook.app/media/household.webp)
 
 Removing a person ends their access and keeps their entries.
+
+## See who logged what
+
+Open a transaction and choose **Details** to see who logged it. When two or more people share the budget, **Activity** also has a **Logged by** filter, and a saved report can keep it.
+
+Entries from an import, an app or an agent have no person. Neither do entries from before Worthnook kept this.
+
+**Log expense** suggests recent payees from your own entries, not from what somebody else logged. Everything still shows in **Activity**, so a surprise is not hidden there.
+
+## When somebody forgets their password
+
+A recovery code always works: on the login page, choose **Forgot your password? Use a recovery code**. A member without one can ask an owner:
+
+1. In **Settings**, open **Household** and choose **Create reset link** beside their name.
+2. Send them the link privately. It works once, for one hour. A new link replaces the old one.
+3. They open it and choose a new password. That logs them out on every device.
+
+Owners can't get a reset link. An owner uses a recovery code, a passkey, or [a new password set on the server](self-hosting.md#reset-a-lost-password).
+
+## Log out another device
+
+In **Settings**, open **Security**. **Logged-in devices** lists where you are logged in. Choose **Log out** beside one, or **Log out all other devices** to keep only this one. You see only your own devices.
 
 ## Sign in without a password
 

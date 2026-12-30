@@ -36,6 +36,7 @@ import { type AccountDraft, parseOpeningBalance, StepAccounts } from "./StepAcco
 import {
   type CategoryDecision,
   type ExistingCategoryOption,
+  type FileCategoryOption,
   type InflowDecision,
   inflowComplete,
   normalizeName,
@@ -116,9 +117,9 @@ function fileSettings(choices: string | null) {
 /** Actual exports a zip, and a zip starts with these two letters. */
 const isZip = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b;
 
-/** Actual doesn't say what kind an account is, so its name gives the first suggestion. */
+/** No file says what kind an account is, so its name gives the first suggestion. A debit card spends from a bank account. */
 function guessKind(name: string): AccountKind {
-  if (/\b(card|credit|visa|amex|mastercard)\b/i.test(name)) return "credit_card";
+  if (/\b(card|credit(?! union)|visa|amex|mastercard)\b/i.test(name) && !/\b(debit|prepaid)\b/i.test(name)) return "credit_card";
   if (/\bsavings?\b/i.test(name)) return "savings";
   return /\b(cash|wallet)\b/i.test(name) ? "cash" : "checking";
 }
@@ -165,13 +166,14 @@ export function ImportPage() {
   const [headers, setHeaders] = useState<{ name: string; samples: string[] }[]>([]);
   const [columns, setColumns] = useState<DetectedColumns>(EMPTY_COLUMNS);
   const [fromYnab, setFromYnab] = useState(false);
+  const [useStarting, setUseStarting] = useState(true);
 
   const [accountDrafts, setAccountDrafts] = useState<Record<string, AccountDraft>>({});
   /** What a person chose, or a default. `new_expense` is the default for a new category. */
   const [savedDecisions, setCategoryDecisions] = useState<Record<string, CategoryDecision>>({});
   const [inflowOnlyCategories, setInflowOnlyCategories] = useState<Map<string, number>>(() => new Map());
   const [inflowEntries, setInflowEntries] = useState<Map<number, ImportEntry>>(() => new Map());
-  const [inflowDecisions, setInflowDecisions] = useState<Record<number, InflowDecision>>({});
+  const [savedInflows, setInflowDecisions] = useState<Record<number, InflowDecision>>({});
   const [transferEntries, setTransferEntries] = useState<Map<number, ImportEntry>>(() => new Map());
   const [pairs, setPairs] = useState<[number, number][]>([]);
   const [ordinary, setOrdinary] = useState<number[]>([]);
@@ -268,7 +270,7 @@ export function ImportPage() {
         } else {
           next[name] = {
             action: "new",
-            kind: isBudget ? guessKind(name) : "checking",
+            kind: guessKind(name),
             openingText: "",
             accountId: openAccounts[0]?.id ?? "",
           };
@@ -276,7 +278,7 @@ export function ImportPage() {
       }
       return changed ? next : prev;
     });
-  }, [sourceAccounts, openAccounts, isBudget]);
+  }, [sourceAccounts, openAccounts]);
 
   /** The ledger's categories that a category of the file could mean. Its group decides, if the file has groups. */
   const matchesFor = useCallback((name: string) => {
@@ -324,6 +326,24 @@ export function ImportPage() {
     if (!mixed || decision.mode !== "new_expense") return [name, decision];
     return [name, { mode: mixed.income === null ? "undecided" : mixed.income ? "new_income" : "new_refund" }];
   })), [savedDecisions, mixedCategories]);
+
+  /** The file's own categories, for money in that has none. One that goes into the ledger's carries that ID. */
+  const fileCategories = useMemo<FileCategoryOption[]>(() => sourceCategories.flatMap(key => {
+    const decision = categoryDecisions[key];
+    if (!decision || decision.mode === "undecided") return [];
+    const name = preview?.categoryGroups[key]?.name ?? key;
+    if (decision.mode !== "existing") return [{ key, name, isIncome: decision.mode === "new_income" }];
+    const target = existingCategories.find(cat => cat.id === decision.categoryId);
+    return target ? [{ key, name, isIncome: target.isIncome, categoryId: target.id }] : [];
+  }), [sourceCategories, categoryDecisions, existingCategories, preview?.categoryGroups]);
+
+  // A category of the file can change after it was chosen here. One that is no longer of the right kind has to be chosen again.
+  const inflowDecisions = useMemo(() => Object.fromEntries(Object.entries(savedInflows).map(([row, decision]): [string, InflowDecision] => {
+    if (decision.categoryMode !== "file") return [row, decision];
+    const chosen = fileCategories.find(cat => cat.key === decision.fileCategory && cat.isIncome === (decision.kind === "income"));
+    if (chosen && !chosen.categoryId) return [row, decision];
+    return [row, { ...decision, categoryMode: "existing", categoryId: chosen?.categoryId ?? "" }];
+  })), [savedInflows, fileCategories]);
 
   // Upgrade a newly-discovered inflow-only category from default new_expense to undecided if the user hasn't picked yet.
   useEffect(() => {
@@ -423,6 +443,9 @@ export function ImportPage() {
     return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([id]) => id));
   }, [sourceAccounts, accountDrafts]);
 
+  /** New accounts whose starting balance is a row of the file, so nobody types one as well. */
+  const startsInFile = useMemo(() => new Set(useStarting ? (preview?.accounts ?? []).filter(a => a.startingCents).map(a => a.name) : []), [preview?.accounts, useStarting]);
+
   const buildChoicesPayload = useCallback((): ImportChoicesPayload | null => {
     if (!isBudget && !format.dateOrder && columnMapping) return null;
     const accountsPayload: AccountChoicePayload[] = [];
@@ -436,7 +459,7 @@ export function ImportPage() {
           accountsPayload.push({ name, action: "new", kind: draft.kind });
           continue;
         }
-        const opening = parseOpeningBalance(draft.openingText);
+        const opening = parseOpeningBalance(startsInFile.has(name) ? "" : draft.openingText);
         if (opening.cents === null) continue;
         accountsPayload.push({ name, action: "new", kind: draft.kind, openingBalanceCents: opening.cents });
       } else if (draft.action === "add" && draft.accountId && !duplicateTargetIds.has(draft.accountId)) {
@@ -462,10 +485,14 @@ export function ImportPage() {
     for (const [rowKey, dec] of Object.entries(inflowDecisions)) {
       const rowNum = Number(rowKey);
       if (!inflowComplete(dec) || !dec.kind) continue;
-      // Typing the name of a category that exists means that category, not a second one.
-      const categoryId = dec.categoryMode === "existing" ? dec.categoryId : existingCategories.find(cat =>
-        cat.isIncome === (dec.kind === "income") && normalizeName(cat.name) === normalizeName(dec.newCategoryName))?.id;
-      inflowsPayload.push({ row: rowNum, kind: dec.kind, ...(categoryId ? { categoryId } : { category: dec.newCategoryName.trim() }) });
+      // Typing the name of a category that exists, here or in the file, means that category, not a second one.
+      const typed = (cat: { name: string; isIncome: boolean }) =>
+        cat.isIncome === (dec.kind === "income") && normalizeName(cat.name) === normalizeName(dec.newCategoryName);
+      const inFile = dec.categoryMode === "new" ? fileCategories.find(typed) : undefined;
+      const categoryId = dec.categoryMode === "existing" ? dec.categoryId
+        : dec.categoryMode === "new" ? existingCategories.find(typed)?.id ?? inFile?.categoryId : undefined;
+      const category = dec.categoryMode === "file" ? dec.fileCategory! : inFile?.key ?? dec.newCategoryName.trim();
+      inflowsPayload.push({ row: rowNum, kind: dec.kind, ...(categoryId ? { categoryId } : { category }) });
     }
 
     const decisions = {
@@ -491,10 +518,13 @@ export function ImportPage() {
         flipSign: format.flipSign,
         currency: currencyCode,
       },
+      startingBalances: useStarting,
       ...decisions,
     };
   }, [
     isBudget,
+    useStarting,
+    startsInFile,
     format,
     columnMapping,
     currencyCode,
@@ -505,6 +535,7 @@ export function ImportPage() {
     categoryDecisions,
     inflowDecisions,
     existingCategories,
+    fileCategories,
     keepDuplicates,
     restoreDeleted,
     pairs,
@@ -579,6 +610,7 @@ export function ImportPage() {
 
   const handleFile = async (picked: File) => {
     resetDecisionState();
+    setUseStarting(true);
     setSavedResult(null);
     setSavedAccounts([]);
     setUndone(false);
@@ -668,7 +700,10 @@ export function ImportPage() {
   const handleAccountChange = (name: string, next: AccountDraft) => {
     const old = accountDrafts[name];
     // Another destination means other duplicates, transfers and rows, so ask about them again.
-    if (old && (old.action !== next.action || old.accountId !== next.accountId)) resetRowDecisions();
+    // So can the answer about today's balance, when it decides whether a starting balance is an entry.
+    const { taken = [], kept = [] } = preview?.startingBalances ?? {};
+    const starts = old?.balance !== next.balance && [...taken, ...kept].some(row => row.account === name);
+    if (old && (old.action !== next.action || old.accountId !== next.accountId || starts)) resetRowDecisions();
     setAccountDrafts(prev => ({ ...prev, [name]: next }));
   };
 
@@ -717,7 +752,7 @@ export function ImportPage() {
       const draft = accountDrafts[name];
       if (!draft) return false;
       if (draft.action === "skip") return true;
-      if (draft.action === "new") return isBudget || parseOpeningBalance(draft.openingText).cents !== null;
+      if (draft.action === "new") return isBudget || startsInFile.has(name) || parseOpeningBalance(draft.openingText).cents !== null;
       return draft.accountId !== "" && (draft.balance === "keep" || draft.balance === "add");
     }),
   );
@@ -852,13 +887,13 @@ export function ImportPage() {
         <Card className="max-w-240">
           <CardContent className="flex flex-col items-start gap-3 pt-6">
             <Alert variant="warning">
-              <AlertTitle>Sign in as the household owner to import.</AlertTitle>
+              <AlertTitle>Log in as the household owner to import.</AlertTitle>
               <AlertDescription>
-                Login is turned off on this server, so the server refuses imports until you sign in as the owner.
+                Login is turned off on this server, so the server refuses imports until you log in as the owner.
               </AlertDescription>
             </Alert>
             <Link to="/login" state={{ from: "/import" }} className={buttonVariants({ variant: "default", size: "sm" })}>
-              Sign in
+              Log in
             </Link>
           </CardContent>
         </Card>
@@ -963,6 +998,9 @@ export function ImportPage() {
             onBringBack={(name, id) => void handleBringBack(name, id)}
             drafts={accountDrafts}
             onChange={handleAccountChange}
+            useStarting={useStarting}
+            onUseStarting={next => { resetRowDecisions(); setUseStarting(next); }}
+            startsInFile={startsInFile}
             preview={preview}
             previewBusy={updating}
             duplicateTargetIds={duplicateTargetIds}
@@ -978,6 +1016,7 @@ export function ImportPage() {
             duplicatesRef={duplicatesRef}
             sourceCategories={sourceCategories}
             existingCategories={existingCategories}
+            fileCategories={fileCategories}
             matchesFor={matchesFor}
             categoryDecisions={categoryDecisions}
             inflowOnlyCategories={inflowOnlyCategories}

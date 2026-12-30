@@ -70,7 +70,7 @@ export function describeImportError(
     if (error.status === 401 || code === "unauthorized") {
       return {
         kind: "auth",
-        title: "Sign in as the household owner to import.",
+        title: "Log in as the household owner to import.",
         detail: "Your session ended or login is turned off on the server.",
       };
     }

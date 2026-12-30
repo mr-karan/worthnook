@@ -9,9 +9,11 @@
 
 [![A higher monthly amount brings the finish date closer](https://worthnook.app/media/goals.webp)](https://worthnook.app/media/goals.mp4)
 
+To pay off a credit card, see [Pay off a card](plan.md#pay-off-a-card).
+
 ## Review a month
 
-In **Reports**, **Monthly review** compares this month with the same days last month. Choose a figure to see its transactions.
+In **Reports**, **Monthly review** compares this month with the same days last month. Choose a figure to see its transactions. **Age of money** is the average number of days between receiving money and spending it. It appears once you have enough history.
 
 ![The monthly review with income, spending and money invested](https://worthnook.app/media/reports.webp)
 
@@ -26,7 +28,7 @@ The report stays in **Reports**, under **Saved**. It counts purchases less refun
 
 To tag purchases you have already logged, select them in **Activity** and choose **Tag**. If the filters match more than the list shows, tick **Select all**, then choose **Select all … matching** to tag every one of them. One **Undo** takes it all back.
 
-To rename or delete a tag everywhere, open **Settings** and find **Tags** under **Ledger**.
+To rename or delete a tag everywhere, open **Settings** and find **Tags** under **General**.
 
 If you delete a category, account or tag that the report uses, it shows no total until you choose **Edit filters** and remove or replace it.
 

@@ -2,15 +2,17 @@ import { useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import { invalidateLedger } from "@/api/ledger";
-import { CopyButton } from "@/components/RecoveryCodes";
+import { CopyButton, SaveNow } from "@/components/RecoveryCodes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
+import { momentText } from "@/lib/dates";
 import { fmtExact } from "@/lib/money";
 import { AccessPanel, AccessRow, ExpiryField, readExpiry, shortDate, tokenState, useAccessPanel } from "./AccessPanel";
+import { ConfirmButton } from "./ConfirmButton";
 import { SettingsField } from "./SettingsField";
 
 type Level = "read" | "change";
@@ -18,7 +20,7 @@ type Level = "read" | "change";
 const AREAS = {
   transactions: { label: "Transactions", hint: "Each one with its date, amount, payee, notes and tags, and which account, category and bill it belongs to." },
   accounts: { label: "Accounts", hint: "Names, balances, last four digits, and the statement and due days of cards." },
-  plan: { label: "Plan", hint: "Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards and what bills still need." },
+  plan: { label: "Plan", hint: "Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards, and what bills and cards you are paying off still need." },
   bills: { label: "Bills", hint: "Each one with its name, payee, amount, dates, notes, account and category." },
   payees: { label: "Payees", hint: "Their names and how often you use them.", readOnly: true },
   reports: { label: "Reports", hint: "Income, investing, and spending by day, category and payee, with their names. A total can be a single purchase. Also your saved reports.", readOnly: true },
@@ -55,9 +57,13 @@ function AppForm({ app, busy, submit, cancel }: {
   submit: (input: { name: string; access: Access }, form: FormData) => void | Promise<void>;
 }) {
   const [access, setAccess] = useState<Access>(app?.access ?? {});
+  const [submitted, setSubmitted] = useState(false);
+  const noArea = Object.keys(access).length === 0;
   const id = app?.id ?? "new";
   return <form aria-label={app ? `Edit ${app.name}` : "Add app"} className="flex flex-col gap-4 border-be pbe-3" onSubmit={event => {
     event.preventDefault();
+    setSubmitted(true);
+    if (noArea) return;
     const form = new FormData(event.currentTarget);
     void submit({ name: String(form.get("name")), access }, form);
   }}>
@@ -74,6 +80,7 @@ function AppForm({ app, busy, submit, cancel }: {
     </SettingsField>)}
     {Object.values(access).includes("change") && <p>A change in one area moves figures in others. A new transaction also changes balances, your plan and reports.</p>}
     {!app && <ExpiryField id={`${id}-expiry`} />}
+    {submitted && noArea && <FieldError>Choose at least one area.</FieldError>}
     <div className="flex flex-wrap gap-2">
       <Button type="submit" disabled={busy}>{app ? "Save" : "Create token"}</Button>
       <Button type="button" variant="ghost" onClick={cancel}>Cancel</Button>
@@ -103,7 +110,7 @@ function AppChanges({ userId, app, busy, undoOne }: { userId: string; app: App; 
         return <li key={change.id} className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-[1_1_13rem] wrap-anywhere">
             <p>{title(change)}{typeof amount === "number" && <> · <span className="whitespace-nowrap tabular-nums">{fmtExact(amount)}</span></>}</p>
-            <p className="text-sm text-muted-foreground tabular-nums">{new Date(change.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
+            <p className="text-sm text-muted-foreground tabular-nums">{momentText(change.at)}</p>
           </div>
           {change.undone ? <Badge variant="secondary">Undone</Badge> : <Button variant="outline" size="sm" disabled={busy}
             aria-label={`Undo ${title(change)}`} onClick={() => undoOne(change.id)}>Undo</Button>}
@@ -130,21 +137,21 @@ function AppRow({ userId, app, panel, onRemoved }: { userId: string; app: App; o
   });
   if (view === "edit") return <AppForm app={app} busy={busy} cancel={() => setView(undefined)}
     submit={input => run(async () => { await api.patch(url, input); setView(undefined); })} />;
-  const undoAll = app.changesLeft > 0 && <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={() => {
+  const undoAll = app.changesLeft > 0 && <ConfirmButton variant="outline" className="self-start" disabled={busy}
+    title={`Undo ${count(app.changesLeft)} by ${app.name}?`} body="What others changed since stays." action="Undo changes"
     // Paused first, or it could write again while its changes are undone.
-    if (window.confirm(`Undo ${count(app.changesLeft)} by ${app.name}? What others changed since stays.`)) undo(async () => {
+    onConfirm={() => undo(async () => {
       if (writes) await api.patch(url, { paused: true });
       return api.post<Undone>(url + "/undo");
-    });
-  }}>{writes ? "Pause and undo everything" : "Undo everything"}</Button>;
+    })}>{writes ? "Pause and undo everything" : "Undo everything"}</ConfirmButton>;
 
   return <>
     <AccessRow title={<>{app.name} {badge}</>} detail={[...summary(app.access), ...when].join(" · ")}>
       <div className="flex flex-wrap gap-2">
-        {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => api.patch(url, { paused: !app.paused }))}>{app.paused ? "Resume" : "Pause"}</Button>}
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => setView("edit")}>Edit</Button>
-        <Button variant="outline" size="sm" aria-expanded={view === "changes"} onClick={() => toggle("changes")}>What it changed</Button>
-        <Button variant="destructive" size="sm" aria-expanded={view === "remove"} onClick={() => toggle("remove")}>Remove</Button>
+        {!expired && <Button variant="outline" size="sm" disabled={busy} aria-label={`${app.paused ? "Resume" : "Pause"} ${app.name}`} onClick={() => void run(() => api.patch(url, { paused: !app.paused }))}>{app.paused ? "Resume" : "Pause"}</Button>}
+        <Button variant="outline" size="sm" disabled={busy} aria-label={`Edit ${app.name}`} onClick={() => setView("edit")}>Edit</Button>
+        <Button variant="outline" size="sm" aria-label={`What it changed, ${app.name}`} aria-expanded={view === "changes"} onClick={() => toggle("changes")}>What it changed</Button>
+        <Button variant="destructive" size="sm" aria-label={`Remove ${app.name}`} aria-expanded={view === "remove"} onClick={() => toggle("remove")}>Remove</Button>
       </div>
     </AccessRow>
     {view === "changes" && undoAll}
@@ -176,7 +183,7 @@ export function AppsPanel({ userId }: { userId: string }) {
   const { busy, run } = panel;
   return <AccessPanel title="Apps" description="Connect something you or others built. Each app gets its own token and only the access you choose.">
     {issued && <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted p-4">
-      <strong>Save this token now. You won’t see it again.</strong>
+      <SaveNow />
       <code className="select-all text-sm wrap-anywhere">{issued.token}</code>
       <CopyButton value={issued.token} label="Copy token" />
       <p className="wrap-anywhere">The app sends it as a Bearer token to <code>{window.location.origin}/api/v1</code>.</p>

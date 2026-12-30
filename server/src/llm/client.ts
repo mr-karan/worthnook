@@ -1,3 +1,5 @@
+import { APICallError } from "ai";
+
 import { reasoningFormatForModel, type AppConfig } from "../config.ts";
 import { observedCall } from "./observed.ts";
 
@@ -123,6 +125,14 @@ function providerMessage(body: string): string {
   } catch {
     return body;
   }
+}
+
+/** A sentence for a provider that could not be reached at all, or null if it answered. */
+export function connectionProblem(error: unknown, baseUrl: string): string | null {
+  // The AI SDK reports a call without an answer as one without a status code.
+  const unanswered = APICallError.isInstance(error) ? error.statusCode === undefined
+    : error instanceof Error && "code" in error && typeof error.code === "string";
+  return unanswered ? `Could not connect to ${new URL(baseUrl).origin}. An owner can check the API address in Settings, under Assistant.` : null;
 }
 
 function stripTrailingSlash(s: string): string {

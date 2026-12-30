@@ -208,6 +208,9 @@
         }
     }
 
+    /* On a very short screen it lies at the end of the page instead. */
+    &:not([data-bottom-bar]) nav[aria-label="Primary"] { position: static; margin: 0.625rem; }
+
     &[data-bottom-bar] main > div { padding-block-end: calc(var(--bottom-inset) + 1.5rem); }
 
     /* Rows are separate shapes on the ground, with space between them. */

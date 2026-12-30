@@ -1,7 +1,7 @@
 // Display and URL state only: the server selects rows and computes totals.
 
 import type { RegisterTotals } from "@/api/transactions";
-import { iso, type DateRange } from "@/lib/dates";
+import { civilDate, iso, type DateRange } from "@/lib/dates";
 import type { Category, CategoryGroup, Transaction } from "@/lib/types";
 
 export type RangeKey = "month" | "last-month" | "3m" | "year" | "all" | "custom";
@@ -12,7 +12,7 @@ export type TransactionType = "standard" | "transfer";
 export const TRANSACTION_TYPES: TransactionType[] = ["standard", "transfer"];
 
 export const STATUS_LABELS: Record<TransactionStatus, string> = {
-  uncleared: "Uncleared",
+  uncleared: "Pending",
   cleared: "Cleared",
 };
 export const TYPE_LABELS: Record<TransactionType, string> = {
@@ -100,6 +100,7 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
   payeeNames: string[];
   tags: string[];
   exceptTags: string[];
+  createdBy: string[];
   statuses: TransactionStatus[];
   types: TransactionType[];
   searchInput: string;
@@ -112,6 +113,7 @@ export function parseRegisterUrlFilters(params: URLSearchParams): {
     payeeNames: uniqueNonBlank(params.getAll("payee")),
     tags: uniqueNonBlank(params.getAll("tag")),
     exceptTags: uniqueNonBlank(params.getAll("exceptTag")),
+    createdBy: uniqueNonBlank(params.getAll("by")),
     statuses: uniqueNonBlank(params.getAll("status")).filter((value): value is TransactionStatus => STATUS_ORDER.includes(value as TransactionStatus)),
     types: uniqueNonBlank(params.getAll("type")).filter((value): value is TransactionType => TRANSACTION_TYPES.includes(value as TransactionType)),
     searchInput: params.get("q") ?? "",
@@ -125,11 +127,13 @@ export function isCardPaymentGroup(groupName: string | null | undefined): boolea
   return groupName === CARD_PAYMENT_GROUP_NAME;
 }
 
-export function buildCategoryGroups(categories: Category[], groups: CategoryGroup[]): CatGroup[] {
+/** What someone can choose from. Only a filter needs the hidden ones, to find old entries. */
+export function buildCategoryGroups(categories: Category[], groups: CategoryGroup[], { hidden = false } = {}): CatGroup[] {
   const byId = new Map<string, CatGroup>();
   for (const g of groups) byId.set(g.id, { group: g.name, categories: [] });
   const other: CatGroup = { group: "Other", categories: [] };
   for (const c of categories) {
+    if (c.hidden && !hidden) continue;
     const bucket = (c.groupId && byId.get(c.groupId)) || other;
     bucket.categories.push({ id: c.id, name: c.name });
   }
@@ -196,21 +200,6 @@ export function registerBlocks(groups: DateGroup[], monthNets?: RegisterTotals["
   return blocks;
 }
 
-const monthFormat = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
-const registerFormats = new Map<string, Intl.DateTimeFormat>();
+export const monthHeaderLabel = (value: string) => civilDate(`${value.slice(0, 7)}-01`, { month: "long", year: "numeric" });
 
-export function monthHeaderLabel(value: string): string {
-  const [year, month] = value.split("-").map(Number);
-  return monthFormat.format(new Date(year, month - 1, 1));
-}
-
-export function formatRegisterDate(dateStr: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const key = JSON.stringify(options);
-  let format = registerFormats.get(key);
-  if (!format) {
-    format = new Intl.DateTimeFormat(undefined, options);
-    registerFormats.set(key, format);
-  }
-  return format.format(new Date(year, month - 1, day));
-}
+export const formatRegisterDate = (date: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) => civilDate(date, options);

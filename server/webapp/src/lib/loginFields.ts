@@ -7,7 +7,7 @@ export const MAX_DISPLAY_NAME_LENGTH = 200;
 export const MAX_PASSWORD_LENGTH = 256;
 
 export const USERNAME_HINT = "2 to 32 characters: a to z, 0 to 9, dot, underscore or hyphen, starting with a letter or digit. Used to log in.";
-export const DISPLAY_NAME_HINT = "How Worthnook greets you.";
+export const DISPLAY_NAME_HINT = "Everyone in the household sees it beside your changes.";
 export const PASSWORD_HINT = "8 to 256 characters.";
 
 export type LoginField = "username" | "name" | "password" | "confirmation";
@@ -18,10 +18,10 @@ export function savedUsername(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** Shown live so a person never writes down a login the server does not hold. */
+/** Shown live so a person never writes down a login the server does not hold. Not for a name it would refuse. */
 export function savedUsernameNotice(value: string): string | undefined {
   const saved = savedUsername(value);
-  return saved && saved !== value ? `Saved as: ${saved}` : undefined;
+  return saved !== value && !usernameError(value) ? `You will log in as: ${saved}` : undefined;
 }
 
 export function usernameError(value: string): string | undefined {

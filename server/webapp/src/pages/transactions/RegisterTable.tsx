@@ -1,6 +1,8 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { CircleAlert, PanelRightOpen } from "lucide-react";
 
+import { ConflictDialog } from "@/components/ConflictDialog";
+import { AmountPreview } from "@/components/AmountPreview";
 import { MoneyColumns } from "@/components/Figure";
 import { useBootstrap } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
@@ -12,8 +14,11 @@ import { PayeeCombobox } from "@/components/TransactionFields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatMajorUnits, moneyColumn, parseMajorUnits } from "@/lib/money";
+import { api, ApiError } from "@/lib/api";
+import { changedElsewhere, changesText, clashes, conflictTitle } from "@/lib/conflict";
+import { currencyMinorDigits, formatMajorUnits, majorUnitErrorText, moneyColumn, parseMajorUnits, readMajorUnits } from "@/lib/money";
 import type { Transaction } from "@/lib/types";
 import { cn } from "cn";
 import { useUndo } from "@/undo/UndoProvider";
@@ -47,8 +52,8 @@ function registerDate(date: string, thisYear: string | null): string {
 
 function gridTemplate(showAccount: boolean): string {
   return showAccount
-    ? "grid-cols-[2.5rem_7.5rem_minmax(8rem,1.45fr)_minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(7rem,1fr)_minmax(9rem,max-content)]"
-    : "grid-cols-[2.5rem_7.5rem_minmax(8rem,1.45fr)_minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(9rem,max-content)]";
+    ? "grid-cols-[2.5rem_9rem_minmax(8rem,1.45fr)_minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(7rem,1fr)_minmax(9rem,max-content)]"
+    : "grid-cols-[2.5rem_9rem_minmax(8rem,1.45fr)_minmax(7rem,1.15fr)_minmax(0,1fr)_minmax(9rem,max-content)]";
 }
 
 export function RegisterTable({
@@ -97,6 +102,16 @@ export function RegisterTable({
     });
   }, []);
 
+  // The row being edited can be deleted elsewhere, and its editor goes with it.
+  useEffect(() => {
+    if (!editing || rows.some((row) => row.id === editing.id)) return;
+    active.current = null;
+    setEditing(null);
+    api.get(`/api/v1/transactions/${encodeURIComponent(editing.id)}`).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 404) toast.add({ title: error.message, type: "error" });
+    });
+  }, [editing, rows]);
+
   return (
     <MoneyColumns value={columns}>
     <p className="sr-only" role="status">{entryCount} {entryCount === 1 ? "transaction" : "transactions"}</p>
@@ -106,7 +121,7 @@ export function RegisterTable({
         <span role="columnheader" className={cn(CELL, "justify-center")}>
           {selectableIds.length > 0 ? <Checkbox checked={allSelected}
             onCheckedChange={() => selection.setMany(selectableIds, !allSelected)}
-            aria-label={allSelected ? "Clear all" : "Select all"} /> : <span className="sr-only">Select</span>}
+            aria-label="Select all" /> : <span className="sr-only">Select</span>}
         </span>
         <span role="columnheader" className={cn(CELL, "column-head")}>Date</span>
         <span role="columnheader" className={cn(CELL, "column-head")}>Payee</span>
@@ -168,6 +183,7 @@ const TableRow = memo(function TableRow({
   row: txn, thisYear, categoryGroups, categoryName, accountName, showAccount, selected, onToggle, onEdit,
 }: TableRowProps) {
   const title = rowTitle(txn, accountName);
+  const entry = `${title}, ${rowDescription(txn)}`;
   const isTransfer = !!txn.transferGroupId;
   return (
     <div role="row" data-row-id={txn.id} data-selected={selected || undefined}
@@ -175,13 +191,13 @@ const TableRow = memo(function TableRow({
       className={cn(ROW, "group/row min-h-11 cursor-default items-center border-b border-border py-0.5 hover:bg-muted/50",
         selected && "bg-accent/60 hover:bg-accent/60")}>
       <span role="cell" className={cn(CELL, "justify-center")}>
-        {!isTransfer && <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${title}`} />}
+        {!isTransfer && <Checkbox checked={selected} onCheckedChange={() => onToggle(txn.id)} aria-label={`Select ${entry}`} />}
       </span>
       <span role="cell" data-col="date" className={cn(CELL, "tabular-nums text-muted-foreground")}>
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
       </span>
       <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
-        <button type="button" data-row-open aria-label={`Edit ${title}`} aria-description={rowDescription(txn)}
+        <button type="button" data-row-open aria-label={`Edit ${entry}`}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
           className="min-h-6 min-w-6 truncate rounded-sm text-start font-semibold focus-ring">
           {title}
@@ -191,7 +207,7 @@ const TableRow = memo(function TableRow({
         <CategoryMark name={isTransfer ? "Transfer" : categoryName(txn.categoryId) ?? "Uncategorised"} className="text-primary" />
         {isTransfer ? <span className="text-muted-foreground">Transfer</span> : (
           <span className={cn(ABOVE_ROW, "min-w-0")}>
-            <CategoryCell transactionId={txn.id} categoryId={txn.categoryId}
+            <CategoryCell transactionId={txn.id} entry={entry} categoryId={txn.categoryId}
               categoryName={categoryName(txn.categoryId)} groups={categoryGroups} />
           </span>
         )}
@@ -219,7 +235,7 @@ function SignToggle({ sign, onSignChange }: { sign: Sign; onSignChange: (sign: S
       onValueChange={(next) => { if (next[0] === "out" || next[0] === "in") onSignChange(next[0]); }}>
       {(["out", "in"] as const).map((item) => (
         <ToggleGroupItem key={item} value={item} aria-pressed={sign === item} className="flex-1">
-          {item === "out" ? "Outflow" : "Inflow"}
+          {item === "out" ? "Out" : "In"}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
@@ -250,17 +266,18 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
   const update = useUpdateTransaction();
   const busy = update.isPending;
   const payees = usePayees(canEdit.payee);
-  const { trackTxnEdit } = useUndo();
+  const { trackChange, trackTxnEdit } = useUndo();
   const formRef = useRef<HTMLFormElement>(null);
 
   // The row can change on another device while this editor is open, so send only what differs from the row it opened on.
-  const [opened] = useState(committed);
+  const [opened, setOpened] = useState(committed);
+  const [conflict, setConflict] = useState<{ now: Transaction; title: string } | null>(null);
   const [date, setDate] = useState(committed.date);
   const [payeeName, setPayeeName] = useState(committed.payeeName ?? "");
   const [categoryId, setCategoryId] = useState(committed.categoryId);
   const [notes, setNotes] = useState(committed.notes ?? "");
   const [sign, setSign] = useState<Sign>(committed.amountCents > 0 ? "in" : "out");
-  const [initialAmount] = useState(
+  const [initialAmount, setInitialAmount] = useState(
     committed.amountCents === 0 ? "" : formatMajorUnits(Math.abs(committed.amountCents)),
   );
   const [amount, setAmount] = useState(initialAmount);
@@ -279,18 +296,47 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
     return unsigned === null ? null : sign === "out" ? -unsigned : unsigned;
   };
 
-  const save = async () => {
+  const takeTheirs = (now: Transaction) => {
+    const text = now.amountCents === 0 ? "" : formatMajorUnits(Math.abs(now.amountCents));
+    setOpened(now);
+    setDate(now.date);
+    setPayeeName(now.payeeName ?? "");
+    setCategoryId(now.categoryId);
+    setNotes(now.notes ?? "");
+    setSign(now.amountCents > 0 ? "in" : "out");
+    setInitialAmount(text);
+    setAmount(text);
+    setConflict(null);
+  };
+
+  /** `over` is the version to replace, when someone else changed the entry meanwhile. */
+  const save = async (over?: Transaction) => {
     if (busy) return;
-    if (!date) return setError("Choose a date.");
+    if (!date) {
+      formRef.current?.querySelector<HTMLElement>('[data-edit="date"] input')?.focus();
+      return setError("Choose a date.");
+    }
     const patch = rowPatch(opened, { date, payeeName, accountId: opened.accountId, categoryId, notes, amountCents: signedAmount() });
-    if (patch === null) return setError("Enter an amount.");
+    if (patch === null) {
+      formRef.current?.querySelector<HTMLElement>('[data-edit="amount"] input')?.focus();
+      const reading = readMajorUnits(amount);
+      return reading.ok ? undefined : setError(majorUnitErrorText(reading.error, currencyMinorDigits()));
+    }
     if (Object.keys(patch).length === 0) return onDone();
     setError(null);
     try {
-      await update.mutateAsync({ id: committed.id, patch });
-      trackTxnEdit({ transactionId: committed.id, previousPatch: inversePatch(committed, patch), label: "Changes saved" });
+      const { confirmed, changeId } = await update.mutateAsync({ id: committed.id, patch, base: over ?? opened });
+      if (confirmed && changeId) trackChange({ changeId, label: "Changes saved" });
+      else trackTxnEdit({ transactionId: committed.id, previousPatch: inversePatch(over ?? opened, patch), label: "Changes saved" });
       onDone();
     } catch (err) {
+      const changed = changedElsewhere(err);
+      if (changed) {
+        const now = changed.transaction;
+        return setConflict({ now, title: conflictTitle(changed.changedBy,
+          changesText(clashes(patch, over ?? opened, now), now, { category: categoryName, account: accountName })) });
+      }
+      setConflict(null);
       setError(err instanceof Error ? err.message : "Could not save. Try again.");
     }
   };
@@ -320,6 +366,10 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
     <form ref={formRef} role="row" aria-busy={busy} data-row-id={committed.id} data-editing aria-label={`Editing ${title}`}
       onKeyDown={onKeyDown} onSubmit={(event) => { event.preventDefault(); void save(); }}
       className={cn(ROW, "border-b border-border bg-primary/5")}>
+      {conflict ? (
+        <ConflictDialog title={conflict.title} busy={busy} onClose={() => setConflict(null)}
+          onTheirs={() => takeTheirs(conflict.now)} onMine={() => void save(conflict.now)} />
+      ) : null}
       <div className={cn(ROW, "items-center py-1.5")}>
         <span role="cell" className={cn(CELL, "justify-center")} />
         <span role="cell" data-edit="date" className={CELL}>
@@ -340,7 +390,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
         </span>
         <span role="cell" data-edit="category" className={CELL}>
           {isTransfer ? lockedText("Transfer") : !canEdit.category ? lockedText(categoryName(committed.categoryId) ?? "Uncategorised") : (
-            <CategoryPicker value={categoryId} groups={categoryGroups}
+            <CategoryPicker value={categoryId} groups={categoryGroups} label={categoryName(categoryId) ?? undefined}
               onChange={(id) => { setError(null); setCategoryId(id); }}
               trigger={<Button type="button" variant="field" size="sm" aria-label={`Category, ${categoryName(categoryId) ?? "Uncategorised"}`}
                 className="w-full justify-start truncate" />} />
@@ -362,6 +412,7 @@ function RowEditor({ row: committed, thisYear, focus, categoryGroups, categoryNa
               <Input aria-label="Amount" inputMode="decimal" value={amount} className="text-end tabular-nums"
                 onFocus={(event) => event.currentTarget.select()}
                 onChange={(event) => { setError(null); setAmount(event.target.value); }} />
+              <AmountPreview value={amount} className="text-end" />
               <SignToggle sign={sign} onSignChange={(next) => { setError(null); setSign(next); }} />
             </span>
           )}

@@ -1,12 +1,13 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../app.ts";
 import { planAndBills } from "../bills/summary.ts";
-import { ACCOUNT_KINDS, accounts, categoryGroups } from "../db/schema.ts";
+import { ACCOUNT_KINDS, accounts, budgets, categoryGroups } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
 import { householdToday, readSettings, salaryDay } from "../ledger/settings.ts";
+import { lastChangedBy } from "../ledger/stale.ts";
 import { applyInput, compareInput, comparisonResult, planPreview, previewInput } from "../planning.ts";
 import { applyPlan, assignmentUndo, planningState, comparePlans, previewPlan } from "../repos/planning.ts";
 import { monthContaining } from "../month.ts";
@@ -33,6 +34,8 @@ const assignSchema = z.strictObject({
   categoryId: z.string().min(1),
   month: monthField,
   assignedCents: z.number().int(),
+  expectedAssignedCents: z.int().optional()
+    .describe("The amount assigned when you read it. If it has changed since, nothing is saved and the 409 returns the amount now. Without it, your amount replaces whatever is there."),
 });
 
 export const budgetRouter = new Hono<AppEnv>();
@@ -79,7 +82,7 @@ operation(budgetRouter, "GET", "/snapshot", "budget_snapshot",
     today, month, currencyCode, minorDigits, period: budget.period, readyToAssign: budget.readyToAssign,
     accounts: db.select({ id: accounts.id, name: accounts.name, kind: accounts.kind }).from(accounts)
       .where(eq(accounts.archived, false)).orderBy(accounts.sortOrder, accounts.createdAt).all(),
-    categories: budget.groups.flatMap(group => group.categories.map(row => ({
+    categories: budget.groups.flatMap(group => group.categories.filter(row => !row.tucked).map(row => ({
       id: row.categoryId, name: row.categoryName, group: group.groupName, isInvesting: investing.has(group.groupId),
       availableCents: row.availableCents,
       assignedCents: row.assignedCents, isCreditCardPayment: row.isCreditCardPayment,
@@ -100,9 +103,19 @@ operation(budgetRouter, "GET", "/plan", "budget_plan",
 });
 
 operation(budgetRouter, "POST", "/assign", "assign_budget",
-  "Set the total assigned to a category for the month in minor units. This replaces the previous amount.", assignSchema, (c, { categoryId, month, assignedCents }) => {
+  "Set the total assigned to a category for the month in minor units. This replaces the previous amount.", assignSchema, (c, { categoryId, month, assignedCents, expectedAssignedCents }) => {
   const db = c.get("db");
-  assignBudget(db, { categoryId, month, assignedCents });
+  recordCommand(db, (tx) => {
+    if (expectedAssignedCents !== undefined) {
+      const now = tx.select({ cents: budgets.assignedCents }).from(budgets)
+        .where(and(eq(budgets.categoryId, categoryId), eq(budgets.month, month))).get()?.cents ?? 0;
+      if (now !== expectedAssignedCents) {
+        throw new DomainError("This amount was changed while you were editing it. Nothing was saved.", 409, "assignment_changed",
+          { assignedCents: now, ...!c.get("app") && { changedBy: lastChangedBy(tx, "budgets", { categoryId, month }) } });
+      }
+    }
+    assignBudget(db, { categoryId, month, assignedCents });
+  });
   return c.json(computeBudgetPlan(db, month, householdToday(db)));
 }, { agentReply: changedCategories(({ body }) => [body.categoryId]) });
 
@@ -154,7 +167,7 @@ const targetsBody = z.strictObject({
 const targetDeleteQuery = z.strictObject({ month: planMonth, ...targetMonths });
 
 operation(budgetRouter, "PUT", "/targets/:categoryId", "set_target",
-  "Set a weekly, monthly or date-based goal for a category, from startMonth through endMonth. Other months keep the goal they had. Without either it replaces the goal in every month.", targetBody, (c, { month, target }) => {
+  "Set a weekly, monthly or date-based goal for a category, from startMonth through endMonth. Other months keep the goal they had. Without either it replaces the goal in every month. On a card's payment category it pays off the card: by_date spreads what is still owed over the months left, whatever amountCents says, and monthly or weekly asks for amountCents until nothing is owed.", targetBody, (c, { month, target }) => {
   const db = c.get("db");
   setCategoryTarget(db, c.req.param("categoryId"), target);
   return c.json(computeBudgetPlan(db, month, householdToday(db)));

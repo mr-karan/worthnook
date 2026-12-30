@@ -5,6 +5,7 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router";
 import { vi } from "vitest";
 
 import { Toaster } from "@/components/ui/toast";
+import { keepFocus } from "@/lib/keepFocus";
 import { setActiveCurrencyMetadata } from "@/lib/money";
 import type { AuthStatus, Bootstrap, BudgetPlan, BillsSummary } from "@/lib/types";
 import { UndoProvider } from "@/undo/UndoProvider";
@@ -59,6 +60,7 @@ export const shellActions = { openAddAccount: vi.fn(), openLogExpense: vi.fn() }
 /** One page under the providers the app mounts, at `route`. */
 export function renderPage(path: string, element: ReactNode, route = path) {
   setActiveCurrencyMetadata("INR", 2);
+  keepFocus();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -104,7 +106,7 @@ export const plan: BudgetPlan = {
   }],
 };
 
-const account = { openingBalanceCents: 0, statementDay: null, paymentDueDay: null, archived: false, createdAt: 0, unclearedBalanceCents: 0 };
+const account = { openingBalanceCents: 0, statementDay: null, paymentDueDay: null, archived: false, createdAt: 0, unclearedBalanceCents: 0, futureCount: 0, entryCount: 3 };
 
 export const bills: BillsSummary = {
   month: "2026-12", today: "2026-12-06", period: { startDate: "2026-12-01", endDate: "2026-12-31" },
@@ -119,9 +121,10 @@ export const bootstrap: Bootstrap = {
   month: "2026-12",
   period: plan.period,
   accounts: [
-    { ...account, id: "a-hdfc", name: "HDFC Savings", kind: "savings", last4: "4321", sortOrder: 0, balanceCents: 40_000_00, clearedBalanceCents: 40_000_00 },
-    { ...account, id: "a-card", name: "Amex", kind: "credit_card", last4: "1005", sortOrder: 1, balanceCents: -3_000_00, clearedBalanceCents: -3_000_00 },
+    { ...account, id: "a-hdfc", name: "HDFC Savings", kind: "savings", last4: "4321", sortOrder: 0, balanceCents: 40_000_00, clearedBalanceCents: 40_000_00, upcomingBalanceCents: 40_000_00 },
+    { ...account, id: "a-card", name: "Amex", kind: "credit_card", last4: "1005", sortOrder: 1, balanceCents: -3_000_00, clearedBalanceCents: -3_000_00, upcomingBalanceCents: -3_000_00 },
   ],
+  cardCategories: { "pay-amex": "a-card" },
   categoryGroups: [{ id: "g-bills", name: "Bills", isIncome: false, isInvesting: false, sortOrder: 0 }],
   categories: [
     { id: "c-rent", groupId: "g-bills", name: "Rent", color: null, icon: null, hidden: false, sortOrder: 0 },

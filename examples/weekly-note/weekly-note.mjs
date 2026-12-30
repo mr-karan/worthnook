@@ -3,7 +3,7 @@ const { WORTHNOOK_URL: server, WORTHNOOK_TOKEN: token, NTFY_URL: topic } = proce
 if (!server || !token) stop("Set WORTHNOOK_URL and WORTHNOOK_TOKEN.");
 
 const { currencyCode, minorDigits, timezone } = await read("settings");
-const money = minor => (minor / 10 ** minorDigits).toLocaleString(undefined, { style: "currency", currency: currencyCode, maximumFractionDigits: 0 });
+const money = minor => (minor / 10 ** minorDigits).toLocaleString(undefined, { style: "currency", currency: currencyCode, minimumFractionDigits: minorDigits, maximumFractionDigits: minorDigits, trailingZeroDisplay: "stripIfInteger" });
 // The date where the budget is kept, which may not be the date where this runs.
 const today = new Date(new Date().toLocaleDateString("en-CA", { timeZone: timezone }) + "T00:00:00Z").getTime();
 const day = ago => new Date(today - ago * 86_400_000).toISOString().slice(0, 10);

@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CircleAlert, Trash2 } from "lucide-react";
 
+import { useAuthStatus } from "@/api/auth";
 import { usePayees } from "@/api/payees";
-import { useAddedBy, useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
+import { type DueAgain, useAddedBy, useDeletePreview, useDeleteTransaction, useUpdateTransaction, type TransactionUpdate } from "@/api/transactions";
 import { useBootstrap } from "@/api/ledger";
-import { formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, fmtExact, formatMajorUnits, majorUnitErrorText, parseMajorUnits, readMajorUnits } from "@/lib/money";
+import { fullDate } from "@/lib/dates";
+import { changedElsewhere, changesText, clashes, conflictTitle } from "@/lib/conflict";
 import { draftTags, tagDraft } from "@/lib/tags";
+import { ConflictDialog } from "@/components/ConflictDialog";
 import { TransactionFields, type Direction } from "@/components/TransactionFields";
 import {
   AlertDialog,
@@ -29,8 +33,8 @@ import { Separator } from "@/components/ui/separator";
 import type { Account, Category, Transaction } from "@/lib/types";
 import { useUndo } from "@/undo/UndoProvider";
 
-import { timestampLabel, useHouseholdTimeZone } from "./registerFormat";
-import { buildCategoryGroups, formatRegisterDate } from "./filters";
+import { momentDate, timestampLabel, useHouseholdTimeZone } from "./registerFormat";
+import { buildCategoryGroups, formatRegisterDate, STATUS_LABELS } from "./filters";
 import { RowAmount, rowFlow, rowTitle } from "./RegisterList";
 import { inversePatch, rowPatch } from "./rowPatch";
 
@@ -45,12 +49,6 @@ function directionOf(amountCents: number): Direction {
   return amountCents >= 0 ? "in" : "out";
 }
 
-function deleteCopy(transaction: Transaction): string {
-  if (transaction.transferGroupId) {
-    return "Deletes both sides of the transfer. You cannot undo this.";
-  }
-  return "Deletes this transaction. You cannot undo this.";
-}
 
 function totalsCopy(transaction: Transaction): string {
   if (transaction.transferAccountId) return "Counts in account balances, not in income or spending.";
@@ -67,7 +65,8 @@ function DetailFact({ label, children }: { label: string; children: ReactNode })
 }
 
 const ORIGIN_COPY: Record<Transaction["origin"], string> = {
-  manual: "Logged by you.",
+  // For imports, connected apps, and entries from before the server kept who logged them.
+  manual: "Typed in, imported or added by a connected app.",
   transfer: "The other side of a transfer.",
   recurrence: "Booked from a bill.",
 };
@@ -75,10 +74,12 @@ const ORIGIN_COPY: Record<Transaction["origin"], string> = {
 function SourceDetails({ transaction }: { transaction: Transaction }) {
   const timeZone = useHouseholdTimeZone();
   const [open, setOpen] = useState(false);
+  const added = useAddedBy(transaction.id, open);
+  const { data: status } = useAuthStatus();
   const manual = transaction.origin === "manual";
-  const addedBy = useAddedBy(transaction.id, open && manual);
-  const source = !manual || addedBy.data === null ? ORIGIN_COPY[transaction.origin]
-    : addedBy.data ? `Added by ${addedBy.data}.` : addedBy.isError ? "Could not load this." : "Loading…";
+  const person = added.data?.createdByUserId ? `Logged by ${added.data.createdByUserId === status?.user?.id ? "you" : added.data.createdByName ?? "someone who has left the household"}.` : null;
+  const source = !added.data ? (added.isError ? "Could not load this." : "Loading…")
+    : [...(manual && (person || added.data.addedBy) ? [] : [ORIGIN_COPY[transaction.origin]]), person ?? (added.data.addedBy ? `Added by ${added.data.addedBy}.` : null)].filter(Boolean).join(" ");
   return (
     <Collapsible data-slot="txn-facts" className="text-sm" open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
@@ -101,6 +102,8 @@ function SourceDetails({ transaction }: { transaction: Transaction }) {
     </Collapsible>
   );
 }
+
+export const dueAgainText = ({ name, dueDate }: DueAgain, verb: "is" | "will be") => `${name} ${verb} due again on ${fullDate(dueDate)}.`;
 
 export interface UnsavedRowEdits {
   date?: string;
@@ -130,8 +133,10 @@ export function TransactionDetailDialog({
 }) {
   const update = useUpdateTransaction();
   const del = useDeleteTransaction();
+  const { data: dueAgain = [] } = useDeletePreview(transaction?.id ?? "", open && !!transaction?.recurrenceId);
   const { data } = useBootstrap();
   const { trackChange, trackTxnEdit } = useUndo();
+  const householdTimeZone = useHouseholdTimeZone();
   const [date, setDate] = useState("");
   const [payeeName, setPayeeName] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -144,12 +149,10 @@ export function TransactionDetailDialog({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [baseline, setBaseline] = useState<Transaction | null>(null);
+  const [conflict, setConflict] = useState<{ now: Transaction; title: string } | null>(null);
   const payees = usePayees(open);
   const displayedTransactionId = useRef<string | null>(null);
-  useEffect(() => {
-    displayedTransactionId.current = open && transaction ? transaction.id : null;
-    if (!open || !transaction) return;
-
+  const show = (transaction: Transaction, unsaved?: UnsavedRowEdits | null) => {
     setDate(unsaved?.date ?? transaction.date);
     setPayeeName(unsaved?.payeeName ?? transaction.payeeName ?? "");
     setAccountId(transaction.accountId);
@@ -160,8 +163,13 @@ export function TransactionDetailDialog({
     setDirection(unsaved?.direction ?? directionOf(transaction.amountCents));
     setBaseline(transaction);
     setSaveError(null);
+    setConflict(null);
     setDeleteOpen(false);
     setDeleteError(null);
+  };
+  useEffect(() => {
+    displayedTransactionId.current = open && transaction ? transaction.id : null;
+    if (open && transaction) show(transaction, unsaved);
   }, [open, transaction, unsaved]);
 
   const availableAccounts = useMemo(
@@ -194,7 +202,8 @@ export function TransactionDetailDialog({
   const summaryParts = [
     formatRegisterDate(committed.date, { day: "numeric", month: "short", year: "numeric" }),
     accountName(committed.accountId) || "Unknown account",
-    committed.cleared ? "Cleared" : "Uncleared",
+    committed.cleared ? STATUS_LABELS.cleared : STATUS_LABELS.uncleared,
+    ...(committed.reconciledAt ? [`Balance checked on ${momentDate(committed.reconciledAt, householdTimeZone)}`] : []),
   ];
 
   const draftPatch = (): TransactionUpdate | null => {
@@ -211,33 +220,40 @@ export function TransactionDetailDialog({
     setSaveError(null);
   };
 
-  const save = () => {
+  /** `over` is the version to replace, when someone else changed the entry meanwhile. */
+  const save = (over?: Transaction) => {
     if (mutating) return;
     if (!date) {
       setSaveError("Choose a date.");
+      document.getElementById("transaction-date")?.focus();
       return;
     }
     if (!accountId) {
       setSaveError("Choose an account.");
+      document.getElementById("transaction-account")?.focus();
       return;
     }
     const patch = draftPatch();
     if (patch === null) {
-      setSaveError("Enter an amount other than zero.");
+      const reading = readMajorUnits(amount);
+      if (!reading.ok) setSaveError(majorUnitErrorText(reading.error, currencyMinorDigits()));
+      document.getElementById("transaction-amount")?.focus();
       return;
     }
     if (Object.keys(patch).length === 0) return;
 
-    const previousPatch = inversePatch(committed, patch);
+    const previousPatch = inversePatch(over ?? committed, patch);
 
     setSaveError(null);
     update.mutate(
-      { id: transaction.id, patch },
+      { id: transaction.id, patch, base: over ?? committed },
       {
-        onSuccess: (_result, vars) => {
+        onSuccess: ({ confirmed, changeId }, vars) => {
           if (displayedTransactionId.current !== vars.id) return;
 
-          trackTxnEdit({
+          // The change itself brings back the balance check's mark too.
+          if (confirmed && changeId) trackChange({ changeId, label: "Changes saved" });
+          else trackTxnEdit({
             transactionId: vars.id,
             previousPatch,
             label: "Changes saved",
@@ -247,6 +263,13 @@ export function TransactionDetailDialog({
         },
         onError: (error, vars) => {
           if (displayedTransactionId.current !== vars.id) return;
+          const changed = changedElsewhere(error);
+          if (changed) {
+            const now = changed.transaction;
+            const names = { category: (id: string) => categories.find((category) => category.id === id)?.name ?? null, account: accountName };
+            return setConflict({ now, title: conflictTitle(changed.changedBy, changesText(clashes(patch, over ?? committed, now), now, names)) });
+          }
+          setConflict(null);
           setSaveError(error instanceof Error ? error.message : "Could not save. Try again.");
         },
       },
@@ -276,11 +299,12 @@ export function TransactionDetailDialog({
     if (mutating) return;
     setDeleteError(null);
     del.mutate(transaction.id, {
-      onSuccess: ({ changeId }) => {
+      onSuccess: ({ changeId, dueAgain = [] }) => {
         onDeleted();
         setDeleteOpen(false);
         onOpenChange(false);
-        if (changeId) trackChange({ changeId, label: "Transaction deleted" });
+        if (changeId) trackChange({ changeId, label: "Transaction deleted",
+          ...dueAgain.length && { title: ["Transaction deleted.", ...dueAgain.map(row => dueAgainText(row, "is"))].join(" ") } });
       },
       onError: (error) =>
         setDeleteError(error instanceof Error ? error.message : "Could not delete. Try again."),
@@ -291,6 +315,7 @@ export function TransactionDetailDialog({
     <>
       <Dialog
         open={open}
+        unsaved={dirty}
         onOpenChange={(nextOpen) => {
           if (!nextOpen && !del.isPending && !update.isPending) {
             setDeleteOpen(false);
@@ -322,7 +347,7 @@ export function TransactionDetailDialog({
                 </DialogDescription>
                 <Button type="button" variant="quiet" size="xs" className="-ms-2 self-start"
                   disabled={update.isPending} onClick={toggleCleared}>
-                  {committed.cleared ? "Mark uncleared" : "Mark cleared"}
+                  {committed.cleared ? "Mark pending" : "Mark cleared"}
                 </Button>
             </div>
           </DialogHeader>
@@ -406,6 +431,11 @@ export function TransactionDetailDialog({
         </DialogContent>
       </Dialog>
 
+      {conflict ? (
+        <ConflictDialog title={conflict.title} busy={update.isPending} onClose={() => setConflict(null)}
+          onTheirs={() => show(conflict.now)} onMine={() => save(conflict.now)} />
+      ) : null}
+
       <AlertDialog
         open={deleteOpen}
         onOpenChange={(nextOpen) => {
@@ -414,8 +444,10 @@ export function TransactionDetailDialog({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
-            <AlertDialogDescription>{deleteCopy(transaction)}</AlertDialogDescription>
+            <AlertDialogTitle className="wrap-anywhere">Delete {isTransfer ? "this transfer" : title} (<span className="whitespace-nowrap">{fmtExact(Math.abs(committed.amountCents))}</span>)?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {isTransfer && `It is removed from both ${fromAccount} and ${toAccount}. `}{dueAgain.map(row => `${dueAgainText(row, "will be")} `)}You can undo this right away, or later in History.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteError ? (
             <p role="alert" className="flex items-center gap-2 text-sm text-destructive">

@@ -64,6 +64,53 @@ test("a wrong password and an unknown user fail the same way", async () => {
   }
 });
 
+test("a refused login or token is logged with the visitor's address, and never with what they typed", async () => {
+  const { app, db } = testApp({ requireAuth: true, trustProxy: true, publicUrl: "https://budget.example.com" });
+  await send(app, "POST", "/api/v1/auth/setup", owner);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const refused = async (method: string, path: string, body: unknown, headers = {}) => {
+    warn.mockClear();
+    const answer = await send(app, method, path, body, { "x-forwarded-for": "203.0.113.9", ...headers });
+    const text = warn.mock.calls.map(([line]) => String(line)).join("\n");
+    const line = text.split("\n").map(line => JSON.parse(line)).find(line => line.event === "auth_failed");
+    return { ...answer, text, line };
+  };
+  const login = "/api/v1/auth/login";
+  const wrong = await refused("POST", login, { username: "Karan", password: "hunter2 hunter2" });
+  expect(wrong.line).toMatchObject({ level: "warn", reason: "wrong_password", ip: "203.0.113.9", username: "karan" });
+  expect(wrong.text).not.toContain("hunter2");
+  // A password typed in the username box.
+  const swapped = await refused("POST", login, { username: owner.password, password: "karan" });
+  expect(swapped.line).toMatchObject({ reason: "unknown_username" });
+  expect(swapped.text).not.toContain("correct horse");
+  const code = await refused("POST", "/api/v1/auth/recovery/login", { username: "karan", code: "AAAA-BBBB-CCCC-DDDD" });
+  expect(code.line).toMatchObject({ reason: "wrong_recovery_code", username: "karan" });
+  expect(code.text).not.toMatch(/AAAA/);
+
+  const token = await refused("GET", "/api/v1/accounts", undefined, { authorization: "Bearer mistyped-token" });
+  expect(token).toMatchObject({ status: 401, line: { reason: "unknown_token" }, body: { code: "unauthorized", error: expect.stringMatching(/^This token is wrong, expired or revoked\./) } });
+  expect(token.text).not.toContain("mistyped");
+
+  const origin = await refused("POST", login, { username: "karan", password: owner.password }, { origin: "http://192.168.1.5:8787" });
+  expect(origin).toMatchObject({ status: 403, line: { reason: "wrong_origin", origin: "http://192.168.1.5:8787", expected: "https://budget.example.com" }, body: { code: "cross_site_request" } });
+  expect(origin.body.error).toContain("Worthnook is set up for https://budget.example.com, and this page is at http://192.168.1.5:8787.");
+
+  warn.mockClear();
+  // Somebody who has not logged in yet is not a failed attempt.
+  expect((await send(app, "GET", "/api/v1/accounts")).body.error).toBe("Log in to continue.");
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+  expect(db.select().from(schema.sessions).all()).toHaveLength(1);
+});
+
+test("a read-only token on the full address is told which address to use", async () => {
+  const { app } = testApp({ requireAuth: true });
+  const { token } = (await send(app, "POST", "/api/v1/auth/setup", owner)).body;
+  const agent = (await send(app, "POST", "/api/v1/tokens", { name: "Agent", scope: "read-only" }, { authorization: `Bearer ${token}` })).body.token;
+  expect((await send(app, "POST", "/api/v1/mcp", {}, { authorization: `Bearer ${agent}` })).body)
+    .toMatchObject({ code: "read_only", error: "This token can only read ledger data. Use it at /api/v1/mcp/read-only." });
+});
+
 test("logout ends only that session and clears the cookie", async () => {
   const { app } = testApp({ requireAuth: true });
   const web = await send(app, "POST", "/api/v1/auth/setup", owner);

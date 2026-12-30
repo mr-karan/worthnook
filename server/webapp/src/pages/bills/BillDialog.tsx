@@ -2,7 +2,8 @@ import { useState } from "react";
 
 import { type BillInput, useDeleteBill, useSaveBill } from "@/api/bills";
 import type { SuggestedBill } from "@/api/reports";
-import { useBootstrap } from "@/api/ledger";
+import { namedCategories, useBootstrap } from "@/api/ledger";
+import { AmountPreview } from "@/components/AmountPreview";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { DateField } from "@/components/DateField";
 import { AccountSelect } from "@/components/TransactionFields";
@@ -15,11 +16,13 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
-import { currencyMinorDigits, currencySymbol, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
+import { amountPlaceholder, currencyMinorDigits, currencySymbol, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import type { Bill, BillCadence } from "@/lib/types";
+import { fullDate } from "@/lib/dates";
+import { useFirstInvalid } from "@/lib/keepFocus";
 import { buildCategoryGroups } from "@/pages/transactions/filters";
 
-export const CADENCE_LABEL: Record<BillCadence, string> = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
+export const CADENCE_LABEL: Record<BillCadence, string> = { once: "Once", weekly: "Weekly", biweekly: "Every 2 weeks", monthly: "Monthly", quarterly: "Every 3 months", semiannual: "Every 6 months", yearly: "Yearly" };
 const CADENCES = Object.keys(CADENCE_LABEL) as BillCadence[];
 
 /** An existing schedule always keeps its original direction. */
@@ -45,12 +48,17 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
   const [amount, setAmount] = useState(initial ? formatMajorUnits(Math.abs(initial.amountCents)) : "");
   const [cadence, setCadence] = useState<BillCadence>(bill?.cadence ?? "monthly");
   const [nextDueDate, setNextDueDate] = useState(bill?.nextDueDate ?? suggestion?.nextDueDate ?? data?.today ?? "");
-  const [accountId, setAccountId] = useState(bill?.accountId ?? suggestion?.accountId ?? newDeposit?.accountId ?? accounts[0]?.id ?? "");
+  const [endDate, setEndDate] = useState(bill?.endDate ?? "");
+  const [unreadEnd, setUnreadEnd] = useState(false);
+  const [active, setActive] = useState(bill?.active ?? true);
+  const [accountId, setAccountId] = useState(bill?.accountId ?? suggestion?.accountId ?? newDeposit?.accountId
+    ?? data?.accounts.find((account) => account.kind !== "credit_card")?.id ?? accounts[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState<string | null>(bill?.categoryId ?? suggestion?.categoryId ?? null);
   const [autopay, setAutopay] = useState(bill?.autopay ?? false);
   const [remindDays, setRemindDays] = useState(String(bill?.remindDaysBefore ?? 2));
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const { form, focusInvalid } = useFirstInvalid();
   const busy = save.isPending || remove.isPending;
 
   const reading = readMajorUnits(amount);
@@ -59,9 +67,12 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
     name: name.trim() ? null : income ? "Name the deposit." : "Name the bill.",
     amount: reading.ok ? null : majorUnitErrorText(reading.error, currencyMinorDigits()),
     date: nextDueDate ? null : "Choose a date.",
+    // A bill that has ended may keep its dates.
+    end: cadence !== "once" && active && endDate && nextDueDate && endDate < nextDueDate ? `Choose ${fullDate(nextDueDate)} or later, or leave this empty.` : null,
     account: accounts.some((account) => account.id === accountId) ? null : "Choose an account.",
     remind: remind !== null && remind <= 30 ? null : "Enter a number of days from 0 to 30.",
   };
+  const once = cadence === "once";
   const shown = (key: keyof typeof errors) => (submitted ? errors[key] : null);
 
   const submit = (event: React.FormEvent) => {
@@ -69,7 +80,10 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
     if (busy || confirming) return;
     setSubmitted(true);
     setFailure(null);
-    if (Object.values(errors).some(Boolean) || !reading.ok || remind === null) return;
+    // The field reads text it doesn't understand as empty, which here would mean no end.
+    const unread = !once && !endDate && !!(document.getElementById("bill-ends") as HTMLInputElement | null)?.value.trim();
+    setUnreadEnd(unread);
+    if (unread || Object.values(errors).some(Boolean) || !reading.ok || remind === null) return focusInvalid();
     const input: BillInput = {
       name: name.trim(),
       payeeName: payeeName.trim() || null,
@@ -78,6 +92,8 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
       amountCents: income ? reading.minor : -reading.minor,
       cadence,
       nextDueDate,
+      endDate: once ? null : endDate || null,
+      ...bill && active !== bill.active && { active },
       autopay,
       remindDaysBefore: remind,
     };
@@ -102,20 +118,22 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-[34rem]">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden sm:max-w-[34rem]">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{bill ? `Edit ${bill.name}` : action}</DialogTitle>
           <DialogDescription>{income
             ? "This is a forecast. Log the deposit when it arrives to include it in your budget."
-            : "A bill repeats on its schedule. Mark it paid to book the payment and move it to the next date."}</DialogDescription>
+            : once ? "When you have paid it, mark it paid to record that."
+              : "A bill repeats on its schedule. When you have paid it, mark it paid to record that and move it to the next date."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="-mx-6 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-6">
-          <FieldGroup className="gap-4">
+        <form ref={form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4">
+          <FieldGroup data-slot="bill-body" className="-mx-6 min-h-0 w-auto flex-1 gap-4 overflow-y-auto overscroll-contain px-6 py-1">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={shown("name") ? true : undefined}>
                 <FieldLabel htmlFor="bill-name">Name</FieldLabel>
-                <Input id="bill-name" autoFocus placeholder={income ? "Salary" : "Rent"} value={name} disabled={busy} onChange={(e) => setName(e.target.value)} />
-                {shown("name") ? <FieldError>{shown("name")}</FieldError> : null}
+                <Input id="bill-name" autoFocus placeholder={income ? "Salary" : "Rent"} value={name} disabled={busy} onChange={(e) => setName(e.target.value)}
+                  aria-invalid={shown("name") ? true : undefined} aria-describedby={shown("name") ? "bill-name-error" : undefined} />
+                {shown("name") ? <FieldError id="bill-name-error">{shown("name")}</FieldError> : null}
               </Field>
               <Field>
                 <FieldLabel htmlFor="bill-payee">{income ? "Payer" : "Payee"}</FieldLabel>
@@ -126,11 +144,13 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
               <Field data-invalid={shown("amount") ? true : undefined}>
                 <FieldLabel htmlFor="bill-amount">Amount</FieldLabel>
                 <InputGroup>
-                  <InputGroupInput id="bill-amount" inputMode="decimal" placeholder="0.00" value={amount} disabled={busy}
-                    className="tabular-nums" onChange={(e) => setAmount(e.target.value)} />
+                  <InputGroupInput id="bill-amount" inputMode="decimal" placeholder={amountPlaceholder()} value={amount} disabled={busy}
+                    className="tabular-nums" onChange={(e) => setAmount(e.target.value)}
+                    aria-invalid={shown("amount") ? true : undefined} aria-describedby={shown("amount") ? "bill-amount-error" : undefined} />
                   <InputGroupAddon><InputGroupText>{currencySymbol()}</InputGroupText></InputGroupAddon>
                 </InputGroup>
-                {shown("amount") ? <FieldError>{shown("amount")}</FieldError> : null}
+                {shown("amount") ? <FieldError id="bill-amount-error">{shown("amount")}</FieldError> : null}
+                <AmountPreview value={amount} />
               </Field>
               <Field>
                 <FieldLabel htmlFor="bill-cadence">Repeats</FieldLabel>
@@ -141,41 +161,49 @@ export function BillDialog({ bill, newDeposit, suggestion, onClose }: {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={shown("date") ? true : undefined}>
-                <FieldLabel htmlFor="bill-due">{income ? "Deposit date" : "Next due"}</FieldLabel>
-                <DateField id="bill-due" value={nextDueDate} disabled={busy} onValueChange={setNextDueDate} required />
-                {shown("date") ? <FieldError>{shown("date")}</FieldError> : null}
+                <FieldLabel htmlFor="bill-due">{income ? "Deposit date" : once ? "Due" : "Next due"}</FieldLabel>
+                <DateField id="bill-due" value={nextDueDate} disabled={busy} onValueChange={setNextDueDate} error={shown("date")} required />
               </Field>
-              <div className="flex flex-col gap-1">
+              <div data-invalid={shown("account") ? true : undefined} className="flex flex-col gap-1">
                 <AccountSelect id="bill-account" label={income ? "Paid into" : "Paid from"} value={accountId} onChange={setAccountId} disabled={busy}
                   accounts={accounts} />
                 {shown("account") ? <FieldError>{shown("account")}</FieldError> : null}
               </div>
+              {!once && <Field data-invalid={shown("end") ? true : undefined}>
+                <FieldLabel htmlFor="bill-ends">Ends on (optional)</FieldLabel>
+                <DateField id="bill-ends" value={endDate} disabled={busy} onValueChange={setEndDate} error={shown("end") ?? (unreadEnd ? "Choose a date." : null)} />
+              </Field>}
+              {bill && !bill.active && <Field orientation="horizontal" className="self-end">
+                <Switch id="bill-active" checked={active} disabled={busy} onCheckedChange={setActive} />
+                <FieldLabel htmlFor="bill-active">{income ? "Expect this again" : "Make this bill active again"}</FieldLabel>
+              </Field>}
             </div>
             {!income && <>
               <Field>
                 <FieldLabel htmlFor="bill-category">Category</FieldLabel>
-                <CategoryPicker id="bill-category" value={categoryId} disabled={busy} onChange={setCategoryId}
+                <CategoryPicker id="bill-category" value={categoryId} label={namedCategories(data).find((category) => category.id === categoryId)?.name} disabled={busy} onChange={setCategoryId}
                   groups={buildCategoryGroups(data?.categories ?? [], data?.categoryGroups ?? [])} />
-                <FieldDescription>The envelope that pays it. Bills show Covered when it holds enough.</FieldDescription>
+                <FieldDescription>The category that pays it. Bills show Covered when it holds enough.</FieldDescription>
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field orientation="horizontal">
                   <Switch id="bill-autopay" checked={autopay} disabled={busy} onCheckedChange={setAutopay} />
                   <FieldContent>
                     <FieldLabel htmlFor="bill-autopay">Autopay</FieldLabel>
-                    <FieldDescription>The bank pays it on its own.</FieldDescription>
+                    <FieldDescription>Your bank pays this on its own. Mark it paid here once it leaves your account.</FieldDescription>
                   </FieldContent>
                 </Field>
                 <Field data-invalid={shown("remind") ? true : undefined}>
                   <FieldLabel htmlFor="bill-remind">Remind days before</FieldLabel>
-                  <Input id="bill-remind" inputMode="numeric" value={remindDays} disabled={busy} className="tabular-nums" onChange={(e) => setRemindDays(e.target.value)} />
-                  {shown("remind") ? <FieldError>{shown("remind")}</FieldError> : null}
+                  <Input id="bill-remind" inputMode="numeric" value={remindDays} disabled={busy} className="tabular-nums" onChange={(e) => setRemindDays(e.target.value)}
+                    aria-invalid={shown("remind") ? true : undefined} aria-describedby={shown("remind") ? "bill-remind-error" : undefined} />
+                  {shown("remind") ? <FieldError id="bill-remind-error">{shown("remind")}</FieldError> : null}
                 </Field>
               </div>
             </>}
-            {failure ? <p role="alert" className="text-sm text-destructive">{failure}</p> : null}
           </FieldGroup>
-          <DialogFooter variant="split" className="mt-6">
+          {failure ? <p role="alert" className="shrink-0 text-sm text-destructive">{failure}</p> : null}
+          <DialogFooter variant="split" className="shrink-0">
             {bill ? (
               <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) { remove.reset(); setConfirming(open); } }}>
                 <AlertDialogTrigger render={<Button type="button" variant="danger" disabled={busy} />}>Delete</AlertDialogTrigger>

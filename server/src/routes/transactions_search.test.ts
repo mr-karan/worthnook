@@ -64,6 +64,9 @@ describe("GET /api/v1/transactions/search", () => {
     expect(await ids("categoryId=food&categoryId=rent")).toEqual(["in-a1", "in-a3"]);
     expect(await ids("uncategorised=true")).toEqual(["loose"]);
     expect(await ids("excludeCategoryId=food&excludeCategoryId=rent")).toEqual(["in-a2", "loose"]);
+    // Income needs no category.
+    addTxn(db, { id: "pension", accountId: "a4", categoryId: null, amountCents: 100 });
+    expect(await ids("uncategorised=true")).toEqual(["loose"]);
     // Filters this server dropped fail by name instead of silently matching everything.
     for (const stale of ["filterAccountId=a1", "filterCategoryId=food", "filterUncategorised=true", "reviewed=true", "duplicate=false", "sort=reviewedAt"]) {
       const response = await app.request(`/api/v1/transactions/search?${stale}`);
@@ -287,4 +290,24 @@ test("spending totals split the listed purchases and refunds by category, payee 
   expect(days).toEqual([{ startDate: "2027-01-14", endDate: "2027-01-14", spendingCents: 3000, count: 1 }, { startDate: "2027-01-15", endDate: "2027-01-15", spendingCents: 500, count: 1 }]);
   expect((await read({ query: "nothing" })).totals).toEqual({ spendingCents: 0, count: 0, refundsCents: 0, startDate: null, endDate: null, categories: [], payees: [], periods: [], largest: [] });
   expect((await search(app, { totals: "spending", metric: "income" })).status).toBe(400);
+});
+
+test("search finds an amount in either direction, and a Hindi payee in either encoding", async () => {
+  const { app, db } = testApp();
+  const query = (value: string) => search(app, { query: value }).then(async (response) => ((await response.json()) as SearchBody).transactions.map((row) => row.id).sort());
+  db.insert(schema.accounts).values({ id: "account-1", name: "Bank" }).run();
+  const composed = "\u0938\u092c\u094d\u095b\u0940", decomposed = "\u0938\u092c\u094d\u091c\u093c\u0940";
+  const saved = await app.request("/api/v1/transactions", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accountId: "account-1", amountCents: -77_00, date: "2026-07-15", payeeName: composed }) });
+  expect(saved.status).toBe(201);
+  const { transaction } = await saved.json() as { transaction: { id: string } };
+  addTxn(db, { id: "out", amountCents: -1_250_50 });
+  addTxn(db, { id: "in", amountCents: 1_250_50 });
+  addTxn(db, { id: "noted", amountCents: -1_00, notes: "Bill 1250.50" });
+  expect(await query("1250.50")).toEqual(["in", "noted", "out"]);
+  expect(await query("1,250.50")).toEqual(["in", "out"]);
+  for (const typed of ["₹1,250.50", "-1250.50", "INR 1250.50", "-₹1,250.50", "Rs. 1,250.50"]) expect(await query(typed), typed).toEqual(["in", "out"]);
+  expect(await query("1250")).toEqual(["noted"]);
+  expect(await query(composed)).toEqual([transaction.id]);
+  expect(await query(decomposed)).toEqual([transaction.id]);
 });

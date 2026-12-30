@@ -27,7 +27,7 @@ const answers: Record<string, unknown> = {
     period: { kind: "month", month: "2026-12", ...range, cycleEnd: today, salaryDay: 1, today, isCurrent: true, nextAsOf: null, previousAsOf: "2026-11-30",
       comparison: { days: 1, shortened: false, current: range, previous: range } },
   },
-  "GET /api/v1/reports/spending-room": { through: "2026-12-09", payday: null, days: 4, availableCents: 200000, everydayCents: 200000, dailyCents: 50000, shortfallCents: 0, accounts: [] },
+  "GET /api/v1/reports/spending-room": { through: "2026-12-09", payday: null, days: 4, availableCents: 200000, everydayCents: 200000, dailyCents: 50000, shortfallCents: 0, heldBack: [], accounts: [] },
   "GET /api/v1/reports/goals": [],
   "GET /api/v1/reports/recurring": { asOf: today, flags: [], monthly: [],
     suggestions: [{ accountId: "a-hdfc", categoryId: "c-food", payeeName: "Lunchbox", amountCents: -10000, nextDueDate: "2026-12-20", firstDate: "2026-09-20" }] },

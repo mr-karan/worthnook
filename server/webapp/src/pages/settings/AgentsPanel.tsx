@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { CopyButton } from "@/components/RecoveryCodes";
+import { CopyButton, SaveNow } from "@/components/RecoveryCodes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
 import { AccessPanel, AccessRow, ExpiryField, readExpiry, tokenState, useAccessPanel } from "./AccessPanel";
+import { ConfirmButton } from "./ConfirmButton";
 import { type ExpenseToken, ExpenseFields, ExpenseRow, expensesPath, readExpenseFields } from "./ExpenseAccess";
 import { SettingsField } from "./SettingsField";
 
 type Token = {
-  id: string; name: string; scope: "read-only" | "full"; paused: boolean;
+  id: string; name: string; scope: "read-only" | "full"; paused: boolean; pausedByRestore?: boolean;
   expiresAt: number | null; lastUsedAt: number | null;
 };
 type Issued = { id: string; token: string; config: { mcpServers: { worthnook: { url: string } } } };
@@ -25,7 +26,7 @@ function Reveal({ issued, close }: { issued: Issued; close: () => void }) {
   const setup = json ? JSON.stringify(issued.config, null, 2)
     : `bash -c 'read -rsp "Paste token: " WORTHNOOK_TOKEN && echo && test -n "$WORTHNOOK_TOKEN" && ${install}'`;
   return <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-muted p-4">
-    <strong>Save this token now. You won’t see it again.</strong>
+    <SaveNow />
     <code className="select-all text-sm wrap-anywhere">{issued.token}</code>
     <CopyButton value={issued.token} label="Copy token" />
     <label className="grid gap-2 font-semibold">Set up
@@ -58,14 +59,14 @@ export function AgentsPanel({ userId }: { userId: string }) {
       return <AccessRow key={token.id} title={<>{token.name} {badge}</>}
         detail={[token.scope === "full" ? "Full access" : "Read-only", ...when].join(" · ")}>
         <div className="flex flex-wrap gap-2">
-          {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() =>
+          {!expired && <Button variant="outline" size="sm" disabled={busy} aria-label={`${token.paused ? "Resume" : "Pause"} ${token.name}`} onClick={() =>
             void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
-          <Button variant="destructive" size="sm" disabled={busy} onClick={() => {
-            if (window.confirm(`Revoke access for ${token.name}? This cannot be undone.`)) void run(async () => {
+          <ConfirmButton variant="destructive" disabled={busy} aria-label={`Revoke ${token.name}`}
+            title={`Revoke ${token.name}?`} body="Its token stops working for good. What it changed stays." action="Revoke"
+            onConfirm={() => void run(async () => {
               await api.del(url);
               revoked(token.id);
-            });
-          }}>Revoke</Button>
+            })}>Revoke</ConfirmButton>
         </div>
       </AccessRow>;
     })}

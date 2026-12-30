@@ -5,6 +5,8 @@ import { transactions } from "../db/schema.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { newId, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
+import { insertTransaction } from "./authors.ts";
+import { keptMark, refuseReconciled } from "./reconciled.ts";
 import { tagSpelling } from "./tags.ts";
 
 export function transferNotes(out: string | null, into: string | null) {
@@ -12,7 +14,7 @@ export function transferNotes(out: string | null, into: string | null) {
 }
 
 /** Links two stored opposite rows as one transfer; both ids survive. The negative leg is canonical for the date; notes merge. */
-export function linkTransferPair(tx: DbOrTx, first: Transaction, second: Transaction): { first: Transaction; second: Transaction } {
+export function linkTransferPair(tx: DbOrTx, first: Transaction, second: Transaction, changeReconciled?: boolean): { first: Transaction; second: Transaction } {
   const [out, into] = first.amountCents < 0 ? [first, second] : [second, first];
   const shared = {
     categoryId: null,
@@ -21,10 +23,10 @@ export function linkTransferPair(tx: DbOrTx, first: Transaction, second: Transac
     notes: transferNotes(out.notes, into.notes),
     updatedAt: nowMs(),
   };
-  const next = {
-    first: { ...first, ...shared, transferAccountId: second.accountId },
-    second: { ...second, ...shared, transferAccountId: first.accountId },
-  };
+  for (const row of [first, second]) refuseReconciled(row, { date: out.date }, changeReconciled);
+  const leg = (row: Transaction, other: Transaction) =>
+    ({ ...row, ...shared, transferAccountId: other.accountId, reconciledAt: keptMark(row, shared) });
+  const next = { first: leg(first, second), second: leg(second, first) };
   for (const row of [next.first, next.second]) tx.update(transactions).set(row).where(eq(transactions.id, row.id)).run();
   return next;
 }
@@ -53,9 +55,10 @@ export interface TransferLegSource {
   amountCents: number;
   date: string;
   notes?: string | null;
+  cleared?: boolean;
 }
 
-/** Built column by column, never spread, so a synthetic leg cannot inherit `cleared` from the row it mirrors. */
+/** Built column by column, never spread. Both legs start with the same `cleared`; after that each bank clears its own. */
 export function synthesiseTransferLeg(
   primary: TransferLegSource,
   target: { accountId: string; transferGroupId: string; at: number },
@@ -69,7 +72,7 @@ export function synthesiseTransferLeg(
     date: primary.date,
     occurredAt: null,
     notes: primary.notes ?? null,
-    cleared: false,
+    cleared: primary.cleared ?? false,
     origin: "transfer",
     transferAccountId: primary.accountId,
     transferGroupId: target.transferGroupId,
@@ -107,9 +110,8 @@ export function createTransferPair(
       at,
     });
 
-    tx.insert(transactions).values(primaryRow).run();
-
-    tx.insert(transactions).values(mirror).run();
+    insertTransaction(tx, primaryRow);
+    insertTransaction(tx, mirror);
 
     return { primary: primaryRow, mirror };
   });
@@ -120,12 +122,15 @@ export function propagateEdit(
   db: DbOrTx,
   editedLeg: Pick<Transaction, "amountCents" | "date" | "notes" | "updatedAt">,
   sibling: Transaction,
+  changeReconciled?: boolean,
 ): Transaction {
   return recordCommand(db, (tx) => {
+    const counted = { amountCents: -editedLeg.amountCents, date: editedLeg.date };
+    refuseReconciled(sibling, counted, changeReconciled);
     const siblingNext: Transaction = {
       ...sibling,
-      amountCents: -editedLeg.amountCents,
-      date: editedLeg.date,
+      ...counted,
+      reconciledAt: keptMark(sibling, counted),
       notes: editedLeg.notes,
       categoryId: null,
       updatedAt: editedLeg.updatedAt,

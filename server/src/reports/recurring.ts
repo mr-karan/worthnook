@@ -2,11 +2,11 @@ import { monthContaining, monthWindow, monthKeySql } from "../month.ts";
 import { salaryDay } from "../ledger/settings.ts";
 import type { RecurringMonth, RecurringFlag, SuggestedBill } from "../report_types.ts";
 import { normalizePayeeKey } from "../transactions/payee_memory.ts";
-import { isNull, and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { isNotNull, isNull, and, asc, desc, eq, gte, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
 import { accounts, type Recurrence, type RecurrenceCadence, recurrences, transactions } from "../db/schema.ts";
-import { billLedger, CADENCE_MONTHS, stepDue } from "../bills/schedule.ts";
+import { billLedger, paymentsPerYear, stepDue } from "../bills/schedule.ts";
 import { addDays, addMonths, dayDiff, todayInTimezone } from "../time.ts";
 import { activityBucket, outgoingPayment } from "../transactions/activity_metrics.ts";
 
@@ -17,14 +17,13 @@ const STALE_INTERVALS = 2;
 
 /** Exact, unrounded minor units. */
 function monthlyEquivalent({ cadence, amountCents }: Recurrence): number {
-  if (cadence === "weekly") return Math.abs(amountCents) * 52 / 12;
-  return Math.abs(amountCents) / CADENCE_MONTHS[cadence];
+  return Math.abs(amountCents) * paymentsPerYear(cadence) / 12;
 }
 
-/** A schedule with no payee matches nothing. */
+/** A bill with no payee is paid under its own name. */
 function matcher(rows: Recurrence[]): SQL | undefined {
-  const payeeNames = rows.flatMap((row) => row.payeeName === null ? [] : [row.payeeName]);
-  return payeeNames.length ? inArray(transactions.payeeName, payeeNames) : undefined;
+  return rows.length ? or(inArray(transactions.payeeName, rows.map(row => row.payeeName ?? row.name)),
+    inArray(transactions.recurrenceId, rows.map(row => row.id))) : undefined;
 }
 
 export interface UpcomingOccurrence {
@@ -109,13 +108,13 @@ function scheduleFlags(db: Db, outflows: Recurrence[], asOf: string, timezone: s
   for (const row of outflows) {
     const ambiguous = byMerchant.get(merchant(row.accountId, row.payeeName))!.length > 1;
     const latest = charges.get(row.id);
-    if (ambiguous && !latest) continue;
+    if (row.cadence === "once" || (ambiguous && !latest)) continue;
     const expectedCents = -row.amountCents;
     if (latest && Math.abs(latest.amountCents - row.amountCents) * 100 > PRICE_CHANGE_PERCENT * expectedCents) {
       flags.push({
         kind: "price_change", recurrenceId: row.id, payeeName: row.payeeName, expectedCents,
         latestCents: -latest.amountCents, latestDate: latest.date,
-        annualChangeCents: (row.amountCents - latest.amountCents) * (row.cadence === "weekly" ? 52 : 12 / CADENCE_MONTHS[row.cadence]),
+        annualChangeCents: (row.amountCents - latest.amountCents) * paymentsPerYear(row.cadence),
       });
     }
     // Measured back from asOf itself, not snapped to the schedule's anchor day.
@@ -132,16 +131,17 @@ function scheduleFlags(db: Db, outflows: Recurrence[], asOf: string, timezone: s
   return flags;
 }
 
-/** Advisory only. Only outgoing named schedules feed history and flags, so the committed line matches what the bars can match. */
+/** Advisory only. Every outgoing schedule feeds the history; flags compare charges by payee, so they need one. */
 export function recurringReport(db: Db, asOf: string, timezone: string): RecurringReport {
   const rows = db.select().from(recurrences).where(eq(recurrences.active, true)).orderBy(asc(recurrences.id)).all();
-  const outflows = rows.filter((row) => row.amountCents < 0 && row.payeeName !== null);
+  const outflows = rows.filter((row) => row.amountCents < 0);
   return {
     asOf,
     upcoming: upcomingOccurrences(db, rows, asOf),
-    monthly: monthlyHistory(db, outflows, asOf),
-    suggestions: suggestions(db, rows, asOf),
-    flags: scheduleFlags(db, outflows, asOf, timezone),
+    // A one-off is not a regular cost, and paying a shop once doesn't track its monthly charge.
+    monthly: monthlyHistory(db, outflows.filter(row => row.cadence !== "once"), asOf),
+    suggestions: suggestions(db, rows.filter(row => row.cadence !== "once"), asOf),
+    flags: scheduleFlags(db, outflows.filter(row => row.payeeName !== null), asOf, timezone),
   };
 }
 
@@ -152,6 +152,10 @@ function merchant(accountId: string, name: string | null) {
 // A suggestion needs three consecutive months at the same price, with no intervening charges.
 function suggestions(db: Db, schedules: Recurrence[], asOf: string): SuggestedBill[] {
   const tracked = new Set(schedules.map(r => merchant(r.accountId, r.payeeName ?? r.name)));
+  // A bill's own payments can carry another payee: "Rent" paid to "Maple Court Apartments".
+  for (const row of db.selectDistinct({ accountId: transactions.accountId, payeeName: transactions.payeeName }).from(transactions)
+    .innerJoin(recurrences, eq(recurrences.id, transactions.recurrenceId))
+    .where(and(eq(recurrences.active, true), ne(recurrences.cadence, "once"), isNotNull(transactions.payeeName))).all()) tracked.add(merchant(row.accountId, row.payeeName));
   const charges = db.select({ accountId: transactions.accountId, categoryId: transactions.categoryId,
     payeeName: transactions.payeeName, amountCents: transactions.amountCents, date: transactions.date })
     .from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
@@ -159,11 +163,16 @@ function suggestions(db: Db, schedules: Recurrence[], asOf: string): SuggestedBi
       gte(transactions.date, addDays(asOf, -100)), lte(transactions.date, asOf)))
     .orderBy(desc(transactions.date)).all();
   const results: SuggestedBill[] = [];
-  for (const [key, group] of Map.groupBy(charges, r => merchant(r.accountId, r.payeeName))) {
+  const groups = Map.groupBy(charges, r => merchant(r.accountId, r.payeeName));
+  // A bill saved without a payee, and with no charges under its own name, may be this merchant under another one.
+  const unnamed = schedules.filter(r => r.cadence === "monthly" && r.payeeName === null && !groups.has(merchant(r.accountId, r.name)));
+  for (const [key, group] of groups) {
     const [last, middle, first] = group;
     if (!last?.payeeName?.trim() || !middle || !first || tracked.has(key)) continue;
     const { accountId, categoryId, payeeName, amountCents } = last;
     if ([middle, first].some(c => c.amountCents !== amountCents || c.categoryId !== categoryId || c.payeeName !== payeeName)) continue;
+    if (unnamed.some(r => r.accountId === accountId && r.categoryId === categoryId
+      && Math.abs(r.amountCents - amountCents) * 20 <= Math.abs(r.amountCents))) continue;
     const anchorDay = Math.max(...[last, middle, first].map(r => Number(r.date.slice(8))));
     const due = (steps: number) => stepDue({ cadence: "monthly", anchorDay }, first.date, steps);
     if ([first, middle, last].some((r, i) => Math.abs(dayDiff(due(i), r.date)) > 2) || due(3) < asOf) continue;

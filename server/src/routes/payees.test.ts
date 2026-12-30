@@ -40,6 +40,18 @@ test("entry suggestions put frequent payee and account pairs first, then recent 
     { kind: "recent", text: "Bookshop", payeeName: "Bookshop", accountId: null },
     { kind: "recent", text: "Ancient", payeeName: "Ancient", accountId: null },
   ] });
+
+  // Income has its own: a refund, a transfer and spending are not income.
+  db.insert(schema.categoryGroups).values([{ id: "in", name: "Income", isIncome: true }, { id: "food", name: "Food" }]).run();
+  db.insert(schema.categories).values([{ id: "sales", groupId: "in", name: "Sales" }, { id: "eat", groupId: "food", name: "Eating" }]).run();
+  db.insert(schema.transactions).values([
+    row("Shop", day(1), { amountCents: 100, categoryId: "sales" }), row("Shop", day(2), { amountCents: 100, categoryId: "sales" }),
+    row("Swiggy", day(0), { amountCents: 100, categoryId: "eat" }),
+    row("Mover", day(0), { amountCents: 100, accountId: "bank", transferGroupId: "g", transferAccountId: "card", categoryId: null }),
+  ]).run();
+  const income = (await send(app, "GET", "/api/v1/payees/suggestions?direction=in")).body.suggestions;
+  expect(income[0]).toEqual({ kind: "frequent", text: "Shop HDFC Card", payeeName: "Shop", accountId: "card" });
+  expect(income.map((item: any) => item.payeeName)).toEqual(["Shop", "Refunder"]);
 });
 
 test("the payee list is bounded: most used first, a limit, a name filter, and truncated says more exist", async () => {
@@ -85,8 +97,8 @@ test("a payee's last category is offered for spending only", async () => {
   db.insert(schema.payeeCategories).values([
     { normalizedPayee: "gone", categoryId: "old", updatedAt: 1 }, { normalizedPayee: "bank bill", categoryId: "envelope", updatedAt: 1 },
   ]).run();
-  const offered = async (payee: string) => {
-    const response = await app.request(`/api/v1/payees/category?${new URLSearchParams({ payee })}`);
+  const offered = async (payee: string, direction?: string) => {
+    const response = await app.request(`/api/v1/payees/category?${new URLSearchParams({ payee, ...(direction && { direction }) })}`);
     expect(response.status, payee).toBe(200);
     return ((await response.json()) as { categoryId: string | null }).categoryId;
   };
@@ -95,6 +107,8 @@ test("a payee's last category is offered for spending only", async () => {
   expect(await offered("Ace Hardware")).toBe("food");
   // Income, a payment to a card, a hidden category, a card's envelope, and a payee nobody has used.
   for (const payee of ["Employer", "CRED", "gone", "bank bill", "Swiggy"]) expect(await offered(payee), payee).toBeNull();
+  expect(await offered("Employer", "in")).toBe("salary");
+  expect(await offered("Bookshop", "in")).toBeNull();
   for (const bad of ["", "?payee=", "?payee=%20", "?payee=x&limit=1"]) {
     expect((await app.request(`/api/v1/payees/category${bad}`)).status, bad).toBe(400);
   }

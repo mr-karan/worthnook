@@ -12,6 +12,7 @@ import { currentAlerts } from "./alerts/alerts.ts";
 import type { App } from "./auth/apps.ts";
 import type { ExpenseToken } from "./auth/expense_tokens.ts";
 import { sessionAuth, type LiveSession } from "./auth/sessions.ts";
+import type { BackupStatus } from "./backup/scheduler.ts";
 import type { AppConfig } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import { DomainError, jsonError, normalizeErrorBody } from "./errors.ts";
@@ -23,6 +24,7 @@ import { log } from "./log.ts";
 import { ledgerEtag } from "./middleware/ledger_etag.ts";
 import { rateLimit } from "./middleware/rate_limit.ts";
 import { requestLog } from "./middleware/request_log.ts";
+import { securityHeaders } from "./middleware/security_headers.ts";
 import { accountsRouter } from "./routes/accounts.ts";
 import { aiRouter } from "./routes/ai.ts";
 import { authRouter } from "./routes/auth.ts";
@@ -65,6 +67,7 @@ export type AppEnv = {
     /** Set only by tests; Ask otherwise builds its model from config. */
     askModel: LanguageModel | undefined;
     onBackupsChanged: () => void;
+    backupStatus: BackupStatus;
   };
 };
 
@@ -75,6 +78,8 @@ export interface AppContext {
   askModel?: LanguageModel;
   /** Puts a newly saved backup schedule to work. */
   onBackupsChanged?: () => void;
+  /** Kept up to date by the backup schedule. */
+  backupStatus?: BackupStatus;
 }
 
 export function createApp(ctx: AppContext) {
@@ -83,6 +88,7 @@ export function createApp(ctx: AppContext) {
 
   app.use("*", requestId());
   app.use("*", requestLog());
+  app.use("*", securityHeaders());
   app.use("*", compress());
   app.use("/api/*", cors());
 
@@ -120,6 +126,7 @@ export function createApp(ctx: AppContext) {
     c.set("app", null);
     c.set("askModel", ctx.askModel);
     c.set("onBackupsChanged", ctx.onBackupsChanged ?? (() => {}));
+    c.set("backupStatus", ctx.backupStatus ?? { failure: null });
     await next();
   });
 
@@ -129,6 +136,7 @@ export function createApp(ctx: AppContext) {
   app.use("/api/v1/auth/setup", rateLimit({ max: 10, windowMs: 60_000, bucket: "setup", trustProxy }));
   app.use("/api/v1/auth/login", rateLimit({ max: 10, windowMs: 60_000, bucket: "login", trustProxy }));
   app.use("/api/v1/auth/password", rateLimit({ max: 10, windowMs: 60_000, bucket: "password", trustProxy }));
+  app.use("/api/v1/auth/password-reset/*", rateLimit({ max: 10, windowMs: 60_000, bucket: "password-reset", trustProxy }));
   for (const path of ["passkeys/login/*", "passkeys/register/*", "recovery/*", "invites/*", "server/assistant/test", "server/alerts/test", "push/test"]) {
     app.use("/api/v1/auth/" + path, rateLimit({ max: 20, windowMs: 60_000, bucket: path, trustProxy }));
   }
@@ -196,7 +204,8 @@ export function createApp(ctx: AppContext) {
     }
     const requestId = c.get("requestId");
     if (error instanceof DomainError) {
-      log.error("request_error", { requestId, status: error.status, code: error.code });
+      // A refusal is the server working. Only its own faults are errors.
+      log[error.status < 500 ? "warn" : "error"]("request_error", { requestId, status: error.status, code: error.code });
       return jsonError(c, error.status, error.code, error.message, { ...error.details });
     }
     // Provider refusal (402, 429, 5xx): pass its words through, since the operator needs them.

@@ -100,9 +100,11 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("create_category_group", { body: { name: "Expenses" } });
     const groupId = (await read("category-groups")).groups[0].id;
     await call("update_category_group", { id: groupId, body: { name: "Bills" } });
+    await call("move_category_group", { id: groupId, body: { beforeId: null } });
     await call("create_category", { body: { name: "Phone", groupId } });
     const categoryId = (await read("categories")).categories.find((c: { name: string }) => c.name === "Phone").id;
     await call("update_category", { id: categoryId, body: { name: "Phone and internet" } });
+    await call("move_category", { id: categoryId, body: { beforeId: null } });
     const proposal = { month, scenario: { kind: "purchase", categoryId, amountCents: 2000 } };
     const preview = planPreview.parse(await call("preview_plan", { body: proposal }));
     expect(preview).toMatchObject({ canApply: true, readyAfterCents: 998000 });
@@ -147,6 +149,9 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     expect(await call("payee_category", { payee: "mobile" })).toEqual({ categoryId });
     expect(await call("get_account", { id: accountId })).toMatchObject({ account: { balanceCents: 930100 } });
     expect(await call("search_transactions", { accountId: [accountId, card] })).toMatchObject({ transactions: [payment] });
+    expect(await call("preview_delete_transaction", { id: payment.id })).toEqual({ removedIds: [payment.id], dueAgain: [{ billId: id, name: "Mobile", dueDate: today }] });
+    const { bill } = z.object({ bill: z.object({ nextDueDate: z.string() }) }).parse(await call("update_bill", { id, body: { autopay: false } }));
+    await call("skip_bill", { id, body: { dueDate: bill.nextDueDate } });
     const transfer = crypto.randomUUID();
     await call("create_transaction", { body: { id: transfer, date: today, accountId, payeeName: "Repayment", amountCents: -10000 } });
     await call("convert_to_transfer", { id: transfer, body: { counterpartAccountId: card } });
@@ -192,7 +197,7 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("clear_target", { categoryId, month });
     await call("delete_bill", { id });
     await call("delete_transaction", { id: transfer });
-    await call("delete_transaction", { id: payment.id });
+    expect(await call("bulk_delete_transactions", { body: { transactionIds: [payment.id] } })).toMatchObject({ deletedCount: 1, removedIds: [payment.id] });
     await call("delete_category", { id: categoryId });
     await call("delete_category_group", { id: groupId });
     await call("delete_account", { id: card });
@@ -398,6 +403,7 @@ test("events report only committed operations and stop when the credential loses
   const response = await app.request(path, { headers: { authorization: "Bearer " + body.token, "accept-encoding": "gzip" } });
   expect(response.headers.get("content-type")).toContain("text/event-stream");
   expect(response.headers.get("content-encoding")).toBeNull();
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   const reader = response.body!.getReader();
   const frame = async () => new TextDecoder().decode((await reader.read()).value);
   expect(await frame()).toBe("event: ready\ndata: {}\n\n");

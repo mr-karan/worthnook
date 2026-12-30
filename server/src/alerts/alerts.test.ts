@@ -50,8 +50,16 @@ test("alerts cover bills due, late bills, short accounts, overspending and money
     "School, ₹1,50,000, was due on 20 Dec.",
     "HDFC will be ₹1,40,500 short today, for School.",
     "Rent, ₹8,000.50, is due on 29 Dec. Its envelope is ₹8,000.50 short.",
-    "Rent is overspent by ₹500.",
+    "Rent needs ₹500 from Ready to Assign.",
   ]);
+});
+
+test("spending that Ready to Assign cannot cover is overspent", async () => {
+  const { post, alerts, accountId, categoryId } = await ledger();
+  const other = (await post("categories", { name: "Savings", groupId: (await post("category-groups", { name: "Later" })).group.id })).category.id;
+  await post("budget/assign", { month: "2026-12", categoryId: other, assignedCents: 9_800_00 });
+  await post("transactions", { accountId, categoryId, amountCents: -500_00, date: "2026-12-26", payeeName: "Shop" });
+  expect(await alerts()).toEqual(["Rent is overspent by ₹500."]);
 });
 
 test("each alert is sent once by day, retried after a failure, and sent again if it returns", async () => {
@@ -69,11 +77,11 @@ test("each alert is sent once by day, retried after a failure, and sent again if
   await sendNewAlerts(db, config, noon);
   await spend(-100_00);
   await sendNewAlerts(db, config, noon);
-  expect(messages).toEqual(["Worthnook\n• Rent is overspent by ₹500.\nhttps://budget.example/app/"]);
+  expect(messages).toEqual(["Worthnook\n• Rent needs ₹500 from Ready to Assign.\nhttps://budget.example/app/"]);
   await post("budget/assign", { month: "2026-12", categoryId, assignedCents: 600_00 });
   await sendNewAlerts(db, config, noon);
   await spend(-1_00);
   await sendNewAlerts(db, config, noon);
   expect(messages).toHaveLength(2);
-  expect(messages[1]).toContain("overspent by ₹1.");
+  expect(messages[1]).toContain("Rent needs ₹1 from Ready to Assign.");
 });

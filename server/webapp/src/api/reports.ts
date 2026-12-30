@@ -3,13 +3,15 @@ import type { Forecast, Goal, MonthReview, RecurringFlag, RecurringMonth, Spendi
 import { api } from "@/lib/api";
 import { LEDGER } from "./ledger";
 
-export type { Forecast, Goal, MonthReview, SuggestedBill };
+export type { Forecast, Goal, MonthReview, SpendingRoom, SuggestedBill };
 
 interface Reports {
   "spending-room": SpendingRoom;
   goals: Goal[];
   review: MonthReview;
   forecast: Forecast;
+  /** Null until spending has used up money received earlier. */
+  "age-of-money": { days: number | null };
   recurring: { asOf: string; monthly: RecurringMonth[]; flags: RecurringFlag[]; suggestions: SuggestedBill[] };
 }
 

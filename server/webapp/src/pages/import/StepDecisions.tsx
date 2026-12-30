@@ -21,6 +21,15 @@ export interface ExistingCategoryOption {
   isIncome: boolean;
 }
 
+/** A category the file names. `key` is how its entries name it, with the group in front if the file has groups. */
+export interface FileCategoryOption {
+  key: string;
+  name: string;
+  isIncome: boolean;
+  /** Set when it goes into a category the ledger already has. */
+  categoryId?: string;
+}
+
 export type CategoryDecision =
   | { mode: "existing"; categoryId: string }
   | { mode: "new_expense" }
@@ -30,13 +39,16 @@ export type CategoryDecision =
 
 export interface InflowDecision {
   kind: "" | "income" | "refund";
-  categoryMode: "existing" | "new";
+  categoryMode: "existing" | "file" | "new";
   categoryId: string;
+  /** The key of a category this import makes. */
+  fileCategory?: string;
   newCategoryName: string;
 }
 
 export function inflowComplete(decision: InflowDecision | undefined): boolean {
   if (!decision || !decision.kind) return false;
+  if (decision.categoryMode === "file") return Boolean(decision.fileCategory);
   return decision.categoryMode === "existing"
     ? decision.categoryId !== ""
     : decision.newCategoryName.trim() !== "";
@@ -53,6 +65,7 @@ export function StepDecisions({
   duplicatesRef,
   sourceCategories,
   existingCategories,
+  fileCategories,
   matchesFor,
   categoryDecisions,
   inflowOnlyCategories,
@@ -85,6 +98,7 @@ export function StepDecisions({
   duplicatesRef: React.RefObject<HTMLElement | null>;
   sourceCategories: string[];
   existingCategories: ExistingCategoryOption[];
+  fileCategories: FileCategoryOption[];
   matchesFor: (name: string) => ExistingCategoryOption[];
   categoryDecisions: Record<string, CategoryDecision>;
   inflowOnlyCategories: Map<string, number>;
@@ -125,8 +139,14 @@ export function StepDecisions({
     existingByGroup.set(cat.groupName, list);
   }
 
-  const incomeCategories = existingCategories.filter(c => c.isIncome);
-  const expenseCategories = existingCategories.filter(c => !c.isIncome);
+  const inflowOptions = (isIncome: boolean): InflowOptions => ({
+    // One that goes into a category of the ledger is in that list already.
+    file: fileCategories.filter(c => c.isIncome === isIncome && !c.categoryId),
+    ledger: existingCategories.filter(c => c.isIncome === isIncome)
+      .map(c => ({ id: c.id, label: duplicateNames.has(normalizeName(c.name)) ? `${c.groupName} · ${c.name}` : c.name })),
+  });
+  const incomeOptions = inflowOptions(true);
+  const refundOptions = inflowOptions(false);
 
   const asks = (name: string) => mixedCategories.has(name) || inflowOnlyCategories.has(name);
   // Questions come first and are never behind "Show all". Those without a suggestion lead, then suggested income, because spending with refunds is common.
@@ -296,8 +316,8 @@ export function StepDecisions({
             {inflowEntries.length > 1 && (
               <InflowBulkBar
                 label={`Apply to all ${inflowEntries.length.toLocaleString()} entries`}
-                incomeCategories={incomeCategories}
-                expenseCategories={expenseCategories}
+                incomeOptions={incomeOptions}
+                refundOptions={refundOptions}
                 onApply={decision => {
                   const updates: Record<number, InflowDecision> = {};
                   for (const row of inflowEntries) updates[row.row] = decision;
@@ -315,8 +335,8 @@ export function StepDecisions({
                   label={group.label}
                   rows={group.rows}
                   decisions={inflowDecisions}
-                  incomeCategories={incomeCategories}
-                  expenseCategories={expenseCategories}
+                  incomeOptions={incomeOptions}
+                  refundOptions={refundOptions}
                   onUpdate={onInflowsChange}
                 />
               )}
@@ -503,21 +523,28 @@ export function StepDecisions({
   );
 }
 
+interface InflowOptions {
+  file: FileCategoryOption[];
+  ledger: { id: string; label: string }[];
+}
+
 function InflowControlFields({
   idBase,
   value,
-  incomeCategories,
-  expenseCategories,
+  incomeOptions,
+  refundOptions,
   onChange,
 }: {
   idBase: string;
   value: InflowDecision;
-  incomeCategories: ExistingCategoryOption[];
-  expenseCategories: ExistingCategoryOption[];
+  incomeOptions: InflowOptions;
+  refundOptions: InflowOptions;
   onChange: (next: InflowDecision) => void;
 }) {
-  const options = value.kind === "income" ? incomeCategories : value.kind === "refund" ? expenseCategories : [];
-  const selectVal = value.categoryMode === "new" ? "__new__" : value.categoryId ? `cat:${value.categoryId}` : "";
+  const { file, ledger } = value.kind === "income" ? incomeOptions : refundOptions;
+  const selectVal = value.categoryMode === "new" ? "__new__"
+    : value.categoryMode === "file" ? `file:${value.fileCategory}`
+      : value.categoryId ? `cat:${value.categoryId}` : "";
 
   return (
     <div className="grid gap-2 sm:grid-cols-3">
@@ -533,7 +560,8 @@ function InflowControlFields({
               onChange({ kind: "", categoryMode: "existing", categoryId: "", newCategoryName: "" });
               return;
             }
-            const any = kind === "income" ? incomeCategories.length : expenseCategories.length;
+            const options = kind === "income" ? incomeOptions : refundOptions;
+            const any = options.file.length + options.ledger.length;
             onChange({ kind, categoryMode: any ? "existing" : "new", categoryId: "", newCategoryName: any ? "" : value.newCategoryName });
           }}
         >
@@ -555,15 +583,24 @@ function InflowControlFields({
               onChange({ ...value, categoryMode: "existing", categoryId: "" });
             } else if (raw === "__new__") {
               onChange({ ...value, categoryMode: "new", categoryId: "" });
+            } else if (raw.startsWith("file:")) {
+              onChange({ ...value, categoryMode: "file", fileCategory: raw.slice(5), categoryId: "", newCategoryName: "" });
             } else {
               onChange({ ...value, categoryMode: "existing", categoryId: raw.slice(4), newCategoryName: "" });
             }
           }}
         >
           <NativeSelectOption value="">Choose category…</NativeSelectOption>
-          {options.map(cat => (
-            <NativeSelectOption key={cat.id} value={`cat:${cat.id}`}>{cat.name}</NativeSelectOption>
-          ))}
+          {value.kind && file.length > 0 && (
+            <optgroup label="From this file">
+              {file.map(cat => <NativeSelectOption key={cat.key} value={`file:${cat.key}`}>{cat.key}</NativeSelectOption>)}
+            </optgroup>
+          )}
+          {value.kind && ledger.length > 0 && (
+            <optgroup label="Already in Worthnook">
+              {ledger.map(cat => <NativeSelectOption key={cat.id} value={`cat:${cat.id}`}>{cat.label}</NativeSelectOption>)}
+            </optgroup>
+          )}
           <NativeSelectOption value="__new__">New category…</NativeSelectOption>
         </NativeSelect>
       </Field>
@@ -587,13 +624,13 @@ const EMPTY_INFLOW: InflowDecision = { kind: "", categoryMode: "existing", categ
 
 function InflowBulkBar({
   label,
-  incomeCategories,
-  expenseCategories,
+  incomeOptions,
+  refundOptions,
   onApply,
 }: {
   label: string;
-  incomeCategories: ExistingCategoryOption[];
-  expenseCategories: ExistingCategoryOption[];
+  incomeOptions: InflowOptions;
+  refundOptions: InflowOptions;
   onApply: (decision: InflowDecision) => void;
 }) {
   const [draft, setDraft] = useState<InflowDecision>(EMPTY_INFLOW);
@@ -603,8 +640,8 @@ function InflowBulkBar({
       <InflowControlFields
         idBase="inflow-all"
         value={draft}
-        incomeCategories={incomeCategories}
-        expenseCategories={expenseCategories}
+        incomeOptions={incomeOptions}
+        refundOptions={refundOptions}
         onChange={setDraft}
       />
       <Button
@@ -626,16 +663,16 @@ function InflowPayeeGroup({
   label,
   rows,
   decisions,
-  incomeCategories,
-  expenseCategories,
+  incomeOptions,
+  refundOptions,
   onUpdate,
 }: {
   idBase: string;
   label: string;
   rows: ImportEntry[];
   decisions: Record<number, InflowDecision>;
-  incomeCategories: ExistingCategoryOption[];
-  expenseCategories: ExistingCategoryOption[];
+  incomeOptions: InflowOptions;
+  refundOptions: InflowOptions;
   onUpdate: (updates: Record<number, InflowDecision>) => void;
 }) {
   const [showRows, setShowRows] = useState(false);
@@ -665,8 +702,8 @@ function InflowPayeeGroup({
       <InflowControlFields
         idBase={idBase}
         value={firstDec}
-        incomeCategories={incomeCategories}
-        expenseCategories={expenseCategories}
+        incomeOptions={incomeOptions}
+        refundOptions={refundOptions}
         onChange={applyGroup}
       />
 
@@ -698,8 +735,8 @@ function InflowPayeeGroup({
                       <InflowControlFields
                         idBase={`${idBase}-r${row.row}`}
                         value={rowDec}
-                        incomeCategories={incomeCategories}
-                        expenseCategories={expenseCategories}
+                        incomeOptions={incomeOptions}
+                        refundOptions={refundOptions}
                         onChange={next => onUpdate({ [row.row]: next })}
                       />
                     </div>

@@ -16,6 +16,8 @@ const reconciliation = z.strictObject({
   revision: z.string().regex(/^[0-9a-f]{64}$/),
   transactionIds: z.array(z.string().min(1)).max(5000).describe("Toggle cleared status for these reviewed entries. Use [] if already correct."),
   statementBalanceCents: moneyField.describe("Posted bank balance, excluding pending charges. Use negative amounts for card debt."),
+  adjustmentCents: moneyField.optional()
+    .describe("Logs one Balance adjustment entry, dated today, for a difference nobody can explain. It must make the balances match exactly. Ask the person first."),
 });
 
 export const cashFlowRouter = new Hono<AppEnv>();
@@ -34,5 +36,5 @@ operation(cashFlowRouter, "GET", "/accounts/:id/reconcile", "review_account",
   c => c.json(reviewAccount(c.get("db"), c.req.param("id"))));
 
 operation(cashFlowRouter, "POST", "/accounts/:id/reconcile", "reconcile_account",
-  "Use the revision from review_account. Change cleared flags only if the resulting balance exactly matches the statement.", reconciliation,
+  "Use the revision from review_account. Change cleared flags only if the resulting balance exactly matches the statement. Every entry it counts is then marked reconciled.", reconciliation,
   (c, input) => c.json(reconcileAccount(c.get("db"), c.req.param("id"), input)));

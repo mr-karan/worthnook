@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { log } from "./log.ts";
+import { log, warnOfUnknownLevel } from "./log.ts";
 
 const ENV_VAR = "WORTHNOOK_TEST_SECRET_TOKEN";
 
@@ -51,6 +51,19 @@ test("debug is suppressed by default but shown when WORTHNOOK_LOG_LEVEL=debug", 
   process.env.WORTHNOOK_LOG_LEVEL = "debug";
   log.debug("shown", {});
   expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test("a level that does not exist is reported, and the server logs as usual", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  warnOfUnknownLevel();
+  for (const level of ["info", "DEBUG"]) {
+    process.env.WORTHNOOK_LOG_LEVEL = level;
+    warnOfUnknownLevel();
+  }
+  expect(warn).not.toHaveBeenCalled();
+  process.env.WORTHNOOK_LOG_LEVEL = "verbose";
+  warnOfUnknownLevel();
+  expect(JSON.parse(String(warn.mock.calls[0]![0])).message).toBe('config: WORTHNOOK_LOG_LEVEL must be one of debug, info, warn, error, got "verbose". Using info.');
 });
 
 test("WORTHNOOK_LOG_LEVEL=error suppresses warn and info", () => {

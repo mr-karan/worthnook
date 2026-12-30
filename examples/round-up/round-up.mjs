@@ -7,7 +7,7 @@ const [savings, step = "10"] = process.argv.slice(2);
 if (!savings || !(Number(step) > 0)) stop('Name the savings category and what to round up to, such as "Vacation" 10.');
 
 const { currencyCode, minorDigits } = await call("settings");
-const money = minor => (minor / 10 ** minorDigits).toLocaleString(undefined, { style: "currency", currency: currencyCode });
+const money = minor => (minor / 10 ** minorDigits).toLocaleString(undefined, { style: "currency", currency: currencyCode, minimumFractionDigits: minorDigits, maximumFractionDigits: minorDigits });
 const unit = Math.round(Number(step) * 10 ** minorDigits);
 if (unit < 1) stop(`${step} is too small for ${currencyCode}.`);
 

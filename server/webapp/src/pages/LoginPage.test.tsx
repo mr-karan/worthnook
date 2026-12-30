@@ -35,6 +35,46 @@ test.each([true, false])("only a public demo skips credential entry (demo = %s)"
   expect(submit.hasAttribute("disabled")).toBe(false);
 });
 
+async function tryToLogIn(status: number, body: object | null) {
+  stubMatchMedia();
+  mockServer({
+    "GET /api/v1/auth/status": { ...authStatus, loggedIn: false, owner: undefined },
+    "POST /api/v1/auth/login": new Response(body && JSON.stringify(body), { status }),
+  });
+  renderPage("/login", <LoginPage />);
+  fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "sam" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "sample fixture" } });
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  return { alert: (await screen.findByRole("alert")).textContent, password: screen.getByLabelText<HTMLInputElement>("Password") };
+}
+
+test.each([
+  [403, { error: "Worthnook is set up for https://budget.example.com.", code: "cross_site_request" }, "Worthnook is set up for https://budget.example.com."],
+  [429, { error: "Too many tries. Try again in 55 seconds.", code: "rate_limited" }, "Too many tries. Try again in 55 seconds."],
+  [502, null, "Can’t reach Worthnook. Check your connection, then try again."],
+])("a %s is not blamed on the password", async (status, body, said) => {
+  const { alert, password } = await tryToLogIn(status, body);
+  expect(alert).toBe(said);
+  expect(password.getAttribute("aria-invalid")).toBeNull();
+  expect(password.value).toBe("sample fixture");
+});
+
+test("a wrong password is marked on the password", async () => {
+  const { alert, password } = await tryToLogIn(401, { error: "Wrong username or password.", code: "invalid_credentials" });
+  expect(alert).toBe("Wrong username or password.");
+  expect(password.getAttribute("aria-invalid")).toBe("true");
+  expect(password.value).toBe("");
+});
+
+test("with the server down, the page does not ask anyone to log in", async () => {
+  stubMatchMedia();
+  mockServer({ "GET /api/v1/auth/status": () => { throw new TypeError("network"); } });
+  renderPage("/login", <LoginPage />);
+  await screen.findByRole("heading", { name: "Can’t reach Worthnook" });
+  expect(document.title).toMatch(/^Can’t reach Worthnook/);
+  expect(screen.queryByText("Log in")).toBeNull();
+});
+
 function Bills() {
   const { session } = useSession();
   const ledger = useBootstrap();

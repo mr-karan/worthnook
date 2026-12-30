@@ -39,14 +39,14 @@ export function ReportsPage() {
 function Review({ month }: { month?: string }) {
   const boot = useBootstrap();
   const query = useReport("review", month ? { month } : {});
+  const age = useReport("age-of-money").data?.days;
   const r = query.data;
   if (query.isLoadingError) return <ErrorState title="Could not load the review." message={query.error.message} onRetry={() => void query.refetch()} />;
   if (!r) return <Skeleton className="h-64" />;
   const next = shiftMonth(r.month, 1);
   const investing = boot.data?.categoryGroups.some(g => g.isInvesting);
-  const changes = r.categories.filter(c => c.deltaCents).sort((a, b) => b.deltaCents! - a.deltaCents!);
+  const more = (cents: number) => fmtCents(Math.abs(cents)) + (cents < 0 ? " less" : " more");
   const goalAmount = moneyColumn(r.goalAssignments.map(goal => goal.assignedCents));
-  const highlights = [changes.find(c => c.deltaCents! > 0), [...changes].reverse().find(c => c.deltaCents! < 0)];
   return <>
     <div className="flex flex-wrap items-center justify-between gap-1">
       <h2 className="sheet-title">{formatPeriodRange(r.startDate, r.endDate)}</h2>
@@ -70,15 +70,19 @@ function Review({ month }: { month?: string }) {
     </section>
     <div className="grid gap-4 @3xl/page:grid-cols-2">
       <section className={panel}>
-        <h2 className="sheet-title">What changed</h2>
-        {r.previous && changes.length ? <>
-          <p className="text-sm text-muted-foreground">Compared with <Link className={link} to={activityEvidenceUrl(r.previous, "spending")}>{formatPeriodRange(r.previous.startDate, r.previous.endDate)}</Link></p>
-          {highlights.map(c => c && <div key={c.categoryId ?? ""} className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <h2 className="sheet-title">Biggest changes</h2>
+        {r.previous && r.changes?.largest.length ? <>
+          <p className="text-sm text-muted-foreground">{r.changes.totalCents ? `${more(r.changes.totalCents)} in all than ` : "The same in all as "}<Link className={link} to={activityEvidenceUrl(r.previous, "spending")}>{formatPeriodRange(r.previous.startDate, r.previous.endDate)}</Link></p>
+          {r.changes.largest.map(c => <div key={c.categoryId ?? ""} className="flex flex-wrap items-baseline justify-between gap-x-2">
             <Link className={link + " wrap-anywhere"} to={activityEvidenceUrl(r, "spending", c.categoryId)}>{c.name}</Link>
-            <Link className="focus-ring inline-flex items-center rounded-sm text-sm tabular-nums hover:underline active:opacity-75" to={activityEvidenceUrl(r.previous!, "spending", c.categoryId)}>
-              {fmtCents(Math.abs(c.deltaCents!))} {c.deltaCents! > 0 ? "more" : "less"} ↗
+            <Link className="focus-ring inline-flex items-center rounded-sm text-sm tabular-nums hover:underline active:opacity-75" to={activityEvidenceUrl(c.deltaCents < 0 ? r.previous! : r, "spending", c.categoryId)}>
+              {more(c.deltaCents)}
             </Link>
           </div>)}
+          {r.changes.otherCount > 0 && <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm text-muted-foreground">
+            <span>{r.changes.otherCount === 1 ? "1 other category" : `${r.changes.otherCount} other categories`}</span>
+            <span className="tabular-nums">{r.changes.otherCents ? more(r.changes.otherCents) : "No change in all"}</span>
+          </p>}
         </> : <p className="text-sm text-muted-foreground">{r.previous ? "Spending by category held steady." : "No spending recorded in the comparison period."}</p>}
         {!!r.refundsCents && <Link className={link + " text-sm"} to={activityEvidenceUrl(r, "refunds")}>{fmtCents(r.refundsCents)} in refunds reduced spending</Link>}
         {!!r.goalAssignments?.length && <div className="grid gap-2 border-bs pbs-3 text-sm">
@@ -100,6 +104,11 @@ function Review({ month }: { month?: string }) {
         name: p.payeeName || "No merchant", cents: p.spendingCents,
         to: p.payeeName ? activityEvidenceUrl(r, "spending") + "&payee=" + encodeURIComponent(p.payeeName) : null,
       }))} />
+      {typeof age === "number" && r.month === boot.data?.month && <section className={panel}>
+        <h2 className="sheet-title">Age of money</h2>
+        <p className="font-semibold tabular-nums">{age === 1 ? "1 day" : `${age} days`}</p>
+        <p className="text-sm text-muted-foreground">Average days between receiving money and spending it.</p>
+      </section>}
     </div>
   </>;
 }

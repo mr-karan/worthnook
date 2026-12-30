@@ -68,3 +68,9 @@ test.each([["Ctrl-C", "\u0003"], ["Ctrl-D", "\u0004"]])("%s at the second prompt
   expect(result.shown).toContain("Cancelled. Nothing was changed.");
   expect(result).toMatchObject({ code: 1, old: true, next: false });
 });
+
+test("a short password is refused in plain words", async () => {
+  const result = await reset(["short", "short"]);
+  expect(result.shown).toContain("Use 8 to 256 characters. Nothing was changed.");
+  expect(result).toMatchObject({ code: 1, old: true, next: false });
+});

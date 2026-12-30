@@ -1,9 +1,10 @@
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors outline-hidden select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:brightness-90 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors outline-hidden select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:brightness-90 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -47,7 +48,7 @@ const buttonVariants = cva(
         /** Two facts, one at each end, that may take two lines. */
         wrap: "min-h-touch flex-wrap justify-between gap-1.5 rounded-xl px-4 py-2 whitespace-normal",
         /** In a line of text, or level with its edge. */
-        inline: "h-auto gap-1 p-0 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
+        inline: "relative h-auto gap-1 p-0 after:absolute after:-inset-0.5 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
         flush: "h-8 gap-1 px-0 pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
         /** Around content that brings its own size. */
         bare: "h-auto justify-start rounded-md border-0 p-0 text-start font-normal whitespace-normal pointer-coarse:min-block-touch pointer-coarse:min-inline-touch",
@@ -72,10 +73,20 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  ref,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  const own = React.useRef<HTMLButtonElement>(null)
+  const setRef = React.useCallback((node: HTMLButtonElement | null) => {
+    own.current = node
+    if (typeof ref === "function") return ref(node)
+    if (ref) ref.current = node
+  }, [ref])
   return (
     <ButtonPrimitive
+      ref={setRef}
+      // The browser drops focus from a disabled button. The one just pressed keeps it, and still ignores a second press.
+      focusableWhenDisabled={!!props.disabled && own.current !== null && own.current === document.activeElement}
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}

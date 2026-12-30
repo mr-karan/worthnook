@@ -68,7 +68,8 @@ test("investing changes reporting retroactively without changing the budget, bil
   const { request, planning, groupId, categoryId } = await sipLedger();
   const before = await planning();
   const recurring = await request("reports/recurring");
-  expect(recurring.suggestions).toMatchObject([{ payeeName: "Index" }]);
+  // The Fund bill has no payee; these charges match it on account, category and amount.
+  expect(recurring.suggestions).toEqual([]);
   await request("category-groups/" + groupId, { isInvesting: true }, "PATCH");
   expect(await planning()).toEqual(before);
   expect(await request("reports/recurring")).toEqual(recurring);

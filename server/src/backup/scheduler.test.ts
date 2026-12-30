@@ -6,7 +6,9 @@ import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { BackupSchedule } from "../config.ts";
-import { STARTUP_DELAY_MS, startBackupScheduler, type SetTimer } from "./scheduler.ts";
+import { migratedTestDb } from "../db/test_database.ts";
+import * as schema from "../db/schema.ts";
+import { type BackupStatus, nothingToBackUp, STARTUP_DELAY_MS, startBackupScheduler, type SetTimer } from "./scheduler.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const roots: string[] = [];
@@ -138,6 +140,35 @@ describe("backup scheduler", { timeout: 45_000 }, () => {
     ]);
     expect(events("backup_succeeded")).toEqual([]);
     expect(time.armed.at(-1)?.delayMs).toBe(24 * HOUR_MS);
+    await scheduler.stop();
+  });
+
+  test("a failure is kept with what to do about it until a backup succeeds", async () => {
+    const { dbPath, schedule } = await workspace();
+    const status: BackupStatus = { failure: null };
+    const time = manualTime();
+    // A file where the folder should be, because a test may run as root, whom no permission stops.
+    await writeFile(schedule.dir, "");
+    const scheduler = await startBackupScheduler({ dbPath, schedule, status, ...time });
+    await time.fire();
+    expect(status.failure).toEqual({ at: time.now().getTime(), reason: "The server's log says why." });
+    await rm(schedule.dir);
+    await time.fire();
+    expect(status.failure).toBeNull();
+    await scheduler.stop();
+  });
+
+  test("a server nobody has set up makes no backup, and starts soon after somebody does", async () => {
+    const { dbPath, schedule } = await workspace();
+    const ledger = migratedTestDb();
+    const time = manualTime();
+    const scheduler = await startBackupScheduler({ dbPath, schedule, skip: () => nothingToBackUp(ledger), ...time });
+    await time.fire();
+    expect(events("backup_started")).toEqual([]);
+    expect(time.armed.at(-1)?.delayMs).toBeLessThan(HOUR_MS);
+    ledger.insert(schema.accounts).values({ id: "bank", name: "Bank" }).run();
+    await time.fire();
+    expect(events("backup_succeeded")).toHaveLength(1);
     await scheduler.stop();
   });
 

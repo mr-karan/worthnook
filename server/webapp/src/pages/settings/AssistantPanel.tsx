@@ -27,7 +27,7 @@ const fill = ({ ready: _, ...saved }: Assistant) => ({
 function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) {
   const [form, setForm] = useState(() => fill(saved));
   const [more, setMore] = useState(false);
-  const { busy, errors, message, save, test } = useServerForm(userId, "assistant", FIELDS);
+  const { busy, errors, message, save, test, formRef } = useServerForm(userId, "assistant", FIELDS);
   const newAddress = form.baseUrl.trim() !== saved.baseUrl;
 
   function submit(apiKey: string | null | undefined = form.apiKey || undefined) {
@@ -39,7 +39,7 @@ function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) 
     const numbers = Object.fromEntries(NUMBER_FIELDS.map(field => [field, Number(form[field])]));
     void save({ ...form, ...numbers, apiKey }, invalid, next => {
       setForm(fill(next.assistant));
-      if (!next.assistant.ready) return { text: "Saved. The assistant is off." };
+      if (!next.assistant.enabled) return { text: "Saved. The assistant is off." };
       return test<{ askError: string | null; parseError: string | null }>().then(({ askError, parseError }) => askError || parseError
         ? { text: "Saved, but the test failed.", failed: true, errors: { ...(askError && { askModel: askError }), ...(parseError && { parseModel: parseError }) } }
         : { text: "Saved. Both models answered." });
@@ -51,7 +51,7 @@ function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) 
     onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }),
   });
 
-  return <ServerForm id="assistant" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
+  return <ServerForm formRef={formRef} id="assistant" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
     <SettingsField id="ai-enabled" label="Use the assistant">
       <Switch id="ai-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
         onCheckedChange={enabled => setForm({ ...form, enabled })} />
@@ -62,7 +62,9 @@ function AssistantForm({ userId, saved }: { userId: string; saved: Assistant }) 
     <SecretField id="ai-key" label="API key" source={newAddress ? "none" : saved.apiKey} value={form.apiKey} error={errors.apiKey} disabled={busy !== null}
       hint={newAddress ? "Enter the key for this address, if it needs one."
         : saved.apiKey === "none" && !saved.ready ? "Add a key to turn the assistant on." : undefined}
-      onChange={apiKey => setForm({ ...form, apiKey })} onRemove={() => submit(null)} />
+      onChange={apiKey => setForm({ ...form, apiKey,
+        // The first key is typed to turn it on, and until then the switch could not be on.
+        enabled: form.enabled || (!form.apiKey && apiKey !== "" && !saved.enabled && saved.apiKey === "none") })} onRemove={() => submit(null)} />
     <SettingsField id="ai-ask-model" label="Model for questions" error={errors.askModel}>
       <Input {...input("ai-ask-model", "askModel")} />
     </SettingsField>

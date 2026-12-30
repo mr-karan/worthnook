@@ -50,6 +50,15 @@ test("a report shows its period, what it found, and links each figure to its own
   expect(screen.queryByRole("heading", { name: "Largest payments" })).toBeNull();
 });
 
+test("a net refund is named, and the other shares never pass 100%", async () => {
+  const categories = [{ categoryId: "c-food", name: "Dining out", ...part(300_00) }, { categoryId: "c-rent", name: "Rent", ...part(100_00) }, { categoryId: "c-old", name: "Flights", ...part(-150_00) }];
+  serve({ "GET /api/v1/reports/saved/r-1": { report: house, gone: [], totals: { ...totals, spendingCents: 250_00, categories } } });
+  renderPage("/reports", <ReportsPage />, "/reports?view=saved&id=r-1");
+  await screen.findByRole("heading", { name: "Categories" });
+  expect(["Dining out", "Rent", "Flights"].map((name) => screen.getByRole("link", { name: new RegExp("^" + name) }).textContent))
+    .toEqual(["Dining out75%₹300", "Rent25%₹100", expect.stringMatching(/^FlightsNet refund/)]);
+});
+
 test("with one category and one merchant the report names them once and lists the payments, and one day needs no chart", async () => {
   const one = { ...totals, categories: [totals.categories[0]], payees: [totals.payees[0]], periods: [{ startDate: "2026-05-08", endDate: "2026-05-08", ...part(845_000_00, 57) }] };
   serve({ "GET /api/v1/reports/saved/r-1": { report: house, gone: [], totals: one } });

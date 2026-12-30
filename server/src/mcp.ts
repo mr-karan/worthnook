@@ -66,6 +66,7 @@ function affected(operation: string | undefined, uri: string) {
     case "create_transaction":
     case "update_transaction":
     case "bulk_update_transactions":
+    case "bulk_delete_transactions":
     case "tag_matching_transactions":
     case "delete_transaction":
     case "convert_to_transfer":

@@ -117,6 +117,26 @@ export function targetProgress(
   return { neededCents, toGoCents: Math.max(0, neededCents - figures.assignedCents), dueDate, expired, ...(countedCents !== undefined && { countedCents }) };
 }
 
+/**
+ * A target on a card's payment envelope pays off the card, so it asks for no more than the debt that has no money yet.
+ * A date target ignores its own amount and spreads that debt over the months left. A purchase its category paid for
+ * brings its own money, and so asks for nothing here. `debt` leaves out the money already held, except this month's assignment.
+ */
+export function payoffProgress(target: CategoryTarget, period: TargetMonth, figures: EnvelopeFigures, debt: number): TargetProgress {
+  let neededCents: number;
+  let dueDate: string | null = null;
+  let expired = false;
+  if (target.kind === "by_date") {
+    dueDate = dueDateIn(target, period);
+    const monthsLeft = monthsBetween(period.month, monthContaining(dueDate, period.startDay)) + 1;
+    expired = monthsLeft < 1;
+    neededCents = expired ? 0 : Math.ceil(debt / monthsLeft);
+  } else {
+    neededCents = Math.min(debt, targetProgress(target, period, figures).neededCents);
+  }
+  return { neededCents, toGoCents: Math.max(0, neededCents - figures.assignedCents), dueDate, expired };
+}
+
 export interface Overspending {
   cashOverspentCents: number;
   creditOverspentCents: number;

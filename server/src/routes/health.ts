@@ -7,7 +7,7 @@ import { operation } from "./operation.ts";
 export const healthRouter = new Hono<AppEnv>();
 
 operation(healthRouter, "GET", "/", "health",
-  "Check database availability and server version.", null, (c) => {
+  "Check database availability and server version. `backups` appears, as `failed`, while scheduled backups fail.", null, (c) => {
   const config = c.get("config");
   let dbOk = false;
   try {
@@ -16,5 +16,7 @@ operation(healthRouter, "GET", "/", "health",
   } catch {
     dbOk = false;
   }
-  return c.json({ status: dbOk ? "ok" : "degraded", version: config.version, revision: config.revision, db: dbOk });
+  // The server still works without backups, so its status stays ok. A monitor can watch this field.
+  const backups = c.get("backupStatus").failure && { backups: "failed" };
+  return c.json({ status: dbOk ? "ok" : "degraded", version: config.version, revision: config.revision, db: dbOk, ...backups });
 });

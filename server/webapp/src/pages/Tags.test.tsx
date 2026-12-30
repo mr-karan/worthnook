@@ -8,6 +8,8 @@ import { SessionSync } from "@/hooks/useSession";
 import type { Transaction } from "@/lib/types";
 import { authStatus, bootstrap, type Call, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { SettingsPage } from "./SettingsPage";
+import { TagsInput } from "@/components/TagsInput";
+import { type TagDraft, tagDraft } from "@/lib/tags";
 import { TransactionDetailDialog } from "./transactions/TransactionDetailDialog";
 import { TransactionsPage } from "./TransactionsPage";
 
@@ -41,7 +43,7 @@ const activity = (query = "") => renderPage("/transactions", <><SessionSync /><T
 test("tags in the address filter the list, can be removed and are saved in a report", async () => {
   const calls = serve({ "POST /api/v1/reports/saved": { report: { id: "r", name: "Trip", filters: {} } } });
   activity("?range=all&tag=Goa&exceptTag=House");
-  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ });
   const searches = () => calls.filter((call) => call.path.startsWith("/api/v1/transactions/search")).map((call) => new URLSearchParams(call.path.split("?")[1]));
   expect([searches()[0]!.getAll("tag"), searches()[0]!.getAll("excludeTag")]).toEqual([["Goa"], ["House"]]);
   fireEvent.click(screen.getByRole("button", { name: "Save as report" }));
@@ -53,7 +55,7 @@ test("tags in the address filter the list, can be removed and are saved in a rep
 test("the filter offers every tag, and choosing one narrows the list", async () => {
   const calls = serve();
   activity("?range=all");
-  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ });
   fireEvent.click(screen.getByRole("button", { name: "Filter" }));
   fireEvent.click(await screen.findByRole("button", { name: "Tag: Any" }));
   fireEvent.click(await screen.findByRole("checkbox", { name: /House/ }));
@@ -64,7 +66,7 @@ test("the filter offers every tag, and choosing one narrows the list", async () 
 test("saving keeps a tag still being typed, ignores one already there in another case, and undo puts the old ones back", async () => {
   const calls = serve();
   activity();
-  fireEvent.click(await screen.findByRole("button", { name: "Transaction details for Swiggy" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ }));
   const dialog = await screen.findByRole("dialog");
   const input = within(dialog).getByLabelText("Tags", { selector: "input" });
   const save = within(dialog).getByRole("button", { name: "Save" }) as HTMLButtonElement;
@@ -77,15 +79,15 @@ test("saving keeps a tag still being typed, ignores one already there in another
   fireEvent.change(input, { target: { value: "Beach" } });
   fireEvent.click(save);
   const path = "/api/v1/transactions/t-1";
-  await waitFor(() => expect(bodies(calls, "PATCH", path)).toEqual([{ tags: ["Goa", "Food", "Beach"] }]));
+  await waitFor(() => expect(bodies(calls, "PATCH", path)).toEqual([{ tags: ["Goa", "Food", "Beach"], expectedUpdatedAt: 1 }]));
   fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
   await waitFor(() => expect(bodies(calls, "PATCH", path).at(-1)).toEqual({ tags: ["Goa"] }));
 });
 
-test.each([["Chat", "Added by Chat."], [null, "Logged by you."]])("the details name the agent that added a transaction (%s)", async (addedBy, text) => {
+test.each([["Chat", "Added by Chat."], [null, "Typed in, imported or added by a connected app."]])("the details name the agent that added a transaction (%s)", async (addedBy, text) => {
   serve({ "GET /api/v1/transactions/t-1": { transaction: rows[0], addedBy } });
   activity();
-  fireEvent.click(await screen.findByRole("button", { name: "Transaction details for Swiggy" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Details" }));
   expect(await screen.findByText(text)).toBeTruthy();
 });
@@ -105,7 +107,7 @@ test("a refreshed transaction keeps its saved tags while another is half typed",
   expect(screen.getByRole("button", { name: "Remove Goa" })).toBeTruthy();
   fireEvent.change(input, { target: { value: "beach" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(bodies(calls, "PATCH", "/api/v1/transactions/t-1")).toEqual([{ tags: ["Goa", "beach"] }]));
+  await waitFor(() => expect(bodies(calls, "PATCH", "/api/v1/transactions/t-1")).toEqual([{ tags: ["Goa", "beach"], expectedUpdatedAt: 2 }]));
 });
 
 test("a bulk tag the server refuses shows its reason", async () => {
@@ -173,7 +175,8 @@ test("everything the filters match can be tagged in one change, with its number 
   fireEvent.click(await screen.findByRole("button", { name: "Select all 450 matching" }));
   expect(screen.getByText("450 selected")).toBeTruthy();
   expect(document.querySelectorAll("[data-selected]")).toHaveLength(2);
-  expect(screen.queryByRole("button", { name: "Categorise" })).toBeNull();
+  // Only tags can be set on rows that are not on screen.
+  for (const name of ["Category", "Mark cleared", "More…"]) expect(screen.queryByRole("button", { name })).toBeNull();
 
   // Leaving one row out goes back to the rows on screen.
   fireEvent.click(screen.getAllByRole("checkbox", { name: /Swiggy/ })[0]!);
@@ -238,4 +241,27 @@ test("a new expense is saved with its tags", async () => {
   fireEvent.change(screen.getByLabelText("Tags", { selector: "input" }), { target: { value: "Goa" } });
   fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
   await waitFor(() => expect(bodies(calls, "POST", "/api/v1/transactions")).toMatchObject([{ amountCents: -120_00, tags: ["Goa"] }]));
+});
+
+test("a tag near the length limit says how long it may be", () => {
+  serve();
+  function Field() {
+    const [draft, setDraft] = useState<TagDraft>(tagDraft([]));
+    return <TagsInput id="tags" value={draft} onChange={setDraft} />;
+  }
+  renderPage("/tags", <Field />, "/tags");
+  const input = screen.getByRole("combobox");
+  fireEvent.change(input, { target: { value: "x".repeat(44) } });
+  expect(screen.queryByText(/Up to 50 characters/)).toBeNull();
+  fireEvent.change(input, { target: { value: "x".repeat(50) } });
+  expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("Up to 50 characters (50/50).").id);
+});
+
+test("Tab reaches Add before Remove", async () => {
+  serve();
+  activity();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tag" }));
+  const add = await screen.findByRole("button", { name: "Add" });
+  expect(add.compareDocumentPosition(screen.getByRole("button", { name: "Remove" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });

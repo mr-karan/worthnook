@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Bills and cash flow · Worthnook docs</title>
-    <meta name="description" content="Bills shows what is left to pay this month. Covered means the category holds enough money. It doesn't mean paid.">
+    <meta name="description" content="Bills shows what is left to pay this month, and bills due in the next 7 days even when they fall in the next one. Covered means the category holds enough money. It doesn't mean paid. Plan is short means your accounts hold less than your categories, so the money may not be there.">
     <link rel="canonical" href="https://worthnook.app/docs/bills/">
     <link rel="alternate" type="text/markdown" href="/docs/bills.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -30,6 +30,7 @@
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#get-alerts-on-your-phone">Get alerts on your phone</a></li><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
@@ -42,6 +43,7 @@
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
 <li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#get-alerts-on-your-phone">Get alerts on your phone</a></li><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
@@ -52,14 +54,17 @@
       <main id="main">
         <article id="start">
 <h1 id="bills-and-cash-flow">Bills and cash flow</h1>
-<p><strong>Bills</strong> shows what is left to pay this month. <strong>Covered</strong> means the category holds enough money. It doesn't mean paid.</p>
+<p><strong>Bills</strong> shows what is left to pay this month, and bills due in the next 7 days even when they fall in the next one. <strong>Covered</strong> means the category holds enough money. It doesn't mean paid. <strong>Plan is short</strong> means your accounts hold less than your categories, so the money may not be there.</p>
 <ol>
 <li>Choose <strong>Add bill</strong> and enter the amount, due date, account and category.</li>
-<li>When you pay, choose <strong>Mark paid</strong>. This logs the payment for you.</li>
+<li>When you pay, choose <strong>Mark paid</strong>. This only records the payment. Worthnook never pays a bill or touches your bank.</li>
 <li>If the app offers a charge you already logged, choose that one. <strong>Record new payment</strong> would count it twice.</li>
 </ol>
+<p>For a bill you pay a single time, set <strong>Repeats</strong> to <strong>Once</strong>. For a loan or a contract that stops, fill in <strong>Ends on</strong>: nothing falls due after that date.</p>
+<p>To pass over one payment, choose <strong>⋯</strong> beside <strong>Mark paid</strong>, then <strong>Skip this one</strong>. No payment is recorded and the bill moves to its next date.</p>
+<p>Marked a bill paid by mistake? Choose <strong>Undo</strong> in the message, or delete the payment in <strong>Activity</strong>. If it was the bill's latest payment, the bill is due again on its old date. If you edited or skipped the bill after that payment, its date stays as it is.</p>
 <figure data-clip="bills"><div class="shot bills"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/bills-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/bills-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/bills-dark.webp"><img src="/media/bills.webp" alt="" loading="lazy"></picture></div><figcaption>Mark paid lowers what is left to pay</figcaption></figure>
-<p>If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. <strong>Recurring charges</strong> lists prices that moved more than 5% and charges that stopped.</p>
+<p>If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. <strong>Recurring charges</strong> lists prices that moved more than 5% and charges that stopped. It also finds charges that repeat every month and aren't bills yet. Choose <strong>Add as bill</strong>, or <strong>Ignore</strong> to hide one on this device.</p>
 <h2 id="get-alerts-on-your-phone">Get alerts on your phone</h2>
 <p>Worthnook can notify you when:</p>
 <ul>

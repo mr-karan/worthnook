@@ -43,7 +43,7 @@ export function CashCalendar() {
   const [params, setParams] = useSearchParams();
   const boot = useBootstrap();
   const [editing, setEditing] = useState<{ bill: Bill | null } | null>(null);
-  const [income, setIncome] = useState("none");
+  const [income, setIncome] = useState(params.get("income") === "all" ? "all" : "none");
   const withoutIncome = income === "none";
   const skip = withoutIncome || income === "all" ? "" : income;
   const [days, setDays] = useState(30);
@@ -65,7 +65,8 @@ export function CashCalendar() {
   const cashPayments = rows.filter(e => e.amountCents < 0 && accounts.get(e.accountId)?.kind !== "credit_card");
   const amount = moneyColumn(rows.map(row => row.amountCents));
   const projected = moneyColumn(rows.map(balance));
-  const firstGap = cashPayments.find(e => balance(e) < 0);
+  const below = data?.accounts.filter(a => a.kind !== "credit_card" && a.balanceCents < 0 && (!account || a.id === account.id)) ?? [];
+  const firstGap = cashPayments.find(e => balance(e) < 0 && !below.some(a => a.id === e.accountId));
   const low = cashPayments.reduce<CashEvent | undefined>((min, e) => !min || balance(e) < balance(min) ? e : min, undefined);
   const cards = boot.data?.bills.reminders.filter(r => r.kind === "card" && (!account || account.id === r.sourceId));
   const deposits = new Map(boot.data?.bills.otherBills.filter(b => b.amountCents > 0).map(b => [b.id, b]));
@@ -112,11 +113,12 @@ export function CashCalendar() {
           </div>
           <section className="flex flex-col gap-1 lead p-5" aria-label="Cash flow outlook" aria-live="polite">
             <span className="text-sm text-panel-muted">{flow.isPlaceholderData ? "Updating…" : formatPeriodRange(data.today, data.through)}</span>
+            {below.map(a => <h2 key={a.id} className="sheet-title wrap-anywhere">{a.name} is {fmtCents(-a.balanceCents)} below zero now</h2>)}
             {firstGap ? <>
               <span className="eyebrow text-panel-muted">First projected shortfall</span>
               <h2 className="sheet-title wrap-anywhere">{accounts.get(firstGap.accountId)?.name} could fall below zero</h2>
               <p className="wrap-anywhere text-sm">{fmtCents(-balance(firstGap))} short after {firstGap.name} · {firstGap.date < data.today ? "overdue" : formatPeriodDate(firstGap.date)}</p>
-            </> : low ? <>
+            </> : below.length ? null : low ? <>
               <span className="eyebrow text-panel-muted">Lowest balance after a payment</span>
               <h2 className="sheet-title wrap-anywhere">{accounts.get(low.accountId)?.name} · {fmtCents(balance(low))}</h2>
               <p className="wrap-anywhere text-sm">After {low.name} · {low.date < data.today ? "overdue" : formatPeriodDate(low.date)}</p>
@@ -126,7 +128,7 @@ export function CashCalendar() {
             <p className="text-sm text-panel-muted">Excludes unscheduled spending. Payments come before same-day deposits.</p>
           </section>
           {rows.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="Nothing scheduled here." hint="Add a bill or schedule your next payday." />
+            <EmptyState icon={CalendarDays} title="Nothing scheduled here." hint="Add a bill, or schedule income you expect." />
           ) : (
             <ol className="divide-y surface px-4" aria-label="Cash flow calendar">
               {rows.map(row => {

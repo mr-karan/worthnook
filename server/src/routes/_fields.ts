@@ -40,11 +40,11 @@ export function list(values: string | string[] | undefined) {
   return typeof values === "string" ? [values] : values;
 }
 
-export const nameField = z.string().trim().min(1).max(NAME_MAX_CHARS);
+export const nameField = z.string().normalize("NFC").trim().min(1).max(NAME_MAX_CHARS);
 /** One spelling: composed letters and single spaces. Upper and lower case are matched against the ledger's tags on save. */
 export const tagField = z.string().normalize("NFC").trim().overwrite(value => value.replace(/\s+/gu, " ")).min(1).max(TAG_MAX_CHARS);
 export const tagsField = z.array(tagField).max(TAGS_MAX);
-export const textField = z.string().max(TEXT_MAX_CHARS);
+export const textField = z.string().normalize("NFC").max(TEXT_MAX_CHARS);
 export const moneyField = z.number().int().safe();
 
 const MAX_REPORT_WINDOW_DAYS = 731;

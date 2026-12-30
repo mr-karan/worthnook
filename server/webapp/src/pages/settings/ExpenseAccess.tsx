@@ -3,20 +3,22 @@ import { useId, useState } from "react";
 
 import { useAccounts } from "@/api/accounts";
 import { invalidateLedger } from "@/api/ledger";
+import { AmountPreview } from "@/components/AmountPreview";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
-import { currencySymbol, fmtExact, formatMajorUnits, parseMajorUnits } from "@/lib/money";
+import { currencySymbol, fmtExact, currencyMinorDigits, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import type { HouseholdUser } from "@/lib/types";
 import { useUndo } from "@/undo/UndoProvider";
 import { AccessRow, tokenState, useAccessPanel } from "./AccessPanel";
+import { ConfirmButton } from "./ConfirmButton";
 import { SettingsField } from "./SettingsField";
 
 export type ExpenseToken = {
   id: string; name: string; userId: string; person: string; accountIds: string[]; maxAmountCents: number;
-  paused: boolean; expiresAt: number | null; lastUsedAt: number | null; addedToday: number;
+  paused: boolean; pausedByRestore?: boolean; expiresAt: number | null; lastUsedAt: number | null; addedToday: number;
 };
 export const expensesPath = "/api/v1/tokens/expenses";
 const expenses = (count: number) => `${count} ${count === 1 ? "expense" : "expenses"}`;
@@ -26,9 +28,9 @@ export function readExpenseFields(input: FormData) {
   const usual = String(input.get("usual"));
   const chosen = input.getAll("account").map(String);
   if (!chosen.length) throw new Error("Choose at least one account.");
-  const maxAmountCents = parseMajorUnits(String(input.get("max")));
-  if (!maxAmountCents || maxAmountCents < 0) throw new Error("Enter the largest expense it may add.");
-  return { accountIds: [usual, ...chosen.filter(id => id !== usual)], maxAmountCents };
+  const max = readMajorUnits(String(input.get("max")));
+  if (!max.ok) throw new Error(max.error === "empty" ? "Enter the largest expense it may add." : majorUnitErrorText(max.error, currencyMinorDigits()));
+  return { accountIds: [usual, ...chosen.filter(id => id !== usual)], maxAmountCents: max.minor };
 }
 
 /** What an access may use. Without a token it is for a new one, and also asks who it acts for. */
@@ -37,6 +39,7 @@ export function ExpenseFields({ userId, token }: { userId: string; token?: Expen
   const accounts = (useAccounts().data ?? []).filter(account => !account.archived);
   const id = useId();
   const [chosen, setChosen] = useState(token?.accountIds ?? []);
+  const [max, setMax] = useState(token ? formatMajorUnits(token.maxAmountCents) : "");
   const [usual, setUsual] = useState(token?.accountIds[0] ?? "");
   const open = accounts.filter(account => chosen.includes(account.id));
   return <>
@@ -61,7 +64,8 @@ export function ExpenseFields({ userId, token }: { userId: string; token?: Expen
       </NativeSelect>
     </SettingsField>}
     <SettingsField id={`${id}-max`} label={`Largest expense (${currencySymbol()})`}>
-      <Input id={`${id}-max`} name="max" required inputMode="decimal" className="tabular-nums" defaultValue={token && formatMajorUnits(token.maxAmountCents)} />
+      <Input id={`${id}-max`} name="max" required inputMode="decimal" className="tabular-nums" value={max} onChange={event => setMax(event.target.value)} />
+      <AmountPreview value={max} />
     </SettingsField>
   </>;
 }
@@ -96,19 +100,18 @@ export function ExpenseRow({ userId, token, panel, onRevoked }: {
   return <>
     <AccessRow title={<>{token.name} {badge}</>} detail={details.join(" · ")}>
       <div className="flex flex-wrap gap-2">
-        {!expired && <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>Edit</Button>
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => {
-          if (window.confirm(`Undo every expense ${token.name} added? Expenses changed since will stay.`)) void run(async () => {
+        {!expired && <Button variant="outline" size="sm" disabled={busy} aria-label={`${token.paused ? "Resume" : "Pause"} ${token.name}`} onClick={() => void run(() => api.patch(url, { paused: !token.paused }))}>{token.paused ? "Resume" : "Pause"}</Button>}
+        <Button variant="outline" size="sm" disabled={busy} aria-label={`Edit ${token.name}`} onClick={() => setEditing(true)}>Edit</Button>
+        <ConfirmButton variant="outline" disabled={busy} title={`Undo every expense ${token.name} added?`} body="Expenses somebody has changed since will stay." action="Undo expenses"
+          onConfirm={() => void run(async () => {
             const done = await api.post<{ undone: number; kept: unknown[]; changeId: number | null }>(url + "/undo");
             if (done.changeId !== null) trackChange({ changeId: done.changeId, label: `${expenses(done.undone)} added by ${token.name} removed` });
             setKept(done.kept.length ? `${expenses(done.kept.length)} stayed because somebody changed ${done.kept.length === 1 ? "it" : "them"}.` : done.undone ? null : "Nothing to undo.");
             void invalidateLedger(client);
-          });
-        }}>Undo everything it added</Button>
-        <Button variant="destructive" size="sm" disabled={busy} onClick={() => {
-          if (window.confirm(`Revoke access for ${token.name}? Its expenses stay. This cannot be undone.`)) void run(async () => { await api.del(url); onRevoked(); });
-        }}>Revoke</Button>
+          })}>Undo everything it added</ConfirmButton>
+        <ConfirmButton variant="destructive" disabled={busy} aria-label={`Revoke ${token.name}`}
+          title={`Revoke ${token.name}?`} body="Its token stops working for good. The expenses it added stay." action="Revoke"
+          onConfirm={() => void run(async () => { await api.del(url); onRevoked(); })}>Revoke</ConfirmButton>
       </div>
     </AccessRow>
     {kept && <p role="status">{kept}</p>}

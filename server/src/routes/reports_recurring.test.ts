@@ -87,11 +87,11 @@ test("schedules due the same day read in payee order", async () => {
   expect((await report(app)).upcoming.map((row) => row.payeeName)).toEqual(["Airtel", "Zomato Gold"]);
 });
 
-test("monthly actuals count only spending on scheduled payees, beside the monthly-equivalent commitment", async () => {
+test("monthly actuals count only spending on scheduled bills, beside the monthly-equivalent commitment", async () => {
   const { app, db } = makeApp();
   schedule(db, { id: "netflix", payeeName: "Netflix", amountCents: -649_00, nextDueDate: "2026-10-05", anchorDay: 5 });
   schedule(db, { id: "gym", payeeName: "Gym", amountCents: -500_00, cadence: "weekly", nextDueDate: "2026-10-05" });
-  // Incoming schedules are not commitments, and one with no payee has nothing to match, so the line leaves both out.
+  // Incoming schedules are not commitments. One with no payee is paid under its own name.
   schedule(db, { id: "pay", payeeName: "Employer", amountCents: 90_000_00, nextDueDate: "2026-10-01" });
   schedule(db, { id: "sip", amountCents: -25_000_00, nextDueDate: "2026-10-05" });
 
@@ -110,8 +110,8 @@ test("monthly actuals count only spending on scheduled payees, beside the monthl
     "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03",
     "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09",
   ]);
-  // 649 + 500 * 52 / 12 = 2815.67
-  expect(new Set(monthly.map((row) => row.committedCents))).toEqual(new Set([2_815_67]));
+  // 649 + 500 * 52 / 12 + 25000 = 27815.67
+  expect(new Set(monthly.map((row) => row.committedCents))).toEqual(new Set([27_815_67]));
   expect(monthly.find((row) => row.month === "2026-08")?.actualCents).toBe(649_00 - 100_00 + 500_00);
   expect(monthly[0]?.actualCents).toBe(649_00);
   expect(monthly.find((row) => row.month === "2026-07")?.actualCents).toBe(0);

@@ -20,8 +20,9 @@
   label { display: grid; gap: .25rem; }
   button { background: var(--ink); color: var(--bg); font-weight: 600; cursor: pointer; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: clamp(1.5rem, 4vw, 3rem); }
-  li { font-size: clamp(1.0625rem, 1.8vw, 1.5rem); }
-  li b { display: block; font-size: clamp(2.75rem, 7vw, 6rem); line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  li { container-type: inline-size; font-size: clamp(1.0625rem, 1.8vw, 1.5rem); overflow-wrap: anywhere; }
+  /* A long amount gets smaller, so that it stays on one line. */
+  li b { display: block; white-space: nowrap; font-size: min(clamp(2.75rem, 7vw, 6rem), 160cqi / var(--length)); line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   progress { appearance: none; display: block; width: 100%; height: .375rem; margin-top: .75rem; border: 0; border-radius: 1rem; overflow: hidden; background: var(--line); }
   progress::-webkit-progress-bar { background: var(--line); }
   progress::-webkit-progress-value { background: var(--bar); }
@@ -79,6 +80,7 @@
     $("list").replaceChildren(...(chosen ? [chosen] : groups).flatMap(group => group.categories).map(row => {
       const item = document.createElement("li"), left = document.createElement("b");
       left.textContent = money(Math.abs(row.availableCents));
+      left.style.setProperty("--length", left.textContent.length);
       item.append(row.categoryName + (row.availableCents < 0 ? ", over by" : ""), left);
       item.classList.toggle("over", row.availableCents < 0);
       const had = row.availableCents + row.spendingCents;
@@ -119,7 +121,7 @@
     token = $("token").value.trim();
     try {
       const { currencyCode: currency, minorDigits } = await (await open("settings")).json();
-      const format = new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 });
+      const format = new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: minorDigits, maximumFractionDigits: minorDigits, trailingZeroDisplay: "stripIfInteger" });
       money = minor => format.format(minor / 10 ** minorDigits);
       await refresh();
     } catch (error) {

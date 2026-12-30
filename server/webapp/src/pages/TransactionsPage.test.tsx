@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { toast } from "@/components/ui/toast";
 import type { Transaction } from "@/lib/types";
 import { authStatus, bootstrap, type Call, deferred, mockServer, renderPage, stubMatchMedia } from "@/test/harness";
 import { SessionSync } from "@/hooks/useSession";
@@ -44,7 +45,7 @@ test("the register lists this month's rows under the server's summary strip", as
   const calls = serve();
   renderPage("/transactions", <TransactionsPage />);
 
-  expect(await screen.findByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ })).toBeTruthy();
   const strip = screen.getByRole("region", { name: "Register totals" });
   await waitFor(() => expect(within(strip).getByText("₹90,000")).toBeTruthy());
   expect(within(strip).getByText("₹340")).toBeTruthy();
@@ -59,13 +60,16 @@ test("picking a category from the row saves it on the transaction", async () => 
   const calls = serve({ "PATCH /api/v1/transactions/t-1": { transaction: row({ categoryId: "c-food" }) } });
   renderPage("/transactions", <TransactionsPage />);
 
-  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
-  fireEvent.click(screen.getAllByRole("button", { name: "Uncategorised" })[0]!);
+  const say = vi.spyOn(toast, "add");
+  await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ });
+  fireEvent.click(screen.getByRole("button", { name: "Uncategorised, category for Swiggy, 5 December 2026, −₹340" }));
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
 
   await waitFor(() => expect(calls.find((call) => call.method === "PATCH")).toEqual({
     method: "PATCH", path: "/api/v1/transactions/t-1", body: { categoryId: "c-food" },
   }));
+  // Long enough to reach Undo with the keyboard.
+  await waitFor(() => expect(say).toHaveBeenCalledWith(expect.objectContaining({ title: "Category updated", timeout: 10_000 })));
   expect(calls.some((call) => call.path.includes("/budget/plan"))).toBe(false);
 });
 
@@ -76,16 +80,76 @@ test("saving notes keeps an amount another device changed while the editor was o
   let amountCents = -340_00;
   const calls = serve({
     "GET /api/v1/transactions/search": () => ({ transactions: [row({ amountCents })], nextCursor: null, totals: { ...totals, spendingCents: -amountCents } }),
-    "PATCH /api/v1/transactions/t-1": { transaction: row({ amountCents: -500_00, notes: "Lunch" }) },
+    "PATCH /api/v1/transactions/t-1": ({ body }: Call) => (body as { expectedUpdatedAt: number }).expectedUpdatedAt === 2
+      ? { transaction: row({ amountCents: -500_00, notes: "Lunch", updatedAt: 3 }) }
+      : Response.json({ error: "Someone changed this.", code: "transaction_changed", transaction: row({ amountCents: -500_00, updatedAt: 2 }), changedBy: "Asha" }, { status: 409 }),
   });
   renderPage("/transactions", <><SessionSync /><TransactionsPage /></>);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit Swiggy,/ }));
   amountCents = -500_00;
   stream.dispatchEvent(new Event("ledger"));
   await within(screen.getByRole("region", { name: "Register totals" })).findByText("₹500");
   fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Lunch" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ notes: "Lunch" }));
+  await waitFor(() => expect(calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([
+    { notes: "Lunch", expectedUpdatedAt: 1 }, { notes: "Lunch", expectedUpdatedAt: 2 },
+  ]));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test.each([
+  ["row editor", /^Edit Swiggy,/, "72rem"], ["details", /^Transaction details for Swiggy,/, "40rem"],
+])("in the %s, a field someone else changed meanwhile asks whose to keep", async (_, open, width) => {
+  stubMatchMedia((query) => query === `(min-width: ${width})`);
+  const theirs = row({ amountCents: -500_00, notes: "Team lunch", updatedAt: 2 });
+  const calls = serve({
+    "PATCH /api/v1/transactions/t-1": ({ body }: Call) => (body as { expectedUpdatedAt: number }).expectedUpdatedAt === 2
+      ? { transaction: { ...theirs, amountCents: -400_00, updatedAt: 3 }, changeId: 5 }
+      : Response.json({ error: "Someone changed this.", code: "transaction_changed", transaction: theirs, changedBy: "Asha" }, { status: 409 }),
+  });
+  const bodies = () => calls.filter((call) => call.method === "PATCH").map((call) => call.body);
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: open }));
+  const amount = await screen.findByLabelText<HTMLInputElement>("Amount");
+  const change = () => {
+    fireEvent.change(amount, { target: { value: "400" } });
+    fireEvent.submit(amount.closest("form")!);
+  };
+  change();
+  const ask = () => screen.findByRole("alertdialog", { name: "Asha changed the amount to -₹500 while you were editing." });
+  // Closing the question keeps what was typed.
+  fireEvent.keyDown(await ask(), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(amount.value).toBe("400");
+
+  fireEvent.submit(amount.closest("form")!);
+  fireEvent.click(within(await ask()).getByRole("button", { name: "Save mine" }));
+  await waitFor(() => expect(bodies()).toEqual([1, 1, 2].map((expectedUpdatedAt) => ({ amountCents: -400_00, expectedUpdatedAt }))));
+  await waitFor(() => expect(screen.queryByLabelText("Amount")).toBeNull());
+});
+
+test.each([
+  ["row editor", /^Edit Swiggy,/, "72rem"], ["details", /^Transaction details for Swiggy,/, "40rem"],
+])("in the %s, Use that change loads the other version and later edits start from it", async (_, open, width) => {
+  stubMatchMedia((query) => query === `(min-width: ${width})`);
+  const theirs = row({ amountCents: -500_00, notes: "Team lunch", updatedAt: 2 });
+  const calls = serve({
+    "PATCH /api/v1/transactions/t-1": ({ body }: Call) => (body as { expectedUpdatedAt: number }).expectedUpdatedAt === 2
+      ? { transaction: theirs, changeId: 5 }
+      : Response.json({ error: "Someone changed this.", code: "transaction_changed", transaction: theirs, changedBy: "Asha" }, { status: 409 }),
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: open }));
+  const amount = await screen.findByLabelText<HTMLInputElement>("Amount");
+  fireEvent.change(amount, { target: { value: "400" } });
+  fireEvent.submit(amount.closest("form")!);
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Use that change" }));
+  await waitFor(() => expect(amount.value).toBe("500.00"));
+  const notes = screen.getByLabelText<HTMLInputElement>("Notes");
+  expect(notes.value).toBe("Team lunch");
+  fireEvent.change(notes, { target: { value: "Lunch" } });
+  fireEvent.submit(amount.closest("form")!);
+  await waitFor(() => expect(calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({ notes: "Lunch", expectedUpdatedAt: 2 }));
 });
 
 test("an account link scopes the register and shows its working balance", async () => {
@@ -108,8 +172,11 @@ test.each([false, true])("bulk categorisation excludes transfers on narrow and w
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
   expect(screen.getByText("1 selected")).toBeTruthy();
-  expect(screen.queryByRole("checkbox", { name: "Select Transfer" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+  expect(screen.getByText("1 transaction selected").getAttribute("role")).toBe("status");
+  // Its tick says that all are chosen, so its name stays.
+  expect(screen.getByRole("checkbox", { name: "Select all" }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.queryByRole("checkbox", { name: /^Select Transfer/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Category" }));
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   await waitFor(() => expect(calls.filter((call) => call.method !== "GET")).toEqual([
     { method: "POST", path: "/api/v1/transactions/bulk-update", body: { transactionIds: ["t-1"], patch: { categoryId: "c-food" } } },
@@ -134,7 +201,7 @@ test("a broken transaction link offers a retry without hiding the register", asy
   });
   renderPage("/transactions", <TransactionsPage />, "/transactions?transaction=t-1");
   const retry = await screen.findByRole("button", { name: "Retry transaction" });
-  expect(await screen.findByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ })).toBeTruthy();
   fireEvent.click(retry);
   expect(await screen.findByRole("dialog")).toBeTruthy();
 });
@@ -145,9 +212,9 @@ test("a rejected pending-to-cleared change explains the failure and keeps the ro
     "PATCH /api/v1/transactions/t-1": Response.json({ error: "Could not mark this entry cleared." }, { status: 422 }),
   });
   renderPage("/transactions", <TransactionsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Pending. Mark cleared" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Mark Swiggy cleared,/ }));
   expect(await screen.findByText("Could not mark this entry cleared.")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Pending. Mark cleared" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Mark Swiggy cleared,/ })).toBeTruthy();
 });
 
 test("loading the next page keeps the first page's totals and rows", async () => {
@@ -158,8 +225,8 @@ test("loading the next page keeps the first page's totals and rows", async () =>
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
-  expect(await screen.findByRole("button", { name: "Transaction details for Salary" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Transaction details for Swiggy" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Transaction details for Salary,/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Transaction details for Swiggy,/ })).toBeTruthy();
   expect(within(screen.getByRole("region", { name: "Register totals" })).getByText("₹340")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   expect(calls.filter((c) => c.path.includes("totals=register"))).toHaveLength(1);
@@ -174,11 +241,11 @@ test("a delayed refresh after saving one row preserves the next row's draft and 
     "PATCH /api/v1/transactions/t-1": { transaction: row({ notes: "Lunch" }) },
   });
   renderPage("/transactions", <TransactionsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit Swiggy,/ }));
   fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Lunch" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(reads).toBe(2));
-  fireEvent.click(screen.getByRole("button", { name: "Edit Salary" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Edit Salary,/ }));
   const notes = screen.getByLabelText("Notes");
   notes.focus();
   fireEvent.change(notes, { target: { value: "Unfinished" } });
@@ -198,7 +265,7 @@ test("a failed bulk categorisation keeps the rows selected for a retry", async (
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
   const apply = async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+    fireEvent.click(screen.getByRole("button", { name: "Category" }));
     fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   };
   await apply();
@@ -222,7 +289,7 @@ test("a selected row deleted elsewhere leaves the selection, so the retry succee
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
   const apply = async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+    fireEvent.click(screen.getByRole("button", { name: "Category" }));
     fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   };
   await apply();
@@ -238,7 +305,7 @@ test("a complete custom range starts loading while bootstrap is pending", async 
   renderPage("/transactions", <TransactionsPage />, "/transactions?range=custom&start=2026-11-02&end=2026-11-03");
   await waitFor(() => expect(calls.some(c => c.path.includes("startDate=2026-11-02&endDate=2026-11-03"))).toBe(true));
   boot.resolve(bootstrap);
-  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ });
   expect(calls.filter(c => c.path.includes("transactions/search"))).toHaveLength(1);
 });
 
@@ -258,7 +325,7 @@ test("typing debounces Activity search and cancels the superseded GET", async ()
   fireEvent.change(search, { target: { value: "co" } });
   fireEvent.change(search, { target: { value: "coffee" } });
   expect(first?.aborted).toBe(false);
-  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ });
   expect(first?.aborted).toBe(true);
   expect(calls.filter(c => c.path.includes("transactions/search"))).toHaveLength(2);
   pending.resolve({ transactions: [], nextCursor: null });
@@ -273,10 +340,10 @@ test("a save closes the editor on the confirmed row and the totals follow when t
     "PATCH /api/v1/transactions/t-1": () => { saved = true; return { transaction: row({ amountCents: -500_00 }) }; },
   });
   renderPage("/transactions", <TransactionsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit Swiggy" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit Swiggy,/ }));
   fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  const shown = await screen.findByRole("button", { name: "Edit Swiggy" });
+  const shown = await screen.findByRole("button", { name: /^Edit Swiggy,/ });
   expect(shown.closest("[data-row-id]")?.textContent).toContain("500");
   const strip = within(screen.getByRole("region", { name: "Register totals" }));
   expect(strip.getByText("₹340")).toBeTruthy();
@@ -286,7 +353,7 @@ test("a save closes the editor on the confirmed row and the totals follow when t
 });
 
 test.each([
-  ["row editor", "Edit Swiggy", "72rem"], ["details", "Transaction details for Swiggy", "40rem"],
+  ["row editor", /^Edit Swiggy,/, "72rem"], ["details", /^Transaction details for Swiggy,/, "40rem"],
 ])("a new amount in the %s stays spending, and a refused save keeps the draft and says why", async (_, open, width) => {
   stubMatchMedia(query => query === `(min-width: ${width})`);
   const calls = serve({ "PATCH /api/v1/transactions/t-1": Response.json({ error: "The month is closed." }, { status: 422 }) });
@@ -297,7 +364,7 @@ test.each([
   fireEvent.submit(amount.closest("form")!);
   expect((await screen.findByRole("alert")).textContent).toBe("The month is closed.");
   expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("400");
-  expect(calls.filter(c => c.method === "PATCH").map(c => c.body)).toEqual([{ amountCents: -400_00 }]);
+  expect(calls.filter(c => c.method === "PATCH").map(c => c.body)).toEqual([{ amountCents: -400_00, expectedUpdatedAt: 1 }]);
 });
 
 test("when only one batch of a bulk edit saves, the rest stay selected", async () => {
@@ -309,7 +376,7 @@ test("when only one batch of a bulk edit saves, the rest stay selected", async (
   });
   renderPage("/transactions", <TransactionsPage />);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
-  fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+  fireEvent.click(screen.getByRole("button", { name: "Category" }));
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   await screen.findByText(`Categorised ${BULK_UPDATE_MAX} of ${BULK_UPDATE_MAX + 1} transactions. Retry the remaining selection.`);
   expect(screen.getByText("1 selected")).toBeTruthy();
@@ -318,7 +385,7 @@ test("when only one batch of a bulk edit saves, the rest stay selected", async (
 test("the filters leave a category out and offer archived accounts last", async () => {
   const calls = serve({ "GET /api/v1/accounts": { accounts: [{ ...bootstrap.accounts[0]!, id: "a-old", name: "Old bank", archived: true, sortOrder: -1 }, ...bootstrap.accounts] } });
   renderPage("/transactions", <TransactionsPage />, "/transactions?range=all");
-  await screen.findByRole("button", { name: "Transaction details for Swiggy" });
+  await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ });
   fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
   fireEvent.click(await screen.findByRole("button", { name: "Except category: Any" }));
   fireEvent.click(await screen.findByRole("checkbox", { name: /Dining out/ }));
@@ -351,8 +418,226 @@ test("Undo is offered after categorising several transactions and after deleting
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^Delete/ }));
   await undo("Transaction deleted");
   fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
-  fireEvent.click(screen.getByRole("button", { name: "Categorise" }));
+  fireEvent.click(screen.getByRole("button", { name: "Category" }));
   fireEvent.click(await screen.findByRole("option", { name: /Dining out/ }));
   await undo("Set 1 transaction to Dining out");
   expect(calls.filter((call) => call.path === "/api/v1/changes/undo").map((call) => call.body)).toEqual([{ id: 8 }, { id: 7 }]);
+});
+
+test("Invested and refunds are named in the totals", async () => {
+  serve({ "GET /api/v1/transactions/search": { transactions: rows, nextCursor: null, totals: { ...totals, investingCents: 15_000_00, refundsCents: 40_00 } } });
+  renderPage("/transactions", <TransactionsPage />);
+  const strip = await screen.findByRole("region", { name: "Register totals" });
+  expect((await within(strip).findByText("Invested")).parentElement!.textContent).toContain("₹15,000");
+  expect(within(strip).getByText("Net spending")).toBeTruthy();
+});
+
+test("empty dates say which dates, and offer the rest", async () => {
+  const calls = serve({ "GET /api/v1/transactions/search": { transactions: [], nextCursor: null, totals: { ...totals, entryCount: 0 } } });
+  renderPage("/transactions", <TransactionsPage />, "/transactions?range=custom&start=2020-01-01&end=2020-01-31");
+  expect(await screen.findByText(/^No transactions between .*2020 and .*2020\.$/)).toBeTruthy();
+  expect(screen.queryByText("No transactions yet.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show all dates" }));
+  await waitFor(() => expect(calls.some((call) => call.path.includes("startDate=1900-01-01"))).toBe(true));
+  expect(await screen.findByText("No transactions yet.")).toBeTruthy();
+});
+
+test("bad dates in a link are left out, and the page says so", async () => {
+  serve();
+  renderPage("/transactions", <TransactionsPage />, "/transactions?range=fortnight&start=2026-02-31");
+  expect(await screen.findByText(/dates in this link are not valid/)).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ })).toBeTruthy();
+});
+
+test("deleting a bill's payment says before and after that the bill is due again", async () => {
+  const paid = { ...rows[0], recurrenceId: "b-rent" };
+  const dueAgain = [{ billId: "b-rent", name: "Rent", dueDate: "2026-12-01" }];
+  serve({
+    "GET /api/v1/transactions/search": { transactions: [paid], nextCursor: null, totals },
+    "GET /api/v1/transactions/t-1": { transaction: paid, addedBy: null },
+    "GET /api/v1/transactions/t-1/delete-preview": { removedIds: ["t-1"], dueAgain },
+    "DELETE /api/v1/transactions/t-1": { deleted: true, id: "t-1", removedIds: ["t-1"], changeId: 8, dueAgain },
+  });
+  renderPage("/transactions", <TransactionsPage />, "/transactions?transaction=t-1");
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  const question = await screen.findByRole("alertdialog");
+  await waitFor(() => expect(question.textContent).toContain("Rent will be due again on 1 Dec 2026. You can undo this"));
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText("Transaction deleted. Rent is due again on 1 Dec 2026.")).toBeTruthy();
+});
+
+test("the delete question names the entry", async () => {
+  serve();
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  const question = await screen.findByRole("alertdialog", { name: "Delete Swiggy (₹340.00)?" });
+  expect(question.textContent).toContain("You can undo this right away, or later in History.");
+});
+
+test("a row deleted elsewhere while it is edited says so", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  let stream!: EventTarget;
+  vi.stubGlobal("EventSource", class extends EventTarget { constructor() { super(); stream = this; } close() {} });
+  let left = rows;
+  serve({
+    "GET /api/v1/transactions/search": () => ({ transactions: left, nextCursor: null, totals }),
+    "GET /api/v1/transactions/t-1": () => Response.json({ error: "This transaction was deleted. You can restore it in History.", code: "transaction_not_found" }, { status: 404 }),
+  });
+  renderPage("/transactions", <><SessionSync /><TransactionsPage /></>);
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit Swiggy,/ }));
+  await screen.findByRole("row", { name: "Editing Swiggy" });
+  left = [rows[1]!];
+  stream.dispatchEvent(new MessageEvent("ledger", { data: "null" }));
+  expect(await screen.findByText("This transaction was deleted. You can restore it in History.")).toBeTruthy();
+  expect(screen.queryByRole("row", { name: "Editing Swiggy" })).toBeNull();
+});
+
+test.each([["list", "40rem"], ["table", "72rem"]])("in the %s, rows that share a payee have no two buttons with one name", async (_, width) => {
+  stubMatchMedia((query) => query === `(min-width: ${width})`);
+  const pending = { cleared: false };
+  serve({ "GET /api/v1/transactions/search": { transactions: [row(pending), row({ ...pending, id: "t-3", amountCents: -120_00 })], nextCursor: null, totals } });
+  renderPage("/transactions", <TransactionsPage />);
+  await screen.findAllByRole("button", { name: /^Mark Swiggy cleared,/ });
+  const names = [...document.querySelectorAll('button[aria-label*="Swiggy"], [role="checkbox"][aria-label*="Swiggy"]')].map((control) => control.getAttribute("aria-label"));
+  expect(names).toHaveLength(8);
+  expect(new Set(names).size).toBe(8);
+});
+
+const checked = { reconciledAt: Date.parse("2026-12-05T06:00:00Z") };
+const refusal = () => Response.json({ error: "Already reconciled", code: "entry_reconciled", details: checked, ...checked }, { status: 409 });
+
+test("an entry in a checked balance carries a named lock, and changing its amount asks first", async () => {
+  stubMatchMedia((query) => query === "(min-width: 72rem)");
+  const calls = serve({
+    "GET /api/v1/transactions/search": { transactions: [row(checked)], nextCursor: null, totals },
+    "PATCH /api/v1/transactions/t-1": ({ body }: Call) => (body as { changeReconciled?: boolean }).changeReconciled
+      ? { transaction: row({ amountCents: -400_00 }), changeId: 5 } : refusal(),
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  expect(await screen.findByRole("img", { name: /^Balance checked on .*5 Dec/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Edit Swiggy,/ }));
+  fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "400" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  const cancelled = within(await screen.findByRole("alertdialog"));
+  expect(cancelled.getByText(/^You checked a balance that includes this entry on .*5 Dec.*that balance will be wrong\.$/)).toBeTruthy();
+  fireEvent.click(cancelled.getByRole("button", { name: "Cancel" }));
+  await screen.findByText("Nothing was changed.");
+  expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Go ahead" }));
+  await waitFor(() => expect(calls.filter((call) => call.method === "PATCH").at(-1)?.body).toMatchObject({ amountCents: -400_00, changeReconciled: true }));
+});
+
+test("deleting an entry in a checked balance asks, then sends the answer", async () => {
+  const calls = serve({
+    "GET /api/v1/transactions/search": { transactions: [row(checked)], nextCursor: null, totals },
+    "GET /api/v1/transactions/t-1/delete-preview": { dueAgain: [] },
+    "DELETE /api/v1/transactions/t-1": ({ path }: Call) => path.endsWith("?changeReconciled=true")
+      ? { deleted: true, id: "t-1", removedIds: ["t-1"], changeId: 6 } : refusal(),
+  });
+  renderPage("/transactions", <TransactionsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Transaction details for Swiggy,/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^Delete/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Go ahead" }));
+  await waitFor(() => expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
+    "/api/v1/transactions/t-1", "/api/v1/transactions/t-1?changeReconciled=true",
+  ]));
+});
+
+async function openMore(item: string) {
+  fireEvent.click(await screen.findByRole("button", { name: "More…" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+}
+
+test("a selection can be marked cleared or pending", async () => {
+  const calls = serve({
+    "POST /api/v1/transactions/bulk-update": { transactions: [], changedCount: 2, changeId: 7 },
+  });
+  const say = vi.spyOn(toast, "add");
+  renderPage("/transactions", <TransactionsPage />);
+  const pick = async () => fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  const said = async (title: string) => {
+    await waitFor(() => expect(say).toHaveBeenCalledWith(expect.objectContaining({ title })));
+    await waitFor(() => expect(screen.queryByText("2 selected")).toBeNull());
+  };
+  await pick();
+  fireEvent.click(screen.getByRole("button", { name: "Mark cleared" }));
+  await said("Marked 2 transactions cleared");
+
+  await pick();
+  await openMore("Mark pending");
+  await said("Marked 2 transactions pending");
+  expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual(
+    [{ cleared: true }, { cleared: false }].map((patch) => ({ transactionIds: ["t-1", "t-2"], patch })));
+});
+
+test("a selection can be given a payee or moved to an open account", async () => {
+  const closed = { ...bootstrap.accounts[1]!, id: "a-old", name: "Old wallet", archived: true };
+  const calls = serve({
+    "GET /api/v1/accounts": { accounts: [...bootstrap.accounts, closed] },
+    "POST /api/v1/transactions/bulk-update": { transactions: [], changedCount: 2, changeId: 7 },
+  });
+  const say = vi.spyOn(toast, "add");
+  renderPage("/transactions", <TransactionsPage />);
+  const pick = async () => fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  const said = (title: string) => waitFor(() => expect(say).toHaveBeenCalledWith(expect.objectContaining({ title })));
+  await pick();
+  await openMore("Change payee");
+  const payee = await screen.findByLabelText("Payee");
+  fireEvent.change(payee, { target: { value: "Zomato" } });
+  fireEvent.submit(payee.closest("form")!);
+  await said("Changed the payee of 2 transactions to Zomato");
+
+  await pick();
+  await openMore("Move account");
+  fireEvent.click(await screen.findByLabelText("To account"));
+  await screen.findByRole("option", { name: "Amex" });
+  expect(screen.queryByRole("option", { name: "Old wallet" })).toBeNull();
+  const option = screen.getByRole("option", { name: "Amex" });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+  fireEvent.click(await screen.findByRole("button", { name: "Move" }));
+  await said("Moved 2 transactions to Amex");
+
+  expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual(
+    [{ payeeName: "Zomato" }, { accountId: "a-card" }].map((patch) => ({ transactionIds: ["t-1", "t-2"], patch })));
+});
+
+test("deleting a selection deletes the rows that were selected, asks once about a checked balance, and keeps them selected when refused", async () => {
+  let stream!: EventTarget;
+  vi.stubGlobal("EventSource", class extends EventTarget { constructor() { super(); stream = this; } close() {} });
+  let listed = rows;
+  let refuse = true;
+  const calls = serve({
+    "GET /api/v1/transactions/search": () => ({ transactions: listed, nextCursor: null, totals }),
+    "POST /api/v1/transactions/bulk-delete": ({ body }: Call) => refuse ? Response.json({ error: "The month is closed." }, { status: 422 })
+      : (body as { changeReconciled?: boolean }).changeReconciled
+        ? { deletedCount: 2, removedIds: ["t-1", "t-2"], changeId: 9, dueAgain: [{ billId: "b-rent", name: "Rent", dueDate: "2026-12-01" }] } : refusal(),
+  });
+  renderPage("/transactions", <><SessionSync /><TransactionsPage /></>);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select all" }));
+  await openMore("Delete selected");
+  const question = await screen.findByRole("alertdialog", { name: "Delete 2 selected transactions?" });
+  expect(question.textContent).toContain("You can undo this in History.");
+
+  // One row arrives and one leaves while the question is open. The number asked about is the number sent.
+  listed = [rows[1]!, row({ id: "t-3", payeeName: "Uber" })];
+  stream.dispatchEvent(new MessageEvent("ledger", { data: "null" }));
+  await screen.findAllByText("Uber");
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  expect((await within(question).findByRole("alert")).textContent).toBe("The month is closed.");
+
+  refuse = false;
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await screen.findByText(/^You checked a balance that includes some of these entries on/);
+  fireEvent.click(screen.getByRole("button", { name: "Go ahead" }));
+  expect(await screen.findByText("Deleted 2 transactions. Rent is due again on 1 Dec 2026.")).toBeTruthy();
+  const transactionIds = ["t-1", "t-2"];
+  expect(calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([
+    { transactionIds }, { transactionIds }, { transactionIds, changeReconciled: true },
+  ]);
 });

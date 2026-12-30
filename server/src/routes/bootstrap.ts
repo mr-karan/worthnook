@@ -6,11 +6,13 @@ import { z } from "zod";
 import { withBalances } from "../accounts/balances.ts";
 import type { AppEnv } from "../app.ts";
 import { readOwner, type User } from "../auth/owner.ts";
+import { canonicalCreditCardPaymentCategoryId } from "../canonical_ids.ts";
 import { planAndBills } from "../bills/summary.ts";
 import { accounts, bootstrapReceipts, categories, categoryGroups, settings as ledgerSettings } from "../db/schema.ts";
 import { householdToday, readSettings, SETTINGS_ID } from "../ledger/settings.ts";
 import { ownerConfig } from "../server_settings.ts";
 import { monthContaining } from "../month.ts";
+import { withAuthors } from "../transactions/authors.ts";
 import { searchTransactions } from "../transactions/search.ts";
 import { monthField } from "./_fields.ts";
 import { operation } from "./operation.ts";
@@ -42,6 +44,8 @@ function bootstrap(db: Db, aiEnabled: boolean, user?: User, requested?: string) 
   const today = householdToday(db);
   const month = requested ?? monthContaining(today, settings.salaryDay);
   const { budget, bills } = planAndBills(db, month, today);
+  const listCategories = (hidden: boolean) => db.select().from(categories).where(eq(categories.hidden, hidden))
+    .orderBy(asc(categories.sortOrder), asc(categories.name)).all();
   const openAccounts = db.select().from(accounts).where(eq(accounts.archived, false))
     .orderBy(asc(accounts.sortOrder), asc(accounts.createdAt)).all();
   return {
@@ -51,13 +55,17 @@ function bootstrap(db: Db, aiEnabled: boolean, user?: User, requested?: string) 
     today,
     month,
     period: budget.period,
-    accounts: withBalances(db, openAccounts),
+    accounts: withBalances(db, openAccounts, today),
+    // Which card each payment category pays. Apps with only the plan never see this reply.
+    cardCategories: Object.fromEntries(openAccounts.filter(row => row.kind === "credit_card")
+      .map(row => [canonicalCreditCardPaymentCategoryId(row.id), row.id])),
     categoryGroups: db.select().from(categoryGroups).orderBy(asc(categoryGroups.sortOrder), asc(categoryGroups.name)).all(),
-    categories: db.select().from(categories).where(eq(categories.hidden, false))
-      .orderBy(asc(categories.sortOrder), asc(categories.name)).all(),
+    categories: listCategories(false),
+    // For the names of past entries. Nothing new should be filed under them.
+    hiddenCategories: listCategories(true),
     budget,
     bills,
-    recentTransactions: searchTransactions(db, { limit: String(RECENT_TRANSACTIONS) }).transactions,
+    recentTransactions: withAuthors(db, searchTransactions(db, { limit: String(RECENT_TRANSACTIONS) }).transactions),
   };
 }
 

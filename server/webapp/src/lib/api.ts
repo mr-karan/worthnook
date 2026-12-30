@@ -1,5 +1,6 @@
 // Same-origin /api/v1/* transport. Auth is the HttpOnly session cookie, so script never holds a credential.
 
+import { fullDate } from "./dates";
 import { setReachable } from "./reach";
 
 export const UNAUTHORIZED_EVENT = "worthnook:unauthorized";
@@ -30,15 +31,11 @@ const ISSUE_SENTENCES: ReadonlyArray<[RegExp, (match: RegExpExecArray) => string
   [/^Too small: expected string to have >=(\d+) characters?/, (m) => `Use ${m[1]} characters or more.`],
   [/^Too big: expected number/, () => "This number is too large."],
   [/^Too small: expected number/, () => "This number is too small."],
-  [/^must be on or before (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or before ${spokenDate(m[1])}.`],
-  [/^must be on or after (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or after ${spokenDate(m[1])}.`],
-  [/^must be a valid YYYY-MM-DD date$/, () => "Use a real date as YYYY-MM-DD."],
+  [/^startDate must be on or before endDate$/, () => "Choose an end date on or after the start date."],
+  [/^must be on or before (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or before ${fullDate(m[1]!)}.`],
+  [/^must be on or after (\d{4}-\d{2}-\d{2})$/, (m) => `Use a date on or after ${fullDate(m[1]!)}.`],
+  [/^must be a valid YYYY-MM-DD date$/, () => "This date does not exist."],
 ];
-
-/** "21 Oct 2027" for a YYYY-MM-DD date, in UTC so the civil date never shifts. */
-function spokenDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-}
 
 function issueSentence(message: string): string {
   for (const [pattern, sentence] of ISSUE_SENTENCES) {
@@ -95,7 +92,21 @@ async function errorFrom(res: Response): Promise<ApiError> {
   } catch {
     /* non-JSON error body */
   }
-  return new ApiError(detail || `Request failed (${res.status})`, res.status, body);
+  const error = new ApiError(detail || `Request failed (${res.status})`, res.status, body);
+  // The server's own text names request keys and row IDs, for programs. A person gets the sentence alone.
+  const issues = [...new Set(validationIssues(error).map((issue) => issue.message))];
+  if (issues.length > 0) error.message = issues.join(" ");
+  else if (detail === "startDate must be on or before endDate") error.message = "Choose an end date on or after the start date.";
+  else if (body?.code === "projection_invalid" && ROW_PATH.test(detail)) error.message = brokenRuleText(detail);
+  return error;
+}
+
+const ROW_PATH = /^(categories|budgets|category_targets|accounts|transactions|transfer|recurrences|payee_categories)[/ ]/;
+
+function brokenRuleText(reason: string): string {
+  if (/categoryId references missing/.test(reason)) return "That category was deleted. Choose another.";
+  if (/ccountId references missing/.test(reason)) return "That account was deleted. Choose another.";
+  return "This change does not fit the rest of your ledger, so it was not saved. Check the dates and amounts.";
 }
 
 // A phone that lost its way home gets no refusal, only silence.
@@ -118,7 +129,7 @@ async function exchange<T>(path: string, init: RequestInit, read: (res: Response
   init.signal?.addEventListener("abort", stop);
   const unreachable = () => {
     setReachable(false);
-    return new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Could not confirm the change. Check before trying again.", 0);
+    return new ApiError(method === "GET" ? "Could not reach the server. Try again." : "Can’t reach the server, so this may not have been saved. When it is back, check before you try again.", 0);
   };
   try {
     let res: Response;

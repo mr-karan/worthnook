@@ -22,6 +22,7 @@ If port 8787 is taken, add `WORTHNOOK_HOST_PORT=8790` to a file named `.env` bes
 
 ```sh
 docker run -d --name worthnook --restart unless-stopped \
+  --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:8787:8787 \
   -v worthnook-data:/data \
   ghcr.io/mr-karan/worthnook:{{version}}
@@ -137,7 +138,12 @@ The server updates the database when it starts. With `docker run`, use `docker r
 
 ## Go back to an older version
 
-Database updates can't be undone. Put the old version in `docker-compose.yml` and [restore](#restore) the backup you made before the update. You lose everything logged since. Version 0.3.0 can't open a 0.2.0 ledger.
+Read the [release notes](https://github.com/mr-karan/worthnook/releases) of every version you are going back past. Put the old version in `docker-compose.yml`, then:
+
+- If they all say you can start the old version again, run `docker compose up -d --wait`. You keep what you logged since.
+- If any says to restore a backup, [restore](#restore) the one you made before the update. You lose everything logged since.
+
+Versions after 0.15.0 refuse to start on a ledger that a later version has updated. Version 0.3.0 can't open a 0.2.0 ledger.
 
 ## Uninstall
 
@@ -151,13 +157,19 @@ With `docker run`, use `docker rm -f worthnook`, then `docker volume rm worthnoo
 
 ## Reset a lost password
 
-Run this, type the new password and press Enter. Nothing shows as you type. It signs out every device.
+Run this and type the new password twice. Nothing shows as you type. It signs that person out on every device.
 
 ```sh
-read -rs PW && printf '%s\n' "$PW" | docker compose exec -T worthnook bun run user:passwd --password-stdin; unset PW
+docker compose exec worthnook bun run user:passwd
 ```
 
-This resets the owner. For anyone else, add their username after `user:passwd`.
+With `docker run`:
+
+```sh
+docker exec -it worthnook bun run user:passwd
+```
+
+This resets the owner. For anyone else, or if there are several owners, add the username after `user:passwd`. To list everyone's username, run `user:status` the same way.
 
 ## Settings
 
@@ -165,7 +177,7 @@ You choose the currency when you create your login. An owner changes the rest in
 
 | Page | What you can set |
 | --- | --- |
-| **Ledger** | Time zone, the day the month starts, and how often to back up. The currency too, until you add an account. |
+| **General** | Time zone, the day the month starts, and how often to back up. The currency too, until you add an account. |
 | **Assistant** | The provider's address and key, the models, and limits. **Save and test** checks that both models answer. |
 | **Alerts** | The Telegram bot that sends [alerts](bills.md#use-telegram-as-well) |
 

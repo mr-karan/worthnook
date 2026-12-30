@@ -4,32 +4,33 @@ import { CalendarDays, ChevronDown, Plus, Search, SlidersHorizontal } from "luci
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { DateField } from "@/components/DateField";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { isIsoDate } from "@/lib/dates";
+import { fullDate } from "@/lib/dates";
+import { formatOpenRange } from "../overview/periodDates";
 import { MONEY_FLOW_LABELS, MONEY_FLOW_ORDER, RANGE_OPTIONS, STATUS_LABELS, STATUS_ORDER, TRANSACTION_TYPES, TYPE_LABELS, type CatGroup, type MoneyFlow, type RangeKey, type TransactionStatus, type TransactionType } from "./filters";
 import { FilterPicker, isDimensionSet, type Choice, type FilterDimension } from "./FilterPicker";
 
 export interface FilterState {
   rangeKey: RangeKey; customStart: string; customEnd: string;
   accountIds: string[]; categoryIds: string[]; exceptCategoryIds: string[]; payeeNames: string[];
-  tags: string[]; exceptTags: string[];
+  tags: string[]; exceptTags: string[]; createdBy: string[];
   statuses: TransactionStatus[]; types: TransactionType[];
   moneyFlow: MoneyFlow; uncategorizedOnly: boolean; search: string;
 }
 
 export interface FilterControlsProps extends FilterState {
-  accounts: Choice[]; categoryGroups: CatGroup[]; payees: Choice[]; tagChoices: Choice[];
+  accounts: Choice[]; categoryGroups: CatGroup[]; payees: Choice[]; tagChoices: Choice[]; people: Choice[];
   uncategorizedCount: number; layout: "bar" | "mobile";
   onRange: (key: RangeKey) => void; onCustom: (which: "start" | "end", value: string) => void;
   onAccounts: (ids: string[]) => void; onCategories: (ids: string[]) => void; onExceptCategories: (ids: string[]) => void;
   onPayees: (names: string[]) => void; onPayeeSearch?: (query: string) => void; onStatuses: (statuses: TransactionStatus[]) => void;
-  onTypes: (types: TransactionType[]) => void; onTags: (tags: string[]) => void; onExceptTags: (tags: string[]) => void;
+  onTypes: (types: TransactionType[]) => void; onTags: (tags: string[]) => void; onExceptTags: (tags: string[]) => void; onCreatedBy: (ids: string[]) => void;
   onMoneyFlow: (flow: MoneyFlow) => void; onToggleUncategorized: () => void; onSearch: (value: string) => void;
   onClearCriteria: () => void;
 }
@@ -50,6 +51,8 @@ function pickerDimensions(props: FilterControlsProps): FilterDimension[] {
       { key: "tag", label: "Tag", choices: tagChoices, selected: tags, onChange: onTags, mode: "multi" as const },
       { key: "exceptTag", label: "Except tag", choices: tagChoices, selected: exceptTags, onChange: onExceptTags, mode: "multi" as const },
     ] : []),
+    ...(props.people.length > 1 || props.createdBy.length > 0
+      ? [{ key: "createdBy", label: "Logged by", choices: props.people, selected: props.createdBy, onChange: props.onCreatedBy, mode: "multi" as const }] : []),
     { key: "status", label: "Status", choices: STATUS_CHOICES, selected: statuses, onChange: (next) => onStatuses(next as TransactionStatus[]), mode: "multi" },
     { key: "type", label: "Type", choices: TYPE_CHOICES, selected: types, onChange: (next) => onTypes(next as TransactionType[]), mode: "multi" },
     { key: "flow", label: "Money flow", choices: MONEY_FLOW_CHOICES, selected: [moneyFlow], onChange: (next) => onMoneyFlow((next[0] ?? "all") as MoneyFlow), mode: "single", emptyValue: "all" },
@@ -66,37 +69,25 @@ function useReturnFocus(open: boolean, trigger: RefObject<HTMLButtonElement | nu
 }
 
 function periodLabel(rangeKey: RangeKey, customStart: string, customEnd: string): string {
-  if (rangeKey === "custom" && (customStart || customEnd)) return customStart && customEnd ? `${customStart} → ${customEnd}` : customStart ? `From ${customStart}` : `Until ${customEnd}`;
+  if (rangeKey === "custom" && (customStart || customEnd)) return formatOpenRange(customStart, customEnd);
   return RANGE_OPTIONS.find((option) => option.key === rangeKey)?.label ?? "This month";
 }
 
-function IsoDateInput({ label, value, min, max, onValueChange }: { label: string; value: string; min?: string; max?: string; onValueChange: (value: string) => void }) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => { setDraft(value); }, [value]);
-  const trimmed = draft.trim();
-  const error = trimmed === "" || (isIsoDate(trimmed) && (!min || trimmed >= min) && (!max || trimmed <= max))
-    ? null
-    : !isIsoDate(trimmed) ? "Use YYYY-MM-DD." : min && trimmed < min ? `On or after ${min}.` : `On or before ${max}.`;
+function RangeDate({ label, value, min, max, onValueChange }: { label: string; value: string; min?: string; max?: string; onValueChange: (value: string) => void }) {
+  const [error, setError] = useState<string | null>(null);
   const id = `filter-date-${label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        type="date"
-        className="tabular-nums"
-        min={min}
-        max={max}
-        value={draft}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          const next = e.target.value.trim();
-          if (next === "" || (isIsoDate(next) && (!min || next >= min) && (!max || next <= max))) onValueChange(next);
-        }}
-      />
-      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
+      <DateField id={id} value={value} error={error} onValueChange={(next, settled) => {
+        // Each change searches again, so wait until the date is finished.
+        if (!settled) return setError(null);
+        const problem = !next ? null
+          : min && next < min ? `Choose ${fullDate(min)} or later.`
+            : max && next > max ? `Choose ${fullDate(max)} or earlier.` : null;
+        setError(problem);
+        if (!problem && next !== value) onValueChange(next);
+      }} />
     </Field>
   );
 }
@@ -104,8 +95,8 @@ function IsoDateInput({ label, value, min, max, onValueChange }: { label: string
 function CustomDates({ customStart, customEnd, onCustom }: Pick<FilterControlsProps, "customStart" | "customEnd" | "onCustom">) {
   return (
     <div className="flex flex-wrap gap-3">
-      <IsoDateInput label="Start date" value={customStart} max={customEnd || undefined} onValueChange={(value) => onCustom("start", value)} />
-      <IsoDateInput label="End date" value={customEnd} min={customStart || undefined} onValueChange={(value) => onCustom("end", value)} />
+      <div className="w-40"><RangeDate label="Start date" value={customStart} max={customEnd || undefined} onValueChange={(value) => onCustom("start", value)} /></div>
+      <div className="w-40"><RangeDate label="End date" value={customEnd} min={customStart || undefined} onValueChange={(value) => onCustom("end", value)} /></div>
     </div>
   );
 }
@@ -114,6 +105,15 @@ function PeriodControl({ rangeKey, customStart, customEnd, onRange, onCustom }: 
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  // Arrow keys only move through the list. Space, Enter or a click chooses.
+  const [reading, setReading] = useState<RangeKey | null>(null);
+  const arrow = useRef(false);
+  useEffect(() => { if (open) setReading(null); }, [open]);
+  const choose = (key: RangeKey) => {
+    setReading(null);
+    if (key !== rangeKey) onRange(key);
+    if (key !== "custom") setOpen(false);
+  };
   useReturnFocus(open, trigger);
   useEffect(() => { if (open) list.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus(); }, [open]);
   return (
@@ -128,15 +128,22 @@ function PeriodControl({ rangeKey, customStart, customEnd, onRange, onCustom }: 
         <ChevronDown data-icon="inline-end" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        <div ref={list}>
+        <div ref={list}
+          onKeyDownCapture={(event) => {
+            arrow.current = event.key.startsWith("Arrow");
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.stopPropagation();
+            choose(reading ?? rangeKey);
+          }}
+          onPointerDownCapture={() => { arrow.current = false; }}>
           <RadioGroup
             className="flex flex-col"
             aria-label="Period"
-            value={rangeKey}
+            value={reading ?? rangeKey}
             onValueChange={(value) => {
-              if (typeof value !== "string") return;
-              onRange(value as RangeKey);
-              if (value !== "custom") setOpen(false);
+              if (arrow.current) setReading(value as RangeKey);
+              else choose(value as RangeKey);
             }}
           >
             {RANGE_OPTIONS.map((option) => (
@@ -294,7 +301,7 @@ export function FilterControls(props: FilterControlsProps) {
                 {" "}
                 <Badge variant="secondary" className="tabular-nums">
                   {criteriaCount}
-                  <span className="sr-only"> criteria active</span>
+                  <span className="sr-only"> active</span>
                 </Badge>
               </>
             ) : null}

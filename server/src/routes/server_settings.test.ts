@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { sendNewAlerts } from "../alerts/send.ts";
 import { createApp } from "../app.ts";
+import type { BackupStatus } from "../backup/scheduler.ts";
 import * as schema from "../db/schema.ts";
 import { migratedTestDb } from "../db/test_database.ts";
 import { log } from "../log.ts";
@@ -123,8 +124,13 @@ test("saving turns the assistant on and off at once, for the app and for agents"
   };
   expect(await get()).toMatchObject({ ready: false, apiKey: "none" });
   expect([await on(), await tools()]).toEqual([false, false]);
-  await save({ apiKey: OWN_KEY });
+  // The switch is off until there is a key, and cannot be on without one.
+  expect((await get()).enabled).toBe(false);
+  expect((await save({ enabled: true })).status).toBe(422);
+  await save({ enabled: true, apiKey: OWN_KEY });
   expect([await on(), await tools()]).toEqual([true, true]);
+  expect((await save({ apiKey: null })).body).toMatchObject({ enabled: false, apiKey: "none" });
+  await save({ enabled: true, apiKey: OWN_KEY });
   await save({ enabled: false });
   expect([await on(), await tools()]).toEqual([false, false]);
   expect((await send(app, "POST", "/api/v1/ai/ask", { messages: [{ role: "user", content: "x" }] }, auth)).status).toBe(503);
@@ -254,6 +260,25 @@ test("a new backup schedule takes effect at once", async () => {
     expect((await send(app, "PUT", path + "/backups", body, auth)).status).toBe(400);
   }
   expect(changed).toBe(1);
+});
+
+test("a failed backup shows in Settings and is sent once as an alert, until one works", async () => {
+  const sent = telegram();
+  const db = migratedTestDb();
+  const config = testConfig({ requireAuth: true, telegram: { botToken: TOKEN, chatId: "7" } });
+  const backupStatus: BackupStatus = { failure: { at: 5, reason: "The server's disk is full." } };
+  const app = createApp({ db, config, backupStatus });
+  const auth = bearer((await send(app, "POST", "/api/v1/auth/setup", { username: "owner", password: "fixture passphrase" })).body.token);
+  expect((await send(app, "GET", path, undefined, auth)).body.backups.failure).toEqual(backupStatus.failure);
+  const alerts = () => backupStatus.failure ? [{ id: "backup:failed", text: "Backups failed." }] : [];
+  const noon = new Date("2026-12-06T12:00:00Z");
+  await sendNewAlerts(db, config, noon, alerts());
+  await sendNewAlerts(db, config, noon, alerts());
+  expect(sent).toHaveLength(1);
+  backupStatus.failure = null;
+  await sendNewAlerts(db, config, noon, alerts());
+  expect((await send(app, "GET", path, undefined, auth)).body.backups).not.toHaveProperty("failure");
+  expect(db.select().from(schema.sentAlerts).all()).toEqual([]);
 });
 
 test("a key saved in the app never reaches a log line", async () => {

@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode, type Ref } from "react";
+import { useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Autocomplete } from "@base-ui/react/autocomplete";
+import { AmountPreview } from "@/components/AmountPreview";
 import { CategoryPicker, type CategoryPickerGroup } from "@/components/CategoryPicker";
 
-import { currencySymbol } from "@/lib/money";
+import { amountPlaceholder, currencySymbol } from "@/lib/money";
 import type { TagDraft } from "@/lib/tags";
 import { DateField } from "@/components/DateField";
 import { TagsInput } from "@/components/TagsInput";
@@ -38,6 +39,8 @@ export type TransactionFieldsShape =
       categoryId: string | null;
       onCategoryChange: (id: string | null) => void;
       categoryRemembered?: boolean;
+      /** Under the category. */
+      categoryNote?: ReactNode;
       categories: CategoryOption[];
       categoryGroups?: CategoryPickerGroup[];
       accountId: string;
@@ -61,9 +64,7 @@ export interface TransactionFieldsProps {
   amount: string;
   amountRef?: Ref<HTMLInputElement>;
   onAmountChange: (value: string) => void;
-  onAmountBlur?: () => void;
-  amountInvalid?: boolean;
-  amountDescribedBy?: string;
+  amountError?: string | null;
   direction: Direction;
   onDirectionChange: (direction: Direction) => void;
   directions: readonly Direction[];
@@ -118,8 +119,7 @@ export function TransactionFields(props: TransactionFieldsProps) {
       ) : null}
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-date`}>Date</FieldLabel>
-        <DateField id={`${idPrefix}-date`} value={props.date} disabled={disabled} onValueChange={props.onDateChange} required />
-        {props.dateError ? <FieldError id={`${idPrefix}-date-error`}>{props.dateError}</FieldError> : null}
+        <DateField id={`${idPrefix}-date`} value={props.date} disabled={disabled} onValueChange={props.onDateChange} error={props.dateError} required />
       </Field>
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-notes`}>Notes</FieldLabel>
@@ -145,9 +145,7 @@ function AmountField({
   amount,
   amountRef,
   onAmountChange,
-  onAmountBlur,
-  amountInvalid,
-  amountDescribedBy,
+  amountError,
   direction,
   onDirectionChange,
   directions,
@@ -161,19 +159,20 @@ function AmountField({
           id={`${idPrefix}-amount`}
           type="text"
           inputMode="decimal"
-          placeholder="0.00"
+          placeholder={amountPlaceholder()}
           value={amount}
           disabled={disabled}
-          aria-invalid={amountInvalid || undefined}
-          aria-describedby={amountDescribedBy}
+          aria-invalid={amountError ? true : undefined}
+          aria-describedby={amountError ? `${idPrefix}-amount-error` : undefined}
           onChange={(event) => onAmountChange(event.target.value)}
-          onBlur={onAmountBlur}
           className="min-w-[140px] tabular-nums"
         />
         <InputGroupAddon>
           <InputGroupText>{currencySymbol()}</InputGroupText>
         </InputGroupAddon>
       </InputGroup>
+      <AmountPreview value={amount} />
+      <FieldError id={`${idPrefix}-amount-error`}>{amountError}</FieldError>
       <DirectionToggle direction={direction} onDirectionChange={onDirectionChange} directions={directions} disabled={disabled} />
     </Field>
   );
@@ -211,12 +210,12 @@ export function DirectionToggle({
   );
 }
 
-/** Says when the category is the payee's last one and not the person's choice. */
-export function CategoryLabel({ htmlFor, remembered = false }: { htmlFor: string; remembered?: boolean }) {
+/** `remembered` names the category when it is the payee's last one and not the person's choice. */
+export function CategoryLabel({ htmlFor, remembered }: { htmlFor: string; remembered?: string }) {
   return (
     <div className="flex items-center gap-2">
       <FieldLabel htmlFor={htmlFor}>Category</FieldLabel>
-      <span role="status" className="-my-1 flex">{remembered ? <Badge variant="soft-in"><span className="sr-only">Category </span>Remembered</Badge> : null}</span>
+      <span role="status" className="-my-1 flex">{remembered ? <Badge variant="soft-in"><span className="sr-only">Category {remembered}: </span>Remembered</Badge> : null}</span>
     </div>
   );
 }
@@ -234,9 +233,11 @@ function FlowFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field>
-        <CategoryLabel htmlFor={`${idPrefix}-category`} remembered={shape.categoryRemembered} />
+        <CategoryLabel htmlFor={`${idPrefix}-category`} remembered={shape.categoryRemembered ? groups.flatMap((group) => group.categories).find((category) => category.id === shape.categoryId)?.name : undefined} />
         <CategoryPicker id={`${idPrefix}-category`} value={shape.categoryId} groups={groups}
+          label={shape.categories.find((category) => category.id === shape.categoryId)?.name}
           disabled={disabled} onChange={shape.onCategoryChange} />
+        {shape.categoryNote}
       </Field>
       <AccountSelect id={`${idPrefix}-account`} label="Account" value={shape.accountId} onChange={shape.onAccountChange}
         accounts={shape.accounts} disabled={disabled} />
@@ -291,41 +292,55 @@ export function PayeeCombobox({
   onChange,
   options,
   disabled,
+  placeholder = "Merchant or person",
+  listLabel = "Payee suggestions",
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
   options: string[];
   disabled?: boolean;
+  placeholder?: string;
+  listLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const highlighted = useRef(false);
   const q = value.trim().toLowerCase();
 
+  // Enter takes the first name, so that is one that starts with what is typed, or else exactly what is typed.
   const suggestions = useMemo(() => {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const name of options) {
-      const n = name.trim();
-      if (!n) continue;
-      const key = n.toLowerCase();
-      if (seen.has(key) || key === q) continue;
-      if (q && !key.includes(q)) continue;
-      seen.add(key);
-      out.push(n);
-      if (out.length >= 8) break;
+    const names = new Map<string, string>();
+    for (const option of options) {
+      const name = option.trim();
+      const key = name.toLowerCase();
+      if (name && key.includes(q) && !names.has(key)) names.set(key, name);
     }
-    return out;
-  }, [options, q]);
+    const typed = names.get(q) ?? value.trim();
+    names.delete(q);
+    const starting = [...names].filter(([key]) => key.startsWith(q)).map(([, name]) => name);
+    const containing = [...names].filter(([key]) => !key.startsWith(q)).map(([, name]) => name);
+    const known = options.some((name) => name.trim().toLowerCase() === q);
+    const found = [...starting, ...containing].slice(0, 8);
+    return found.length && q && (known || !starting.length) ? [typed, ...found] : found;
+  }, [options, q, value]);
+
+  const listed = open && suggestions.length > 0;
 
   return (
     <Autocomplete.Root items={suggestions} filter={null} value={value} onValueChange={onChange}
-      open={open && suggestions.length > 0} onOpenChange={setOpen} openOnInputClick={false}>
+      autoHighlight onItemHighlighted={(item) => { highlighted.current = item !== undefined; }}
+      open={listed} onOpenChange={setOpen} openOnInputClick={false}>
       <Autocomplete.Input id={id} disabled={disabled} autoComplete="off"
-        placeholder="Merchant or person" render={<Input />} />
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || !listed || highlighted.current || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          setOpen(false);
+        }}
+        placeholder={placeholder} render={<Input />} />
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="isolate z-overlay">
           <Autocomplete.Popup className="w-(--anchor-width) rounded-xl border bg-popover p-1 text-popover-foreground shadow-md">
-            <Autocomplete.List aria-label="Payee suggestions" className="max-h-64 overflow-y-auto overscroll-contain">
+            <Autocomplete.List aria-label={listLabel} className="max-h-[min(16rem,var(--available-height))] overflow-y-auto overscroll-contain">
               {(name: string) => <Autocomplete.Item key={name} value={name}
                 className="truncate rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground">
                 {name}

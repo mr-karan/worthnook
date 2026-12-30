@@ -117,3 +117,43 @@ test.each([
   db.update(schema.transactions).set({ date: end }).where(eq(schema.transactions.id, "second")).run();
   expect(matches()).toBeUndefined();
 });
+
+test.each([
+  ["biweekly", null, "2026-01-31", "2026-02-14"],
+  ["semiannual", 31, "2026-08-31", "2027-02-28"],
+  ["semiannual", 31, "2027-02-28", "2027-08-31"],
+] as const)("one %s step (anchor %s) from %s is %s", (cadence, anchorDay, from, to) => {
+  expect(stepDue({ cadence, anchorDay }, from)).toBe(to);
+});
+
+test("a one-off falls due once, and nothing falls due after an end date", () => {
+  const db = ledgerDb();
+  const bill = { accountId: "bank", amountCents: -100 };
+  db.insert(schema.recurrences).values([
+    { ...bill, id: "deposit", name: "Deposit", cadence: "once", nextDueDate: "2026-03-05" },
+    { ...bill, id: "emi", name: "EMI", cadence: "monthly", nextDueDate: "2026-03-10", endDate: "2026-05-10" },
+    { ...bill, id: "fees", name: "Fees", cadence: "biweekly", nextDueDate: "2026-03-01", endDate: "2026-03-28" },
+  ]).run();
+  expect(billLedger(db, "2027-03-31", "2026-03-01").open.map((o) => `${o.bill.id}:${o.dueDate}`))
+    .toEqual(["fees:2026-03-01", "deposit:2026-03-05", "emi:2026-03-10", "fees:2026-03-15", "emi:2026-04-10", "emi:2026-05-10"]);
+});
+
+test("a one-off is settled by one charge up to a month early, and a later one is not another payment", () => {
+  const db = ledgerDb();
+  db.insert(schema.recurrences).values({ id: "once", name: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00, cadence: "once", nextDueDate: "2026-03-10" }).run();
+  row(db, { id: "long-before", date: "2026-02-10" });
+  expect(billLedger(db, "2026-12-31", "2026-03-01").open).toHaveLength(1);
+  row(db, { id: "early", date: "2026-02-20" });
+  row(db, { id: "months-later", date: "2026-06-20" });
+  const ledger = billLedger(db, "2026-12-31", "2026-12-31");
+  expect(ledger.matches.get("once")).toEqual(["early"]);
+  expect(ledger.open).toEqual([]);
+});
+
+test("charges after a bill's last payment are not counted as payments of it", () => {
+  const db = ledgerDb();
+  db.insert(schema.recurrences).values({ id: "emi", name: "ACT Fibernet", accountId: "bank", amountCents: -1_085_00, cadence: "monthly",
+    nextDueDate: "2026-03-10", endDate: "2026-04-10" }).run();
+  for (const date of ["2026-03-10", "2026-04-10", "2026-05-10"]) row(db, { id: date, date });
+  expect(billLedger(db, "2026-12-31", "2026-12-31").matches.get("emi")).toEqual(["2026-03-10", "2026-04-10"]);
+});

@@ -160,6 +160,8 @@ describe("restore", { timeout: 20_000 }, () => {
           expect(copy.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 1 });
           expect(live.query(`SELECT paused FROM ${table}`).get()).toEqual({ paused: 0 });
         }
+        const ids = ["api_tokens", "expense_tokens", "apps"].map(table => live.query<{ id: string }, []>(`SELECT id FROM ${table}`).get()!.id);
+        expect(JSON.parse(copy.query<{ value: string }, []>("SELECT value FROM server_settings WHERE name='restored'").get()!.value)).toEqual({ paused: ids });
         const saved = (database: Database) => JSON.parse(database.query<{ value: string }, []>("SELECT value FROM server_settings WHERE name='push'").get()!.value);
         expect(saved(copy)).toEqual({ ...push, devices: [] });
         expect(saved(live)).toEqual(push);
@@ -214,6 +216,31 @@ describe("restore", { timeout: 20_000 }, () => {
     await expect(stat(`${target}-wal`)).rejects.toMatchObject({ code: "ENOENT" });
     await expect(stat(`${target}-shm`)).rejects.toMatchObject({ code: "ENOENT" });
     expect(ledgerFacts(target)).toMatchObject({ integrity: "ok", transactions: 5 });
+  });
+
+  test("a restore refuses while a server process holds the ledger, and works after it is killed", async () => {
+    const root = await workspace();
+    const source = join(root, "worthnook.db");
+    seedLedger(source).close();
+    const from = await backUp(root, source);
+    const before = await readFile(source);
+    // Another process, because that is what the lock has to work between.
+    const server = Bun.spawn([process.execPath, "-e", `
+      const { holdLedger } = await import(${JSON.stringify(join(import.meta.dirname, "running.ts"))});
+      globalThis.held = holdLedger(${JSON.stringify(source)});
+      console.log("held");
+      setInterval(() => {}, 1000);
+    `], { stdout: "pipe" });
+    try {
+      await server.stdout.getReader().read();
+      await expect(restoreGeneration({ from, to: source, force: true })).rejects.toThrow("Worthnook is running. Stop it first");
+      expect(await readFile(source)).toEqual(before);
+    } finally {
+      server.kill("SIGKILL");
+      await server.exited;
+    }
+    await restoreGeneration({ from, to: source, force: true });
+    expect(ledgerFacts(source)).toMatchObject({ integrity: "ok", transactions: 5 });
   });
 
   test("a forced restore refuses a sidecar that is a directory and changes nothing", async () => {

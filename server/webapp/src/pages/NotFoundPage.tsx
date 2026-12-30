@@ -22,8 +22,8 @@ export function NotFoundPage() {
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center">
           <Button variant="outline" onClick={() => navigate(-1)}>Back</Button>
-          <Link to={signedIn ? "/transactions" : "/"} className={buttonVariants()}>
-            {signedIn ? "Open Activity" : "Home"}
+          <Link to={signedIn ? "/overview" : "/"} className={buttonVariants()}>
+            {signedIn ? "Open Overview" : "Home"}
           </Link>
         </EmptyContent>
       </Empty>

@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate, useNavigationType } from "r
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 
 import { LEDGER } from "@/api/ledger";
-import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useIsDesktop, useMediaQuery } from "@/hooks/useMediaQuery";
 import { TopBar } from "./TopBar";
 import { KeepNotified } from "./KeepNotified";
 import { KeepCopy, OfflineBar } from "./Offline";
@@ -77,8 +77,12 @@ function WarmPages() {
 /** A toast has role dialog but takes no typing, so it is not a blocking overlay. */
 const BLOCKING_OVERLAY = '[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="alert-dialog-content"]';
 
+/** About the height a laptop has at 400% zoom, where bars that stay would take half the screen. */
+const SHORT = "(max-height: 20rem)";
+
 function SignedInShell() {
   const isDesktop = useIsDesktop();
+  const barsScroll = useMediaQuery(SHORT) && !isDesktop;
   const aiEnabled = useAiEnabled();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -102,7 +106,7 @@ function SignedInShell() {
     const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
     if (link) void warm(client, link);
   };
-  const canvasRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const scrollPositions = useRef(new Map<string, number>());
   const previousPath = useRef(location.pathname);
   useLayoutEffect(() => {
@@ -111,6 +115,9 @@ function SignedInShell() {
     canvas.scrollTop = navigationType === "POP" ? scrollPositions.current.get(location.pathname) ?? 0 : 0;
     previousPath.current = location.pathname;
   }, [location.pathname, navigationType]);
+  // The browser reads out the first page itself.
+  const [firstPath, setFirstPath] = useState<string | null>(location.pathname);
+  if (firstPath !== null && firstPath !== location.pathname) setFirstPath(null);
 
   // The installed app's "Log expense" shortcut lands on ?log=1; consume it so a reload does not reopen Log.
   useEffect(() => {
@@ -131,6 +138,7 @@ function SignedInShell() {
       b: "/bills",
       g: "/goals",
       r: "/reports",
+      h: "/history",
     };
     const typing = (t: EventTarget | null): boolean => {
       const el = t instanceof HTMLElement ? t : null;
@@ -174,8 +182,7 @@ function SignedInShell() {
   }, [navigate, shellActions, singleKeys, aiEnabled]);
 
   const content = (
-    <main id="main-content" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]" ref={canvasRef}
-      onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
+    <main id="main-content" tabIndex={-1} className="relative min-w-0 flex-auto">
       <div className="@container/page mx-auto flex w-full max-w-[82rem] flex-col gap-page-gap px-page-side pbs-page-top pbe-12">
         <OutOfDate />
         <Suspense fallback={<RouteFallback />}>
@@ -190,6 +197,11 @@ function SignedInShell() {
       onToggleAssistant={aiEnabled ? () => setAssistantOpen((value) => !value) : undefined} />
   );
 
+  const topBar = isDesktop ? null : (
+    <MobileTopBar onOpenAddAccount={shellActions.openAddAccount} onShortcuts={() => setShortcutsOpen(true)}>{actions}</MobileTopBar>
+  );
+  const bottomBar = isDesktop ? null : <MobileBottomBar onLogExpense={shellActions.openLogExpense} scrolls={barsScroll} />;
+
   return (
     <div className="relative flex h-[calc(100dvh-var(--demo-banner-height,0px))] flex-col overflow-clip bg-background pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] lg:flex-row"
       onPointerOver={warmLink} onPointerDown={warmLink} onFocus={warmLink}>
@@ -197,15 +209,21 @@ function SignedInShell() {
       <KeepCopy />
       <KeepNotified />
       <SkipLink />
+      <p role="status" aria-live="polite" className="sr-only">{firstPath === null ? `${pageTitle(location.pathname)} page` : null}</p>
       {isDesktop
         ? <SideRail onOpenAddAccount={shellActions.openAddAccount} onShortcuts={() => setShortcutsOpen(true)}>{actions}</SideRail>
-        : <MobileTopBar onOpenAddAccount={shellActions.openAddAccount}>{actions}</MobileTopBar>}
+        : barsScroll ? null : topBar}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <OfflineBar />
         <PullToRefresh page={canvasRef} />
-        {content}
+        <div ref={canvasRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]"
+          onScroll={(event) => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}>
+          {barsScroll ? topBar : null}
+          {content}
+          {barsScroll ? bottomBar : null}
+        </div>
       </div>
-      {!isDesktop && <MobileBottomBar onLogExpense={shellActions.openLogExpense} />}
+      {barsScroll ? null : bottomBar}
       {assistantLoaded && aiEnabled && <Suspense fallback={null}>
         <Assistant open={assistantOpen} onOpenChange={setAssistantOpen} />
       </Suspense>}
@@ -235,10 +253,12 @@ function useOnceTrue(value: boolean): boolean {
   return seen || value;
 }
 
+function pageTitle(pathname: string): string {
+  return { "/goals": "Goals", "/reports": "Reports", "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings", "/import": "Import", "/history": "History" }[pathname] ?? "Overview";
+}
+
 function RouteFallback() {
-  const { pathname } = useLocation();
-  const title = { "/goals": "Goals", "/reports": "Reports", "/budget": "Plan", "/transactions": "Activity", "/bills": "Bills", "/accounts": "Accounts", "/settings": "Settings", "/import": "Import", "/history": "History" }[pathname] ?? "Overview";
-  return <><PageHeader title={title} />
+  return <><PageHeader title={pageTitle(useLocation().pathname)} />
     <div aria-label="Loading page" aria-busy="true" className="flex flex-col gap-4">
       <Skeleton className="h-12 w-full" />
       <Skeleton className="h-48 w-full" />

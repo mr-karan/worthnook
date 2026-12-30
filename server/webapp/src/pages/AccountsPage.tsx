@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2, WalletCards } from "lucide-react";
+import { Banknote, CalendarDays, ChevronRight, CreditCard, Landmark, List, Plus, Settings2 } from "lucide-react";
 
 import { cn } from "cn";
 import type { DateRange } from "@/lib/dates";
@@ -8,6 +8,7 @@ import { fmtExact, moneyColumn } from "@/lib/money";
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap } from "@/api/ledger";
 import { balanceDisplay, type BalanceDisplay } from "@/components/shell/balanceDisplay";
+import { UpcomingBalance } from "@/components/accounts/UpcomingBalance";
 import { accountRegisterUrl, balanceIsOwed, groupAccountsForNav, type AccountNavGroup } from "@/components/shell/nav";
 import { activityEvidenceUrl } from "./overview/evidence";
 import { useAccountActivity, type AccountActivity } from "@/api/transactions";
@@ -95,10 +96,9 @@ function AccountBalances() {
             <List data-icon="inline-start" aria-hidden="true" />
             <span className="@max-md/page:sr-only">All activity</span>
           </Link>
-          <Button size="sm-or-icon" title="Add account" onClick={() => openDialog(null)}>
-            <Plus className="@max-md/page:hidden" data-icon="inline-start" aria-hidden="true" />
-            <WalletCards className="@md/page:hidden" aria-hidden="true" />
-            <span className="@max-md/page:sr-only">Add account</span>
+          <Button size="sm" aria-label="Add account" onClick={() => openDialog(null)}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Add<span className="@max-md/page:hidden"> account</span>
           </Button>
         </>
       } />
@@ -179,13 +179,13 @@ function AccountsTable(props: RegisterProps) {
   const { balance, spending } = accountColumns(props);
   return (
     <div className="w-full overflow-x-auto overscroll-x-contain surface shadow-xs dark:shadow-none">
-      <Table className="table-fixed">
+      <Table label="Accounts" className="table-fixed">
         <TableHeader>
           <TableRow>
             <TableHead>Account</TableHead>
             <TableHead numeric className="w-44">Spent this month</TableHead>
             <TableHead numeric className="w-44">Balance</TableHead>
-            <TableHead className="w-36"><span className="sr-only">Account actions</span></TableHead>
+            <TableHead className="w-44"><span className="sr-only">Account actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -203,10 +203,10 @@ function AccountsTable(props: RegisterProps) {
                   <TableCell numeric>
                     <SpendFigure account={a} range={range} activity={activity} format={spending} />
                   </TableCell>
-                  <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, balance)} />
+                  <BalanceCell display={balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, balance)}><UpcomingBalance account={a} /></BalanceCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
+                      <Button variant="ghost" size="sm" onClick={() => onReview(a)} aria-label={`Check balance of ${a.name}`}>Check balance</Button>
                       <IconAction label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
                         <Settings2 />
                       </IconAction>
@@ -251,9 +251,9 @@ function AccountsList(props: RegisterProps) {
                 const balance = balanceDisplay(balanceIsOwed(a.kind), a.balanceCents, columns.balance);
                 return (
                   <li key={a.id} data-slot="account-card" className="flex flex-col gap-2 px-4 py-3">
-                    <div className="flex items-start justify-between gap-1">
+                    <div className="flex items-center justify-between gap-1">
                       <AccountLabel account={a} />
-                      <Button variant="ghost" size="sm" className="ms-auto" onClick={() => onReview(a)} aria-label={`Reconcile ${a.name}`}>Reconcile</Button>
+                      <Button variant="ghost" size="sm" className="ms-auto" onClick={() => onReview(a)} aria-label={`Check balance of ${a.name}`}>Check balance</Button>
                       <Button variant="ghost" size="icon-touch" aria-label={`Edit ${a.name}`} onClick={() => onEdit(a)}>
                         <Settings2 aria-hidden="true" />
                       </Button>
@@ -266,6 +266,7 @@ function AccountsList(props: RegisterProps) {
                       <div className="flex flex-col text-end">
                         <dt className="text-sm text-muted-foreground">Balance</dt>
                         <dd data-slot="account-balance" className={cn("flex min-h-(--touch) items-center justify-end text-base tabular-nums wrap-anywhere", balance.negative && "text-destructive")}>{balance.text}</dd>
+                        <dd><UpcomingBalance account={a} /></dd>
                       </div>
                     </dl>
                   </li>
@@ -297,10 +298,11 @@ function SpendFigure({ account, range, activity, format }: { format: (cents: num
   );
 }
 
-function BalanceCell({ display, className }: { display: BalanceDisplay; className?: string }) {
+function BalanceCell({ display, className, children }: { display: BalanceDisplay; className?: string; children?: React.ReactNode }) {
   return (
     <TableCell numeric className={className}>
       <span className={display.negative ? "text-destructive" : undefined}>{display.text}</span>
+      {children}
     </TableCell>
   );
 }

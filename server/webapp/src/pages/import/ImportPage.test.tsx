@@ -64,6 +64,7 @@ function makeReport(overrides: Partial<ImportPreviewReport> = {}): ImportPreview
     sourceAccounts: ["HDFC Savings"],
     sourceCategories: [],
     mixedCategories: [],
+    startingBalances: { found: 0, taken: [], kept: [] },
     categoryGroups: {},
     fingerprint: "a".repeat(64) + "." + "b".repeat(64),
     ...overrides,
@@ -161,7 +162,7 @@ test("matching account is suggested as Add to with no balance choice pre-selecte
           oldOpeningBalanceCents: 0,
           openingBalanceCents: balance === "keep" ? 310_00 : 0,
           clearedBalanceCents: balance === "keep" ? 40_000_00 : 39_690_00,
-          addedCents: -310_00,
+          addedCents: -310_00, startingCents: 0,
         }] : [],
         refused: acc?.action === "add" && !balance ? [{ row: 2, code: "balance_mode_needed", reason: "Choose whether to keep today's balance or add on top." }] : [],
         fingerprint: acc?.action === "add" && balance ? "a".repeat(64) + "." + "b".repeat(64) : null,
@@ -368,7 +369,8 @@ test.each([["Transfer : Savings", true], ["Cafe", false]])("a file with payee %s
   });
   renderImport();
   await screen.findByRole("heading", { name: "Choose a file" });
-  expect(screen.getByText(/not tested with a real YNAB export/)).toBeTruthy();
+  // Nobody else needs to know.
+  expect(screen.queryByText(/not tested with a real YNAB export/)).toBeNull();
   uploadFile(`Date,Account,Payee,Amount\n2026-12-05,Checking,${payee},-9\n`);
   await press("Continue to accounts");
   await screen.findByRole("heading", { name: "Match accounts" });
@@ -602,7 +604,7 @@ test("member, demo, and login-off access rules on Settings, empty Overview, and 
       "GET /api/v1/overview": {},
     });
     renderPage("/settings", <SettingsPage />);
-    await screen.findByRole("heading", { name: "Ledger" });
+    await screen.findByRole("heading", { name: "General" });
     expect(screen.queryByRole("heading", { name: "Import" })).toBeNull();
     cleanup();
 
@@ -620,12 +622,12 @@ test("member, demo, and login-off access rules on Settings, empty Overview, and 
   mockServer({ "GET /api/v1/auth/status": loginOffStatus });
   renderPage("/settings", <SettingsPage />);
   await screen.findByRole("heading", { name: "Import" });
-  expect(screen.getByText("Sign in as the owner to import.")).toBeTruthy();
+  expect(screen.getByText("Log in as the owner to import.")).toBeTruthy();
   cleanup();
 
   renderImport();
-  expect(await screen.findByText("Sign in as the household owner to import.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+  expect(await screen.findByText("Log in as the household owner to import.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
 });
 
 test("leaving the page after choosing a file asks for confirmation", async () => {
@@ -734,7 +736,7 @@ test("AppsPanel single-change undo refusal also shows counts and links", async (
   });
 
   renderPage("/settings", <SettingsPage />, "/settings#apps");
-  fireEvent.click(await screen.findByRole("button", { name: "What it changed" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^What it changed, / }));
   fireEvent.click(await screen.findByRole("button", { name: /Undo Create transaction/ }));
   expect(await screen.findByText(/Someone changed or deleted 1 entry since then/)).toBeTruthy();
   expect(screen.getByRole("link", { name: /2026 · Cafe · -₹5\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=txn-9&range=all");
@@ -752,7 +754,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
     ] }),
     "POST /api/v1/changes/undo": (_call: Call, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)));
-      if (blocked) return Response.json({ error: "x", code: "change_superseded", counts: { transactions: 2 }, blockers: [
+      if (blocked) return Response.json({ error: "Ravi changed 2 entries since then. Undo those changes first.", code: "change_superseded", counts: { transactions: 2 }, blockers: [
         { table: "transactions", id: "t-1", date: "2026-12-05", payeeName: "Rent", amountCents: -28_000_00 },
         { table: "transactions", id: "t-2", date: "2026-12-06", payeeName: null, amountCents: -60_00 },
       ] }, { status: 409 });
@@ -767,7 +769,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
   const buttons = () => list.getAllByRole("button", { name: /^Undo the import of/ });
 
   fireEvent.click(buttons()[0]!);
-  expect(await list.findByText("Someone changed 2 entries since then. Undo those changes first.")).toBeTruthy();
+  expect(await list.findByText("Ravi changed 2 entries since then. Undo those changes first.")).toBeTruthy();
   expect(list.getByRole("link", { name: /2026 · Rent · -₹28,000\.00$/ }).getAttribute("href")).toBe("/transactions?transaction=t-1&range=all");
   expect(list.getByRole("link", { name: /2026 · No payee · -₹60\.00$/ })).toBeTruthy();
   expect(list.queryByText(/newer import/)).toBeNull();
@@ -777,7 +779,7 @@ test("Settings lists past imports, shows what is in the way of undoing one, and 
   blocked = false;
   fireEvent.click(buttons()[0]!);
   await waitFor(() => expect(buttons()).toHaveLength(1));
-  expect(list.queryByText(/Someone changed/)).toBeNull();
+  expect(list.queryByText(/Ravi changed/)).toBeNull();
   expect(sent).toEqual([{ id: 42 }, { id: 40 }, { id: 42 }]);
 });
 
@@ -870,7 +872,7 @@ test("an Actual export needs no columns, asks what each account is, and explains
       return makeReport({ ...file, count: 6, total: 6, withoutPlan: null,
         refused: ready ? [] : [{ row: 1, code: "account_needed", reason: "Choose an account." }], fingerprint: ready ? "f" : null,
         accounts: ready ? file.fileAccounts.map(a => ({ id: a.name, name: a.name, kind: "checking" as const, beforeCents: 0, afterCents: a.balanceCents,
-          oldOpeningBalanceCents: 0, openingBalanceCents: 0, clearedBalanceCents: a.balanceCents, addedCents: a.balanceCents })) : [],
+          oldOpeningBalanceCents: 0, openingBalanceCents: 0, clearedBalanceCents: a.balanceCents, addedCents: a.balanceCents, startingCents: 0 })) : [],
         addedMonth: ready ? "2026-09" : null, comparison: ready ? { month: "2026-12", readyCents: 505_00, actualReadyCents: 480_00, cardDebtCents: 100_00, categoriesCents: -80_00,
           withoutCategoryCents: 0, heldCents: 0, laterMonthsCents: 0, leftOutCents: 0, unexplainedCents: 5_00, categories: [{ name: "Food", actualCents: 10_00, cents: 90_00 }] } : null });
     },
@@ -954,4 +956,110 @@ test("a preview that answers late, for an account chosen before, leaves nothing 
   fireEvent.click(screen.getByLabelText("Add to existing"));
   await act(async () => late.resolve(forNew));
   await waitFor(() => expect(screen.queryByText("3. Decisions")).toBeNull(), { timeout: 3000 });
+});
+
+test("a CSV's accounts get their type from their names, one below zero asks about a card, and an unanswered balance is named", async () => {
+  const names = ["Sapphire Visa", "Visa Debit", "Credit Union", "Rainy day savings", "Cash", "Blue", "HDFC Savings"];
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: bootstrap.accounts },
+    "POST /api/v1/auth/import/preview": () => makeReport({ sourceAccounts: names, accounts: ["Sapphire Visa", "Blue"].map(name => ({
+      id: name, name, kind: "checking" as const, beforeCents: 0, afterCents: -50_00, oldOpeningBalanceCents: 0, openingBalanceCents: 0,
+      clearedBalanceCents: -50_00, addedCents: -50_00, startingCents: 0,
+    })) }),
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("Date,Account,Amount\n2026-12-05,Blue,-50\n");
+  await press("Continue to accounts");
+  await screen.findByRole("heading", { name: "Match accounts" });
+  const card = (name: string) => within(screen.getByRole("region", { name }));
+  expect(names.slice(0, 6).map(name => (card(name).getByLabelText("Account type") as HTMLSelectElement).value))
+    .toEqual(["credit_card", "checking", "checking", "savings", "cash", "checking"]);
+  expect(card("Sapphire Visa").queryByText(/ends below zero/)).toBeNull();
+  expect(card("Blue").getByText(/ends below zero/)).toBeTruthy();
+
+  const why = "To continue, choose what happens to today’s balance for HDFC Savings.";
+  expect(screen.getByText(why)).toBeTruthy();
+  fireEvent.click(card("HDFC Savings").getByRole("radio", { name: /Add on top/ }));
+  expect(screen.queryByText(why)).toBeNull();
+  await press("Continue");
+});
+
+test("money in without a category can use the file's own categories, chosen or typed, while they are of the right kind", async () => {
+  const sent: CsvChoices[] = [];
+  const grouped = { "Food: Dining Out": { group: "Food", name: "Dining Out" }, "Work: Pay": { group: "Work", name: "Pay" } };
+  const entry = (row: number, payeeName: string) => ({ row, account: "Checking", date: "2026-12-01", amountCents: 20_00, cleared: true, payeeName, notes: null, category: null, transferAccount: null });
+  const inflows = [entry(3, "Bistro"), entry(4, "Cafe")];
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": { ...bootstrap, categories: [], categoryGroups: [] },
+    "GET /api/v1/accounts": { accounts: [] },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const choices = parseSentChoices(init);
+      sent.push(choices);
+      const refused = inflows.filter(e => !choices.inflows.some(i => i.row === e.row))
+        .map(e => ({ row: e.row, code: "inflow_needs_category" as const, reason: "Choose income or refund and its category.", entry: e }));
+      return makeReport({ sourceAccounts: ["Checking"], sourceCategories: Object.keys(grouped), categoryGroups: grouped, incomeCategories: ["Work: Pay"],
+        refused, ...(refused.length ? { fingerprint: null } : {}) });
+    },
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("Date,Account,Category Group,Category,Amount\n2026-12-05,Checking,Food,Dining Out,-9\n");
+  await press("Continue to accounts");
+  await press("Continue");
+  await screen.findByRole("heading", { name: "Decisions" });
+  const payee = (name: string) => within(screen.getByRole("region", { name }));
+  const choose = (name: string, label: string, value: string) => fireEvent.change(payee(name).getByLabelText(label), { target: { value } });
+  choose("Bistro", "Income or refund", "refund");
+  expect(within(payee("Bistro").getByRole("group", { name: "From this file" })).getAllByRole("option").map(o => o.textContent)).toEqual(["Food: Dining Out"]);
+  choose("Bistro", "Category", "file:Food: Dining Out");
+  choose("Cafe", "Income or refund", "refund");
+  choose("Cafe", "Category", "__new__");
+  choose("Cafe", "New category name", " dining out ");
+  await waitFor(() => expect(sent.at(-1)?.inflows).toEqual([3, 4].map(row => ({ row, kind: "refund", category: "Food: Dining Out" }))));
+
+  // Once it is income, a refund can't go there.
+  fireEvent.change(screen.getByLabelText("Work: Pay"), { target: { value: "new_refund" } });
+  choose("Bistro", "Category", "file:Work: Pay");
+  await waitFor(() => expect(sent.at(-1)?.inflows).toContainEqual({ row: 3, kind: "refund", category: "Work: Pay" }));
+  fireEvent.change(screen.getByLabelText("Work: Pay"), { target: { value: "new_income" } });
+  await waitFor(() => expect(sent.at(-1)?.inflows.map(i => i.row)).toEqual([4]));
+  expect((payee("Bistro").getByLabelText("Category") as HTMLSelectElement).value).toBe("");
+});
+
+test("starting balance rows set starting balances unless the person turns that off", async () => {
+  const sent: CsvChoices[] = [];
+  const row = { row: 2, account: "Visa", date: "2026-12-01", amountCents: -800_00 };
+  mockServer({
+    "GET /api/v1/auth/status": ownerStatus,
+    "GET /api/v1/bootstrap": bootstrap,
+    "GET /api/v1/accounts": { accounts: [] },
+    "POST /api/v1/auth/import/preview": (_call: Call, init: RequestInit) => {
+      const choices = parseSentChoices(init);
+      sent.push(choices);
+      const on = choices.startingBalances;
+      return makeReport({ sourceAccounts: ["Visa"], count: on ? 0 : 1, startingBalances: { found: 1, taken: on ? [row] : [], kept: [] },
+        accounts: [{ id: "visa", name: "Visa", kind: "credit_card", beforeCents: 0, afterCents: -800_00, oldOpeningBalanceCents: 0,
+          openingBalanceCents: on ? -800_00 : 0, clearedBalanceCents: -800_00, addedCents: -800_00, startingCents: on ? -800_00 : 0 }] });
+    },
+  });
+  renderImport();
+  await screen.findByRole("heading", { name: "Choose a file" });
+  uploadFile("Date,Account,Payee,Amount\n2026-12-01,Visa,Starting Balance,-800\n");
+  await press("Continue to accounts");
+  const choice = await screen.findByRole("checkbox", { name: /Use “Starting Balance” rows/ });
+  expect(choice.getAttribute("aria-checked")).toBe("true");
+  expect(await screen.findByText(/Starting balance in the file/)).toBeTruthy();
+  expect(screen.queryByLabelText(/Balance before first entry/)).toBeNull();
+  fireEvent.click(choice);
+  expect(await screen.findByLabelText(/Balance before first entry/)).toBeTruthy();
+  await waitFor(() => expect(sent.at(-1)!.startingBalances).toBe(false));
+  fireEvent.click(choice);
+  await waitFor(() => expect(sent.at(-1)!.startingBalances).toBe(true));
+  await press("Continue");
+  expect(await screen.findByText("Starting balance -₹800.00")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Import starting balances" }) as HTMLButtonElement).disabled).toBe(false);
 });

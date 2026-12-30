@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAccounts } from "@/api/accounts";
 import { type Change, useChanges, useUndoChange } from "@/api/changes";
-import { useBootstrap } from "@/api/ledger";
+import { namedCategories, useBootstrap } from "@/api/ledger";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
@@ -19,11 +19,16 @@ export function HistoryPage() {
   const list = useChanges();
   const launch = useBootstrap();
   const accounts = useAccounts();
-  const names = useMemo<Names>(() => ({
-    categories: new Map(launch.data?.categories.map(({ id, name }) => [id, name])),
-    accounts: new Map((accounts.data ?? launch.data?.accounts)?.map(({ id, name }) => [id, name])),
-  }), [accounts.data, launch.data]);
-  const changes = list.data?.pages.flatMap((page) => page.changes) ?? [];
+  const changes = useMemo(() => list.data?.pages.flatMap((page) => page.changes) ?? [], [list.data]);
+  const names = useMemo<Names>(() => {
+    // Oldest first, so the newest name a deleted one had wins, and a current name wins over that.
+    const past = (table: string) => changes.flatMap(({ rows }) => rows).reverse()
+      .flatMap((row): [string, string][] => row.table === table && row.name ? [[String(row.key.id), row.name]] : []);
+    return {
+      categories: new Map([...past("categories"), ...namedCategories(launch.data).map(({ id, name }): [string, string] => [id, name])]),
+      accounts: new Map([...past("accounts"), ...(accounts.data ?? launch.data?.accounts)?.map(({ id, name }): [string, string] => [id, name]) ?? []]),
+    };
+  }, [accounts.data, launch.data, changes]);
   return <>
     <PageHeader title="History" />
     <Card className="max-w-240">
@@ -42,7 +47,7 @@ export function HistoryPage() {
 }
 
 /** Keeps a minus sign on the same line as its amount. */
-const joinMinus = (line: string) => line.replace(/-(?=\p{Sc})/gu, "-\u2060");
+const joinMinus = (line: string) => line.replace(/-(?=\p{Sc}|\p{Lu}{2,}\s)/gu, "-\u2060");
 
 function ChangeRow({ change, names }: { change: Change; names: Names }) {
   const undo = useUndoChange();
@@ -53,6 +58,8 @@ function ChangeRow({ change, names }: { change: Change; names: Names }) {
   const shown = open ? lines : lines.slice(0, 2);
   const refusal = undo.error ? parseUndoRefusal(undo.error, launch) : null;
   const id = `change-${change.id}`;
+  const refused = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (undo.error) refused.current?.scrollIntoView({ block: "nearest" }); }, [undo.error]);
   return <li className="flex flex-col gap-2 border-b py-3 first:pt-0 last:border-b-0 last:pb-0">
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
       <div id={id} tabIndex={-1} className="focus-ring flex min-w-0 flex-[1_1_13rem] flex-col gap-1 rounded-sm wrap-anywhere">
@@ -72,7 +79,7 @@ function ChangeRow({ change, names }: { change: Change; names: Names }) {
           },
         })}>{undo.isPending ? "Undoing…" : "Undo"}</Button>}
     </div>
-    {undo.error ? <FieldError role="alert" className="flex flex-col gap-1">
+    {undo.error ? <FieldError ref={refused} role="alert" className="flex flex-col gap-1">
       <span>{refusal?.summary ?? undo.error.message}</span>
       {refusal ? <UndoRefusalLinks refusal={refusal} /> : null}
     </FieldError> : null}

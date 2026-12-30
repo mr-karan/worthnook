@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { AUTH_STATUS_KEY } from "@/api/auth";
@@ -9,6 +9,7 @@ import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, formErrors } from "@/lib/api";
+import { useFirstInvalid } from "@/lib/keepFocus";
 import { SettingsField } from "./SettingsField";
 
 const path = "/api/v1/auth/server";
@@ -21,7 +22,7 @@ export interface ServerSettings {
     answerTokens: number; timeoutSeconds: number; parseEffort: string; perMinute: number; atOnce: number;
   };
   alerts: { enabled: boolean; botToken: KeySource; chatId: string };
-  backups: { intervalHours: number; keep: number; lastAt: number | null };
+  backups: { intervalHours: number; keep: number; lastAt: number | null; failure?: { at: number; reason: string } };
 }
 
 /** Loads the settings an owner can change, then draws the form with them. */
@@ -56,9 +57,15 @@ export function useServerForm<F extends string>(userId: string, part: keyof Serv
   const [errors, setErrors] = useState<Errors<F>>({});
   const [message, setMessage] = useState<Message | null>(null);
 
+  const { form: formRef, focusInvalid } = useFirstInvalid();
+  const mark = (next: Errors<F>) => {
+    setErrors(next);
+    if (Object.keys(next).length > 0) focusInvalid();
+  };
+
   async function save(body: object, invalid: Errors<F>, saved: (next: ServerSettings) => Promise<Outcome<F>> | Outcome<F> | null) {
     setMessage(null);
-    setErrors(invalid);
+    mark(invalid);
     if (Object.keys(invalid).length > 0) return;
     setBusy("saving");
     try {
@@ -68,26 +75,27 @@ export function useServerForm<F extends string>(userId: string, part: keyof Serv
       const result = saved(next);
       if (result instanceof Promise) setBusy("testing");
       const outcome = await result;
-      setErrors(outcome?.errors ?? {});
+      mark(outcome?.errors ?? {});
       setMessage(outcome);
     } catch (error) {
       const refused = formErrors(error, Object.fromEntries(fields.map(field => [field, field])) as Record<F, F>, "Could not save. Try again.");
-      setErrors(refused.fields);
+      mark(refused.fields);
       setMessage(refused.form ? { text: refused.form, failed: true } : null);
     } finally {
       setBusy(null);
     }
   }
   const test = <T,>() => api.post<T>(`${path}/${part}/test`);
-  return { busy, errors, message, save, test };
+  return { busy, errors, message, save, test, formRef };
 }
 
-export function ServerForm({ id, busy, message, action, onSave, children }: {
+export function ServerForm({ formRef, id, busy, message, action, onSave, children }: {
+  formRef: RefObject<HTMLFormElement | null>;
   /** The id of the ServerCard around it, whose heading names the form. */
   id: string;
   busy: "saving" | "testing" | null; message: Message | null; action: string; onSave: () => void; children: ReactNode;
 }) {
-  return <form aria-labelledby={`${id}-heading`} noValidate className="flex flex-col gap-6" onSubmit={event => { event.preventDefault(); onSave(); }}>
+  return <form ref={formRef} aria-labelledby={`${id}-heading`} noValidate className="flex flex-col gap-6" onSubmit={event => { event.preventDefault(); onSave(); }}>
     <CardContent>
       <FieldGroup>
         {children}

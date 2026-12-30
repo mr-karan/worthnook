@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Accounts · Worthnook docs</title>
+    <meta name="description" content="Accounts lists your bank accounts, cards and cash with what each holds today. Worthnook doesn't connect to your bank, so a balance is your starting balance plus the entries you logged.">
+    <link rel="canonical" href="https://worthnook.app/docs/accounts/">
+    <link rel="alternate" type="text/markdown" href="/docs/accounts.md">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/clips.css?v=2">
+    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <script src="/app.js?v=7" defer></script>
+    <script src="/clips.js?v=1" defer></script>
+    <script src="/docs.js?v=a598f445" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Worthnook</a>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/mr-karan/worthnook">GitHub</a>
+      <button id="theme" hidden type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
+      </button>
+    </header>
+    <details class="menu">
+      <summary>All docs pages</summary>
+      <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/" aria-current="page">Accounts</a><ul><li><a href="#close-an-account">Close an account</a></li><li><a href="#loans-and-money-you-lend">Loans and money you lend</a></li></ul></li>
+<li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/">Build an app</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+    </details>
+    <div class="page">
+      <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/" aria-current="page">Accounts</a><ul><li><a href="#close-an-account">Close an account</a></li><li><a href="#loans-and-money-you-lend">Loans and money you lend</a></li></ul></li>
+<li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/">Build an app</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+      <main id="main">
+        <article id="start">
+<h1 id="accounts">Accounts</h1>
+<p><strong>Accounts</strong> lists your bank accounts, cards and cash with what each holds today. Worthnook doesn't connect to your bank, so a balance is your starting balance plus the entries you logged.</p>
+<p>An entry dated in the future is not in the balance until its day comes. The line under the balance shows what those entries will bring it to, such as “₹15,000 after 2 future entries”.</p>
+<p>The starting balance already covers everything before the day you added the account. If you log an older purchase, it is taken off a second time. <strong>Log expense</strong> warns you before you save one.</p>
+<h2 id="close-an-account">Close an account</h2>
+<p>Archive an account you no longer use. It leaves the sidebar and <strong>Plan</strong>. Its entries stay in <strong>Activity</strong> and <strong>Reports</strong>.</p>
+<ol>
+<li>Move the money first. Choose <strong>Log expense</strong>, then <strong>Transfer</strong>, to the account it went to.</li>
+<li>In <strong>Accounts</strong>, choose <strong>Edit</strong> beside the account, then <strong>Archive</strong>.</li>
+</ol>
+<p>If the account isn't at zero, Worthnook says how much is left. It can add a “Balance adjustment” entry dated today that brings the account to zero. The count includes entries dated later.</p>
+<p>To bring an account back, open it in <strong>Accounts</strong> and choose <strong>Restore</strong>. An account with no entries can be deleted instead. You can <a href="/docs/log/#undo-a-change">undo</a> either.</p>
+<h2 id="loans-and-money-you-lend">Loans and money you lend</h2>
+<p>Worthnook keeps bank accounts, cards and cash. It has no account type for a loan, or for money people owe you.</p>
+<ul>
+<li><strong>Loan or EMI.</strong> Add the payment as a <a href="/docs/bills/">bill</a> that repeats. Fill in <strong>Ends on</strong> if you know the last date. Worthnook doesn't show how much of the loan is left.</li>
+<li><strong>Money you lend, or credit you give (udhaar).</strong> Make a category for it, such as Lent. Log what you give as an expense there. When it comes back, choose <strong>In</strong> and the same category. Add a tag with the person's name to <a href="/docs/goals/#total-a-trip-or-a-project">total what is still out</a>.</li>
+</ul>
+        </article>
+        <p class="after"><a href="/docs/import/">Next: Import a CSV or an Actual budget</a><a href="/docs/accounts.md">This page as Markdown</a></p>
+      </main>
+    </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
+  </body>
+</html>

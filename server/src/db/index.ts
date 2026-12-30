@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/bun-sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
+import { ConfigError } from "../config.ts";
 import { log } from "../log.ts";
 import * as schema from "./schema.ts";
 
@@ -60,12 +61,23 @@ export function getSqliteConnection(): Database {
   return _sqlite;
 }
 
+function openDatabase(path: string): Database {
+  try {
+    mkdirSync(dirname(path), { recursive: true });
+    const sqlite = new Database(path);
+    configureSqliteConnection(sqlite);
+    return sqlite;
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? String(error.code) : "";
+    if (!/^(EACCES|EPERM|EROFS|ENOTDIR|ENOENT|SQLITE_(CANTOPEN|READONLY))/.test(code)) throw error;
+    throw new ConfigError(`Could not open the ledger at ${path}. Check that Worthnook's user can write to that folder and the files in it.`, { cause: error });
+  }
+}
+
 export function getDb(databasePath: string): Db {
   if (_db) return _db;
   const path = resolve(databasePath);
-  mkdirSync(dirname(path), { recursive: true });
-  const sqlite = new Database(path);
-  configureSqliteConnection(sqlite);
+  const sqlite = openDatabase(path);
   _sqlite = sqlite;
   _db = drizzle(sqlite, { schema });
   return _db;

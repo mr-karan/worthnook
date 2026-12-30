@@ -1,16 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 import type { BudgetCategoryPlan, BudgetPlan } from "@/api/budget";
+import { useBootstrap } from "@/api/ledger";
 import { type Comparison, type PlanChange, type PlanPreview, type ReviewInput, type Scenario, useApplyPlan, usePlanPreview } from "@/api/planning";
+import { AmountPreview } from "@/components/AmountPreview";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { monthTitle } from "@/lib/dates";
+import { cn } from "cn";
 import { currencyMinorDigits, currencySymbol, fmtCents, formatMajorUnits, majorUnitErrorText, readMajorUnits } from "@/lib/money";
 import { useUndo } from "@/undo/UndoProvider";
+import { formatPeriodDate } from "@/pages/overview/periodDates";
+import { categoryLabels } from "./planUtils";
 
 export type Review =
   | { kind: "move"; category: BudgetCategoryPlan }
@@ -33,9 +38,9 @@ function Balance({ label, before, after, note, goal }: {
   return <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
     <dt className="min-w-0 wrap-anywhere font-medium">{label}{note && <span className="ms-2 text-xs text-muted-foreground">{note}</span>}</dt>
     <dd className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 tabular-nums">
-      <span className="text-muted-foreground">{fmtCents(before)}</span>
-      <ArrowRight className="size-3.5 text-muted-foreground" aria-label="becomes" />
-      <strong className={after < 0 ? "text-money-out" : ""}>{fmtCents(after)}</strong>
+      <span className="whitespace-nowrap text-muted-foreground"><span className="sr-only">from </span>{fmtCents(before)}</span>
+      <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      <strong className={cn("whitespace-nowrap", after < 0 && "text-money-out")}><span className="sr-only"> to </span>{fmtCents(after)}</strong>
     </dd>
     {goal && delay != null && delay !== 0 && (
       <dd className="basis-full text-xs text-muted-foreground">
@@ -46,7 +51,7 @@ function Balance({ label, before, after, note, goal }: {
   </div>;
 }
 
-function Consequences({ result, adjust }: { result: PlanPreview; adjust?: () => void }) {
+function Consequences({ result, names, adjust }: { result: PlanPreview; names: Map<string, string>; adjust?: () => void }) {
   const { scenario, changes, shortCents } = result;
   const purchase = scenario.kind === "purchase";
   const target = purchase ? changes.find(c => c.categoryId === scenario.categoryId) : undefined;
@@ -61,7 +66,7 @@ function Consequences({ result, adjust }: { result: PlanPreview; adjust?: () => 
     {(changes.length > 0 || scenario.kind === "payday") && <dl className="divide-y rounded-xl border bg-card px-3">
       {result.readyBeforeCents !== result.readyAfterCents || scenario.kind === "payday"
         ? <Balance label="Ready to Assign" before={result.readyBeforeCents} after={result.readyAfterCents} /> : null}
-      {changes.map(c => <Balance key={c.categoryId} label={c.categoryName}
+      {changes.map(c => <Balance key={c.categoryId} label={names.get(c.categoryId) ?? c.categoryName}
         before={c.beforeCents} after={c.afterCents} note={REASON[c.reason]} goal={c} />)}
     </dl>}
     {shortCents > 0 && <p className="font-medium text-money-out">{fmtCents(shortCents)} still needed.</p>}
@@ -155,7 +160,8 @@ function adjusted(draft: Draft): Scenario | null {
   return assignments.length > 0 ? { kind: "assign", assignments } : null;
 }
 
-function AssignmentEditor({ categories, draft, onEdit }: {
+function AssignmentEditor({ categories, names, draft, onEdit }: {
+  names: Map<string, string>;
   categories: BudgetCategoryPlan[];
   draft: Draft;
   onEdit: (value: Draft) => void;
@@ -165,18 +171,19 @@ function AssignmentEditor({ categories, draft, onEdit }: {
     {categories.filter(c => draft[c.categoryId] !== undefined).map(c => {
       const amount = readMajorUnits(draft[c.categoryId], { allowZero: true, allowNegative: true });
       return <label key={c.categoryId} className="grid grid-cols-[minmax(0,1fr)_minmax(6rem,40%)] items-center gap-x-3">
-        <span className="wrap-anywhere">{c.categoryName}</span>
+        <span className="wrap-anywhere">{names.get(c.categoryId)}</span>
         <Input inputMode="decimal" value={draft[c.categoryId]} aria-invalid={!amount.ok} className="text-end tabular-nums"
           onChange={e => onEdit({ ...draft, [c.categoryId]: e.target.value })} />
+        <AmountPreview value={draft[c.categoryId]!} allowNegative allowZero className="col-span-2 text-end" />
         {!amount.ok && <span className="col-span-2 text-xs text-destructive">{majorUnitErrorText(amount.error, currencyMinorDigits())}</span>}
       </label>;
     })}
-    {categories.some(c => draft[c.categoryId] === undefined) && <NativeSelect aria-label="Add another category" value="" onChange={event => {
+    {categories.some(c => draft[c.categoryId] === undefined && !c.tucked) && <NativeSelect aria-label="Add another category" value="" onChange={event => {
       const category = categories.find(c => c.categoryId === event.target.value);
       if (category) onEdit({ ...draft, [category.categoryId]: formatMajorUnits(category.assignedCents) });
     }}>
       <option value="">Add another category…</option>
-      {categories.filter(c => draft[c.categoryId] === undefined).map(c => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
+      {categories.filter(c => draft[c.categoryId] === undefined && !c.tucked).map(c => <option key={c.categoryId} value={c.categoryId}>{names.get(c.categoryId)}</option>)}
     </NativeSelect>}
   </div>;
 }
@@ -187,6 +194,9 @@ function toDraft(changes: PlanChange[]) {
 
 export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review: Review; onClose: () => void }) {
   const all = plan.groups.flatMap(group => group.categories);
+  const names = categoryLabels(plan.groups);
+  const launch = useBootstrap().data;
+  const cardsDue = review.kind === "payday" && launch?.month === plan.month ? launch.bills.reminders.filter(due => due.kind === "card") : [];
   const categories = review.kind === "purchase" ? all.filter(c => !c.isCreditCardPayment) : all;
   const move = review.kind === "move" ? review.category : null;
   const cover = move !== null && move.availableCents < 0;
@@ -222,10 +232,11 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
   const apply = useApplyPlan({ closePreview: true });
   const preview = usePlanPreview(badLink || editing ? null : proposal ?? (scenario ? { month: plan.month, scenario } : null));
   const { trackPlan } = useUndo();
+  const heading = useRef<HTMLHeadingElement>(null);
   const options = preview.data && "options" in preview.data ? preview.data.options : null;
   const result = preview.data && "scenario" in preview.data ? preview.data
     : choice && options?.includes(choice) ? choice.preview : undefined;
-  const title = comparing ? "Compare plans" : review.kind === "proposal" ? "Review proposed changes" : review.kind === "payday" ? "Plan payday"
+  const title = comparing ? "Compare plans" : review.kind === "proposal" ? "Review proposed changes" : review.kind === "payday" ? "Plan this money"
     : review.kind === "purchase" ? "What if I spend…" : cover ? "Cover overspending" : "Move money";
   const purchase = result?.scenario.kind === "purchase" ? result.scenario : null;
   const submitLabel = review.kind === "purchase" || purchase ? "Apply funding only" : review.kind === "move" ? cover ? "Cover" : "Move money" : "Apply plan";
@@ -233,26 +244,28 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
   const submit = () => {
     if (!result || blocked) return;
     apply.mutate(result, { onSuccess: ({ undo }) => {
-      trackPlan({ undo, label: purchase ? "Funding updated" : review.kind === "move" ? "Money moved" : "Plan updated" });
+      trackPlan({ undo, label: purchase ? "Funding updated" : "Plan updated" });
       onClose();
     } });
   };
 
   return <Dialog open onOpenChange={open => { if (!open && !apply.isPending) onClose(); }}>
-    <DialogContent className="top-[max(1rem,50dvh-20rem)] [max-block-size:min(100dvh-2rem,50dvh+19rem)] min-w-0 translate-y-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-clip p-0 sm:max-w-lg" showCloseButton={!apply.isPending}>
+    <DialogContent initialFocus={move || review.kind === "purchase" ? undefined : heading} className="top-[max(1rem,50dvh-20rem)] [max-block-size:min(100dvh-2rem,50dvh+19rem)] min-w-0 translate-y-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-clip p-0 sm:max-w-lg" showCloseButton={!apply.isPending}>
       <DialogHeader className="gap-1 border-be px-5 py-4 pe-18">
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
         <DialogDescription>{monthTitle(new Date(plan.month + "-01T12:00:00"))} · {review.kind === "payday"
-          ? "Cover bills and goals first, then everyday spending." : "Preview only"}</DialogDescription>
+          ? "Cover bills and goals first, then everyday spending."
+          : review.kind === "move" ? "This changes your plan only. Nothing moves at your bank." : "Nothing changes until you confirm."}</DialogDescription>
       </DialogHeader>
-      <div className="focus-ring min-h-0 overflow-y-auto overscroll-contain px-5 py-4 -outline-offset-2" tabIndex={0}>
+      <div role="region" aria-label="Plan details" className="focus-ring min-h-0 overflow-y-auto overscroll-contain px-5 py-4 -outline-offset-2" tabIndex={0}>
         <fieldset disabled={apply.isPending} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" onChange={() => { if (apply.isError) apply.reset(); }}>
-          {draft ? <AssignmentEditor categories={categories} draft={draft} onEdit={setDraft} />
+          {draft ? <AssignmentEditor categories={categories} names={names} draft={draft} onEdit={setDraft} />
             : (move || review.kind === "purchase") && <>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                 <label className="grid min-w-0 gap-1.5 font-medium">Amount ({currencySymbol()})
                   <Input autoFocus inputMode="decimal" placeholder="0" variant="lead"
                     value={amount} aria-invalid={!!amount && !reading.ok} onChange={e => setAmount(e.target.value)} />
+                  <AmountPreview value={amount} />
                   {amount && !reading.ok && <span className="text-xs text-destructive">{majorUnitErrorText(reading.error, currencyMinorDigits())}</span>}
                 </label>
                 {review.kind === "purchase" && <label className="grid gap-1.5">Set aside for
@@ -265,20 +278,29 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
               <label className="grid min-w-0 gap-1.5">{move ? "To" : "Category"}
                 <NativeSelect value={to} onChange={e => setTo(e.target.value)}>
                   <option value="">Choose a category…</option>
-                  {categories.map(c => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
+                  {categories.filter(c => !c.tucked).map(c => <option key={c.categoryId} value={c.categoryId}>{names.get(c.categoryId)}</option>)}
                 </NativeSelect>
               </label>
               <label className="grid min-w-0 gap-1.5">{move ? "From" : "Cover any gap from"}
                 <NativeSelect value={from} onChange={e => setFrom(e.target.value)}>
-                  <option value={AUTO}>Unassigned, then other categories</option>
+                  <option value={AUTO}>Ready to Assign, then other categories</option>
                   <option value={READY}>Ready to Assign · {fmtCents(plan.readyToAssign)}</option>
-                  {all.map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>
-                    {c.categoryName} · {fmtCents(c.availableCents)}
+                  {all.filter(c => !c.tucked).map(c => <option key={c.categoryId} value={c.categoryId} disabled={to === c.categoryId || c.isCreditCardPayment}>
+                    {names.get(c.categoryId)} · {fmtCents(c.availableCents)}
                   </option>)}
                 </NativeSelect>
                 {from === to && <span className="text-destructive">Choose a different source.</span>}
               </label>
             </>}
+          {cardsDue.length > 0 && <section className="grid gap-2" aria-labelledby="payday-cards">
+            <h3 className="eyebrow" id="payday-cards">Card bills due</h3>
+            <ul className="divide-y rounded-xl border bg-card px-3">
+              {cardsDue.map(due => <li key={due.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5">
+                <span className="min-w-0 wrap-anywhere">{due.title}</span>
+                <span className="ms-auto tabular-nums"><strong className="whitespace-nowrap">{fmtCents(due.amountCents)}</strong> · {formatPeriodDate(due.dueDate)}</span>
+              </li>)}
+            </ul>
+          </section>}
           {badLink && <p role="alert">This proposal is invalid or belongs to another month.</p>}
           {comparison && <PinnedPrice pinned={comparison} current={result} amount={reading.ok ? reading.minor : null}
             onSlide={setAmount} onClear={() => setComparison(null)} />}
@@ -287,8 +309,8 @@ export function PlanReview({ plan, review, onClose }: { plan: BudgetPlan; review
             : <>
               {options && <Options options={options} selected={choice} choose={setChoice} />}
               {result && <>
-                {purchase && review.kind === "proposal" && <p>Purchase · <strong>{fmtCents(purchase.amountCents)}</strong> in {all.find(c => c.categoryId === purchase.categoryId)?.categoryName}</p>}
-                <Consequences result={result} adjust={!draft && review.kind === "payday"
+                {purchase && review.kind === "proposal" && <p>Purchase · <strong>{fmtCents(purchase.amountCents)}</strong> in {names.get(purchase.categoryId)}</p>}
+                <Consequences result={result} names={names} adjust={!draft && review.kind === "payday"
                   ? () => { apply.reset(); setDraft(toDraft(result.changes)); } : undefined} />
                 {review.kind === "purchase" && !comparison && <Button variant="link" size="flush" className="justify-self-start"
                   onClick={() => setComparison(result)}>Pin this price to compare</Button>}

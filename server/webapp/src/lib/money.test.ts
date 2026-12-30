@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import {
+import { amountPlaceholder,
+  amountPreview,
   currencyMinorDigits,
   fmtCents,
   moneyColumn,
@@ -96,7 +97,7 @@ describe("typed amounts say why they are refused", () => {
     expect(parseMajorUnits("1,00,000")).toBe(10_000_000);
   });
 
-  test.each(["1,0", "12,34", ",100", "100,", "1,,000", "1.000,50", "1e3", "+1", "abc", "1 000"])(
+  test.each([",100", "100,", "1,,000", "1.00,50", "0.123,45", "1,23,45", "1,234,56", "1e3", "+1", "abc", "1 000"])(
     "%s is not a number", (value) => {
       expect(readMajorUnitsAt(value, 2)).toEqual({ ok: false, error: "not_a_number" });
     });
@@ -139,4 +140,86 @@ test.each([
   const mixed = moneyColumn([unit, unit + 1]);
   expect(mixed(unit)).toBe(padded);
   expect(mixed(unit + 1)).toBe(next);
+});
+
+test("an amount may carry the household currency's own marks, and no other", () => {
+  setActiveCurrencyMetadata("INR", 2);
+  for (const text of ["₹1,500", "Rs 1500", "Rs. 1,500", "1,500/-", "INR 1500", "₹ 1,500.00 "]) expect(parseMajorUnits(text)).toBe(1500_00);
+  expect(parseMajorUnits("-₹20", { allowNegative: true })).toBe(-20_00);
+  for (const text of ["$1500", "1500 Rs 20", "Rs", "1500/-/-"]) expect(parseMajorUnits(text)).toBeNull();
+  setActiveCurrencyMetadata("GBP", 2);
+  expect(parseMajorUnits("£1,850.40")).toBe(1850_40);
+  expect(parseMajorUnits("1500/-")).toBeNull();
+});
+
+test("spaces may group thousands, and a currency's short symbol is its own", () => {
+  setActiveCurrencyMetadata("CAD", 2);
+  for (const text of ["12 500", "12\u00a0500.00", "$12,500", "CA$12,500"]) expect(parseMajorUnits(text), text).toBe(12_500_00);
+  for (const text of ["12 50", "1 2", "0 50", "0 500", "1234 500", "1 234,567", "1,234 567"]) expect(parseMajorUnits(text), text).toBeNull();
+});
+
+test.each([["JPY", 0, "0"], ["USD", 2, "0.00"], ["KWD", 3, "0.000"]])("an empty %s amount shows its own decimals", (code, digits, text) => {
+  setActiveCurrencyMetadata(code, digits);
+  expect(amountPlaceholder()).toBe(text);
+});
+
+describe("every shape an amount can take, by number of decimals", () => {
+  const read = (text: string, options = {}) => { const reading = readMajorUnits(text, options); return reading.ok ? reading.minor : reading.error; };
+  const shapes: [string, jpy: number | string, pln: number | string, kwd: number | string][] = [
+    ["1234", 1234, 123_400, 1_234_000],
+    ["1,234", 1234, 123_400, 1_234_000],
+    ["1 234", 1234, 123_400, 1_234_000],
+    ["1,234,567", 1_234_567, 123_456_700, 1_234_567_000],
+    ["1,00,000", 100_000, 10_000_000, 100_000_000],
+    ["32.50", "too_many_decimals", 3250, 32_500],
+    ["1.234", "too_many_decimals", "too_many_decimals", 1234],
+    ["1,234.50", "too_many_decimals", 123_450, 1_234_500],
+    ["32,50", "too_many_decimals", 3250, "use_a_dot"],
+    ["5,5", "too_many_decimals", 550, "use_a_dot"],
+    ["200,00", "too_many_decimals", 20_000, "use_a_dot"],
+    ["1234,56", "too_many_decimals", 123_456, "use_a_dot"],
+    ["1.234,56", "too_many_decimals", 123_456, "use_a_dot"],
+    ["12 345,67", "too_many_decimals", 1_234_567, "use_a_dot"],
+    ["12\u202f345,67", "too_many_decimals", 1_234_567, "use_a_dot"],
+    ["1.234.567,8", "too_many_decimals", 123_456_780, "use_a_dot"],
+    ["1.234,500", "too_many_decimals", "too_many_decimals", "use_a_dot"],
+    ["0,500", "too_many_decimals", "too_many_decimals", "use_a_dot"],
+    ["0,50", "too_many_decimals", 50, "use_a_dot"],
+    ["1.234.567", "not_a_number", "not_a_number", "not_a_number"],
+    ["200+50", 250, 25_000, 250_000],
+    ["1200 - 150", 1050, 105_000, 1_050_000],
+    ["1,234+1", 1235, 123_500, 1_235_000],
+    ["32,50+1,25", "too_many_decimals", 3375, "use_a_dot"],
+    ["50-80", "below_zero", "below_zero", "below_zero"],
+    ["50-50", "zero", "zero", "zero"],
+    ["-5", "negative", "negative", "negative"],
+    ["-50+80", 30, 3000, 30_000],
+    ...["5+", "+5", "5++5", "5+-5", "5--5", "5*2", "(5+5)", "5+abc", "100-"].map((text) => [text, "not_a_number", "not_a_number", "not_a_number"] as [string, string, string, string]),
+  ];
+  test.each(shapes)("%s", (text, ...expected) => {
+    for (const [i, [code, digits]] of ([["JPY", 0], ["PLN", 2], ["KWD", 3]] as const).entries()) {
+      setActiveCurrencyMetadata(code, digits);
+      expect(read(text), code).toBe(expected[i]);
+    }
+  });
+
+  test("fields that take less than zero keep doing so", () => {
+    setActiveCurrencyMetadata("USD", 2);
+    const signed = { allowNegative: true, allowZero: true };
+    expect(["-5", "-1,234.50", "-32,50", "-$20", "$-5", "50-80", "-50-80", "50-50"].map((text) => read(text, signed)))
+      .toEqual([-500, -123_450, -3250, -2000, -500, -3000, -13_000, 0]);
+  });
+
+  test("currency marks may stand on each part of a sum", () => {
+    expect(["₹200+₹50", "1,500/-", "200+50/-", "Rs. 200 + 50"].map((text) => read(text))).toEqual([25_000, 150_000, 25_000, 25_000]);
+  });
+
+  test("the preview shows only what the text leaves in doubt", () => {
+    setActiveCurrencyMetadata("USD", 2);
+    expect(["200+50", "32,50", "1,234", "1,234.50", "$5", "abc", "50-80", ""].map((text) => amountPreview(text)))
+      .toEqual(["= $250.00", "= $32.50", null, null, null, null, null, null]);
+    expect(amountPreview("50-80", { allowNegative: true })).toBe("= -$30.00");
+    setActiveCurrencyMetadata("KWD", 3);
+    expect(amountPreview("1,500")).toMatch(/1,500\.000$/);
+  });
 });

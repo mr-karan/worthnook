@@ -4,10 +4,11 @@ import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 
-import { loadConfig } from "../config.ts";
+import { ConfigError, loadConfig } from "../config.ts";
 import { log } from "../log.ts";
 import { getDb, getSqliteConnection } from "./index.ts";
 import type { Db } from "./index.ts";
+import { orExit } from "../startup.ts";
 
 interface JournalEntry {
   when: number;
@@ -28,6 +29,9 @@ function pendingMigrationTags(sqlite: Database, migrationsFolder: string): strin
   const journal = JSON.parse(
     readFileSync(join(migrationsFolder, "meta", "_journal.json"), "utf8"),
   ) as { entries: JournalEntry[] };
+  if (appliedThrough > Math.max(...journal.entries.map((e) => e.when))) {
+    throw new ConfigError("A newer version of Worthnook has updated this ledger, and this version could damage it. Start the newer version again, or restore a backup made before the update.");
+  }
   return journal.entries.filter((e) => e.when > appliedThrough).map((e) => e.tag);
 }
 
@@ -46,6 +50,5 @@ export function migrateAndLog(
 }
 
 if (import.meta.main) {
-  const db = getDb(loadConfig().dbPath);
-  migrateAndLog(db, getSqliteConnection());
+  orExit(() => migrateAndLog(getDb(loadConfig().dbPath), getSqliteConnection()));
 }

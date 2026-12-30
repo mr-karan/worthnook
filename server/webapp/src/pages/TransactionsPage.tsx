@@ -4,6 +4,7 @@ import { ArrowLeft, Receipt, SearchX } from "lucide-react";
 
 import { useAccounts } from "@/api/accounts";
 import { useBootstrap, useHouseholdMonth } from "@/api/ledger";
+import { useMembers } from "@/api/household";
 import { usePayees } from "@/api/payees";
 import { useTags } from "@/api/tags";
 import { type RegisterTotals, selectableSearch, useBulkSetCategory, useRegisterBusy, useSearchCount, useTransaction, useTransactionPages } from "@/api/transactions";
@@ -11,6 +12,7 @@ import { BalanceEquation } from "@/components/BalanceEquation";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
+import { UpcomingBalance } from "@/components/accounts/UpcomingBalance";
 import { balanceIsOwed } from "@/components/shell/nav";
 import { useShellActions } from "@/components/shell/shellActions";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -20,13 +22,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useBulkDone } from "@/undo/useBulkDone";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { focusOn, nearest } from "@/lib/keepFocus";
 import { isIsoDate, parseIsoDate, shiftMonth } from "@/lib/dates";
 import { fmtCents } from "@/lib/money";
 import type { Account, Transaction } from "@/lib/types";
 import type { ReportFilters } from "@/api/savedReports";
 import { cn } from "cn";
 import { METRIC_LABELS, parseActivityMetric } from "./overview/evidence";
-import { formatOpenRange, formatPeriodRange } from "./overview/periodDates";
+import { formatOpenRange, formatPeriodDate, formatPeriodRange } from "./overview/periodDates";
+import { BulkActions } from "./transactions/BulkActions";
 import { FilterControls } from "./transactions/FilterControls";
 import {
   activeRangeScope,
@@ -69,7 +73,7 @@ export function TransactionsPage() {
   const customDate = (key: string) => { const date = searchParams.get(key) ?? ""; return isIsoDate(date) ? date : ""; };
   const customStart = customDate("start");
   const customEnd = customDate("end");
-  const { accountIds, categoryIds, exceptCategoryIds, payeeNames, tags, exceptTags, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
+  const { accountIds, categoryIds, exceptCategoryIds, payeeNames, tags, exceptTags, createdBy, statuses, types, searchInput: search } = useMemo(() => parseRegisterUrlFilters(searchParams), [searchParams]);
   const accountId = accountIds.length === 1 ? accountIds[0] : null;
   const rawMoneyFlow = searchParams.get("flow");
   const moneyFlow: MoneyFlow = rawMoneyFlow === "in" || rawMoneyFlow === "out" || rawMoneyFlow === "spend" ? rawMoneyFlow : "all";
@@ -84,6 +88,17 @@ export function TransactionsPage() {
       return next;
     }, { replace });
   }
+  const badDates = boot.isSuccess && ((rawRange !== null && !isRangeKey(rawRange)) || ["start", "end"].some((key) => searchParams.get(key) && !customDate(key)));
+  useEffect(() => {
+    if (!badDates) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (!isRangeKey(next.get("range"))) next.delete("range");
+      for (const key of ["start", "end"]) if (!isIsoDate(next.get(key) ?? "")) next.delete(key);
+      return next;
+    }, { replace: true });
+    toast.add({ title: "The dates in this link are not valid, so they were left out." });
+  }, [badDates, setSearchParams]);
   const setRange = (key: RangeKey) => patchParams((p) => {
     if (key === "month") p.delete("range");
     else p.set("range", key);
@@ -101,10 +116,11 @@ export function TransactionsPage() {
   const setPayeeNames = (names: string[]) => setRepeatedParam("payee", names);
   const setTags = (next: string[]) => setRepeatedParam("tag", next);
   const setExceptTags = (next: string[]) => setRepeatedParam("exceptTag", next);
+  const setCreatedBy = (ids: string[]) => setRepeatedParam("by", ids);
   const setStatuses = (next: TransactionStatus[]) => setRepeatedParam("status", next);
   const setTypes = (next: TransactionType[]) => setRepeatedParam("type", next);
-  const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "tag", "exceptTag", "status", "type", "flow"]) p.delete(k); });
-  const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "tag", "exceptTag", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
+  const clearCriteria = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "tag", "exceptTag", "by", "status", "type", "flow"]) p.delete(k); });
+  const clearFiltersAndSearch = () => patchParams((p) => { for (const k of ["accounts", "category", "except", "payee", "tag", "exceptTag", "by", "status", "type", "flow", "uncat", "q", "metric"]) p.delete(k); });
 
   const [searchInput, setSearchInput] = useState(search);
   useEffect(() => setSearchInput(search), [search]);
@@ -126,7 +142,6 @@ export function TransactionsPage() {
   const [detailEdits, setDetailEdits] = useState<UnsavedRowEdits | null>(null);
   // A dialog that unmounts on close never runs its own focus restore.
   const detailOpener = useRef<HTMLElement | null>(null);
-  const registerRef = useRef<HTMLDivElement>(null);
   const openTransactionDetails = useCallback((transaction: Transaction, unsaved?: UnsavedRowEdits) => {
     detailOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setDetailEdits(unsaved ?? null);
@@ -144,7 +159,7 @@ export function TransactionsPage() {
     if (selectedTransaction !== null) return;
     const opener = detailOpener.current;
     detailOpener.current = null;
-    if (opener?.isConnected) opener.focus();
+    if (opener) focusOn(nearest(opener));
   }, [selectedTransaction]);
 
   const toggleSelected = useCallback((id: string) => setSelectedIds((prev) => {
@@ -181,12 +196,13 @@ export function TransactionsPage() {
     for (const name of payeeNames) params.append("filterPayee", name);
     for (const tag of tags) params.append("tag", tag);
     for (const tag of exceptTags) params.append("excludeTag", tag);
+    for (const id of createdBy) params.append("createdBy", id);
     for (const status of statuses) params.append("filterStatus", status);
     for (const type of types) params.append("filterType", type);
     if (moneyFlow !== "all") params.set("filterFlow", moneyFlow);
     if (uncategorizedOnly) params.set("uncategorised", "true");
     return params.toString();
-  }, [accountIds, categoryIds, exceptCategoryIds, payeeNames, tags, exceptTags, statuses, types, moneyFlow, uncategorizedOnly]);
+  }, [accountIds, categoryIds, exceptCategoryIds, payeeNames, tags, exceptTags, createdBy, statuses, types, moneyFlow, uncategorizedOnly]);
 
   const accountsQ = useAccounts();
   const { txnQ, transactions: rows, totals } = useTransactionPages(range, filters, search, metric, rangeReady);
@@ -203,6 +219,11 @@ export function TransactionsPage() {
     ...[...tags, ...exceptTags].filter((name, i, all) => all.indexOf(name) === i && !tagsQ.data?.some((tag) => tag.name === name)).map((name) => ({ id: name, label: name })),
     ...(tagsQ.data ?? []).map(({ name, count }) => ({ id: name, label: name, detail: String(count) })),
   ], [tagsQ.data, tags, exceptTags]);
+  const { members, personName } = useMembers();
+  const people = [
+    ...members.map(({ id, name, username }) => ({ id, label: name, detail: `@${username}` })),
+    ...createdBy.filter((id) => !members.some((person) => person.id === id)).map((id) => ({ id, label: personName(id) })),
+  ];
   const bulkCategorise = useBulkSetCategory();
   const bulkDone = useBulkDone();
 
@@ -212,6 +233,9 @@ export function TransactionsPage() {
     .sort((a, b) => Number(a.archived) - Number(b.archived) || a.sortOrder - b.sortOrder)
     .map((a) => ({ id: a.id, label: a.name, detail: a.archived ? "Archived" : undefined })), [accounts]);
   const categoryGroups = useMemo(() => buildCategoryGroups(boot.data?.categories ?? [], boot.data?.categoryGroups ?? []), [boot.data?.categories, boot.data?.categoryGroups]);
+  // Hidden ones too: past entries still have them.
+  const names = useMemo(() => [...boot.data?.categories ?? [], ...boot.data?.hiddenCategories ?? []], [boot.data?.categories, boot.data?.hiddenCategories]);
+  const filterGroups = useMemo(() => buildCategoryGroups(names, boot.data?.categoryGroups ?? [], { hidden: true }), [names, boot.data?.categoryGroups]);
   // Every save changes a balance, and a new accountName draws every row again, so it depends on the names alone.
   const accountNames = JSON.stringify(accounts.map((a) => [a.id, a.name]));
   const accountName = useMemo(() => {
@@ -221,11 +245,11 @@ export function TransactionsPage() {
   const categoryName = useMemo(() => {
     // A card payment envelope is a budget line, not a spending category.
     const envelopeGroups = new Set((boot.data?.categoryGroups ?? []).filter((g) => isCardPaymentGroup(g.name)).map((g) => g.id));
-    const map = new Map((boot.data?.categories ?? []).map((c) => [c.id, envelopeGroups.has(c.groupId) ? `Card payment · ${c.name}` : c.name]));
+    const map = new Map(names.map((c) => [c.id, envelopeGroups.has(c.groupId) ? `Card payment · ${c.name}` : c.name]));
     return (id: string | null) => (id ? (map.get(id) ?? "Uncategorised") : null);
-  }, [boot.data?.categories, boot.data?.categoryGroups]);
+  }, [names, boot.data?.categoryGroups]);
 
-  const chipCategory = (id: string) => !boot.data ? "…" : boot.data.categories.some((c) => c.id === id) ? categoryName(id) : "deleted";
+  const chipCategory = (id: string) => !boot.data ? "…" : names.some((c) => c.id === id) ? categoryName(id) : "deleted";
 
   // A row deleted or turned into a transfer elsewhere leaves the selection, or the server would refuse its whole batch on every retry.
   const selectable = useMemo(() => rows.filter((row) => !row.transferGroupId).map((row) => row.id), [rows]);
@@ -239,6 +263,7 @@ export function TransactionsPage() {
   const everyLoaded = selected.length > 0 && selected.length === selectable.length;
   const matchingSearch = selectableSearch(range, filters, search, metric);
   const matchingCount = useSearchCount(matchingSearch, rangeReady && (allSelected || (everyLoaded && txnQ.hasNextPage))).data;
+  const selectedCount = allSelected ? matchingCount : selected.length;
   // A link from Overview or Bills can name one row to open.
   const requestedTransaction = searchParams.get("transaction");
   const detailQ = useTransaction(requestedTransaction);
@@ -271,6 +296,7 @@ export function TransactionsPage() {
     ...(payeeNames.length > 0 && { filterPayee: payeeNames }),
     ...(tags.length > 0 && { tag: tags }),
     ...(exceptTags.length > 0 && { excludeTag: exceptTags }),
+    ...(createdBy.length > 0 && { createdBy }),
     ...(uncategorizedOnly && { uncategorised: true as const }),
   };
   const unsaved = [
@@ -279,8 +305,13 @@ export function TransactionsPage() {
     ...(metric && metric !== "spending" ? [METRIC_LABELS[metric]] : []),
   ];
   const rangeScope = useMemo(() => activeRangeScope(rangeKey, range), [rangeKey, range]);
-  const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || exceptCategoryIds.length > 0 || payeeNames.length > 0 || tags.length > 0 || exceptTags.length > 0 ||
+  const hasActiveFilters = accountIds.length > 0 || categoryIds.length > 0 || exceptCategoryIds.length > 0 || payeeNames.length > 0 || tags.length > 0 || exceptTags.length > 0 || createdBy.length > 0 ||
     statuses.length > 0 || types.length > 0 || moneyFlow !== "all" || uncategorizedOnly || metric !== undefined;
+
+  const filteredOut = Boolean(searchInput.trim()) || hasActiveFilters;
+  // This month is also where a new ledger starts, so it needs an older transaction to say that others exist.
+  const emptyDates = !filteredOut && !rangeScope.unbounded && (rangeKey !== "month" || Boolean(boot.data?.recentTransactions.length));
+  const { startDate: firstDay, endDate: lastDay } = rangeEnds(range);
 
   const applyBulkCategory = (nextCategoryId: string | null) => {
     const ids = selected;
@@ -315,12 +346,12 @@ export function TransactionsPage() {
       <div className="grid min-w-0 gap-4">
         <FilterControls layout={isMobile ? "mobile" : "bar"}
           rangeKey={rangeKey} customStart={customStart} customEnd={customEnd}
-          accountIds={accountIds} categoryIds={categoryIds} exceptCategoryIds={exceptCategoryIds} payeeNames={payeeNames} tags={tags} exceptTags={exceptTags} statuses={statuses} types={types}
+          accountIds={accountIds} categoryIds={categoryIds} exceptCategoryIds={exceptCategoryIds} payeeNames={payeeNames} tags={tags} exceptTags={exceptTags} createdBy={createdBy} statuses={statuses} types={types}
           moneyFlow={moneyFlow} uncategorizedOnly={uncategorizedOnly} search={searchInput}
           accounts={accountChoices}
-          categoryGroups={categoryGroups} payees={payees} tagChoices={tagChoices} uncategorizedCount={totals?.uncategorizedCount ?? 0}
+          categoryGroups={filterGroups} payees={payees} tagChoices={tagChoices} people={people} uncategorizedCount={totals?.uncategorizedCount ?? 0}
           onRange={setRange} onCustom={(which, value) => patchParams((p) => (value ? p.set(which, value) : p.delete(which)))}
-          onAccounts={setAccounts} onCategories={setCategoryIds} onExceptCategories={setExceptCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch} onTags={setTags} onExceptTags={setExceptTags}
+          onAccounts={setAccounts} onCategories={setCategoryIds} onExceptCategories={setExceptCategoryIds} onPayees={setPayeeNames} onPayeeSearch={setPayeeSearch} onTags={setTags} onExceptTags={setExceptTags} onCreatedBy={setCreatedBy}
           onStatuses={setStatuses} onTypes={setTypes} onMoneyFlow={setMoneyFlow} onToggleUncategorized={toggleUncategorized}
           onSearch={setSearchInput} onClearCriteria={clearCriteria} />
         {editedReport ? <EditReport id={editedReport} filters={{ ...reportFilters, ...rangeEnds(range) }} unsaved={unsaved} ready={rangeReady} /> : null}
@@ -334,6 +365,7 @@ export function TransactionsPage() {
             ...payeeNames.map((name) => ({ key: `payee-${name}`, label: `Payee: ${name}`, remove: () => setPayeeNames(payeeNames.filter((value) => value !== name)) })),
             ...tags.map((tag) => ({ key: `tag-${tag}`, label: `Tag: ${tag}`, remove: () => setTags(tags.filter((value) => value !== tag)) })),
             ...exceptTags.map((tag) => ({ key: `except-tag-${tag}`, label: `Except tag: ${tag}`, remove: () => setExceptTags(exceptTags.filter((value) => value !== tag)) })),
+            ...createdBy.map((id) => ({ key: `by-${id}`, label: `Logged by: ${personName(id)}`, remove: () => setCreatedBy(createdBy.filter((value) => value !== id)) })),
             ...statuses.map((status) => ({ key: `status-${status}`, label: `Status: ${STATUS_LABELS[status]}`, remove: () => setStatuses(statuses.filter((value) => value !== status)) })),
             ...types.map((type) => ({ key: `type-${type}`, label: `Type: ${TYPE_LABELS[type]}`, remove: () => setTypes(types.filter((value) => value !== type)) })),
             ...(moneyFlow !== "all" ? [{ key: "flow", label: `Money flow: ${MONEY_FLOW_LABELS[moneyFlow]}`, remove: () => setMoneyFlow("all") }] : []),
@@ -358,20 +390,23 @@ export function TransactionsPage() {
         ) : null}
         {scopedAccount ? <AccountBalance account={scopedAccount} /> : null}
         {!txnQ.isLoadingError && <RegisterStats showMovement={scoped} showEconomic={!metric} totals={totals} />}
+        <p role="status" className="sr-only">{selected.length > 0 && selectedCount !== undefined
+          ? `${selectedCount} ${selectedCount === 1 ? "transaction" : "transactions"} selected` : null}</p>
         {selected.length > 0 ? (
-          <div role="region" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-toolbar order-last flex justify-center px-2">
+          <div role="region" data-slot="selection-bar" aria-label="Selected transactions" className="pointer-events-none sticky bottom-6 z-toolbar order-last flex justify-center px-2">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 shadow-lg">
-              <span className="text-sm font-medium tabular-nums">{allSelected ? matchingCount ?? "…" : selected.length} selected</span>
+              <span className="text-sm font-medium tabular-nums">{selectedCount ?? "…"} selected</span>
               {!allSelected && everyLoaded && txnQ.hasNextPage && matchingCount !== undefined && matchingCount > selected.length
                 ? <Button type="button" variant="link" size="sm" onClick={() => setSelectedIds("all")}>Select all {matchingCount} matching</Button> : null}
               <Button type="button" variant="ghost" size="sm" onClick={clearSelection}>Cancel</Button>
               {allSelected ? null : <CategoryPicker value={null} groups={categoryGroups} onChange={applyBulkCategory}
-                label="Categorise" disabled={bulkCategorise.isPending}
+                label="Category" disabled={bulkCategorise.isPending}
                 trigger={<Button type="button" size="sm" variant="outline" />} />}
               {allSelected && matchingCount === undefined ? null : (
                 <TagSelected ids={selected} matching={allSelected ? { search: matchingSearch, count: matchingCount! } : null}
                   onDone={(failed) => setSelectedIds((current) => new Set(failed.filter((id) => current === "all" || current.has(id))))} />
               )}
+              {allSelected ? null : <BulkActions ids={selected} accounts={accounts} onDone={clearSelection} />}
             </div>
           </div>
         ) : null}
@@ -391,7 +426,7 @@ export function TransactionsPage() {
             )}
           </div>
         ) : null}
-        {!metric && !searchInput.trim() && rangeReady && rangeKey === "month" && currentPeriod ? <p className="text-sm text-muted-foreground" data-slot="activity-month-range">
+        {!metric && !searchInput.trim() && rangeReady && (rangeKey === "month" || (rangeKey === "custom" && !completeCustom)) && currentPeriod ? <p className="text-sm text-muted-foreground" data-slot="activity-month-range">
           {formatPeriodRange(range.startDate, range.endDate)}
         </p> : null}
         {detailQ.isError && requestedTransaction ? (
@@ -410,7 +445,7 @@ export function TransactionsPage() {
               onClick={() => void txnQ.fetchNextPage()}>Retry</Button></AlertDescription>
           </Alert>
         ) : null}
-        <div ref={registerRef} role="region" aria-label="Activity register" tabIndex={-1} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div role="region" aria-label="Activity register" tabIndex={-1} className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {boot.isLoadingError ? (
             <ErrorState message={boot.error.message} onRetry={() => void boot.refetch()} />
           ) : previousMonthQ.isLoadingError ? (
@@ -421,10 +456,13 @@ export function TransactionsPage() {
             <ErrorState message={txnQ.error.message} onRetry={() => void txnQ.refetch()} />
           ) : rows.length === 0 ? (
             <EmptyState
-              icon={searchInput.trim() || hasActiveFilters ? SearchX : Receipt}
-              title={searchInput.trim() ? `No matches for "${searchInput.trim()}"` : hasActiveFilters ? "No transactions match the filters." : "No transactions yet."}
-              hint={searchInput.trim() || hasActiveFilters ? "Clear the filters and search to see all transactions." : undefined}
-              action={searchInput.trim() || hasActiveFilters ? { label: "Clear filters", onClick: clearFiltersAndSearch } : { label: "Log expense", onClick: openLogExpense }}
+              icon={filteredOut || emptyDates ? SearchX : Receipt}
+              title={searchInput.trim() ? `No matches for "${searchInput.trim()}"` : hasActiveFilters ? "No transactions match the filters."
+                : !emptyDates ? "No transactions yet."
+                  : firstDay && lastDay ? `No transactions between ${formatPeriodDate(firstDay)} and ${formatPeriodDate(lastDay)}.`
+                    : firstDay ? `No transactions from ${formatPeriodDate(firstDay)} on.` : `No transactions up to ${formatPeriodDate(lastDay!)}.`}
+              hint={filteredOut ? "Clear the filters and search to see all transactions." : undefined}
+              action={filteredOut ? { label: "Clear filters", onClick: clearFiltersAndSearch } : emptyDates ? { label: "Show all dates", onClick: () => setRange("all") } : { label: "Log expense", onClick: openLogExpense }}
             />
           ) : registerColumns ? <RegisterTable {...registerProps} /> : <RegisterList {...registerProps} />}
           {txnQ.hasNextPage && !txnQ.isFetchNextPageError ? (
@@ -439,7 +477,7 @@ export function TransactionsPage() {
         transaction={selectedTransaction}
         unsaved={detailEdits}
         accounts={accounts}
-        categories={boot.data?.categories ?? []}
+        categories={names}
         open={selectedTransaction !== null}
         onOpenChange={(open) => {
           if (open) return;
@@ -447,10 +485,7 @@ export function TransactionsPage() {
           setDetailEdits(null);
           if (requestedTransaction) patchParams((params) => params.delete("transaction"), true);
         }}
-        onDeleted={() => {
-          clearSelection();
-          detailOpener.current = registerRef.current;
-        }}
+        onDeleted={clearSelection}
       />
     </>
   );
@@ -460,17 +495,18 @@ function amountTone(cents: number): string | undefined {
   return cents > 0 ? "text-positive" : undefined;
 }
 
-/** Cleared + Uncleared = Working, all server figures. A card below zero is normal, so only cash turns red. */
+/** Cleared + Pending = Working, all server figures through today. A card below zero is normal, so only cash turns red. */
 function AccountBalance({ account }: { account: Account }) {
   const working = account.balanceCents;
-  return (
+  return (<div className="grid gap-2">
     <BalanceEquation size="stat" label={`${account.name} balance`}
       terms={[
         { label: "Cleared", cents: account.clearedBalanceCents },
-        { label: "Uncleared", cents: account.unclearedBalanceCents, operator: "+" },
+        { label: "Pending", cents: account.unclearedBalanceCents, operator: "+" },
       ]}
       result={{ label: "Working balance", cents: working, tone: working < 0 && !balanceIsOwed(account.kind) ? "text-destructive" : undefined }} />
-  );
+    <UpcomingBalance account={account} />
+  </div>);
 }
 
 /** Each figure keeps its cell while it loads, so the register below never moves. */
@@ -485,22 +521,23 @@ function RegisterStats({ showEconomic, showMovement, totals }: {
     const entries = `${totals.entryCount} ${totals.entryCount === 1 ? "transaction" : "transactions"}, ${uncategorizedCount > 0 ? uncategorizedNote(uncategorizedCount) : "all categorised"}`;
     return (
       <section aria-label="Register totals" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted-foreground">
-        <span>Money in <span className={cn("tabular-nums text-foreground", amountTone(totals.inflowCents))}>{fmtCents(totals.inflowCents)}</span></span>
+        <span>Money in <span className={cn("whitespace-nowrap tabular-nums text-foreground", amountTone(totals.inflowCents))}>{fmtCents(totals.inflowCents)}</span></span>
         <span aria-hidden="true">·</span>
-        <span>Money out <span className="tabular-nums text-foreground">{fmtCents(Math.abs(totals.outflowCents))}</span></span>
+        <span>Money out <span className="whitespace-nowrap tabular-nums text-foreground">{fmtCents(Math.abs(totals.outflowCents))}</span></span>
         <span aria-hidden="true">·</span>
-        <span>Net <span className={cn("tabular-nums text-foreground", amountTone(totals.netCents))}>{fmtCents(totals.netCents)}</span></span>
+        <span>Net <span className={cn("whitespace-nowrap tabular-nums text-foreground", amountTone(totals.netCents))}>{fmtCents(totals.netCents)}</span></span>
         <span aria-hidden="true">·</span>
         <span>{entries}</span>
       </section>
     );
   }
   return (
-    <section className="grid grid-cols-2 gap-y-1 surface px-1 py-2 shadow-xs @3xl/page:flex @3xl/page:divide-x @3xl/page:px-0 @3xl/page:py-0 dark:shadow-none" aria-label="Register totals" aria-busy={!totals || undefined}>
+    <section className="flex flex-wrap gap-y-1 surface px-1 py-2 shadow-xs @3xl/page:divide-x @3xl/page:px-0 @3xl/page:py-0 dark:shadow-none" aria-label="Register totals" aria-busy={!totals || undefined}>
       {showEconomic && <>
         <RegisterStat label="Income" value={totals ? fmtCents(totals.incomeCents) : null} tone={totals && amountTone(totals.incomeCents)} />
-        <RegisterStat label="Spending" value={totals ? fmtCents(totals.spendingCents) : null} />
+        <RegisterStat label={totals?.refundsCents ? "Net spending" : "Spending"} value={totals ? fmtCents(totals.spendingCents) : null} />
         <RegisterStat label="Refunds" value={totals ? fmtCents(totals.refundsCents) : null} />
+        {totals?.investingCents ? <RegisterStat label="Invested" value={fmtCents(totals.investingCents)} /> : null}
         <RegisterStat label="Net" value={totals ? fmtCents(totals.incomeAfterSpendingCents) : null} tone={totals && amountTone(totals.incomeAfterSpendingCents)} />
       </>}
       <RegisterStat label="Transactions" value={totals ? String(totals.entryCount) : null}
@@ -528,10 +565,10 @@ function ActiveFilters({ chips, action }: { chips: Array<{ key: string; label: s
 
 function RegisterStat({ label, value, note, tone }: { label: string; value: string | null; note?: string; tone?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 px-3 py-1.5 last:col-span-full @max-3xl/page:last:flex-row @max-3xl/page:last:flex-wrap @max-3xl/page:last:items-baseline @max-3xl/page:last:gap-x-2 @3xl/page:flex-1 @3xl/page:gap-2 @3xl/page:px-5 @3xl/page:py-4">
+    <div className="flex basis-1/2 flex-col gap-1 px-3 py-1.5 @max-3xl/page:min-w-max @max-3xl/page:last:basis-full @max-3xl/page:last:flex-row @max-3xl/page:last:flex-wrap @max-3xl/page:last:items-baseline @max-3xl/page:last:gap-x-2 @3xl/page:flex-1 @3xl/page:gap-2 @3xl/page:px-5 @3xl/page:py-4">
       <span className="eyebrow">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-1.5">
-        <span className={cn("figure max-w-full wrap-anywhere text-xl @3xl/page:text-2xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
+        <span className={cn("figure whitespace-nowrap text-xl @3xl/page:text-2xl", tone)}>{value ?? <Skeleton className="inline-block h-[0.75em] w-20 align-baseline" />}</span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </span>
     </div>

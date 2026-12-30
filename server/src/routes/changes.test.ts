@@ -129,7 +129,9 @@ test("undo refuses an entry somebody changed again, names it, and works once the
   const [later, earlier] = (await asha("GET", "changes?limit=2")).body.changes;
   const before = dump(db);
   const undo = (change: { id: number }) => asha("POST", "changes/undo", { id: change.id });
-  expect(await undo(earlier)).toMatchObject({ status: 409, body: { code: "change_superseded", counts: { transactions: 1 }, blockers: [{ table: "transactions", id, payeeName: "Grocer", amountCents: -200 }] } });
+  expect(await undo(earlier)).toMatchObject({ status: 409, body: { code: "change_superseded", counts: { transactions: 1 }, blockers: [{ table: "transactions", id, payeeName: "Grocer", amountCents: -300 }],
+    error: "Ravi changed 1 entry since then. Undo those changes first." } });
+  expect(await ravi("POST", "changes/undo", { id: earlier.id })).toMatchObject({ body: { error: "You changed 1 entry since then. Undo those changes first." } });
   expect(dump(db)).toBe(before);
   expect((await asha("GET", "changes?limit=1")).body.changes).toMatchObject([{ id: later.id, undone: false }]);
 
@@ -153,4 +155,40 @@ test("deleting and editing together return the change to undo, which puts back e
   const { body: deleted } = await asha("DELETE", "transactions/" + transactionIds[0]);
   for (const { changeId } of [deleted, edited]) expect((await asha("POST", "changes/undo", { id: changeId })).status).toBe(200);
   expect(dump(db)).toBe(before);
+});
+
+test("an undo that several people stand in the way of blames nobody", async () => {
+  const { spend, asha, ravi } = await household();
+  const transactionIds = [await spend(asha, "Grocer"), await spend(asha, "Cafe")];
+  const { body: { changeId } } = await asha("POST", "transactions/bulk-update", { transactionIds, patch: { cleared: false } });
+  await asha("PATCH", "transactions/" + transactionIds[0], { cleared: true });
+  await ravi("PATCH", "transactions/" + transactionIds[1], { cleared: true });
+  expect((await asha("POST", "changes/undo", { id: changeId })).body.error).toBe("2 entries were changed since then. Undo those changes first.");
+});
+
+test("undoing a deleted category puts it back between its neighbours, and its history entry starts with it", async () => {
+  const { db, spend, asha } = await household();
+  const { body: { group } } = await asha("POST", "category-groups", { name: "Needs" });
+  const ids: string[] = [];
+  for (const name of ["Rent", "Food", "Fuel"]) ids.push((await asha("POST", "categories", { name, groupId: group.id })).body.category.id);
+  const food = ids[1]!;
+  for (let i = 0; i < 6; i++) await asha("PATCH", "transactions/" + await spend(asha, "Grocer"), { categoryId: food });
+  await asha("POST", "budget/assign", { categoryId: food, month: "2026-12", assignedCents: 500 });
+  await asha("PUT", "budget/targets/" + food, { month: "2026-12", target: { kind: "monthly", behavior: "refill", amountCents: 500, dueDay: null } });
+  const names = async () => (await asha("GET", "budget/plan?month=2026-12")).body.groups[0].categories.map((row: { categoryName: string }) => row.categoryName);
+  const before = dump(db);
+  const { body: { changeId } } = await asha("DELETE", "categories/" + food);
+  expect(await names()).toEqual(["Rent", "Fuel"]);
+  const [change] = (await asha("GET", "changes?limit=1")).body.changes;
+  expect(change).toMatchObject({ rowCounts: { transactions: 6, budgets: 1, category_targets: 1 }, rows: [{ table: "categories", name: "Food", after: null }, {}, {}, {}, {}] });
+  expect((await asha("POST", "changes/undo", { id: changeId })).status).toBe(200);
+  expect(await names()).toEqual(["Rent", "Food", "Fuel"]);
+  expect(dump(db)).toBe(before);
+});
+
+test("an edited entry in the history has its payee and amount", async () => {
+  const { spend, asha } = await household();
+  await asha("PATCH", "transactions/" + await spend(asha, "Grocer"), { cleared: false });
+  expect((await asha("GET", "changes?limit=1")).body.changes[0].rows).toEqual([
+    { table: "transactions", key: { id: expect.any(String) }, name: "Grocer", amountCents: -100, before: { cleared: 1 }, after: { cleared: 0 } }]);
 });

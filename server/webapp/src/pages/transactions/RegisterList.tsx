@@ -1,7 +1,7 @@
 import { Fragment, useContext, useMemo, memo, type ReactNode } from "react";
 
 import { useBootstrap } from "@/api/ledger";
-import { ArrowLeftRight, Clock } from "lucide-react";
+import { ArrowLeftRight, Clock, Lock } from "lucide-react";
 
 import { CategoryMark } from "@/components/CategoryMark";
 import { useUpdateTransaction } from "@/api/transactions";
@@ -22,6 +22,7 @@ import { formatRegisterDate, monthHeaderLabel, type CatGroup, type RegisterBlock
 import {
   dayHeading,
   formatTimeOfDay,
+  momentDate,
   splitMinorDigits,
   useHouseholdTimeZone,
 } from "./registerFormat";
@@ -67,25 +68,37 @@ export function RowAmount({ cents, flow, className }: { cents: number; flow: Row
 
 export const PENDING_HINT = "Your bank has not posted this yet. Click when it shows in your bank.";
 
-/** A clock until the bank posts the row, empty when cleared. */
+/** A clock until the bank posts the row, a lock once a balance check counted it, and otherwise empty. */
 export function RowState({ transaction, title }: { transaction: Transaction; title: string }) {
+  if (transaction.reconciledAt) return <CheckedState at={transaction.reconciledAt} />;
   if (transaction.cleared) return <span data-row-state="cleared" aria-hidden="true" className="inline-block size-4 shrink-0" />;
-  return <PendingState id={transaction.id} description={`${title}, ${rowDescription(transaction)}`} />;
+  return <PendingState id={transaction.id} title={title} details={rowDescription(transaction)} />;
 }
 
-function PendingState({ id, description }: { id: string; description: string }) {
+function CheckedState({ at }: { at: number }) {
+  const label = `Balance checked on ${momentDate(at, useHouseholdTimeZone())}`;
+  return (
+    <span role="img" data-row-state="reconciled" aria-label={label} title={label}
+      className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground")}>
+      <Lock className="size-3.5" aria-hidden="true" />
+    </span>
+  );
+}
+
+function PendingState({ id, title, details }: { id: string; title: string; details: string }) {
   const update = useUpdateTransaction();
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<button type="button" data-row-state="pending" aria-label="Pending. Mark cleared" aria-description={description} disabled={update.isPending}
+        render={<button type="button" data-row-state="pending" aria-label={`Mark ${title} cleared, ${details}`} aria-disabled={update.isPending || undefined}
           onClick={(event) => {
             event.stopPropagation();
+            if (update.isPending) return;
             update.mutate({ id, patch: { cleared: true } }, {
               onError: (error) => toast.add({ title: error.message, type: "error" }),
             });
           }}
-          className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-ring after:absolute after:-inset-1 hover:text-foreground disabled:opacity-50")} />}>
+          className={cn(ABOVE_ROW, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-ring after:absolute after:-inset-1 hover:text-foreground aria-disabled:opacity-50")} />}>
         <Clock className="size-3.5" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>Pending. {PENDING_HINT}</TooltipContent>
@@ -101,7 +114,7 @@ export function rowTitle(txn: Transaction, accountName: (id: string) => string):
   return txn.amountCents > 0 ? `Transfer from ${counterpart}` : `Transfer to ${counterpart}`;
 }
 
-/** Tells apart rows that share a payee, for someone who hears one button at a time. */
+/** Ends the name of each button in a row, because rows share payees and a list of buttons leaves out descriptions. */
 export function rowDescription(txn: Transaction): string {
   const sign = txn.amountCents < 0 ? MINUS : txn.amountCents > 0 ? "+" : "";
   return `${formatRegisterDate(txn.date, { day: "numeric", month: "long", year: "numeric" })}, ${sign}${fmtCents(Math.abs(txn.amountCents))}`;
@@ -145,14 +158,15 @@ export function RegisterList({
   categoryName: (id: string | null) => string | null;
   accountName: (id: string) => string;
   showAccount: boolean;
-  entryCount: number;
+  /** Leave out when the list is only the latest few. */
+  entryCount?: number;
   selection?: SelectionApi;
   onTransactionDetails: (transaction: Transaction) => void;
 }) {
   const timeZone = useHouseholdTimeZone();
   const today = useBootstrap().data?.today ?? null;
   const categoryColumn = useMediaQuery(CATEGORY_COLUMN_QUERY) && !compact;
-  const count = `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}`;
+  const count = entryCount === undefined ? null : `${entryCount} ${entryCount === 1 ? "transaction" : "transactions"}`;
 
   const amount = moneyColumn(blocks.flatMap(b => b.kind === "day" ? [b.group.netCents ?? 0, ...b.group.rows.map(r => r.amountCents)] : []));
   const columns = useMemo(() => ({ amount }), [amount]);
@@ -181,7 +195,7 @@ export function RegisterList({
           <span className="flex items-center justify-center">
             {selection && selectableIds.length > 0 ? <Checkbox checked={allSelected}
               onCheckedChange={() => selection.setMany(selectableIds, !allSelected)}
-              aria-label={allSelected ? "Clear all" : "Select all"} /> : null}
+              aria-label="Select all" /> : null}
           </span>
           {categoryColumn ? <>
             <span className="min-w-0">Payee</span>
@@ -346,6 +360,7 @@ const Row = memo(function Row({
   const isTransfer = !!txn.transferGroupId;
   const isRowSelected = !!selection?.isSelected(txn.id);
   const title = rowTitle(txn, accountName);
+  const entry = `${title}, ${rowDescription(txn)}`;
 
   const category = isTransfer ? (
     <span>Transfer</span>
@@ -353,6 +368,7 @@ const Row = memo(function Row({
     <span className={cn(ABOVE_ROW, "max-w-full")}>
       <CategoryCell
         transactionId={txn.id}
+        entry={entry}
         categoryId={txn.categoryId}
         categoryName={categoryName(txn.categoryId)}
         groups={categoryGroups}
@@ -383,7 +399,7 @@ const Row = memo(function Row({
               className={ABOVE_ROW}
               checked={isRowSelected}
               onCheckedChange={() => selection.toggle(txn.id)}
-              aria-label={`Select ${title}`}
+              aria-label={`Select ${entry}`}
             />
           </span>
         ) : null}
@@ -394,9 +410,9 @@ const Row = memo(function Row({
         <ItemTitle className="max-w-full">
           <button
             type="button"
-            className="min-w-0 wrap-anywhere text-start after:absolute after:inset-0 outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
-            aria-label={`Transaction details for ${title}`}
-            aria-description={rowDescription(txn)}
+            data-row-open
+            className="line-clamp-2 min-w-0 wrap-anywhere text-start after:absolute after:inset-0 outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+            aria-label={`Transaction details for ${entry}`}
             onClick={() => onTransactionDetails(txn)}
           >
             {title}

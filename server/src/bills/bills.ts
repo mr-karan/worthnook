@@ -1,25 +1,25 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "../db/index.ts";
-import { accounts, categories, type Recurrence, recurrences, type Transaction, transactions } from "../db/schema.ts";
+import { accounts, categories, changes, type Recurrence, recurrences, type Transaction, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { type DbOrTx, newId, recordCommand } from "../repos/command.ts";
+import { type DbOrTx, ledgerOperation, newId, recordChange, recordCommand } from "../repos/command.ts";
 import { nowMs } from "../time.ts";
 import { createTransaction, TransactionNotFoundError } from "../transactions/mutations.ts";
-import { householdToday } from "../ledger/settings.ts";
-import { activeOutflows, anchorFor, billPayments, stepDue } from "./schedule.ts";
+import { householdToday, readSettings } from "../ledger/settings.ts";
+import { activeOutflows, advance, anchorFor, billPayments, dueAt, nextOpen } from "./schedule.ts";
 
 export interface BillView extends Recurrence {
   accountName: string;
   categoryName: string | null;
 }
 
-export type BillInput = Omit<Recurrence, "id" | "anchorDay" | "createdAt" | "updatedAt"> & { anchorDay?: number | null };
+export type BillInput = Omit<Recurrence, "id" | "anchorDay" | "endDate" | "createdAt" | "updatedAt"> & { anchorDay?: number | null; endDate?: string | null };
 export type BillPatch = Partial<BillInput>;
 
 export class BillNotFoundError extends DomainError {
   constructor(id: string) {
-    super(`Bill not found: ${id}`, 404, "bill_not_found");
+    super("This bill was deleted.", 404, "bill_not_found", { id });
   }
 }
 
@@ -51,11 +51,20 @@ export function createBill(db: Db, input: BillInput): BillView {
   return readBill(db, id);
 }
 
+/** A one-off ends by itself, so it keeps no end date. */
+function endOf(bill: Pick<Recurrence, "cadence" | "nextDueDate" | "active"> & { endDate?: string | null }): string | null {
+  const endDate = bill.cadence === "once" ? null : bill.endDate ?? null;
+  if (bill.active && endDate !== null && endDate < bill.nextDueDate) {
+    throw new DomainError("The end date is before the next payment. Choose a later end date, or an earlier payment date.", 400, "invalid_end_date");
+  }
+  return endDate;
+}
+
 export function insertBill(tx: DbOrTx, input: BillInput) {
   const at = nowMs();
   const id = newId();
   tx.insert(recurrences).values({
-    ...input, id, anchorDay: anchorFor(input.cadence, input.nextDueDate, input.anchorDay),
+    ...input, id, endDate: endOf(input), anchorDay: anchorFor(input.cadence, input.nextDueDate, input.anchorDay),
     createdAt: at, updatedAt: at,
   }).run();
   return id;
@@ -71,6 +80,7 @@ export function updateBill(db: Db, id: string, patch: BillPatch): BillView {
     const anchorDay = "anchorDay" in patch ? patch.anchorDay : nextDueDate === existing.nextDueDate ? existing.anchorDay : null;
     tx.update(recurrences).set({
       ...patch,
+      endDate: endOf({ ...existing, ...patch }),
       anchorDay: anchorFor(cadence, nextDueDate, anchorDay),
       updatedAt: nowMs(),
     }).where(eq(recurrences.id, id)).run();
@@ -96,6 +106,46 @@ export interface MarkPaidResult {
   transaction: Transaction;
   /** False when a retry found the payment already recorded. */
   created: boolean;
+  /** Undoes the payment and puts the due date back. Null when a retry found it already booked. */
+  changeId: number | null;
+}
+
+/** Says who paid the occurrence due on `dueDate`, or null when no recorded payment moved the bill past it. */
+function alreadyPaid(tx: DbOrTx, bill: BillView, dueDate: string, nextDue: string | null): string | null {
+  const paid = tx.select({ actor: changes.actor }).from(changes).where(sql`
+    EXISTS (SELECT 1 FROM json_each(${changes.rows}) WHERE value->>'$.table' = 'recurrences' AND value->>'$.after.id' = ${bill.id}
+      AND value->>'$.before.nextDueDate' <= ${dueDate}
+      AND (value->>'$.after.nextDueDate' > ${dueDate} OR value->>'$.before.active' = 1 AND value->>'$.after.active' = 0))
+    AND EXISTS (SELECT 1 FROM json_each(${changes.rows}) WHERE value->>'$.table' = 'transactions'
+      AND value->>'$.after.recurrenceId' = ${bill.id})`).orderBy(desc(changes.id)).limit(1).get();
+  if (!paid) return null;
+  const next = nextDue && new Date(nextDue + "T00:00:00Z").toLocaleDateString(readSettings(tx).currencyCode === "USD" ? "en-US" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const who = paid.actor === ledgerOperation.getStore()?.actor() ? null : paid.actor;
+  return `${who ? `${who} already marked ${bill.name} paid` : `${bill.name} was already marked paid`}.${next ? ` Next due ${next}.` : ""}`;
+}
+
+/** Keeps earlier manual payments visible after the stored schedule moves past them. */
+function moveOn(tx: DbOrTx, bill: Recurrence, steps: number, prior: string[]) {
+  if (prior.length) {
+    tx.update(transactions).set({ recurrenceId: bill.id, updatedAt: nowMs() }).where(inArray(transactions.id, prior)).run();
+  }
+  tx.update(recurrences).set({ ...advance(bill, steps), updatedAt: nowMs() }).where(eq(recurrences.id, bill.id)).run();
+}
+
+/** Passes over the oldest open date without a payment. Sending the date shown makes a retry harmless. */
+export function skipBill(db: Db, billId: string, dueDate: string): { bill: BillView; changeId: number | null } {
+  const { value, changeId } = recordChange(db, (tx) => {
+    const bill = readBill(tx, billId);
+    const today = householdToday(tx);
+    const prior = billPayments(tx, activeOutflows(tx), today).matches.get(billId) ?? [];
+    const steps = nextOpen(bill, prior.length, today);
+    if (!bill.active || dueAt(bill, steps) !== dueDate) {
+      throw new DomainError("This bill changed. Check the next payment before trying again.", 409, "bill_changed");
+    }
+    moveOn(tx, bill, steps + 1, prior);
+    return readBill(tx, billId);
+  });
+  return { bill: value, changeId };
 }
 
 /**
@@ -103,7 +153,7 @@ export interface MarkPaidResult {
  * atomically. Linking a row already linked to this bill, or retrying with a booked `id`, changes nothing.
  */
 export function markBillPaid(db: Db, billId: string, input: MarkPaid): MarkPaidResult {
-  return recordCommand(db, (tx) => {
+  const { value, changeId } = recordChange(db, (tx) => {
     const bill = readBill(tx, billId);
     const existingId = input.kind === "link" ? input.transactionId : input.id;
     const existing = existingId === undefined
@@ -116,10 +166,14 @@ export function markBillPaid(db: Db, billId: string, input: MarkPaid): MarkPaidR
     // Linking a payment already counted by the schedule confirms that week, not the following one.
     const index = input.kind === "link" ? matched.indexOf(input.transactionId) : -1;
     const prior = index < 0 ? matched : matched.slice(0, index);
-    const due = prior.length ? stepDue(bill, bill.nextDueDate, prior.length) : bill.nextDueDate;
+    const due = bill.active ? dueAt(bill, prior.length) : null;
     const staleChoice = input.kind === "link" && input.dueDate !== undefined &&
       !options.get(billId)?.some(row => row.id === input.transactionId);
-    if (!bill.active || staleChoice || (input.dueDate !== undefined && input.dueDate !== due)) {
+    if (input.dueDate !== undefined && (due === null || input.dueDate < due)) {
+      const paid = alreadyPaid(tx, bill, input.dueDate, due);
+      if (paid) throw new DomainError(paid, 409, "bill_changed");
+    }
+    if (due === null || staleChoice || (input.dueDate !== undefined && input.dueDate !== due)) {
       throw new DomainError("This bill changed. Check the next payment before trying again.", 409, "bill_changed");
     }
 
@@ -156,12 +210,8 @@ export function markBillPaid(db: Db, billId: string, input: MarkPaid): MarkPaidR
         updatedAt: at,
       });
     }
-    // Keep earlier manual payments visible after the stored schedule moves past them.
-    if (prior.length) {
-      tx.update(transactions).set({ recurrenceId: billId, updatedAt: nowMs() }).where(inArray(transactions.id, prior)).run();
-    }
-    tx.update(recurrences).set({ nextDueDate: stepDue(bill, bill.nextDueDate, prior.length + 1), updatedAt: nowMs() })
-      .where(eq(recurrences.id, bill.id)).run();
+    moveOn(tx, bill, prior.length + 1, prior);
     return { bill: readBill(tx, bill.id), transaction, created: !existing };
   });
+  return { ...value, changeId };
 }

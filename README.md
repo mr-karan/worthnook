@@ -36,7 +36,7 @@ Open [localhost:8787](http://localhost:8787) and create your login. You choose y
 
 ## What it does
 
-- **Plan** divides your money between categories, and **Plan payday** suggests how when your salary arrives.
+- **Plan** divides your money between categories, and **Plan this money** suggests how when your salary arrives.
 - **Bills** shows what is left to pay. **Cash flow** shows whether each account can cover it.
 - **Goals** shows when you reach a target. **Reports** compares each month with the last and totals a trip or a project, by category or by tag.
 - **Import** brings in a budget from Actual or entries from a CSV file. You see every balance before you save, and you can undo it. The [import guide](https://worthnook.app/docs/import/) says what comes over.

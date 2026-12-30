@@ -21,7 +21,7 @@ export const patchBody = z.strictObject({
     try {
       return validatedTimezone(value);
     } catch {
-      ctx.addIssue({ code: "custom", message: "must be an IANA timezone such as Asia/Kolkata" });
+      ctx.addIssue({ code: "custom", message: "Choose a timezone by its full name, such as Europe/London." });
       return z.NEVER;
     }
   }).optional(),

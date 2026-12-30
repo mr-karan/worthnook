@@ -1,11 +1,13 @@
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, min, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { withBalances } from "../accounts/balances.ts";
 import { canonicalCreditCardPaymentsGroupId, stableId } from "../canonical_ids.ts";
-import { ACCOUNT_KINDS, accounts, budgets, categories, categoryGroups, changes, payeeCategories, transactions } from "../db/schema.ts";
+import { ACCOUNT_KINDS, accounts, bootstrapReceipts, budgets, categories, categoryGroups, changes, payeeCategories, transactions } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
+import { householdToday, salaryDay } from "../ledger/settings.ts";
 import { undoneChanges } from "../ledger/undo.ts";
+import { monthContaining } from "../month.ts";
 import { CCPAY_GROUP_NAME, computeBudgetPlan, saveCardEnvelope } from "../repos/budget.ts";
 import type { DbOrTx } from "../repos/command.ts";
 import { nameField, moneyField } from "../routes/_fields.ts";
@@ -107,6 +109,9 @@ function selectEntries(tx: DbOrTx, rows: Pending[], choices: Choices, skipped: I
       matches.set(key(r), list);
     }
   }
+  for (const { id } of tx.select({ id: bootstrapReceipts.id }).from(bootstrapReceipts).where(eq(bootstrapReceipts.requestHash, STARTING_BALANCE)).all()) {
+    if (wanted.has(id)) already.add(id);
+  }
   const previous = previousImports(tx, [...wanted].filter(id => !already.has(id)));
   const restore = new Set(choices.restoreDeleted), keep = new Set(choices.keepDuplicates);
   const deleted: Pending[] = [], duplicates: (Pending & { matchId: string })[] = [];
@@ -132,6 +137,36 @@ function selectEntries(tx: DbOrTx, rows: Pending[], choices: Choices, skipped: I
   return { entries, alreadyImported, deleted, likelyDuplicates: { count: duplicates.length, totalCents, rows: duplicates } };
 }
 
+const STARTING_BALANCE = "starting_balance";
+
+/** Takes out the "Starting Balance" rows that can become an account's opening balance. Those that cannot stay ordinary entries, with the reason. */
+function takeStartingBalances(tx: DbOrTx, rows: Pending[], entries: Pending[], choices: Choices, plans: Map<string, Exclude<Choices["accounts"][number], { action: "skip" }>>,
+  before: Map<string, { openingBalanceCents: number }>) {
+  const first = new Map(tx.select({ id: transactions.accountId, date: sql<string>`min(${transactions.date})` }).from(transactions)
+    .where(inArray(transactions.accountId, [...plans.keys()])).groupBy(transactions.accountId).all().map(a => [a.id, a.date]));
+  for (const { accountId, date } of rows) if (date < (first.get(accountId) ?? "9999")) first.set(accountId, date);
+  const paired = new Set(choices.pairs.flat());
+  const found = entries.filter(e => plain(e.payeeName ?? "") === "starting balance" && !paired.has(e.row));
+  const perAccount = Map.groupBy(found, e => e.accountId);
+  const taken = new Map<string, Pending>(), kept: { row: number; account: string; amountCents: number; reason: string }[] = [];
+  const movable = new Map<string, number>();
+  for (const e of found) {
+    const choice = plans.get(e.accountId)!, old = before.get(e.accountId);
+    const opening = choice.action === "new" ? choice.openingBalanceCents : old!.openingBalanceCents;
+    let reason = perAccount.get(e.accountId)!.length > 1 ? "The account has more than one of these rows."
+      : first.get(e.accountId)! < e.date ? "The account has entries from before that date."
+      : !e.cleared ? "The row is still pending." : null;
+    if (!reason) {
+      movable.set(e.accountId, e.amountCents);
+      // Keeping today's balance works the opening balance out again, so there is nothing to count twice.
+      if (opening && (choice.action === "new" || choice.balance === "add")) reason = "The account already has a starting balance.";
+    }
+    if (reason) kept.push({ row: e.row, account: e.account, amountCents: e.amountCents, reason });
+    else taken.set(e.accountId, e);
+  }
+  return { taken, kept, movable, found: found.length };
+}
+
 /** Categories with money both in and out. Only a person knows whether such a category is income or spending with refunds. */
 function mixedCategories(entries: Entry[]) {
   const all = new Map<string, { name: string; inCount: number; inCents: number; outCount: number; outCents: number }>();
@@ -150,6 +185,7 @@ function mixedCategories(entries: Entry[]) {
 
 const plain = (name: string) => name.trim().toLowerCase();
 
+/** `entries` includes those left out as duplicates, because money in can still name their categories. */
 function categoryWriter(tx: DbOrTx, entries: Entry[], choices: Choices, refused: Issue[], known?: Known) {
   const mapping = new Map(choices.categories.map(c => [c.name, c]));
   const inflows = new Map(choices.inflows.map(i => [i.row, i]));
@@ -248,8 +284,26 @@ function writePlan(tx: DbOrTx, entries: Entry[], known: Known, place: (name: str
   return available() === without ? null : first;
 }
 
+/**
+ * Without a budget file there is no first amount, and what past months left in a category would vanish once one is assigned.
+ * A 0 in each category's first month keeps it, as `writePlan` does. A ledger that already has a plan keeps its figures.
+ */
+function startPlan(tx: DbOrTx, entries: Pending[]) {
+  if (tx.select({ month: budgets.month }).from(budgets).where(ne(budgets.assignedCents, 0)).limit(1).get()) return;
+  const startDay = salaryDay(tx);
+  const current = monthContaining(householdToday(tx), startDay);
+  const firsts = tx.select({ categoryId: categories.id, date: min(transactions.date) }).from(transactions)
+    .innerJoin(categories, eq(categories.id, transactions.categoryId)).innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(and(eq(categoryGroups.isIncome, false), sql`${transactions.id} IN (SELECT value FROM json_each(${JSON.stringify(entries.map(e => e.id))}))`))
+    .groupBy(categories.id).all();
+  for (const { categoryId, date } of firsts) {
+    const month = monthContaining(date!, startDay);
+    if (month < current) tx.insert(budgets).values({ categoryId, month, assignedCents: 0 }).onConflictDoNothing().run();
+  }
+}
+
 /** The caller owns the command and rolls it back for a preview or any refusal. */
-export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known?: Known, withPlan = false) {
+export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices & { startingBalances?: boolean }, known?: Known, withPlan = false) {
   const refused: Issue[] = [], skipped: Issue[] = [];
   const before = new Map(withBalances(tx, tx.select().from(accounts).all()).map(a => [a.id, a]));
   const targets = new Map(choices.accounts.map(c => [c.name, c]));
@@ -282,36 +336,46 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
       rows.push({ ...e, accountId: id, id: stableId("import:entry:" + content + ":" + occurrence) });
     }
   }
-  const { entries, alreadyImported, deleted, likelyDuplicates } = selectEntries(tx, rows, choices, skipped);
+  const { entries: selected, alreadyImported, deleted, likelyDuplicates } = selectEntries(tx, rows, choices, skipped);
+  const starting = takeStartingBalances(tx, rows, known ? [] : selected, choices, plans, before);
+  if (!choices.startingBalances) starting.taken.clear();
+  const takenRows = new Set([...starting.taken.values()].map(e => e.row));
+  const entries = takenRows.size ? selected.filter(e => !takenRows.has(e.row)) : selected;
   const { totals, undecided, count, transfers, place, mixed } =
-    writeEntries(tx, entries, known ? { ...choices, ...knownTransfers(known, entries, choices, refused) } : choices, refused, known);
+    writeEntries(tx, takenRows.size ? rows.filter(e => !takenRows.has(e.row)) : rows, entries, known ? { ...choices, ...knownTransfers(known, entries, choices, refused) } : choices, refused, known);
   const updated = [];
   for (const [id, choice] of plans) {
-    const old = before.get(id);
+    const old = before.get(id), startingCents = starting.taken.get(id)?.amountCents ?? 0;
     if (!old && choice.action === "new") {
-      const { openingBalanceCents = choice.openingBalanceCents, archived = false, sortOrder = 0 } = known?.accounts.get(choice.name) ?? {};
+      const { openingBalanceCents = choice.openingBalanceCents + startingCents, archived = false, sortOrder = 0 } = known?.accounts.get(choice.name) ?? {};
       const created = { id, name: choice.name, kind: choice.kind, openingBalanceCents, archived, sortOrder };
       tx.insert(accounts).values(created).run();
       if (created.kind === "credit_card") saveCardEnvelope(tx, created);
       updated.push(created);
     } else if (old) {
       const balance = choice.action === "add" ? choice.balance : undefined;
-      if (!balance && (choice.action === "add" || totals.has(id) || undecided.has(id))) {
+      if (!balance && (choice.action === "add" || totals.has(id) || undecided.has(id) || starting.taken.has(id))) {
         refused.push({ row: rowOf(choice.name),
           code: choice.action === "new" ? "account_exists" : "balance_mode_needed",
           reason: choice.action === "new"
             ? `${old.name} was imported before${old.archived ? " and is archived. Bring it back, then add to it" : ". Add to it"} instead of making a new account.`
             : "Choose whether to keep today's balance or add on top." });
       }
-      const openingBalanceCents = safe(old.openingBalanceCents - (balance === "keep" ? totals.get(id) ?? 0 : 0));
+      const openingBalanceCents = safe(old.openingBalanceCents + (balance === "keep" ? -(totals.get(id) ?? 0) : startingCents));
       if (old.openingBalanceCents !== openingBalanceCents) tx.update(accounts).set({ openingBalanceCents }).where(eq(accounts.id, id)).run();
       updated.push({ ...old, openingBalanceCents });
     }
   }
+  // A starting balance leaves no entry to recognise it by when the same file comes again. Undo takes this back with the rest.
+  for (const e of starting.taken.values()) {
+    tx.insert(bootstrapReceipts).values({ id: e.id, requestHash: STARTING_BALANCE, ids: { accounts: { [e.account]: e.accountId } }, month: e.date.slice(0, 7) }).run();
+  }
   const addedMonth = withPlan ? writePlan(tx, entries, known!, place) : null;
+  if (!known) startPlan(tx, entries);
   const balances = withBalances(tx, updated).map(a => {
     const old = before.get(a.id), choice = plans.get(a.id)!;
-    const total = totals.get(a.id) ?? 0;
+    const startingCents = starting.taken.get(a.id)?.amountCents ?? 0;
+    const total = safe((totals.get(a.id) ?? 0) + (old ? startingCents : 0));
     const expected = choice.action === "new" && !old ? choice.balanceCents ?? safe(a.openingBalanceCents + total)
       : safe(old!.balanceCents + (choice.action === "add" && choice.balance === "keep" ? 0 : total));
     if (expected !== a.balanceCents) refused.push({ row: rowOf(choice.name),
@@ -321,9 +385,12 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices, known
       oldOpeningBalanceCents: old?.openingBalanceCents ?? 0, openingBalanceCents: a.openingBalanceCents,
       clearedBalanceCents: safe(a.clearedBalanceCents),
       // With the entries that still need a decision, so a choice about the balance shows the real result.
-      addedCents: safe(total + (undecided.get(a.id) ?? 0)) };
+      addedCents: safe(total + (old ? 0 : startingCents) + (undecided.get(a.id) ?? 0)),
+      // What of that becomes the opening balance if today's balance is kept.
+      startingCents: choices.startingBalances ? starting.movable.get(a.id) ?? 0 : 0 };
   });
-  return { accounts: balances, refused, skipped, alreadyImported, deleted, likelyDuplicates, count, transfers, addedMonth, place, mixedCategories: mixed };
+  return { accounts: balances, refused, skipped, alreadyImported, deleted, likelyDuplicates, count, transfers, addedMonth, place, mixedCategories: mixed,
+    startingBalances: { found: starting.found, taken: [...starting.taken.values()].map(e => ({ row: e.row, account: e.account, date: e.date, amountCents: e.amountCents })), kept: starting.kept } };
 }
 
 /** The file knows its transfers, so nothing is guessed from amounts. One whose other side stays out is an ordinary entry. */
@@ -340,9 +407,9 @@ function knownTransfers(known: Known, entries: Pending[], choices: Choices, refu
   return { pairs: [...pairs, ...choices.pairs], ordinary: entries.map(e => e.row).filter(row => !linked.has(row)) };
 }
 
-function writeEntries(tx: DbOrTx, entries: Pending[], choices: Choices, refused: Issue[], known?: Known) {
+function writeEntries(tx: DbOrTx, all: Pending[], entries: Pending[], choices: Choices, refused: Issue[], known?: Known) {
   const links = transfers(entries, choices.pairs, choices.ordinary, refused);
-  const { categoryFor, place } = categoryWriter(tx, entries, choices, refused, known);
+  const { categoryFor, place } = categoryWriter(tx, all, choices, refused, known);
   const unresolved = new Set(refused.map(issue => issue.row));
   let count = 0;
   const memories = new Map<string, { date: string; categoryId: string }>();

@@ -32,7 +32,7 @@ function usePlanWrite<V extends { month: string }>(write: (vars: V) => Promise<B
 }
 
 export function useAssignBudget() {
-  return usePlanWrite((vars: { categoryId: string; month: string; assignedCents: number }) =>
+  return usePlanWrite((vars: { categoryId: string; month: string; assignedCents: number; expectedAssignedCents?: number }) =>
     api.post<BudgetPlan>("/api/v1/budget/assign", vars));
 }
 
@@ -51,7 +51,7 @@ export function useAutoAssignPreview(month: string, categoryId: string | null, e
   return useQuery({
     queryKey: [...budgetKey(month), "auto-assign", categoryId] as const,
     enabled,
-    queryFn: ({ signal }) => api.get<{ strategies: { strategy: AutoAssignStrategy; deltaCents: number; changedCount?: number; changes?: AssignmentChange[] }[] }>(
+    queryFn: ({ signal }) => api.get<{ strategies: { strategy: AutoAssignStrategy; deltaCents: number; addedCents: number; removedCents: number; changedCount?: number; changes?: AssignmentChange[] }[] }>(
       `/api/v1/budget/auto-assign?month=${encodeURIComponent(month)}${categoryId === null ? "" : `&categoryId=${encodeURIComponent(categoryId)}`}`,
       signal,
     ),

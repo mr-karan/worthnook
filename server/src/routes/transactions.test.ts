@@ -59,7 +59,8 @@ test("bodies parse strictly, dates must be real, and an illegal projection is a 
   const id = (await send(app, "POST", "/api/v1/transactions", expense)).body.transaction.id;
   expect((await send(app, "PATCH", `/api/v1/transactions/${id}`, { origin: "transfer" })).status).toBe(400);
   expect((await send(app, "PATCH", `/api/v1/transactions/${id}`, { payeeName: "  " })).status).toBe(400);
-  for (const method of ["PATCH", "DELETE"]) expect((await send(app, method, "/api/v1/transactions/nope", method === "PATCH" ? { notes: "x" } : undefined)).status).toBe(404);
+  for (const method of ["PATCH", "DELETE"]) expect(await send(app, method, "/api/v1/transactions/nope", method === "PATCH" ? { notes: "x" } : undefined))
+    .toMatchObject({ status: 404, body: { error: "This transaction was deleted. You can restore it in History." } });
 });
 
 test("a transfer books two mirrored legs; edits mirror and deleting one deletes both", async () => {
@@ -72,8 +73,7 @@ test("a transfer books two mirrored legs; edits mirror and deleting one deletes 
   expect(legs()).toHaveLength(2);
   const mirror = legs().find((r) => r.accountId === "cash")!;
   expect(mirror).toMatchObject({ amountCents: 3000_00, date: "2026-09-02", notes: "ATM", transferAccountId: "bank" });
-  // The bank confirmed only its own side.
-  expect(mirror).toMatchObject({ origin: "transfer", cleared: false, payeeName: null, occurredAt: null, categoryId: null });
+  expect(mirror).toMatchObject({ origin: "transfer", cleared: true, payeeName: null, occurredAt: null, categoryId: null });
 
   const id = created.body.transaction.id;
   await send(app, "PATCH", `/api/v1/transactions/${id}`, { amountCents: -2500_00, date: "2026-09-03", notes: "ATM withdrawal" });
@@ -86,6 +86,15 @@ test("a transfer books two mirrored legs; edits mirror and deleting one deletes 
   expect(removed.body.removedIds.sort()).toEqual([id, mirror.id].sort());
   expect(legs()).toEqual([]);
   expect((await send(app, "POST", "/api/v1/transactions", { ...expense, transferAccountId: "bank" })).status).toBe(400);
+});
+
+test("both sides of a transfer start with the same cleared status, then each bank clears its own", async () => {
+  const { app, db } = makeApp();
+  const { body } = await send(app, "POST", "/api/v1/transactions", { accountId: "bank", transferAccountId: "cash", amountCents: -100, date: "2026-09-02", cleared: false });
+  const cleared = () => db.select().from(schema.transactions).all().map(row => row.cleared);
+  expect(cleared()).toEqual([false, false]);
+  await send(app, "PATCH", "/api/v1/transactions/" + body.transaction.id, { cleared: true });
+  expect(cleared().sort()).toEqual([false, true]);
 });
 
 test("a person converts a card payment into a transfer", async () => {
@@ -150,4 +159,93 @@ test("a card payment envelope takes no purchases or bills, however they arrive",
   expect((await post("transactions", purchase)).status).toBe(201);
   expect((await post("transactions/" + transaction.id, { categoryId: food }, "PATCH")).status).toBe(200);
   expect((await post("budget/assign", { month: "2026-10", categoryId, assignedCents: 100 })).status).toBe(200);
+});
+
+test("logging a purchase or a transfer returns the change that takes it back", async () => {
+  const { app, db } = makeApp();
+  for (const input of [expense, { accountId: "bank", transferAccountId: "cash", amountCents: -500_00, date: "2026-09-05" }]) {
+    const created = await send(app, "POST", "/api/v1/transactions", input);
+    expect(created.status).toBe(201);
+    expect((await send(app, "POST", "/api/v1/changes/undo", { id: created.body.changeId })).status).toBe(200);
+    expect(db.select().from(schema.transactions).all()).toEqual([]);
+  }
+});
+
+test("a stale edit is refused with the entry as it is now, and goes through against that version", async () => {
+  const { app } = makeApp();
+  const { transaction } = (await send(app, "POST", "/api/v1/transactions", expense)).body;
+  const url = `/api/v1/transactions/${transaction.id}`;
+  await Bun.sleep(2);
+  expect((await send(app, "PATCH", url, { amountCents: -500_00, expectedUpdatedAt: transaction.updatedAt })).status).toBe(200);
+  const stale = await send(app, "PATCH", url, { amountCents: -600_00, expectedUpdatedAt: transaction.updatedAt });
+  expect(stale).toMatchObject({ status: 409, body: { code: "transaction_changed", transaction: { id: transaction.id, amountCents: -500_00 } } });
+  expect(stale.body).toHaveProperty("changedBy");
+  expect((await send(app, "GET", url)).body.transaction.amountCents).toBe(-500_00);
+  const mine = await send(app, "PATCH", url, { amountCents: -600_00, expectedUpdatedAt: stale.body.transaction.updatedAt });
+  expect(mine).toMatchObject({ status: 200, body: { transaction: { amountCents: -600_00 } } });
+  // Callers that do not send it keep working as before.
+  expect((await send(app, "PATCH", url, { amountCents: -700_00 })).status).toBe(200);
+});
+
+test("bulk account move, clear, payee and delete are each one change that undo puts back", async () => {
+  const { app, db } = makeApp();
+  const ids: string[] = [];
+  for (const amountCents of [-100, -200, -300, -400]) {
+    ids.push((await send(app, "POST", "/api/v1/transactions", { ...expense, amountCents, cleared: false })).body.transaction.id);
+  }
+  const picked = ids.slice(0, 3);
+  const rows = () => db.select().from(schema.transactions).all();
+  for (const [path, body, check] of [
+    ["bulk-update", { patch: { accountId: "cash" } }, () => expect(rows().map(row => row.accountId)).toEqual(["cash", "cash", "cash", "bank"])],
+    ["bulk-update", { patch: { cleared: true } }, () => expect(rows().map(row => row.cleared)).toEqual([true, true, true, false])],
+    ["bulk-update", { patch: { payeeName: "Zomato" } }, () => expect(rows().map(row => row.payeeName)).toEqual(["Zomato", "Zomato", "Zomato", "Swiggy"])],
+    ["bulk-delete", {}, () => expect(rows().map(row => row.id)).toEqual([ids[3]])],
+  ] as const) {
+    const before = rows();
+    const { status, body: saved } = await send(app, "POST", "/api/v1/transactions/" + path, { transactionIds: picked, ...body });
+    expect(status).toBe(200);
+    check();
+    expect((await send(app, "POST", "/api/v1/changes/undo", { id: saved.changeId })).status).toBe(200);
+    expect(rows().toSorted((a, b) => a.id.localeCompare(b.id))).toEqual(before.toSorted((a, b) => a.id.localeCompare(b.id)));
+  }
+});
+
+test("bulk delete takes both legs of a transfer, asks once about checked balances, and one missing row deletes nothing", async () => {
+  const { app, db } = makeApp();
+  const add = async (body: object) => (await send(app, "POST", "/api/v1/transactions", body)).body.transaction.id as string;
+  const [plain, other] = [await add(expense), await add(expense)];
+  const leg = await add({ accountId: "bank", amountCents: -500, date: "2026-09-05", transferAccountId: "cash" });
+  const remove = (transactionIds: string[], more = {}) => send(app, "POST", "/api/v1/transactions/bulk-delete", { transactionIds, ...more });
+  const left = () => db.select().from(schema.transactions).all().length;
+  expect((await remove([plain, "gone"])).status).toBe(404);
+  expect((await remove([plain, plain])).status).toBe(400);
+  db.update(schema.transactions).set({ reconciledAt: 1 }).run();
+  expect(await remove([plain, other, leg])).toMatchObject({ status: 409, body: { code: "entry_reconciled" } });
+  const move = { transactionIds: [plain, other], patch: { accountId: "cash" } };
+  expect(await send(app, "POST", "/api/v1/transactions/bulk-update", move)).toMatchObject({ status: 409, body: { code: "entry_reconciled" } });
+  expect((await send(app, "POST", "/api/v1/transactions/bulk-update", { ...move, changeReconciled: true })).status).toBe(200);
+  expect(await send(app, "POST", "/api/v1/transactions/bulk-update", { transactionIds: [plain, leg], patch: { accountId: "cash" }, changeReconciled: true }))
+    .toMatchObject({ status: 409, body: { code: "transfer_leg_locked" } });
+  expect(left()).toBe(4);
+  const { body } = await remove([plain, other, leg], { changeReconciled: true });
+  expect(body).toMatchObject({ deletedCount: 3 });
+  expect(body.removedIds).toHaveLength(4);
+  expect(left()).toBe(0);
+});
+
+test("bulk delete makes a bill due again for each payment that went", async () => {
+  const { app, db } = makeApp();
+  const { id } = (await send(app, "POST", "/api/v1/bills", { accountId: "bank", categoryId: "food", name: "Tiffin", cadence: "monthly", nextDueDate: "2026-09-05", amountCents: -100 })).body.bill;
+  const paid: string[] = [];
+  for (const dueDate of ["2026-09-05", "2026-10-05"]) {
+    const { body } = await send(app, "POST", `/api/v1/bills/${id}/mark-paid`, { dueDate, date: dueDate });
+    paid.push(body.transaction.id);
+  }
+  const due = () => db.select().from(schema.recurrences).get()!.nextDueDate;
+  expect(due()).toBe("2026-11-05");
+  const { body } = await send(app, "POST", "/api/v1/transactions/bulk-delete", { transactionIds: paid });
+  expect(body.dueAgain).toMatchObject([{ billId: id, dueDate: "2026-09-05" }]);
+  expect(due()).toBe("2026-09-05");
+  await send(app, "POST", "/api/v1/changes/undo", { id: body.changeId });
+  expect(due()).toBe("2026-11-05");
 });

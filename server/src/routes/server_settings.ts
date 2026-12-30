@@ -8,7 +8,7 @@ import { readBackupPointer } from "../backup/online_backup.ts";
 import { MODEL_REASONING_EFFORTS } from "../config.ts";
 import { sentAlerts } from "../db/schema.ts";
 import { DomainError } from "../errors.ts";
-import { chatJson } from "../llm/client.ts";
+import { chatJson, connectionProblem } from "../llm/client.ts";
 import { ownerConfig, readOwnerSettings, saveOwnerSettings } from "../server_settings.ts";
 import { operation } from "./operation.ts";
 
@@ -27,11 +27,12 @@ async function view(c: Context<AppEnv>) {
   const saved = readOwnerSettings(db);
   const config = ownerConfig(db, server);
   const from = (own: string | null | undefined, used: string | undefined) => own ? "saved" : used ? "server" : "none";
+  const { failure } = c.get("backupStatus");
   const last = await readBackupPointer(config.backup.dir).catch(() => null);
   return {
     assistant: {
-      enabled: saved.assistant?.enabled ?? true,
-      /** On, with something to talk to. */
+      // On only with something to talk to, so the switch never says more than is true.
+      enabled: config.ai.enabled,
       ready: config.ai.enabled,
       baseUrl: config.modelBaseUrl,
       apiKey: from(saved.assistant?.apiKey, config.modelApiKey),
@@ -48,7 +49,7 @@ async function view(c: Context<AppEnv>) {
       botToken: from(saved.alerts?.botToken, server.telegram?.botToken),
       chatId: saved.alerts?.chatId ?? server.telegram?.chatId ?? "",
     },
-    backups: { intervalHours: config.backup.intervalHours, keep: config.backup.keep, lastAt: last && Date.parse(last.createdAt) },
+    backups: { intervalHours: config.backup.intervalHours, keep: config.backup.keep, lastAt: last && Date.parse(last.createdAt), ...(failure && { failure }) },
   };
 }
 
@@ -85,13 +86,21 @@ operation(serverSettingsRouter, "PUT", "/assistant", "update_assistant",
     if (address && !(body.askModel && body.parseModel)) {
       throw new DomainError("Name both models for this address.", 422, "model_required");
     }
+    // A key belongs to the address it was saved with.
+    const saved = readOwnerSettings(c.get("db")).assistant;
+    const apiKey = body.apiKey !== undefined ? body.apiKey : saved?.baseUrl === address ? saved.apiKey : null;
+    // A saved address may need no key, as with Ollama.
+    const reachable = address !== null || Boolean(apiKey ?? server.modelApiKey);
+    if (body.enabled && !reachable && body.apiKey !== null) {
+      throw new DomainError("Add an API key to turn the assistant on.", 422, "api_key_required");
+    }
     // The server's models are for the server's address, so another address always names its own.
     const model = (value: string, fallback: string) => address ? value : own(value, fallback) || null;
-    saveOwnerSettings(c.get("db"), "assistant", saved => ({
-      enabled: body.enabled,
+    saveOwnerSettings(c.get("db"), "assistant", () => ({
+      // Taking away the last key turns it off.
+      enabled: body.enabled && reachable,
       baseUrl: address,
-      // A key belongs to the address it was saved with.
-      apiKey: body.apiKey !== undefined ? body.apiKey : saved?.baseUrl === address ? saved.apiKey : null,
+      apiKey,
       askModel: model(body.askModel, server.askModelId),
       parseModel: model(body.parseModel, server.parseModelId),
       answerTokens: own(body.answerTokens, server.answerTokens),
@@ -118,7 +127,7 @@ operation(serverSettingsRouter, "POST", "/assistant/test", "test_assistant",
       })(),
       chatJson({ ...config, modelId: config.parseModelId }, {
         route: "test", system: 'Reply with the JSON object {"ok":true}.', user: "This is a connection test.",
-      }).then(() => null, (error: unknown) => error instanceof Error ? error.message : String(error)),
+      }).then(() => null, (error: unknown) => connectionProblem(error, config.modelBaseUrl) ?? (error instanceof Error ? error.message : String(error))),
     ]);
     return c.json({ askError, parseError });
   }, { optionalBody: true });
@@ -134,7 +143,7 @@ operation(serverSettingsRouter, "PUT", "/alerts", "update_alerts",
     const server = c.get("config").telegram;
     const botToken = body.botToken !== undefined ? body.botToken : readOwnerSettings(db).alerts?.botToken ?? null;
     const token = botToken ?? server?.botToken;
-    if (body.enabled && !token) throw new DomainError("Enter the bot's token.", 422, "bot_token_required");
+    if (body.enabled && !token) throw new DomainError("Add a bot token to send alerts.", 422, "bot_token_required");
     let { chatId } = body;
     if (body.enabled && token && !chatId) {
       chatId = await findChat(token).catch((error: Error) => {

@@ -147,3 +147,19 @@ test("the wall display asks only for what an app that reads the plan may have", 
   // It asks for the token each time and keeps it nowhere.
   expect(page).not.toMatch(/localStorage|sessionStorage|document\.cookie|wnk_/);
 });
+
+test.each([["KWD", 500, "KWD\u00a00.500", "KWD\u00a09.500"], ["JPY", 500, "¥500", ""]])("amounts in %s keep its decimals", async (currencyCode, spent, shown, moved) => {
+  const { call, start } = await serve();
+  await call("PATCH", "settings", { currencyCode });
+  const { account } = await call("POST", "accounts", { name: "Bank", openingBalanceCents: 1_000_000 });
+  const { group } = await call("POST", "category-groups", { name: "Everyday" });
+  const [food] = await Promise.all(["Groceries", "Vacation"].map(async name => (await call("POST", "categories", { groupId: group.id, name })).category.id));
+  const { month } = await call("GET", "budget/plan");
+  await call("POST", "budget/assign", { categoryId: food, month, assignedCents: 100_000 });
+  const { timezone } = await call("GET", "settings");
+  const roundUp = () => start("round-up/round-up.mjs", { transactions: "read", plan: "change" }, ["Vacation", "10"]);
+  await roundUp();
+  await call("POST", "transactions", { accountId: account.id, categoryId: food, payeeName: "Tea", amountCents: -spent, date: new Date().toLocaleDateString("en-CA", { timeZone: timezone }) });
+  expect((await start("weekly-note/weekly-note.mjs", { reports: "read" })).out).toContain(`Groceries: ${shown}\n`);
+  expect(await roundUp()).toEqual({ code: 0, error: "", out: moved && `Moved ${moved} from Groceries to Vacation.\n` });
+});

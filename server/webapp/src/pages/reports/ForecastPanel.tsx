@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { useReport, type Forecast } from "@/api/reports";
+import { AmountPreview } from "@/components/AmountPreview";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shortDate } from "@/lib/dates";
-import { currencySymbol, fmtCents, fmtCompact, parseMajorUnits } from "@/lib/money";
+import { currencyMinorDigits, currencySymbol, fmtCents, fmtCompact, majorUnitErrorText, parseMajorUnits, readMajorUnits } from "@/lib/money";
 import { formatPeriodDate } from "../overview/periodDates";
 
 const paths = {
@@ -30,9 +31,9 @@ export function ForecastPanel() {
       e.preventDefault();
       const next: Record<string, string> = {};
       for (const [key, raw] of Object.entries(values)) {
-        const cents = parseMajorUnits(raw || "0", { allowZero: true });
-        if (cents === null) return setError("Use a positive amount or zero for each assumption.");
-        next[key] = String(cents);
+        const reading = readMajorUnits(raw || "0", { allowZero: true });
+        if (!reading.ok) return setError(majorUnitErrorText(reading.error, currencyMinorDigits()));
+        next[key] = String(reading.minor);
       }
       if (Number(next.cutCents) > Number(next.everydayCents)) return setError("Enter enough everyday spending to cover the cut.");
       setError("");
@@ -49,6 +50,7 @@ export function ForecastPanel() {
         {(Object.keys(fields) as (keyof typeof fields)[]).map(key => <label key={key} className="grid min-w-0 flex-1 basis-40 gap-1 text-sm font-medium">
           {fields[key]} ({currencySymbol()})
           <Input inputMode="decimal" value={values[key]} placeholder="0" onChange={e => { setError(""); setValues({ ...values, [key]: e.target.value }); }} />
+          <AmountPreview value={values[key]} allowZero />
         </label>)}
         <Button type="submit" disabled={query.isFetching || !changed}>Compare</Button>
       </div>

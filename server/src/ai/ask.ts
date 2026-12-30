@@ -1,5 +1,5 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { type LanguageModel, type ModelMessage, stepCountIs, streamText, tool } from "ai";
+import { type LanguageModel, type ModelMessage, RetryError, stepCountIs, streamText, tool } from "ai";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -9,7 +9,7 @@ import type { AppConfig } from "../config.ts";
 import type { Db } from "../db/index.ts";
 import { accounts, categories } from "../db/schema.ts";
 import { householdToday, type LedgerSettings, readSettings } from "../ledger/settings.ts";
-import { outputLimit } from "../llm/client.ts";
+import { connectionProblem, outputLimit } from "../llm/client.ts";
 import { log } from "../log.ts";
 import { monthContaining } from "../month.ts";
 import { incomeExpense, resolveRange, spendingBreakdown, spendingTrends } from "../reports/insights.ts";
@@ -81,7 +81,7 @@ export function askTools(db: Db, today: string, currentMonth: string) {
       description: "Every open account with its kind and current balance (a card's negative balance is debt owed).",
       inputSchema: z.object({}),
       execute: () => ledgerData(withBalances(db, db.select().from(accounts).where(eq(accounts.archived, false))
-        .orderBy(asc(accounts.sortOrder)).all())
+        .orderBy(asc(accounts.sortOrder)).all(), today)
         .map((row) => ({ id: row.id, name: row.name, kind: row.kind, last4: row.last4, balanceCents: row.balanceCents }))),
     }),
     spending_breakdown: tool({
@@ -114,7 +114,7 @@ export function askTools(db: Db, today: string, currentMonth: string) {
         startDate: ymd.describe("First date, YYYY-MM-DD"),
         endDate: ymd.describe("Last date, YYYY-MM-DD"),
         ...flowFilter,
-        uncategorised: z.boolean().optional().describe("Only rows with no category"),
+        uncategorised: z.boolean().optional().describe("Only money out with no category"),
         limit: z.number().int().min(1).max(SEARCH_MAX_ROWS).optional(),
       }),
       execute: (input) => {
@@ -172,10 +172,7 @@ export function askInstructions(settings: LedgerSettings, today: string, current
   ].join("\n");
 }
 
-function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return `The assistant could not answer: ${message.slice(0, 300)}`;
-}
+const reason = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 300);
 
 /** Streams one answer as AskEvents. Always ends with exactly one `done` or `error`. */
 export async function* runAsk(opts: {
@@ -201,6 +198,8 @@ export async function* runAsk(opts: {
       timeout: { stepMs: opts.config.modelTimeoutMs },
       maxRetries: 1,
       maxOutputTokens: opts.config.answerTokens,
+      // Without this the library prints the whole request and its own source to the log. The loop below reports the error.
+      onError: () => {},
     });
     for await (const part of result.fullStream) {
       if (part.type === "tool-call") {
@@ -219,8 +218,9 @@ export async function* runAsk(opts: {
       }
     }
     yield { type: "done", tools };
-  } catch (error) {
-    log.error("ask_failed", { error: error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300) });
-    yield { type: "error", message: errorMessage(error) };
+  } catch (caught) {
+    const error = RetryError.isInstance(caught) ? caught.lastError : caught;
+    log.error("ask_failed", { error: reason(error) });
+    yield { type: "error", message: connectionProblem(error, opts.config.modelBaseUrl) ?? `The assistant could not answer: ${reason(error)}` };
   }
 }

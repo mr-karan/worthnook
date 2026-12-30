@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
-import { Download, Menu, Plus } from "lucide-react";
+import { Download, Keyboard, Menu, Plus } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
 import { Brand } from "./TopBar";
@@ -23,7 +23,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNode; onOpenAddAccount: () => void }) {
+export function MobileTopBar({ children, onOpenAddAccount, onShortcuts }: { children: ReactNode; onOpenAddAccount: () => void; onShortcuts: () => void }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -53,6 +53,11 @@ export function MobileTopBar({ children, onOpenAddAccount }: { children: ReactNo
               <Link to={SETTINGS_NAV.to} className="focus-ring flex min-h-(--touch) items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-accent active:bg-accent" onClick={close}>
                 <SETTINGS_NAV.icon className="size-4" aria-hidden="true" /> {SETTINGS_NAV.label}
               </Link>
+              {/* A narrow window on a computer. A phone has no keys to press. */}
+              <button type="button" onClick={() => { close(); onShortcuts(); }}
+                className="focus-ring flex min-h-(--touch) items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-accent active:bg-accent pointer-coarse:hidden">
+                <Keyboard className="size-4" aria-hidden="true" /> Keyboard shortcuts
+              </button>
               <Install />
             </section>
           </div>
@@ -81,13 +86,15 @@ function Install() {
   </button>;
 }
 
-export function MobileBottomBar({ onLogExpense }: { onLogExpense: () => void }) {
+/** `scrolls` when it lies at the end of the page and not over it. */
+export function MobileBottomBar({ onLogExpense, scrolls = false }: { onLogExpense: () => void; scrolls?: boolean }) {
   const location = useLocation();
 
   useLayoutEffect(() => {
+    if (scrolls) return;
     document.documentElement.setAttribute("data-bottom-bar", "");
     return () => document.documentElement.removeAttribute("data-bottom-bar");
-  }, []);
+  }, [scrolls]);
 
   return (
     <nav

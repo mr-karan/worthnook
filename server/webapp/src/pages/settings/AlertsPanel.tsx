@@ -17,7 +17,7 @@ const fill = (saved: Alerts) => ({ enabled: saved.enabled, botToken: "", chatId:
 
 function AlertsForm({ userId, saved }: { userId: string; saved: Alerts }) {
   const [form, setForm] = useState(() => fill(saved));
-  const { busy, errors, message, save, test } = useServerForm(userId, "alerts", ["botToken", "chatId"]);
+  const { busy, errors, message, save, test, formRef } = useServerForm(userId, "alerts", ["botToken", "chatId"]);
 
   function submit(change: { enabled?: boolean; botToken?: string | null } = {}) {
     void save({ ...form, botToken: form.botToken || undefined, ...change }, {}, next => {
@@ -29,14 +29,15 @@ function AlertsForm({ userId, saved }: { userId: string; saved: Alerts }) {
     });
   }
 
-  return <ServerForm id="alerts" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
+  return <ServerForm formRef={formRef} id="alerts" busy={busy} message={message} action={form.enabled ? "Save and test" : "Save"} onSave={submit}>
     <SettingsField id="alerts-enabled" label="Send alerts">
       <Switch id="alerts-enabled" className="md:mt-2" checked={form.enabled} disabled={busy !== null}
         onCheckedChange={enabled => setForm({ ...form, enabled })} />
     </SettingsField>
     <SecretField id="alerts-token" label="Bot token" hint="In Telegram, send /newbot to @BotFather and copy the token." error={errors.botToken}
       source={saved.botToken} value={form.botToken} disabled={busy !== null}
-      onChange={botToken => setForm({ ...form, botToken })}
+      onChange={botToken => setForm({ ...form, botToken,
+        enabled: form.enabled || (!form.botToken && botToken !== "" && !saved.enabled && saved.botToken === "none") })}
       onRemove={() => submit({ botToken: null, enabled: false })} />
     <SettingsField id="alerts-chat" label="Chat ID" hint="Send your bot a message and leave this empty to use that chat." error={errors.chatId}>
       <Input id="alerts-chat" {...plainInput} value={form.chatId} disabled={busy !== null} aria-invalid={!!errors.chatId || undefined}
