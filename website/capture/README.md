@@ -1,6 +1,6 @@
 # Record the site
 
-Run `just setup` once. Use Chrome with OpenCode Browse connected and a Nix installation that can build `nixpkgs#ffmpeg-headless`. Browse needs a private working directory under `/private/tmp` on macOS, or `/tmp` on Linux.
+Run `just setup` once. Use Chrome with OpenCode Browse connected and a Nix installation that can build `nixpkgs#ffmpeg-headless`. Keep the Chrome window on a screen at 200% scale until it finishes: Browse captures at the scale of that screen. Browse needs a private working directory under `/private/tmp` on macOS, or `/tmp` on Linux.
 
 Run `just capture-site` for every image and video, or `just capture-site what-if` for one story in both themes. The other stories are `hero`, `payday`, `bills`, `cash-flow`, `goals`, `reports`, `phone-log`, `agent`, `household` and `apps`.
 

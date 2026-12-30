@@ -8,7 +8,7 @@
 2. In **Plan**, choose **Plan this money**. It funds bills, overspending, card payments and targets before everyday spending.
 3. Choose **Adjust amounts** if you want to change a figure, then **Apply plan**.
 
-[![Plan payday in the Plan screen](https://worthnook.app/media/payday.webp)](https://worthnook.app/media/payday.mp4)
+[![Plan this money in the Plan screen](https://worthnook.app/media/payday.webp)](https://worthnook.app/media/payday.mp4)
 
 ## Try a purchase
 

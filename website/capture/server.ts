@@ -36,6 +36,9 @@ const execute = (code: string) => $`browse execute --tab ${tab} ${code}`.quiet()
 const credentials = JSON.stringify({ username: DEV_USERNAME, password: DEV_PASSWORD });
 try {
   await $`browse tabs --action new --id ${tab} --url ${origin}/api/v1/health --keepVisible`.quiet();
+  // Browse captures at the scale of the screen Chrome is on, whatever the viewport asks for.
+  const scale = await $`browse eval ${"devicePixelRatio"} --tab ${tab}`.json();
+  if (scale < deviceScaleFactor) throw new Error(`Move Chrome to a screen at ${deviceScaleFactor * 100}% scale. This one is at ${scale * 100}%.`);
   await $`browse emulate --tab ${tab} --viewport ${viewport} --colorScheme ${theme}`.quiet();
   await execute(`
     await page.evaluate(async () => {

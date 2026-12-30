@@ -70,8 +70,10 @@ try {
     const frame = crop ? "crop=2048:1600:512:0" : "null";
     if (seconds) {
       const elapsed = Number(await Bun.file(tmp + "/duration").text());
+      // A recording opens with frames from before the page settled. Every story waits longer than this before it moves.
+      const lead = 0.5;
       // Keep the same pace across machines and dissolve back to the first frame.
-      const filter = `${frame},setpts=(PTS-STARTPTS)*${seconds / elapsed},fps=30,split[all][first];` +
+      const filter = `${frame},fps=30,trim=start=${lead},setpts=(PTS-STARTPTS)*${seconds / (elapsed - lead)},fps=30,split[all][first];` +
         "[first]trim=end_frame=1,tpad=stop_mode=clone:stop_duration=0.3[start];" +
         `[all][start]xfade=duration=0.3:offset=${seconds - 0.3},scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,` +
         // Without these tags Chrome shows a clip in slightly different greens from its poster.
