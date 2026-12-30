@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.16.0] - 2026-12-30
 
-Updating changes the database's structure. Make a backup first: to go back to 0.15.0, restore a backup made before the update. The old version refuses to open an updated ledger.
+Updating changes the database's structure. Make a backup first: to go back to 0.15.0, restore a backup made before the update. Do not start 0.15.0 on an updated ledger. It opens without a warning, but does not know the new bill schedules, end dates and locks, and could change your figures.
 
 ### Added
 
@@ -44,7 +44,7 @@ Updating changes the database's structure. Make a backup first: to go back to 0.
 ### Fixed
 
 - Pressing **Mark paid** or **Add account** twice records it once.
-- A restore refuses to run while the server is running, and an older version refuses a ledger from a newer one.
+- A restore refuses to run while the server is running, and from this version on, Worthnook refuses to start on a ledger that a newer version has updated.
 - **Plan** shows empty groups and income groups.
 - With a keyboard or a screen reader, focus stays where you were after you save, delete or undo. Buttons say which row they belong to, page changes are announced, and high contrast mode shows what is selected.
 - At high zoom and in short windows, lists stay on the screen and the bars no longer fill it.
