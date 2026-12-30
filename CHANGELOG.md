@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.17.0] - 2026-12-30
 
 Updating adds a column to the database. Make a backup first: 0.16.0 refuses to open an updated ledger, so to go back, restore a backup made before the update.
 
