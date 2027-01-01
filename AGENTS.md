@@ -6,7 +6,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 
 ## One ledger
 
-- The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally. The one copy on a device is `offlineCopy.ts`: off by default and encrypted so that only the person's passkey opens it. Only a new expense may wait there and be sent later (`waiting.ts`), with the ID it was made with. Leave it out of every figure until the server has saved it. Never store readable figures, and never queue another kind of write.
+- The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally. The one copy on a device is `offlineCopy.ts`: off by default and encrypted so that only the person's passkey opens it. In the phone app it is **Offline figures**: off by default, in the Keychain or behind a Keystore key, and only while the app's lock is on. Only a new expense may wait there and be sent later (`waiting.ts`), with the ID it was made with. Leave it out of every figure until the server has saved it. Never store readable figures, and never queue another kind of write.
 - The first completed setup atomically claims the household owner; owners can invite household members sharing the same ledger. Store only SHA-256 hashes of random 32-byte session and API tokens. Use the HttpOnly `worthnook_session` cookie with same-origin checks for web writes and scoped Bearer tokens for MCP and API clients.
 - Parse request bodies and query strings with strict Zod objects. Reject unknown keys with 400.
 
@@ -47,6 +47,7 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 ## Clients
 
 - Edit colours, type, corners, depth and spacing in `server/webapp/src/original.css`. Components read those tokens and hold no such values of their own. The web app is a responsive installable PWA for desktop and mobile browsers.
+- The phone app in `mobile/` is a REST client for everyday use. It never works out a figure. Copy its colours from `original.css` into `mobile/lib/theme.dart`. See [its README](mobile/README.md).
 
 ## Server settings
 

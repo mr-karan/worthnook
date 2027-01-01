@@ -115,3 +115,17 @@ dev-migrate:
 # Record the site in Chrome with OpenCode Browse. Optionally pass one media name.
 capture-site name="": build-web
     cd server && bun ../website/capture/index.ts {{quote(name)}}
+
+# ── Phone app ────────────────────────────────────────────────────────────────
+
+# Check the phone app's lints, format and unit tests.
+check-mobile:
+    cd mobile && dart format --output=none --set-exit-if-changed lib test integration_test && flutter analyze && flutter test test
+
+# Use the whole app on a booted iPhone simulator, against throwaway servers.
+test-phone:
+    cd mobile && bun tool/phone.ts test
+
+# Record the phone app's clips and pictures on a booted iPhone simulator.
+film-phone look="light":
+    cd mobile && bun tool/phone.ts film {{quote(look)}}
