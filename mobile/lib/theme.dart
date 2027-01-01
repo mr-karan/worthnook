@@ -92,6 +92,21 @@ class Tones extends ThemeExtension<Tones> {
   Tones lerp(Tones? other, double t) => t < 0.5 ? this : other ?? this;
 }
 
+/// A colour for each kind of category, so a list can be scanned. The icon and the name say the same thing.
+enum Tint {
+  leaf(Color(0xFFDFF3DF), Color(0xFF1F6B2E), Color(0xFF17301B), Color(0xFF8FD99B)),
+  ember(Color(0xFFFFE7D6), Color(0xFFA8430F), Color(0xFF3A2213), Color(0xFFFFB487)),
+  sky(Color(0xFFDFEDFB), Color(0xFF1E5C99), Color(0xFF15293D), Color(0xFF93C5F5)),
+  plum(Color(0xFFEFE5FA), Color(0xFF6B3FA0), Color(0xFF2B2040), Color(0xFFC9A9F5)),
+  rose(Color(0xFFFCE3E8), Color(0xFFA8324F), Color(0xFF3B1B24), Color(0xFFFF9FB2)),
+  gold(Color(0xFFFBEFC9), Color(0xFF7A5900), Color(0xFF332A0E), Color(0xFFEBCB6B));
+
+  const Tint(this._ground, this._icon, this._darkGround, this._darkIcon);
+  final Color _ground, _icon, _darkGround, _darkIcon;
+
+  (Color ground, Color icon) on(Brightness brightness) => brightness == Brightness.dark ? (_darkGround, _darkIcon) : (_ground, _icon);
+}
+
 extension Look on BuildContext {
   Tones get tones => Theme.of(this).extension<Tones>()!;
 }

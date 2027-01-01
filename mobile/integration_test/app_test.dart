@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:worthnook/core/app_state.dart';
+import 'package:worthnook/core/brands.dart';
 import 'package:worthnook/main.dart';
 
 import 'tools.dart';
@@ -11,7 +12,7 @@ void main() {
 
   testWidgets('sign in, log, plan and pay', (tester) async {
     final vault = await cleanPhone();
-    final state = AppState(vault);
+    final state = AppState(vault)..brands = await Brands.load();
     await tester.pumpWidget(WorthnookApp(state: state..start()));
     await tester.until(find.text('Connect to my server'));
     await tester.shot('01-welcome');
@@ -33,9 +34,16 @@ void main() {
     await tester.enterText(find.byKey(const Key('payee')), 'Swiggy');
     await tester.until(find.text('Eating out').hitTestable());
     await tester.shot('05-log');
+    await tester.touch(find.byKey(const Key('tags')));
+    await tester.until(find.text('Done'));
+    await tester.enterText(find.byKey(const Key('new-tag')), 'Movie night');
+    await tester.shot('05-tags');
+    await tester.touch(find.text('Done'));
+    await tester.until(find.text('Movie night').hitTestable());
     await tester.touch(find.text('Save'));
     await tester.until(find.textContaining('Saved ₹340 at Swiggy. Eating out has'));
     expect(state.ledger!.rowById.values.firstWhere((row) => row.name == 'Eating out').available, before - 34000);
+    expect(state.ledger!.transactions.firstWhere((entry) => entry.payee == 'Swiggy').tags, ['Movie night']);
     await tester.shot('06-saved');
     await tester.touch(find.text('Undo'));
     await tester.until(find.text('Undone.'));
@@ -61,7 +69,6 @@ void main() {
     await tester.touch(find.text('Activity'));
     await tester.until(find.text('Search payees and notes'));
     await tester.shot('09-activity');
-
     await tester.touch(find.text('Bills').last);
     await tester.until(find.textContaining('Left to pay'));
     await tester.shot('10-bills');
@@ -90,7 +97,7 @@ void main() {
 
   testWidgets('set up an empty server', (tester) async {
     final vault = await cleanPhone();
-    final state = AppState(vault);
+    final state = AppState(vault)..brands = await Brands.load();
     await tester.pumpWidget(WorthnookApp(state: state..start()));
     await tester.until(find.text('Connect to my server'));
     await tester.touch(find.text('Connect to my server'));

@@ -17,4 +17,8 @@ String humanDay(String day, String today) {
 
 String shortDay(String day) => DateFormat('d MMM').format(parseDay(day));
 
+/// The month [count] months after [month], or before it when negative.
+String shiftMonth(String month, int count) =>
+    DateFormat('yyyy-MM').format(DateTime.utc(int.parse(month.substring(0, 4)), int.parse(month.substring(5, 7)) + count));
+
 String monthName(String month) => DateFormat('MMMM y').format(parseDay('$month-01'));

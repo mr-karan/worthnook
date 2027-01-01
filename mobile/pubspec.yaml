@@ -9,13 +9,18 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^23.2.0
   flutter_secure_storage: ^10.0.0
   flutter_timezone: ^5.0.0
+  geocoding: ^5.1.0
+  geolocator: ^14.2.0
   http: ^1.6.0
   intl: any
   local_auth: ^3.0.0
+  maplibre_gl: ^0.28.2
   material_ui: ^1.1.0
   shared_preferences: ^2.5.0
+  timezone: ^0.11.2
   url_launcher: ^6.3.0
 
 dev_dependencies:
@@ -30,6 +35,8 @@ flutter:
   assets:
     - assets/art/
     - assets/icon/
+    - assets/brands/
+    - assets/brands.json
     - assets/fonts/Figtree-OFL.txt
     - assets/fonts/Bricolage-OFL.txt
   fonts:

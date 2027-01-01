@@ -7,8 +7,10 @@ import '../core/dates.dart';
 import '../core/ledger.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'goals.dart';
 import 'home.dart';
 import 'log_sheet.dart';
+import 'plan_forms.dart';
 
 class PlanTab extends StatelessWidget {
   const PlanTab({super.key});
@@ -20,6 +22,15 @@ class PlanTab extends StatelessWidget {
     final ready = ledger.readyToAssign;
     return TabPage(
       title: 'Plan',
+      actions: [
+        IconButton(
+          key: const Key('goals'),
+          tooltip: 'Goals',
+          icon: const Icon(Icons.flag_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GoalsScreen())),
+        ),
+        IconButton(key: const Key('add-category'), tooltip: 'Add a category', icon: const Icon(Icons.add), onPressed: () => CategoryForm.open(context)),
+      ],
       children: [
         LeadPanel(
           scenic: true,
@@ -116,15 +127,13 @@ class CategorySheet extends StatefulWidget {
   State<CategorySheet> createState() => _CategorySheetState();
 }
 
-class _CategorySheetState extends State<CategorySheet> {
+class _CategorySheetState extends State<CategorySheet> with Saves {
   _Mode _mode = _Mode.look;
   final _amount = TextEditingController();
   String? _from;
 
   /// True once they chose where the money comes from. Until then the server suggests.
   bool _picked = false;
-  bool _busy = false;
-  String? _problem;
   Json? _preview;
   Timer? _settle;
 
@@ -140,32 +149,16 @@ class _CategorySheetState extends State<CategorySheet> {
     _amount.text = start;
     _from = null;
     _picked = false;
-    _problem = null;
+    problem = null;
     _preview = null;
   });
 
-  Future<void> _change(String operation, Future<Json> Function(Api api) run, String Function(Ledger now) message) async {
-    setState(() {
-      _busy = true;
-      _problem = null;
-    });
-    final state = AppScope.read(context);
-    final navigator = Navigator.of(context);
-    try {
-      await state.change(run);
-      final changeId = await state.lastChange(operation);
-      navigator.pop();
-      sayWithUndo(widget.messenger, state, message(state.ledger!), changeId);
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _problem = error.unreachable ? '${error.message} This is not saved.' : error.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  Future<void> _change(String operation, Future<Json> Function(Api api) run, String Function(Ledger now) message) =>
+      save(widget.messenger, operation, run, message);
 
   void _assign(Ledger ledger, PlanRow row) {
     final cents = ledger.money.parse(_amount.text);
-    if (cents == null) return setState(() => _problem = 'Enter an amount. 0 takes it all back.');
+    if (cents == null) return setState(() => problem = 'Enter an amount. 0 takes it all back.');
     unawaited(
       _change(
         'assign_budget',
@@ -177,7 +170,7 @@ class _CategorySheetState extends State<CategorySheet> {
 
   void _move(Ledger ledger, PlanRow row) {
     final cents = ledger.money.parse(_amount.text);
-    if (cents == null || cents == 0) return setState(() => _problem = 'Enter an amount.');
+    if (cents == null || cents == 0) return setState(() => problem = 'Enter an amount.');
     unawaited(
       _change(
         'move_budget',
@@ -193,7 +186,7 @@ class _CategorySheetState extends State<CategorySheet> {
     _settle?.cancel();
     final typed = _amount.text, cents = ledger.money.parse(typed);
     setState(() {
-      _problem = null;
+      problem = null;
       if (cents == null || cents == 0) _preview = null;
     });
     if (cents == null || cents == 0) return;
@@ -204,7 +197,7 @@ class _CategorySheetState extends State<CategorySheet> {
         final reply = await api.post('budget/preview', {'month': ledger.month, 'scenario': scenario});
         if (mounted && _amount.text == typed && _from == scenario['fromCategoryId']) setState(() => _preview = reply);
       } on ApiException catch (error) {
-        if (mounted && _amount.text == typed) setState(() => _problem = error.message);
+        if (mounted && _amount.text == typed) setState(() => problem = error.message);
       }
     });
   }
@@ -246,6 +239,12 @@ class _CategorySheetState extends State<CategorySheet> {
             Expanded(
               child: Text(row.name, style: display(24, color: context.tones.ink)),
             ),
+            if (!row.isCardPayment)
+              IconButton(
+                tooltip: 'Edit category',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => leaveFor(context, (context) => CategoryForm.open(context, editing: row)),
+              ),
           ],
         ),
         const SizedBox(height: 16),
@@ -255,6 +254,14 @@ class _CategorySheetState extends State<CategorySheet> {
           '${row.available < 0 ? 'Over budget' : 'Left'} · ${money.format(row.assigned)} assigned, ${money.format(row.spent)} spent',
           style: text(15, color: context.tones.quiet),
         ),
+        if (row.target case final target?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              row.toGo > 0 ? '${targetText(target, ledger)} · ${money.format(row.toGo)} to go' : targetText(target, ledger),
+              style: text(15, color: context.tones.quiet),
+            ),
+          ),
         const SizedBox(height: 20),
         ...switch (_mode) {
           _Mode.look => [
@@ -275,13 +282,19 @@ class _CategorySheetState extends State<CategorySheet> {
             ),
             if (!row.isCardPayment) ...[
               const SizedBox(height: 10),
-              TextButton(
-                onPressed: () {
-                  final navigator = Navigator.of(context);
-                  navigator.pop();
-                  unawaited(LogSheet.open(widget.messenger.context, categoryId: row.id));
-                },
-                child: const Text('Log an expense here'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  TextButton(
+                    onPressed: () => leaveFor(context, (context) => LogSheet.open(context, categoryId: row.id)),
+                    child: const Text('Log an expense'),
+                  ),
+                  TextButton(
+                    key: const Key('target'),
+                    onPressed: () => leaveFor(context, (context) => TargetSheet.open(context, row)),
+                    child: Text(row.target == null ? 'Set a target' : 'Edit target'),
+                  ),
+                ],
               ),
             ],
           ],
@@ -290,14 +303,14 @@ class _CategorySheetState extends State<CategorySheet> {
             const SizedBox(height: 8),
             Text('${money.format(ledger.readyToAssign)} is ready to assign.', style: text(14, color: context.tones.quiet)),
             const SizedBox(height: 16),
-            BusyButton(label: 'Save', busy: _busy, onPressed: () => _assign(ledger, row)),
+            BusyButton(label: 'Save', busy: busy, onPressed: () => _assign(ledger, row)),
           ],
           _Mode.move => [
             AmountField(money: money, controller: _amount, autofocus: true),
             const SizedBox(height: 12),
             _source(ledger, row, _from == null ? 'Ready to assign' : ledger.categoryName(_from)),
             const SizedBox(height: 16),
-            BusyButton(label: 'Move', busy: _busy, onPressed: () => _move(ledger, row)),
+            BusyButton(label: 'Move', busy: busy, onPressed: () => _move(ledger, row)),
           ],
           _Mode.whatIf => [
             AmountField(money: money, controller: _amount, label: 'Price', autofocus: true, onChanged: (_) => _tryPrice(ledger, row)),
@@ -321,7 +334,7 @@ class _CategorySheetState extends State<CategorySheet> {
             if (_preview case final preview? when preview['canApply'] == true && _raisesPlan(preview))
               BusyButton(
                 label: 'Set the money aside',
-                busy: _busy,
+                busy: busy,
                 onPressed: () => _change(
                   'apply_plan',
                   (api) => api.post('budget/apply', {'month': ledger.month, 'scenario': preview['scenario'], 'revision': preview['revision']}),
@@ -330,8 +343,8 @@ class _CategorySheetState extends State<CategorySheet> {
               ),
           ],
         },
-        if (_mode != _Mode.look) TextButton(onPressed: _busy ? null : () => _open(_Mode.look), child: const Text('Back')),
-        if (_problem case final problem?) Padding(padding: const EdgeInsets.only(top: 12), child: Problem(problem)),
+        if (_mode != _Mode.look) TextButton(onPressed: busy ? null : () => _open(_Mode.look), child: const Text('Back')),
+        if (problem case final problem?) Padding(padding: const EdgeInsets.only(top: 12), child: Problem(problem)),
       ],
     );
   }

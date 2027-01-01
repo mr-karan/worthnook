@@ -43,9 +43,10 @@ class Api {
   static const _patience = Duration(seconds: 15);
 
   Future<Json> get(String path, [Map<String, String>? query]) => _send('GET', path, query: query);
-  Future<Json> post(String path, Json body) => _send('POST', path, body: body);
+  Future<Json> post(String path, Json body, {Duration patience = _patience}) => _send('POST', path, body: body, patience: patience);
   Future<Json> patch(String path, Json body) => _send('PATCH', path, body: body);
-  Future<Json> delete(String path) => _send('DELETE', path);
+  Future<Json> put(String path, Json body) => _send('PUT', path, body: body);
+  Future<Json> delete(String path, [Map<String, String>? query]) => _send('DELETE', path, query: query);
 
   http.Request _request(String method, String path, Map<String, String>? query) {
     final request = http.Request(method, server.replace(path: '/api/v1/$path', queryParameters: query));
@@ -56,15 +57,18 @@ class Api {
     return request;
   }
 
-  Future<Json> _send(String method, String path, {Map<String, String>? query, Json? body}) async {
+  Future<Json> _send(String method, String path, {Map<String, String>? query, Json? body, Duration patience = _patience}) async {
     final request = _request(method, path, query);
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
     }
-    final http.Response response;
+    return _read(await _reach(() async => http.Response.fromStream(await _client.send(request).timeout(patience)).timeout(_patience)));
+  }
+
+  static Future<T> _reach<T>(Future<T> Function() ask) async {
     try {
-      response = await http.Response.fromStream(await _client.send(request).timeout(_patience)).timeout(_patience);
+      return await ask();
     } on TimeoutException {
       throw const ApiException('The server took too long to answer.');
     } on HandshakeException {
@@ -74,6 +78,9 @@ class Api {
     } on http.ClientException {
       throw const ApiException('Could not reach your server.');
     }
+  }
+
+  static Json _read(http.Response response) {
     Object? decoded;
     try {
       decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -84,9 +91,32 @@ class Api {
       return decoded is Json ? decoded : {'items': decoded};
     }
     if (decoded is Json && decoded['error'] is String) {
+      if (response.statusCode == 404 && (decoded['error'] as String).startsWith('No route for ')) {
+        throw const ApiException('Your server is older than this app. Update it to use this.', status: 404, code: 'old_server');
+      }
       throw ApiException(decoded['error'] as String, status: response.statusCode, code: decoded['code'] as String? ?? '');
     }
     throw ApiException('This address answered, but not as a Worthnook server.', status: response.statusCode);
+  }
+
+  /// The assistant's answer, as it is written. Each event is a `tool`, a `delta` with more text, `done` or an `error`.
+  Stream<Json> ask(List<Json> messages) async* {
+    final request = _request('POST', 'ai/ask', null)
+      ..headers['content-type'] = 'application/json'
+      ..body = jsonEncode({'messages': messages});
+    final response = await _reach(() => _client.send(request).timeout(const Duration(seconds: 30)));
+    if (response.statusCode != 200) {
+      _read(await http.Response.fromStream(response));
+      return;
+    }
+    final lines = StreamIterator(response.stream.transform(utf8.decoder).transform(const LineSplitter()));
+    try {
+      while (await _reach(() => lines.moveNext().timeout(const Duration(seconds: 90)))) {
+        if (lines.current.startsWith('data: ')) yield jsonDecode(lines.current.substring(6)) as Json;
+      }
+    } finally {
+      await lines.cancel();
+    }
   }
 
   /// One event each time somebody in the household saves a change.
