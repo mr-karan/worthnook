@@ -129,7 +129,7 @@ store-pictures look="light":
 
 # Check the phone app's lints, format and unit tests.
 check-mobile:
-    cd mobile && dart format --output=none --set-exit-if-changed lib test integration_test && flutter analyze && flutter test test
+    cd mobile && flutter pub get && dart format --output=none --set-exit-if-changed lib test integration_test && flutter analyze && flutter test test
 
 # Use the whole app on a booted iPhone simulator, against throwaway servers.
 test-phone:
