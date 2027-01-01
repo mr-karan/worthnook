@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "app.worthnook"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs a newer one than Flutter's own.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

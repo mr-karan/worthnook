@@ -6,7 +6,7 @@ It talks to your own server over the same REST API as the web app. The server do
 
 ## Run it
 
-You need Flutter 3.50.3. For an iPhone or its simulator you also need Xcode and CocoaPods, and for Android the Android SDK.
+You need Flutter 3.50.3. For an iPhone or its simulator you also need Xcode and CocoaPods, and for Android the Android SDK and Java 21.
 
 ```sh
 cd mobile
