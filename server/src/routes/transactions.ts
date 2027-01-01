@@ -24,7 +24,7 @@ import {
 } from "../transactions/mutations.ts";
 import { searchConditions, searchTransactions, type TransactionSearchParams } from "../transactions/search.ts";
 import { createTransferPair } from "../transactions/transfers.ts";
-import { createdJson, list, moneyField, nameField, tagsField, textField, transactionDateField } from "./_fields.ts";
+import { createdJson, list, locationField, moneyField, nameField, tagsField, textField, transactionDateField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
 const createSchema = z.strictObject({
@@ -41,6 +41,7 @@ const createSchema = z.strictObject({
   // Set for a transfer: the server writes the mirrored leg on this account.
   transferAccountId: z.string().min(1).nullable().optional(),
   tags: tagsField.optional().describe("Labels such as a trip or a project"),
+  location: locationField.nullable().optional().describe("Where the money was spent"),
 });
 
 const changeReconciledField = z.boolean().optional()
@@ -57,6 +58,7 @@ const patchSchema = z.strictObject({
   notes: textField.nullable().optional(),
   cleared: z.boolean().optional(),
   tags: tagsField.optional().describe("Replaces every tag. An empty list removes them."),
+  location: locationField.nullable().optional(),
   changeReconciled: changeReconciledField,
   expectedUpdatedAt: z.int().optional()
     .describe("updatedAt of the version you read. If it has changed since, nothing is saved and the 409 returns the transaction as it is now. Without it, your edit replaces whatever is there."),
@@ -145,6 +147,7 @@ operation(transactionsRouter, "POST", "/", "create_transaction",
     origin: "manual" as const,
     transferAccountId: parsed.transferAccountId ?? null,
     tags: parsed.tags ?? [],
+    location: parsed.location ?? null,
     createdAt: at,
     updatedAt: at,
   };

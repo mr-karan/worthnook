@@ -139,6 +139,15 @@ test("repeat, append, delete by hand, restore and undo an import", async () => {
   expect(entries()[0]!.id).toBe(original);
 });
 
+test("two payments to one shop stay apart when their bank lines are tidied, and the file is recognised later", async () => {
+  const { upload, save, entries } = setup();
+  const line = (id: string) => `2025-02-01,-3.10,Bank,UPI-SWIGGY-swiggy@icici-ICIC0000001-${id}-UPI,Food,\n`;
+  await save(header + line("634512907745"));
+  const both = { ...choices, accounts: [{ name: "Bank", action: "add", accountId: entries()[0]!.accountId, balance: "add" }] };
+  expect((await upload(header + line("634512907745") + line("634512907746"), both)).body).toMatchObject({ count: 1, alreadyImported: 1 });
+  expect(entries()).toMatchObject([{ payeeName: "Swiggy", notes: "UPI-SWIGGY-swiggy@icici-ICIC0000001-634512907745-UPI" }]);
+});
+
 test("one typed purchase matches only one of two equal purchases, and the owner can keep it", async () => {
   const { call, upload, save, entries } = setup();
   const { body: { account } } = await call("accounts", { name: "Current", openingBalanceCents: 5000 });

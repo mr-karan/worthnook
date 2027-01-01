@@ -173,7 +173,7 @@ docker compose up -d --wait
 <tr><td><strong>Alerts</strong></td><td>The Telegram bot that sends <a href="/docs/bills/#use-telegram-as-well">alerts</a></td></tr>
 </tbody>
 </table>
-<p>The assistant sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions.</p>
+<p>The assistant sends ledger details to the provider you choose. It turns a typed line or the text of a receipt into an expense draft, and answers questions. Places you spent at are never sent to it.</p>
 <p>Keys you save in the app are stored in the ledger file, so they are in your backups too. The server's own AI key is never sent to an address entered in the app.</p>
 <h3 id="settings-on-the-server">Settings on the server</h3>
 <p>A few settings decide how the server starts and who can reach it, so the app can't change them. Put them in <code>.env</code> beside <code>docker-compose.yml</code>, then run <code>docker compose up -d --wait</code>.</p>
@@ -215,8 +215,8 @@ docker compose up -d --wait
 <tr><td><code>WORTHNOOK_TIMEZONE</code></td><td data-label="Default"><code>Asia/Kolkata</code></td><td>Time zone before setup. The default is <code>UTC</code> with <code>docker run</code>.</td></tr>
 <tr><td><code>WORTHNOOK_MODEL_API_KEY</code></td><td data-label="Default">none</td><td>Turns on the assistant</td></tr>
 <tr><td><code>WORTHNOOK_MODEL_BASE_URL</code></td><td data-label="Default"><code>https://openrouter.ai/api/v1</code></td><td>Any OpenAI-compatible API</td></tr>
-<tr><td><code>WORTHNOOK_MODEL_ID</code></td><td data-label="Default"><code>anthropic/claude-haiku-5.5</code></td><td>Required if you change the API address</td></tr>
-<tr><td><code>WORTHNOOK_PARSE_MODEL</code></td><td data-label="Default">the model ID above</td><td>Model that turns a typed line into a draft</td></tr>
+<tr><td><code>WORTHNOOK_MODEL_ID</code></td><td data-label="Default"><code>deepseek/deepseek-v4.1-flash</code></td><td>Required if you change the API address</td></tr>
+<tr><td><code>WORTHNOOK_PARSE_MODEL</code></td><td data-label="Default">the model ID above</td><td>Model that turns a typed line or a receipt into a draft</td></tr>
 <tr><td><code>WORTHNOOK_ASK_MODEL</code></td><td data-label="Default">the model ID above</td><td>Model that answers questions</td></tr>
 <tr><td><code>WORTHNOOK_TELEGRAM_BOT_TOKEN</code></td><td data-label="Default">none</td><td>Bot that sends alerts</td></tr>
 <tr><td><code>WORTHNOOK_TELEGRAM_CHAT_ID</code></td><td data-label="Default">none</td><td>Chat that receives them</td></tr>

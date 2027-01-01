@@ -1,229 +1,68 @@
-const _rules: ReadonlyArray<{ patterns: RegExp[]; category: string }> = [
-  {
-    patterns: [
-      /\bblinkit\b/i,
-      /\bbigbasket\b/i,
-      /\bzepto\b/i,
-      /\bdmart\b/i,
-      /\bd-mart\b/i,
-      /\binstamart\b/i,
-      /\bnature.?s?\s+basket\b/i,
-      /\bfreshtohome\b/i,
-      /\blicious\b/i,
-      /\bmore\s+supermarket\b/i,
-      /\bspar\b/i,
-      /\breliance\s+fresh\b/i,
-      /\bsupermarket\b/i,
-      /\bgrocer/i,
-      /\bkirana\b/i,
-    ],
-    category: "Groceries",
-  },
-  {
-    patterns: [
-      /\bzomato\b/i,
-      /\bswiggy\b/i,
-      /\beatsure\b/i,
-      /\bdomino/i,
-      /\bmcdonald/i,
-      /\bbiryan/i,
-      /\bsubway\b/i,
-      /\bkfc\b/i,
-      /\bburger\s*king\b/i,
-      /\bstarbucks\b/i,
-      /\bccd\b/i,
-      /\bbarbeque\s*nation\b/i,
-      /\bbbq\b/i,
-      /\brestaurant\b/i,
-      /\bdhaba\b/i,
-      /\bcafe\b/i,
-      /\bcoffee\b/i,
-      /\bpizza\b/i,
-      /\beating\s*out\b/i,
-      /\bfood\s*court\b/i,
-    ],
-    category: "Eating Out",
-  },
-  {
-    patterns: [
-      /\buber\b/i,
-      /\bola\s*(?:cabs|auto)?\b/i,
-      /\brapido\b/i,
-      /\bnamma\s*yatri\b/i,
-      /\bindrive\b/i,
-      /\bmetro\b/i,
-      /\bdmrc\b/i,
-      /\bbmrc\b/i,
-      /\bksrtc\b/i,
-      /\bredbus\b/i,
-      /\babhibus\b/i,
-      /\birctc\b/i,
-      /\brailway\b/i,
-      /\btoll\b/i,
-      /\bfastag\b/i,
-      /\bparking\b/i,
-    ],
-    category: "Transport",
-  },
-  {
-    patterns: [
-      /\bindian\s*oil\b/i,
-      /\bhpcl\b/i,
-      /\bbpcl\b/i,
-      /\biocl\b/i,
-      /\bshell\b/i,
-      /\bpetrol\b/i,
-      /\bdiesel\b/i,
-      /\bfuel\b/i,
-      /\bbharat\s*petroleum\b/i,
-      /\bhindustan\s*petroleum\b/i,
-    ],
-    category: "Fuel",
-  },
-  {
-    patterns: [
-      /\bamazon\b(?!\s*prime\b)/i, // Prime is Entertainment, below.
-      /\bflipkart\b/i,
-      /\bmyntra\b/i,
-      /\bajio\b/i,
-      /\bnykaa\b/i,
-      /\bmeesho\b/i,
-      /\bsnapdeal\b/i,
-      /\btatacliq\b/i,
-      /\bcroma\b/i,
-      /\breliance\s*digital\b/i,
-      /\bdecathlon\b/i,
-      /\bikea\b/i,
-      /\blifestyle\b/i,
-      /\bpantaloons\b/i,
-      /\bmax\s*fashion\b/i,
-      /\bzara\b/i,
-      /\bh\s*&\s*m\b/i,
-      /\buniqlo\b/i,
-      /\bcolumbia\b/i,
-      /\basics\b/i,
-      /\bnike\b/i,
-      /\badidas\b/i,
-      /\bpuma\b/i,
-    ],
-    category: "Shopping",
-  },
-  {
-    patterns: [
-      /\bfirst\s*cry\b/i,
-      /\bfirstcry\b/i,
-      /\bhamleys\b/i,
-      /\bmothercare\b/i,
-    ],
-    category: "Family",
-  },
-  {
-    patterns: [
-      /\bnetflix\b/i,
-      /\bspotify\b/i,
-      /\bprime\s*video\b/i,
-      /\bamazon\s*prime\b/i,
-      /\bhotstar\b/i,
-      /\bdisney\+/i,
-      /\bjio\s*cinema\b/i,
-      /\bsonyliv\b/i,
-      /\byoutube\s*premium\b/i,
-      /\bbookmyshow\b/i,
-      /\bpvr\b/i,
-      /\binox\b/i,
-      /\bmovie\b/i,
-      /\bcinema\b/i,
-    ],
-    category: "Entertainment",
-  },
-  {
-    patterns: [
-      /\bapollo\s*pharmacy\b/i,
-      /\b1mg\b/i,
-      /\bnetmeds\b/i,
-      /\bpharmeasy\b/i,
-      /\bmedplus\b/i,
-      /\bzeneris\b/i,
-      /\bpharma\b/i,
-      /\bclinic\b/i,
-      /\bhospital\b/i,
-      /\bdoctor\b/i,
-      /\bdental\b/i,
-      /\boptical\b/i,
-      /\blenskart\b/i,
-      /\bcure\.fit\b/i,
-      /\bcult\.fit\b/i,
-      /\bgym\b/i,
-    ],
-    category: "Health",
-  },
-  {
-    patterns: [
-      /\bairtel\b/i,
-      /\bjio\b/i,
-      /\bvi\b/i,
-      /\bvodafone\b/i,
-      /\bbsnl\b/i,
-      /\bact\s*fibernet\b/i,
-      /\bact\s*broadband\b/i,
-      /\bexcitel\b/i,
-      /\bhathway\b/i,
-      /\btikona\b/i,
-    ],
-    category: "Phone & Internet",
-  },
-  {
-    patterns: [
-      /\bbescom\b/i,
-      /\bmsedcl\b/i,
-      /\btata\s*power\b/i,
-      /\badani\s*electricity\b/i,
-      /\bbses\b/i,
-      /\belectricity\b/i,
-      /\bwater\s*bill\b/i,
-      /\bgas\s*bill\b/i,
-      /\bigl\b/i,
-    ],
-    category: "Utilities",
-  },
-  {
-    patterns: [
-      /\bmakemytrip\b/i,
-      /\bmmt\b/i,
-      /\bgoibibo\b/i,
-      /\beasemytrip\b/i,
-      /\bcleartrip\b/i,
-      /\byatra\b/i,
-      /\bairbnb\b/i,
-      /\boyo\b/i,
-      /\btreebo\b/i,
-      /\bbooking\.com\b/i,
-      /\bagoda\b/i,
-      /\bindigo\b/i,
-      /\bairindia\b/i,
-      /\bvistara\b/i,
-      /\bspicejet\b/i,
-      /\bakasa\s*air\b/i,
-    ],
-    category: "Travel",
-  },
-  {
-    patterns: [
-      /\bsalary\b/i,
-      /\binterest\b/i,
-      /\bdividend\b/i,
-    ],
-    category: "Income",
-  },
+import { matchUnique } from "./name_matching.ts";
+import { brandOfPayee } from "../merchants/brands.ts";
+
+/** What a shop's name says it sells. brands.json knows the shops whose names do not. */
+const WORDS: ReadonlyArray<[category: string, pattern: RegExp]> = [
+  ["Groceries", /\b(?:supermarket|super\s*bazaar|hypermarket|grocer\w*|kirana|provisions?|vegetables?|fruits?|dairy|milk\s+parlour)\b/iu],
+  ["Eating out", /\b(?:restaurant|dhaba|caf[eé]|coffee|pizza|biryani|bbq|bakery|bakers|sweets|tiffins?|darshini|food\s*court|eating\s*out|juice|ice\s*cream)\b/iu],
+  ["Transport", /\b(?:metro|railways?|toll|fastag|parking|taxi|cabs?|auto\s*rickshaw|ksrtc|dmrc|bmrc)\b/iu],
+  ["Fuel", /\b(?:petrol|diesel|fuels?|filling\s+station|service\s+station|petroleum|gas\s+station)\b/iu],
+  ["Entertainment", /\b(?:cinemas?|movies?|multiplex|theatre)\b/iu],
+  ["Health", /\b(?:pharma|pharmacy|pharmacist|chemists?|medicals?|medicos?|clinic|hospital|doctor|dr|dental|dentist|opticals?|opticians?|diagnostics?|path\s*labs?)\b/iu],
+  ["Fitness", /\b(?:gym|fitness|yoga)\b/iu],
+  ["Internet & phone", /\b(?:broadband|fibernet|recharge)\b/iu],
+  ["Electricity", /\belectricity\b/iu],
+  ["Utilities", /\b(?:water\s*bill|gas\s*(?:bill|agency|service)|lpg|jal\s*board)\b/iu],
+  ["Education", /\b(?:school|college|university|academy|tuitions?)\b/iu],
+  ["Travel", /\b(?:resorts?|hostel|airlines?|airways|tours?\s+(?:and|&)\s+travels?)\b/iu],
+  ["Insurance", /\b(?:insurance|assurance)\b/iu],
+  ["Income", /\b(?:salary|interest|dividend)\b/iu],
 ];
 
-// The name may not exist in the household's categories; the caller resolves it.
+/** What people call these in their own budget. Only the first name that fits a single category of theirs is used. */
+const CALLED: Record<string, RegExp> = {
+  "Groceries": /grocer|supermarket|kirana/iu,
+  "Eating out": /\beat|dining|restaurant|takeaway|\bfood\b/iu,
+  "Transport": /transport|commut|\bcabs?\b|taxi|rides?\b/iu,
+  "Fuel": /fuel|petrol|diesel/iu,
+  "Travel": /travel|vacation|holiday|\btrips?\b/iu,
+  "Shopping": /shopping|cloth/iu,
+  "Entertainment": /entertain|movie|\bfun\b/iu,
+  "Subscriptions": /subscription|streaming/iu,
+  "Health": /health|medic|doctor|pharma/iu,
+  "Fitness": /fitness|gym|sport/iu,
+  "Electricity": /electric|utilit|power/iu,
+  "Utilities": /utilit|\bgas\b|\bwater\b/iu,
+  "Internet & phone": /internet|phone|mobile|broadband|wi-?fi/iu,
+  "Insurance": /insurance/iu,
+  "Investing": /invest|mutual fund|stocks?\b/iu,
+  "Education": /educat|school|course|learning/iu,
+  "Home services": /household help|home services|domestic help/iu,
+  "Rent": /\brent\b/iu,
+  "Taxes & government": /\btax/iu,
+  "Donations": /donat|charit|giving/iu,
+};
+/** A household without the narrower category usually files it under the wider one. */
+const WIDER: Record<string, string> = { "Fuel": "Transport", "Subscriptions": "Entertainment", "Fitness": "Health" };
+
+/** What is usually bought there. A household may not have a category of that name: see categoryCalled. */
 export function staticCategoryForPayee(payee: unknown): string | null {
-  if (typeof payee !== "string") return null;
-  const text = payee.trim();
-  if (!text) return null;
-  for (const rule of _rules) {
-    if (rule.patterns.some((re) => re.test(text))) return rule.category;
+  if (typeof payee !== "string" || !payee.trim()) return null;
+  return brandOfPayee(payee)?.category ?? WORDS.find(([, pattern]) => pattern.test(payee))?.[0] ?? null;
+}
+
+/** The household's own category for one of those names, or null if none or several could be it. */
+export function categoryCalled(usual: string | null, categories: { id: string; name: string; isIncome?: boolean }[]): string | null {
+  for (let name = usual; name; name = WIDER[name] ?? null) {
+    const exact = matchUnique(name, categories);
+    if (exact) return exact;
+    const pattern = CALLED[name];
+    const named = pattern ? categories.filter(category => !category.isIncome && pattern.test(category.name)) : [];
+    if (named.length === 1) return named[0]!.id;
+    if (named.length) return null;
   }
   return null;
 }
+
+/** Every name brands.json may use as a category. */
+export const USUAL_CATEGORIES: ReadonlySet<string> = new Set(Object.keys(CALLED));

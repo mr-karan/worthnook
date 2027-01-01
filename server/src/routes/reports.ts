@@ -15,6 +15,7 @@ import { recurringReport } from "../reports/recurring.ts";
 import { monthlyTotals, periodFlows, periodFlowsByMonthAndCategory } from "../repos/overview.ts";
 import { addDays, addMonths, dayDiff } from "../time.ts";
 import { activityMetricPredicate } from "../transactions/activity_metrics.ts";
+import { spendingPlaces } from "../transactions/places.ts";
 import { assertDateWindow, list, monthField, reportDate, ymdField } from "./_fields.ts";
 import { operation } from "./operation.ts";
 
@@ -159,6 +160,14 @@ operation(reportsRouter, "GET", "/recurring", "recurring_report",
 operation(reportsRouter, "GET", "/spending-room", "spending_room",
   "See everyday funds through the next deposit or the end of the plan.", null,
   c => c.json(spendingRoom(c.get("db"))));
+
+operation(reportsRouter, "GET", "/places", "spending_places",
+  "See where money was spent: purchases less refunds that have a location, grouped by place, with the transactions at each. Largest first.", reportPeriodQuery, (c, input) => {
+    const startDate = reportDate(input.startDate, "startDate");
+    const endDate = reportDate(input.endDate, "endDate");
+    assertDateWindow(startDate, endDate);
+    return c.json(spendingPlaces(c.get("db"), startDate, endDate));
+  });
 
 const minor = z.string().regex(/^\d+$/).refine(s => Number.isSafeInteger(Number(s))).optional();
 operation(reportsRouter, "GET", "/goals", "goal_outlook",

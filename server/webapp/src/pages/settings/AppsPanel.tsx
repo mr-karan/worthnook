@@ -18,12 +18,12 @@ import { SettingsField } from "./SettingsField";
 type Level = "read" | "change";
 /** Each area, and everything an app that may read it sees. Compare these with the replies when an operation shows more. */
 const AREAS = {
-  transactions: { label: "Transactions", hint: "Each one with its date, amount, payee, notes and tags, and which account, category and bill it belongs to." },
+  transactions: { label: "Transactions", hint: "Each one with its date, amount, payee, notes, tags and place, and which account, category and bill it belongs to." },
   accounts: { label: "Accounts", hint: "Names, balances, last four digits, and the statement and due days of cards." },
   plan: { label: "Plan", hint: "Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards, and what bills and cards you are paying off still need." },
   bills: { label: "Bills", hint: "Each one with its name, payee, amount, dates, notes, account and category." },
   payees: { label: "Payees", hint: "Their names and how often you use them.", readOnly: true },
-  reports: { label: "Reports", hint: "Income, investing, and spending by day, category and payee, with their names. A total can be a single purchase. Also your saved reports.", readOnly: true },
+  reports: { label: "Reports", hint: "Income, investing, and spending by day, category, payee and place, with their names. A total can be a single purchase. Also your saved reports.", readOnly: true },
 } as const satisfies Record<string, { label: string; hint: string; readOnly?: true }>;
 type Area = keyof typeof AREAS;
 type Access = { [A in Area]?: Level };

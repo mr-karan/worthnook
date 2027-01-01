@@ -78,6 +78,10 @@ typecheck:
 test-server *paths:
     cd server && bun run test {{paths}}
 
+# Compare models on made-up expenses and receipts, with the key in WORTHNOOK_MODEL_API_KEY. Add --misses to see what went wrong.
+eval-ai *models:
+    cd server && bun evals/run.ts {{models}}
+
 # Run web client tests; pass paths to run only those.
 test-web *paths:
     cd server/webapp && bun run test {{paths}}
@@ -131,9 +135,9 @@ store-pictures look="light":
 check-mobile:
     cd mobile && flutter pub get && dart format --output=none --set-exit-if-changed lib test integration_test && flutter analyze && flutter test test
 
-# Use the whole app on a booted iPhone simulator, against throwaway servers.
-test-phone:
-    cd mobile && bun tool/phone.ts test
+# Use the whole app on a booted iPhone simulator, against throwaway servers. Pass edit for the plan, spending and bills, or places for receipts, the map and reminders.
+test-phone what="test":
+    cd mobile && bun tool/phone.ts {{quote(what)}}
 
 # Record the phone app's clips and pictures on a booted iPhone simulator.
 film-phone look="light":

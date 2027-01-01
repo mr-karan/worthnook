@@ -157,6 +157,8 @@ test("every ledger tool works through the same authenticated HTTP contract", asy
     await call("convert_to_transfer", { id: transfer, body: { counterpartAccountId: card } });
     await call("update_settings", { body: { salaryDay: 1 } });
     await call("period_report", { startDate: today, endDate: today });
+    await call("spending_places", { startDate: today, endDate: today });
+    expect(await call("read_receipt", { body: { text: "Zepto\nTotal 340.00" } })).toMatchObject({ amountCents: 34000, payeeName: "Zepto" });
     await call("spending_breakdown", { accountId: [accountId, card], categoryId: [categoryId] });
     const { report } = await call("create_saved_report", { body: { name: "Phone", filters: { categoryId: [categoryId] } } }) as { report: { id: string } };
     await call("create_saved_report", { body: { name: "phone", filters: {} } }, true);

@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased]
+
+Updating adds a column to the database. Make a backup first: 0.17.0 refuses to open an updated ledger, so to go back, restore a backup made before the update.
+
+### Added
+
+- The phone app scans a receipt or a payment screenshot and fills in the amount, payee, date and category. The photo stays on the phone.
+- The phone app can save where you spend and shows your places on a map. It is off until you turn it on.
+- The phone app reminds you before a bill is due, on the day, and the day after if it is still unpaid. It also warns before an account runs short, and can ask in the evening if you logged nothing. All of it is off until you turn it on.
+- More of Worthnook is on the phone: add, edit, skip or delete a bill, set a target, follow your goals, edit an account, add and arrange categories, tag an expense and filter by tag, see what you spent by month and category, and ask about your money.
+- Logos of more than 400 Indian shops, banks, apps and bills in transactions, **Bills** and **Accounts**. They come with the app, so showing one asks nobody else.
+- An imported bank statement shows who was paid: `UPI-SWIGGY-swiggy@icici-…` becomes Swiggy, and the bank's own line moves to the notes.
+- In the API, `POST /receipts/read`, `GET /reports/places` and `GET /reminders`, and `location` on a transaction.
+
+### Changed
+
+- A line such as `340 swiggy hdfc yesterday` is read at once, without the assistant's model.
+- If you chose no model, the assistant now uses DeepSeek V4.1 Flash, which answers in under half the time. To keep Claude Haiku 5.5, enter `anthropic/claude-haiku-5.5` in **Settings**, under **Assistant**.
+- The assistant understands more ways to write an expense, including Hindi in English letters, and sends the provider only payees that look like the one you typed.
+- **Ask** gives the answer first, in a sentence or two, and in the language of your question.
+
 ## [0.17.0] - 2026-12-30
 
 Updating adds a column to the database. Make a backup first: 0.16.0 refuses to open an updated ledger, so to go back, restore a backup made before the update.

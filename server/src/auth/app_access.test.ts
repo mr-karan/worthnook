@@ -59,7 +59,7 @@ function ledger(requireAuth = false) {
   const row = (id: string, accountId: string, categoryId: string | null, payeeName: string, amountCents: number, date: string, more = {}) =>
     ({ id: "tx-" + id, accountId, categoryId, payeeName: "Payeename " + payeeName, amountCents, date, notes: "Notetext " + id, cleared: true, ...more });
   db.insert(transactions).values([
-    row("1", BANK, FOOD, "Grocer", -1_013_27, "2026-07-02", { tags: ["Tagname trip"] }),
+    row("1", BANK, FOOD, "Grocer", -1_013_27, "2026-07-02", { tags: ["Tagname trip"], location: { lat: 12.97, lng: 77.64, name: "Placename one" } }),
     row("2", BANK, FOOD, "Grocer", -2_029_31, "2026-07-08", { tags: ["Tagname trip", "Tagname work"] }),
     row("3", BANK, FUN, "Cinema", -619_43, "2026-07-09", { cleared: false }),
     row("4", CARD, FUN, "Cinema", -733_57, "2026-07-10"),
@@ -123,6 +123,7 @@ const MARKS: Record<string, { areas: Area[]; text?: string[] }> = {
   "transaction id": { areas: ["transactions"], text: ["tx-"] },
   "transaction note": { areas: ["transactions"], text: ["Notetext"] },
   "tag": { areas: ["transactions"], text: ["Tagname"] },
+  "place": { areas: ["transactions"], text: ["Placename"] },
   "payee name": { areas: ["transactions", "payees"], text: ["Payeename"] },
   "payee of a bill and its payments": { areas: ["transactions", "payees", "bills"], text: ["Sharedpayee"] },
   "account id": { areas: ["accounts"], text: ["acct-"] },
@@ -329,6 +330,7 @@ const CALLS: Record<string, Call[]> = {
   } }, { body: { month, scenario: { kind: "payday" }, revision: "0".repeat(64) }, status: 409 }],
   budget_snapshot: [{}],
   list_alerts: [{}],
+  list_reminders: [{}],
   list_bills: [{}],
   bills_summary: [{}],
   create_bill: [{ body: newBill, status: 201 }, { body: { ...newBill, accountId: "nope" }, status: 422 }, { body: { ...newBill, categoryId: ENVELOPE }, status: 409, code: "card_payment_category" }],
@@ -347,6 +349,7 @@ const CALLS: Record<string, Call[]> = {
   entry_suggestions: [{}],
   period_report: [{ query: range }, { query: "startDate=nope&endDate=nope", status: 400 }],
   monthly_history: [{}],
+  spending_places: [{ query: range }, { query: "startDate=nope&endDate=nope", status: 400 }],
   spending_breakdown: [{}, { query: `accountId=${BANK}` }],
   spending_trends: [{}],
   income_expense: [{}],

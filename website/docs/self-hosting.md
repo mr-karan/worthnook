@@ -181,7 +181,7 @@ You choose the currency when you create your login. An owner changes the rest in
 | **Assistant** | The provider's address and key, the models, and limits. **Save and test** checks that both models answer. |
 | **Alerts** | The Telegram bot that sends [alerts](bills.md#use-telegram-as-well) |
 
-The assistant sends ledger details to the provider you choose. It turns a typed line into an expense draft and answers questions.
+The assistant sends ledger details to the provider you choose. It turns a typed line or the text of a receipt into an expense draft, and answers questions. Places you spent at are never sent to it.
 
 Keys you save in the app are stored in the ledger file, so they are in your backups too. The server's own AI key is never sent to an address entered in the app.
 
@@ -221,8 +221,8 @@ To configure a server without opening the app, give these a value. The app shows
 | `WORTHNOOK_TIMEZONE` | `Asia/Kolkata` | Time zone before setup. The default is `UTC` with `docker run`. |
 | `WORTHNOOK_MODEL_API_KEY` | none | Turns on the assistant |
 | `WORTHNOOK_MODEL_BASE_URL` | `https://openrouter.ai/api/v1` | Any OpenAI-compatible API |
-| `WORTHNOOK_MODEL_ID` | `anthropic/claude-haiku-5.5` | Required if you change the API address |
-| `WORTHNOOK_PARSE_MODEL` | the model ID above | Model that turns a typed line into a draft |
+| `WORTHNOOK_MODEL_ID` | `deepseek/deepseek-v4.1-flash` | Required if you change the API address |
+| `WORTHNOOK_PARSE_MODEL` | the model ID above | Model that turns a typed line or a receipt into a draft |
 | `WORTHNOOK_ASK_MODEL` | the model ID above | Model that answers questions |
 | `WORTHNOOK_TELEGRAM_BOT_TOKEN` | none | Bot that sends alerts |
 | `WORTHNOOK_TELEGRAM_CHAT_ID` | none | Chat that receives them |

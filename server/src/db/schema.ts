@@ -14,6 +14,7 @@ import {
 import type { AppAccess } from "../auth/apps.ts";
 import type { RowChange } from "../ledger/journal.ts";
 import type { ReportFilters } from "../reports/saved.ts";
+import type { Location } from "../transactions/places.ts";
 
 const now = sql`(unixepoch() * 1000)`;
 
@@ -252,6 +253,8 @@ export const transactions = sqliteTable("transactions", {
   recurrenceId: text("recurrence_id"),
   // Sorted names. No tag entity: a tag exists while a transaction has it, spelled the same on every one.
   tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
+  // Where the money was spent, if the person chose to save it.
+  location: text("location", { mode: "json" }).$type<Location>(),
   // The person who logged it. Null for rows from before this was recorded and for those an app, token or import made.
   createdByUserId: text("created_by_user_id"),
   // When a reconciliation last included it, or null.
@@ -266,6 +269,7 @@ export const transactions = sqliteTable("transactions", {
   index("idx_tx_unlinked_charge").on(t.accountId, t.payeeName, t.date, t.createdAt).where(sql`recurrence_id IS NULL`),
   index("idx_tx_transfer_group").on(t.transferGroupId).where(sql`transfer_group_id IS NOT NULL`),
   index("idx_tx_tags").on(t.tags).where(sql`tags <> '[]'`),
+  index("idx_tx_located").on(t.date).where(sql`location IS NOT NULL`),
   index("idx_tx_recurrence").on(t.recurrenceId).where(sql`recurrence_id IS NOT NULL`),
   check("transactions_origin_valid", sql`${t.origin} IN ${inList(TRANSACTION_ORIGINS)}`),
 ]);

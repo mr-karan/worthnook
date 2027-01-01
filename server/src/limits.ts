@@ -5,3 +5,4 @@ export const TAG_MAX_CHARS = 50;
 export const TAGS_MAX = 20;
 export const TEXT_MAX_CHARS = 2000;
 export const QUICK_ENTRY_TEXT_MAX_CHARS = 2000;
+export const RECEIPT_TEXT_MAX_CHARS = 12_000;

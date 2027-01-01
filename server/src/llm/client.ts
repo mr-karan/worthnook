@@ -1,6 +1,6 @@
 import { APICallError } from "ai";
 
-import { reasoningFormatForModel, type AppConfig } from "../config.ts";
+import { DEFAULT_OPENROUTER_MODEL, reasoningFormatForModel, type AppConfig } from "../config.ts";
 import { observedCall } from "./observed.ts";
 
 /** A non-2xx: the model never judged the input, so callers treat it as operational and retryable. */
@@ -34,17 +34,18 @@ export async function chatJson<T = unknown>(
   ];
 
   const schema = opts.jsonSchema && supportsJsonSchema(new URL(config.modelBaseUrl)) ? opts.jsonSchema : undefined;
-  const request = (responseFormat: Record<string, unknown>, signal: AbortSignal) => fetch(url, {
+  const request = (responseFormat: Record<string, unknown>, signal: AbortSignal, effort = config.modelParserReasoningEffort) => fetch(url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${config.modelApiKey ?? ""}`,
       accept: "application/json",
     },
-    body: JSON.stringify(buildRequest(config, {
+    body: JSON.stringify(buildRequest(config, effort, {
       model: config.modelId,
       // OpenRouter reserves the full output window against the balance when unset, so small replies 402.
       ...outputLimit(config.modelBaseUrl, 2048),
+      ...routing(config.modelBaseUrl, config.modelId),
       response_format: responseFormat,
       messages,
     })),
@@ -57,9 +58,12 @@ export async function chatJson<T = unknown>(
     timeoutMs: config.modelTimeoutMs,
     fields: { route: opts.route, model: config.modelId },
     send: async (signal) => {
-      if (!schema) return request({ type: "json_object" }, signal);
-      const r = await request({ type: "json_schema", json_schema: { name: schema.name, schema: schema.schema, strict: true } }, signal);
-      return r.status === 400 ? request({ type: "json_object" }, signal) : r;
+      const shape = schema ? { type: "json_schema", json_schema: { name: schema.name, schema: schema.schema, strict: true } } : { type: "json_object" };
+      const r = await request(shape, signal);
+      if (r.status !== 400) return r;
+      // Some models, such as Gemini 3.5 and later on OpenRouter, always think. Ask for as little as they allow.
+      if (/reasoning is mandatory/iu.test(await r.clone().text())) return request(shape, signal, "low");
+      return schema ? request({ type: "json_object" }, signal) : r;
     },
     httpError: async (r) => new LlmHttpError(r.status, `LLM ${r.status}: ${providerMessage(await r.text()).slice(0, 200)}`),
     read: async (r, note) => {
@@ -78,21 +82,36 @@ export function outputLimit(baseUrl: string, tokens: number): Record<string, num
   return /(^|\.)api\.openai\.com$/.test(new URL(baseUrl).hostname) ? { max_completion_tokens: tokens } : { max_tokens: tokens };
 }
 
+/**
+ * OpenRouter sends a request to one of many companies that run the same model. Prefer a fast one. The default model is
+ * known to have fast ones that keep no prompts. For another model, asking for that might leave none.
+ */
+export function routing(baseUrl: string, modelId: string): Record<string, unknown> {
+  if (!isOpenRouter(new URL(baseUrl))) return {};
+  return { provider: { sort: "throughput", ...modelId === DEFAULT_OPENROUTER_MODEL && { data_collection: "deny" } } };
+}
+
 function isOpenRouter(url: URL): boolean {
   return /(^|\.)openrouter\.ai$/.test(url.hostname);
 }
 
-/** Ollama is recognised by its default port because a self-hosted install has no fixed hostname. */
-function supportsJsonSchema(url: URL): boolean {
-  return /(^|\.)api\.openai\.com$/.test(url.hostname) || isOpenRouter(url) || url.port === "11434";
+function isGemini(url: URL): boolean {
+  return url.hostname === "generativelanguage.googleapis.com";
 }
 
-function buildRequest(config: AppConfig, base: Record<string, unknown>): Record<string, unknown> {
+/** Ollama is recognised by its default port because a self-hosted install has no fixed hostname. */
+function supportsJsonSchema(url: URL): boolean {
+  return /(^|\.)api\.openai\.com$/.test(url.hostname) || isOpenRouter(url) || isGemini(url) || url.port === "11434";
+}
+
+function buildRequest(config: AppConfig, effort: AppConfig["modelParserReasoningEffort"], base: Record<string, unknown>): Record<string, unknown> {
   const format = reasoningFormatForModel(config);
-  const effort = config.modelParserReasoningEffort;
   if (!format) {
     // Models that think by default (Claude Haiku 5.5) otherwise spend the output budget on unrequested reasoning.
-    const reasoning = isOpenRouter(new URL(config.modelBaseUrl)) ? { reasoning: { effort } } : {};
+    const url = new URL(config.modelBaseUrl);
+    const reasoning = isOpenRouter(url) ? { reasoning: { effort } }
+      : isGemini(url) ? { reasoning_effort: effort }
+      : url.hostname === "api.deepseek.com" ? { thinking: { type: effort === "none" ? "disabled" : "enabled" } } : {};
     return { ...base, ...reasoning, temperature: 0.1 };
   }
 

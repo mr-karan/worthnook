@@ -20,7 +20,7 @@ export function operationText(operation: string | null): string {
 
 const FIELDS: Record<string, string> = {
   name: "Name", payeeName: "Payee", amountCents: "Amount", assignedCents: "Assigned", openingBalanceCents: "Opening balance", date: "Date",
-  nextDueDate: "Due", dueDate: "Due", categoryId: "Category", accountId: "Account", notes: "Notes", tags: "Tags", cleared: "Cleared", reconciledAt: "Balance checked",
+  nextDueDate: "Due", dueDate: "Due", categoryId: "Category", accountId: "Account", notes: "Notes", tags: "Tags", location: "Place", cleared: "Cleared", reconciledAt: "Balance checked",
   archived: "Archived", hidden: "Hidden", autopay: "Autopay", active: "Active", cadence: "Repeats", salaryDay: "Month starts on",
   currencyCode: "Currency", timezone: "Timezone",
 };
@@ -41,6 +41,7 @@ function valueText(field: string, value: string | number | null | undefined, nam
   if (field.endsWith("Cents")) return fmtExact(Number(value));
   if (YES_NO.has(field)) return value ? "yes" : "no";
   if (field === "date" || field.endsWith("Date")) return formatPeriodDate(String(value));
+  if (field === "location") return (JSON.parse(String(value)) as { name: string | null }).name ?? "on the map";
   if (field === "tags") return (JSON.parse(String(value)) as string[]).join(", ");
   return String(value);
 }

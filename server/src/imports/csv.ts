@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { DomainError } from "../errors.ts";
 import { NAME_MAX_CHARS, TEXT_MAX_CHARS } from "../limits.ts";
+import { payeeFromStatement } from "../merchants/statement.ts";
 import { EARLIEST_TRANSACTION_DATE, isValidYmd } from "../time.ts";
 import type { Entry, Issue } from "./write.ts";
 
@@ -163,8 +164,9 @@ function entry(row: number, fields: string[], o: Format): Entry {
   const category = name(c.category) || null, group = name(c.categoryGroup);
   const grouped = category && group ? { group, name: category } : undefined;
   if (grouped && group.length + category!.length + 2 > NAME_MAX_CHARS) throw new Error(`A category and its group can have at most ${NAME_MAX_CHARS - 2} characters together.`);
-  return { row, account, date, amountCents: o.flipSign ? -cents : cents, payeeName: name(c.payee) || null,
-    category: grouped ? `${group}: ${category}` : category, ...(grouped && { grouped }), notes, transferAccount: name(c.transferAccount) || null,
+  const payeeName = name(c.payee) || null, shop = payeeName && payeeFromStatement(payeeName);
+  return { row, account, date, amountCents: o.flipSign ? -cents : cents, payeeName: shop || payeeName,
+    category: grouped ? `${group}: ${category}` : category, ...(grouped && { grouped }), notes: shop ? notes ?? payeeName : notes, ...(shop && { printed: { payeeName, notes } }), transferAccount: name(c.transferAccount) || null,
     cleared: c.cleared === undefined || ["1", "y", "yes", "true", "cleared", "reconciled"].includes(flag) };
 }
 

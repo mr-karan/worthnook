@@ -48,6 +48,7 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
   // The same few tags in any case, so a write often names one the ledger spells differently.
   const tag = () => { const word = r.pick(["Goa", "Home", "Work"]); return r.pick([word, word.toUpperCase(), word.toLowerCase()]); };
   const tags = () => [tag(), tag()].slice(0, r.int(0, 2));
+  const place = () => r.maybe(0.2) ? null : { lat: r.int(1290, 1300) / 100, lng: r.int(7755, 7765) / 100 };
   const reportFilters = () => ({
     ...(r.maybe(0.2) && { tag: [tag()] }), ...(r.maybe(0.1) && { excludeTag: [tag()] }),
     ...(r.maybe(0.6) && { categoryId: [...new Set([category(), category()])] }), ...(r.maybe(0.3) && { excludeCategoryId: [category()] }),
@@ -72,9 +73,9 @@ async function randomStep(app: App, db: Db, tools: string[], r: ReturnType<typeo
     move_category: () => ({ id: category(), body: { beforeId: r.maybe(0.3) ? null : category() } }),
     move_category_group: () => ({ id: group(), body: { beforeId: r.maybe(0.3) ? null : group() } }),
     delete_category: () => ({ id: category() }),
-    create_transaction: () => ({ body: { accountId: account(), date: day(), amountCents: r.maybe(0.3) ? cents() * 2 : -cents(), payeeName: name(), cleared: r.maybe(0.7), ...(r.maybe(0.5) && { tags: tags() }),
+    create_transaction: () => ({ body: { accountId: account(), date: day(), amountCents: r.maybe(0.3) ? cents() * 2 : -cents(), payeeName: name(), cleared: r.maybe(0.7), ...(r.maybe(0.5) && { tags: tags() }), ...(r.maybe(0.3) && { location: place() }),
       ...(r.maybe(0.3) ? { transferAccountId: account() } : { categoryId: r.maybe(0.15) ? null : category() }) } }),
-    update_transaction: () => ({ id: transaction(), body: r.pick<object>([{ amountCents: -cents() }, { amountCents: cents() }, { categoryId: category() }, { date: day() }, { notes: name() }, { accountId: account() }, { tags: tags() }]) }),
+    update_transaction: () => ({ id: transaction(), body: r.pick<object>([{ amountCents: -cents() }, { amountCents: cents() }, { categoryId: category() }, { date: day() }, { notes: name() }, { accountId: account() }, { tags: tags() }, { location: place() }]) }),
     bulk_update_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction(), transaction()])], patch: r.pick<object>([{ categoryId: category() }, { accountId: account() }, { addTags: [tag()], removeTags: [tag()] }]) } }),
     bulk_delete_transactions: () => ({ body: { transactionIds: [...new Set([transaction(), transaction()])], ...(r.maybe(0.5) && { changeReconciled: true }) } }),
     tag_matching_transactions: () => ({ body: { filters: { startDate: "2026-01-01", endDate: "2027-12-31", ...reportFilters() }, count: 1, addTags: [tag()], ...(r.maybe(0.5) && { removeTags: [tag()] }) } }),
@@ -323,7 +324,7 @@ test("after any ledger write the money adds up, a preview leaves no trace, a ref
     const { app, db } = testApp();
     const r = random(seed), history: string[] = [];
     try {
-      tools = operations(app).filter(op => op.method !== "GET" && !/\/(ai|auth|tokens|changes|expenses)\b|\/budget\/(preview|compare)$/.test(op.path)).map(op => op.name);
+      tools = operations(app).filter(op => op.method !== "GET" && !/\/(ai|auth|tokens|changes|expenses|receipts)\b|\/budget\/(preview|compare)$/.test(op.path)).map(op => op.name);
       for (const kind of ["checking", "credit_card", "savings", "credit_card"]) await send(app, "POST", "/api/v1/accounts", { name: kind, kind, openingBalanceCents: 5000_00 });
       for (const group of [{ name: "Needs" }, { name: "Wants" }, { name: "Pay", isIncome: true }, { name: "Funds", isInvesting: true }, { name: "Spare" }]) {
         const { body } = await send(app, "POST", "/api/v1/category-groups", group);
@@ -380,7 +381,7 @@ test("no ledger write leaves an old answer looking current", async () => {
   const { body: { group } } = await send(app, "POST", "/api/v1/category-groups", { name: "Needs" });
   for (const name of ["Rent", "Food", "Fuel"]) await make("create_category", { body: { name, groupId: group.id } });
   const query: Record<string, string> = {
-    budget_plan: "?month=2026-12", preview_auto_assign: "?month=2026-12", get_month: "?month=2026-12", period_report: "?startDate=2026-11-01&endDate=2026-12-31",
+    budget_plan: "?month=2026-12", preview_auto_assign: "?month=2026-12", get_month: "?month=2026-12", period_report: "?startDate=2026-11-01&endDate=2026-12-31", spending_places: "?startDate=2026-11-01&endDate=2026-12-31",
     search_transactions: "?totals=register&limit=200&startDate=2026-01-01&endDate=2027-12-31", list_changes: "?limit=100", payee_category: "?payee=Swiggy1",
   };
   const table: Record<string, string> = { get_account: "accounts", review_account: "accounts WHERE archived = 0", get_transaction: "transactions", preview_delete_transaction: "transactions", read_saved_report: "saved_reports" };
@@ -405,7 +406,7 @@ test("no ledger write leaves an old answer looking current", async () => {
   };
   await compare("setup");
   for (const { name: tool, method, path } of operations(app)) {
-    if (method === "GET" || /\/(ai|auth|tokens|changes|expenses)\b|\/budget\/(preview|compare)$/.test(path)) continue;
+    if (method === "GET" || /\/(ai|auth|tokens|changes|expenses|receipts)\b|\/budget\/(preview|compare)$/.test(path)) continue;
     // The generator also makes writes the server refuses.
     let made = { status: 0, body: {} as { id?: number | null } };
     for (let i = 0; i < 200 && !(made.status === 200 && made.body.id); i++) {

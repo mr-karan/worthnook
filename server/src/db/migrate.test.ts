@@ -46,7 +46,7 @@ test("0013 keeps every bill and transaction, with no end date, author or reconci
   const transactions = sqlite.query("SELECT * FROM transactions").all() as object[];
   migrateAndLog(db, sqlite);
   expect(sqlite.query("SELECT * FROM recurrences ORDER BY id").all()).toEqual(bills.map(bill => ({ ...bill, end_date: null })));
-  expect(sqlite.query("SELECT * FROM transactions").all()).toEqual(transactions.map(row => ({ ...row, created_by_user_id: null, reconciled_at: null })));
+  expect(sqlite.query("SELECT * FROM transactions").all()).toEqual(transactions.map(row => ({ ...row, created_by_user_id: null, reconciled_at: null, location: null })));
   sqlite.run("UPDATE recurrences SET cadence = 'once' WHERE id = 'yearly'");
   expect(() => sqlite.run("UPDATE recurrences SET cadence = 'daily'")).toThrow();
   vi.restoreAllMocks();

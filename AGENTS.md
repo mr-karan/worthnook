@@ -6,7 +6,7 @@ Read [README.md](README.md) for components and checks. Edit this file, the targe
 
 ## One ledger
 
-- The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally. The one copy on a device is `offlineCopy.ts`: off by default and encrypted so that only the person's passkey opens it. In the phone app it is **Offline figures**: off by default, in the Keychain or behind a Keystore key, and only while the app's lock is on. Only a new expense may wait there and be sent later (`waiting.ts`), with the ID it was made with. Leave it out of every figure until the server has saved it. Never store readable figures, and never queue another kind of write.
+- The Hono server owns SQLite. Clients write through REST and display server figures. Keep response caches read-only. If the server is unreachable, tell the user the write failed and save nothing locally. The one copy on a device is `offlineCopy.ts`: off by default and encrypted so that only the person's passkey opens it. In the phone app it is **Offline figures**: off by default, in the Keychain or behind a Keystore key, and only while the app's lock is on. Only a new expense may wait there and be sent later (`waiting.ts`), with the ID it was made with. Leave it out of every figure until the server has saved it. Never store readable figures, and never queue another kind of write. Reminders are the exception: a person turns them on, and the phone's own notification store then holds their text. While the app's lock is on, leave amounts out of it.
 - The first completed setup atomically claims the household owner; owners can invite household members sharing the same ledger. Store only SHA-256 hashes of random 32-byte session and API tokens. Use the HttpOnly `worthnook_session` cookie with same-origin checks for web writes and scoped Bearer tokens for MCP and API clients.
 - Parse request bodies and query strings with strict Zod objects. Reject unknown keys with 400.
 
@@ -40,13 +40,18 @@ Keep both package versions and the Compose image tag aligned. Run `just docs` af
 
 ## Built-in AI
 
-- The LLM has exactly two jobs: parsing a quick-entry line (`POST /api/v1/ai/parse`) into an unsaved draft, and answering read-only financial questions (`POST /api/v1/ai/ask`, streaming SSE `tool`, `delta`, `done`, `error` frames).
+- The LLM has exactly two jobs: turning a quick-entry line (`POST /api/v1/ai/parse`) or the text of a receipt (`POST /api/v1/receipts/read`) into an unsaved draft, and answering read-only financial questions (`POST /api/v1/ai/ask`, streaming SSE `tool`, `delta`, `done`, `error` frames).
 - Deterministic payee memory (`payee_categories`, updated whenever a non-transfer transaction saves a payee and category) and the static merchant dictionary always outrank the model's category hint.
+- `server/src/merchants/brands.json` holds the shops, banks and services people know: their names, usual category and logo. The server, the web app and the phone app read it, and `cross_runtime_vectors/brands.json` keeps their matching alike. Set `alone` on a name that is also an ordinary word. Add a logo as a 128-pixel WebP in `server/webapp/public/brands` with its source in `NOTICE.md` there. Never fetch a logo while the app runs, because that tells somebody where a person spends.
+- A receipt's photo never leaves the phone, which reads the text itself. Rules in `receipt_reader.ts` give a draft without the model. The model's amount counts only if the receipt prints it.
+- Before you change a prompt or the default model, compare it with `just eval-ai`. Its cases are made up. Never add a real entry or receipt.
 - Ask reads deterministic aggregates directly. Treat ledger text as untrusted data and keep all writes outside Ask.
 
 ## Clients
 
 - Edit colours, type, corners, depth and spacing in `server/webapp/src/original.css`. Components read those tokens and hold no such values of their own. The web app is a responsive installable PWA for desktop and mobile browsers.
+- A transaction's `location` is where the phone was. Save it only for a person who turned on **Save where I spend**, and keep it out of the assistant's prompts.
+- The server writes reminders (`server/src/alerts/reminders.ts`), and the phone only schedules them. They must still be true on their day if nothing changes, because the phone may not ask again before then.
 - The phone app in `mobile/` is a REST client for everyday use. It never works out a figure. Copy its colours from `original.css` into `mobile/lib/theme.dart`. See [its README](mobile/README.md).
 
 ## Server settings

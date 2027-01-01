@@ -32,6 +32,9 @@ test.each([
   ["Swiggy 1,200", { amountCents: 1_200_00, payeeName: "Swiggy", accountId: null }],
   ["Swiggy 1,234,567", { amountCents: 12_34_567_00, payeeName: "Swiggy", accountId: null }],
   ["Swiggy 1200", { amountCents: 1_200_00, payeeName: "Swiggy", accountId: null }],
+  ["swiggy 340 hdfc", { amountCents: 340_00, payeeName: "Swiggy", accountId: "hdfc" }],
+  ["340 swiggy", { amountCents: 340_00, payeeName: "Swiggy", accountId: null }],
+  ["paid ₹340 to swiggy from hdfc savings", { amountCents: 340_00, payeeName: "Swiggy", accountId: "hdfc" }],
   ["Swiggy 0.50", { amountCents: 50, payeeName: "Swiggy", accountId: null }],
 ])("%s is read without the model", async (text, expected) => {
   expect(await parse(text)).toMatchObject({
@@ -42,8 +45,9 @@ test.each([
 
 test.each([
   ["an extra word", "Swiggy dinner 340"],
-  ["an unknown payee", "Zomato 340"],
-  ["part of an account name", "Swiggy HDFC 340"],
+  ["an unknown payee", "Bobs 340"],
+  ["a name two accounts share", "Swiggy axi 340"],
+  ["a shop that sells everything", "Swiggy Amazon 340"],
   ["1.200, which may be 1,200", "Swiggy 1.200"],
   ["12k", "Swiggy 12k"],
   ["12 k", "Swiggy 12 k"],
@@ -67,7 +71,7 @@ test.each([
   ["a payee that is not remembered, whose name ends in the number", "Tea 40"],
   ["an account whose name ends in the number", "Swiggy Axis 2"],
   ["the last digits of an account", "Swiggy HDFC Savings 4821"],
-  ["a word for a day", "Swiggy yesterday 340"],
+  ["a day that may be the last or the next", "Swiggy kal 340"],
   ["a day before the amount", "Swiggy 5 Dec 340"],
   ["a day after the amount", "Swiggy 340 5/12"],
   ["a day in numbers", "Swiggy 5/12"],
@@ -85,9 +89,26 @@ test.each([
   expect(mockChat).toHaveBeenCalledOnce();
 });
 
+test("a well-known shop needs no memory, and a day can be a word", async () => {
+  expect(await parse("zomato 340 yesterday")).toMatchObject({ payeeName: "Zomato", payeeSource: "dictionary", categoryId: "food", categorySource: "dictionary", date: "2026-09-04" });
+  // Nothing in this budget is for shopping, so the model may know better.
+  expect((await parse("myntra 340")).payeeName).toBe("From model");
+  expect(mockChat).toHaveBeenCalledOnce();
+});
+
 test("a currency without minor units takes whole amounts only, and one with three takes nothing that may be a thousand", async () => {
   expect(await parse("Swiggy 340", { minorDigits: 0 })).toMatchObject({ amountCents: 340, payeeName: "Swiggy" });
   expect((await parse("Swiggy 340.5", { minorDigits: 0 })).payeeName).toBe("From model");
   expect(await parse("Swiggy 340.5", { minorDigits: 3 })).toMatchObject({ amountCents: 340_500, payeeName: "Swiggy" });
   for (const text of ["Swiggy 1,200", "Swiggy 1.200"]) expect((await parse(text, { minorDigits: 3 })).payeeName).toBe("From model");
+});
+
+test("what a person chose for a shop holds however its name is spelled", async () => {
+  const categories = [{ id: "food", name: "Eating out", isIncome: false }, { id: "home", name: "Home", isIncome: false }];
+  const payees = [{ name: "Saravana Bhavan", categoryId: "home" }];
+  const mine = { payeeName: "Saravana Bhavan", categoryId: "home", categorySource: "payee_memory" };
+  expect(await parse("saravanaa bhavan 300", { categories, payees, payeeKeys: new Set() })).toMatchObject(mine);
+  expect(mockChat).not.toHaveBeenCalled();
+  mockChat.mockResolvedValue({ amount_minor: 300_00, payee: "Saravanaa Bhavan", category_hint: "Eating out", confidence: 0.9 });
+  expect(await parse("300 for dosas with Anu, saravanaa bhavan", { categories, payees, payeeKeys: new Set() })).toMatchObject(mine);
 });
