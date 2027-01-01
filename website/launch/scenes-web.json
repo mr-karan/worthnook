@@ -1,0 +1,12 @@
+[
+  { "name": "open", "seconds": 2.8, "title": ["Worthnook"], "sub": ["The budget app you host yourself."] },
+  { "name": "log", "seconds": 10, "title": ["Log it while", "you’re still", "at the counter."], "sub": ["It remembers the category."],
+    "clip": { "kind": "phone", "file": "phone-log.mp4", "to": 11.6, "speed": 1.25 } },
+  { "name": "what-if", "seconds": 7.4, "title": ["Can I afford", "this dinner?"], "sub": ["See what it does to", "your vacation first."],
+    "clip": { "kind": "window", "file": "what-if.mp4", "to": 6.1, "hold": 0.3 } },
+  { "name": "payday", "seconds": 7.4, "title": ["Give every", "rupee a job."], "sub": ["Bills and goals first,", "then everyday spending."],
+    "clip": { "kind": "window", "file": "payday.mp4", "to": 6.1, "hold": 0.5 } },
+  { "name": "agent", "seconds": 5.2, "title": ["Or just", "tell Claude."], "sub": [], "says": "Log ₹340 at Swiggy",
+    "clip": { "kind": "window", "file": "agent.mp4", "to": 3.2, "hold": 0.8 } },
+  { "name": "close", "seconds": 4.5, "title": ["worthnook.app"], "sub": ["Open source. Your server. No bank login."] }
+]
