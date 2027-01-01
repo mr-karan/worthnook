@@ -56,7 +56,8 @@ function useAsk() {
     abort.current = controller;
     try {
       for await (const event of askLedger(history, controller.signal)) {
-        if (event.type === "tool") updateLast((turn) => ({ ...turn, tools: [...turn.tools, event.label] }));
+        // Words before it looks something up are not the answer.
+        if (event.type === "tool") updateLast((turn) => ({ ...turn, content: "", tools: [...turn.tools, event.label] }));
         else if (event.type === "delta") updateLast((turn) => ({ ...turn, content: turn.content + event.text }));
         else if (event.type === "error") setError(event.message);
       }

@@ -13,6 +13,7 @@ import { accountRegisterUrl, balanceIsOwed, groupAccountsForNav, type AccountNav
 import { activityEvidenceUrl } from "./overview/evidence";
 import { useAccountActivity, type AccountActivity } from "@/api/transactions";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { accountLogo, BrandLogo } from "@/components/BrandLogo";
 import { PageHeader } from "@/components/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -155,9 +156,11 @@ interface RegisterProps {
 
 function AccountLabel({ account }: { account: Account }) {
   const Icon = account.kind === "credit_card" ? CreditCard : account.kind === "cash" ? Banknote : Landmark;
+  const logo = accountLogo(account.name);
   return (
     <Link data-slot="account-link" to={accountRegisterUrl(account.id)} className="focus-ring grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-lg py-1 hover:underline @max-md/page:block">
-      <Icon aria-hidden="true" className="row-span-2 size-9 rounded-lg @max-md/page:hidden bg-primary/10 p-2 text-primary" />
+      {logo ? <BrandLogo id={logo} className="row-span-2 size-9 @max-md/page:hidden" />
+        : <Icon aria-hidden="true" className="row-span-2 size-9 rounded-lg @max-md/page:hidden bg-primary/10 p-2 text-primary" />}
       <span className="wrap-anywhere whitespace-normal font-semibold">{account.name}</span>
       <span data-slot="account-kind" className="block text-xs text-muted-foreground tabular-nums">
         {accountKindLabel(account.kind)}{account.last4 ? ` ·· ${account.last4}` : ""}
