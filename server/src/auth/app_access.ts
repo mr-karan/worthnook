@@ -34,8 +34,8 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   // It takes the category off its transactions and bills.
   [{ plan: "change", transactions: "change", bills: "change" }, ["delete_category"]],
   [{ plan: "read", accounts: "read", bills: "read" }, ["budget_snapshot"]],
-  // An alert can name the later transaction that leaves an account short.
-  [{ plan: "read", accounts: "read", bills: "read", transactions: "read" }, ["list_alerts"]],
+  // An alert or a reminder can name the later transaction that leaves an account short.
+  [{ plan: "read", accounts: "read", bills: "read", transactions: "read" }, ["list_alerts", "list_reminders"]],
 
   [{ bills: "read" }, ["list_bills"]],
   // It names the bills a deleted payment makes due again.
@@ -52,7 +52,7 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
 
   [{ reports: "read" }, ["period_report", "monthly_history", "spending_trends", "income_expense", "age_of_money", "list_saved_reports"]],
   // They list the latest or the largest transactions.
-  [{ reports: "read", transactions: "read" }, ["overview", "spending_breakdown", "read_saved_report"]],
+  [{ reports: "read", transactions: "read" }, ["overview", "spending_breakdown", "read_saved_report", "spending_places"]],
   [{ reports: "read", plan: "read" }, ["goal_outlook", "monthly_review"]],
   // It suggests bills from past transactions, and shows a bill's last payment when its price changed.
   [{ reports: "read", bills: "read", transactions: "read" }, ["recurring_report"]],
@@ -77,7 +77,7 @@ export const NEEDS: readonly (readonly [needs: Needs, operations: readonly strin
   // It says which category a payee is filed under, which neither payee nor plan access shows.
   [null, ["payee_category"]],
   // They cost money and read across areas.
-  [null, ["ask", "parse_expense"]],
+  [null, ["ask", "parse_expense", "read_receipt"]],
   [null, ["update_settings", "create_saved_report", "update_saved_report", "delete_saved_report"]],
 ];
 

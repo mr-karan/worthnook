@@ -2,12 +2,12 @@ import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/api.dart';
 import '../core/app_state.dart';
-import '../core/ledger.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'account_sheet.dart';
 import 'log_sheet.dart';
+import 'places.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -62,22 +62,21 @@ class SettingsScreen extends StatelessWidget {
           ),
           SectionTitle(
             'Accounts',
-            trailing: TextButton(
-              onPressed: () => showSheet<void>(context, AccountSheet(messenger: ScaffoldMessenger.of(context))),
-              child: const Text('Add'),
-            ),
+            trailing: TextButton(onPressed: () => AccountSheet.open(context), child: const Text('Add')),
           ),
           Surface(
             children: ruled([
               for (final account in ledger.accounts)
                 ListTile(
-                  leading: RoundIcon(accountIcon(account.kind)),
+                  leading: BrandMark(account.name, icon: accountIcon(account.kind), isAccount: true),
                   title: Text(account.name, style: text(16, weight: 500)),
                   subtitle: account.isCard ? Text(account.balance < 0 ? 'You owe' : 'In credit', style: text(14, color: context.tones.quiet)) : null,
                   trailing: Text(ledger.money.format(account.isCard ? account.balance.abs() : account.balance), style: text(16, weight: 600)),
+                  onTap: () => AccountSheet.open(context, editing: account),
                 ),
             ]),
           ),
+          if (state.notifications != null) ...[const SectionTitle('Reminders'), const _Reminders()],
           const SectionTitle('On this phone'),
           Surface(
             children: ruled([
@@ -95,6 +94,7 @@ class SettingsScreen extends StatelessWidget {
                   style: text(14, color: context.tones.quiet),
                 ),
               ),
+              const PlacesSwitch(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Column(
@@ -125,7 +125,7 @@ class SettingsScreen extends StatelessWidget {
             children: ruled([
               ListTile(
                 title: Text('Open on the web', style: text(16, weight: 500)),
-                subtitle: Text('Reports, goals, household and everything else', style: text(14, color: context.tones.quiet)),
+                subtitle: Text('Saved reports, imports, household and everything else', style: text(14, color: context.tones.quiet)),
                 trailing: const Icon(Icons.open_in_new, size: 20),
                 onTap: () => launchUrl(state.server!.replace(path: '/app/'), mode: LaunchMode.externalApplication),
               ),
@@ -147,82 +147,68 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-class AccountSheet extends StatefulWidget {
-  const AccountSheet({super.key, required this.messenger});
-  final ScaffoldMessengerState messenger;
-
-  @override
-  State<AccountSheet> createState() => _AccountSheetState();
+/// Asks the phone for permission, then turns on bill reminders. Returns whether it worked.
+Future<void> turnOnReminders(BuildContext context) async {
+  final state = AppScope.read(context);
+  if (await _mayNotify(context)) await state.setReminds(true);
 }
 
-class _AccountSheetState extends State<AccountSheet> {
-  final _name = TextEditingController(), _balance = TextEditingController();
-  final _id = newId();
-  String _kind = 'savings';
-  bool _busy = false;
-  String? _problem;
+Future<bool> _mayNotify(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  if (await AppScope.read(context).notifications!.allow()) return true;
+  say(messenger, 'Worthnook may not send notifications. Allow them in your phone’s Settings.');
+  return false;
+}
 
-  @override
-  void dispose() {
-    _name.dispose();
-    _balance.dispose();
-    super.dispose();
-  }
+class _Reminders extends StatelessWidget {
+  const _Reminders();
 
-  Future<void> _save(Ledger ledger) async {
-    final cents = _balance.text.isEmpty ? 0 : ledger.money.parse(_balance.text);
-    if (_name.text.trim().isEmpty || cents == null) return setState(() => _problem = 'Give it a name.');
-    final state = AppScope.read(context);
-    final navigator = Navigator.of(context);
-    setState(() {
-      _busy = true;
-      _problem = null;
-    });
-    try {
-      await state.change(
-        (api) => api.post('accounts', {'id': _id, 'name': _name.text.trim(), 'kind': _kind, 'openingBalanceCents': _kind == 'credit_card' ? -cents : cents}),
-      );
-      navigator.pop();
-      say(widget.messenger, 'Added ${_name.text.trim()}.');
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _problem = error.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Future<void> _pickTime(BuildContext context, AppState state) async {
+    final [hour, minute] = (state.evening ?? '20:30').split(':').map(int.parse).toList();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: hour, minute: minute),
+    );
+    if (picked != null) await state.setEvening('${'${picked.hour}'.padLeft(2, '0')}:${'${picked.minute}'.padLeft(2, '0')}');
   }
 
   @override
   Widget build(BuildContext context) {
-    final ledger = AppScope.of(context).ledger!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Add an account', style: display(24, color: context.tones.ink)),
-        const SizedBox(height: 16),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'savings', label: Text('Bank')),
-            ButtonSegment(value: 'credit_card', label: Text('Card')),
-            ButtonSegment(value: 'cash', label: Text('Cash')),
-          ],
-          selected: {_kind},
-          onSelectionChanged: (value) => setState(() => _kind = value.first),
+    final state = AppScope.of(context);
+    final [hour, minute] = (state.evening ?? '20:30').split(':').map(int.parse).toList();
+    return Surface(
+      children: ruled([
+        SwitchListTile(
+          key: const Key('reminds'),
+          value: state.reminds,
+          onChanged: (on) => on ? turnOnReminders(context) : state.setReminds(false),
+          title: Text('Bills and loose ends', style: text(16, weight: 500)),
+          subtitle: Text(
+            'Before a bill is due and if it was missed, when an account will run short, and once a week for what is left undone.'
+            '${state.locks ? ' The lock keeps amounts out of them.' : ''}',
+            style: text(14, color: context.tones.quiet),
+          ),
         ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _name,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'Name'),
+        SwitchListTile(
+          key: const Key('evening'),
+          value: state.evening != null,
+          onChanged: (on) async {
+            if (!on) return state.setEvening(null);
+            if (await _mayNotify(context)) await state.setEvening('20:30');
+          },
+          title: Text('Evening check-in', style: text(16, weight: 500)),
+          subtitle: Text('On a day when nothing is logged yet.', style: text(14, color: context.tones.quiet)),
         ),
-        const SizedBox(height: 14),
-        AmountField(money: ledger.money, controller: _balance, label: _kind == 'credit_card' ? 'What you owe today' : 'Balance today'),
-        if (_problem case final problem?) Padding(padding: const EdgeInsets.only(top: 12), child: Problem(problem)),
-        const SizedBox(height: 16),
-        BusyButton(label: 'Add account', busy: _busy, onPressed: () => _save(ledger)),
-      ],
+        if (state.evening != null)
+          ListTile(
+            title: Text('Time', style: text(16, weight: 500)),
+            trailing: Text(
+              TimeOfDay(hour: hour, minute: minute).format(context),
+              style: text(16, weight: 600, color: context.tones.primary),
+            ),
+            onTap: () => _pickTime(context, state),
+          ),
+      ]),
     );
   }
 }

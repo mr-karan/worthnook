@@ -1,5 +1,6 @@
 import 'api.dart';
 import 'money.dart';
+import 'place.dart';
 
 /// The server's `bootstrap` reply. Every figure in it was calculated by the server.
 class Ledger {
@@ -42,6 +43,24 @@ class Ledger {
   /// Categories a purchase can go to. A card's payment envelope takes none.
   List<PlanRow> get spending => [for (final group in groups) ...group.rows.where((row) => !row.isCardPayment)];
 
+  /// Groups a category can be put in. The cards' own group is kept by the server.
+  List<(String, String)> get categoryGroups {
+    final cards = {
+      for (final category in (json['categories'] as List).cast<Json>())
+        if (rowById[category['id']]?.isCardPayment ?? false) category['groupId'],
+    };
+    return [
+      for (final group in (json['categoryGroups'] as List).cast<Json>())
+        if (!cards.contains(group['id'])) (group['id'] as String, group['name'] as String),
+    ];
+  }
+
+  /// Where a new category usually belongs: with the spending.
+  String? get usualGroup => (categoryGroups.where((group) => !_incomeGroups.contains(group.$1)).firstOrNull ?? categoryGroups.firstOrNull)?.$1;
+
+  String? groupOf(String categoryId) =>
+      (json['categories'] as List).cast<Json>().where((category) => category['id'] == categoryId).firstOrNull?['groupId'] as String?;
+
   List<(String, String)> get income {
     final incomeGroups = _incomeGroups;
     return [
@@ -70,6 +89,9 @@ extension type Account(Json json) {
   String get kind => json['kind'] as String;
   bool get isCard => kind == 'credit_card';
   int get balance => json['balanceCents'] as int;
+  String? get last4 => json['last4'] as String?;
+  int? get statementDay => json['statementDay'] as int?;
+  int? get paymentDueDay => json['paymentDueDay'] as int?;
 }
 
 extension type PlanGroup(Json json) {
@@ -87,7 +109,7 @@ extension type PlanRow(Json json) {
   bool get isCardPayment => json['isCreditCardPayment'] as bool;
   int get overspent => (json['cashOverspentCents'] as int) + (json['creditOverspentCents'] as int);
   int get toGo => (json['targetProgress'] as Json?)?['toGoCents'] as int? ?? 0;
-  int? get target => (json['target'] as Json?)?['amountCents'] as int?;
+  Json? get target => json['target'] as Json?;
 }
 
 extension type Entry(Json json) {
@@ -102,6 +124,10 @@ extension type Entry(Json json) {
   String? get transferGroup => json['transferGroupId'] as String?;
   int get updatedAt => json['updatedAt'] as int;
   List<String> get tags => (json['tags'] as List).cast<String>();
+  Place? get place => json['location'] == null ? null : Place(json['location'] as Json);
+
+  /// An older server has no place to give or take.
+  bool get hasPlaces => json.containsKey('location');
 }
 
 extension type Bills(Json json) {
@@ -112,18 +138,41 @@ extension type Bills(Json json) {
   List<DueBill> get dueSoon => _list(json['dueSoon'], DueBill.new);
   List<DueBill> get upcoming => _list(json['upcoming'], DueBill.new);
   List<PaidBill> get paidThisMonth => _list(json['paidThisMonth'], PaidBill.new);
+
+  /// Bills with nothing due or paid this month.
+  List<Bill> get others => [
+    for (final bill in _list(json['otherBills'], Bill.new))
+      if (bill.json['amountCents'] as int < 0) bill,
+  ];
+}
+
+/// A bill's schedule.
+extension type Bill(Json json) {
+  String get id => json['id'] as String;
+  String get name => json['name'] as String;
+  int get amount => (json['amountCents'] as int).abs();
+  String get cadence => json['cadence'] as String;
+  String get nextDueDate => json['nextDueDate'] as String;
+  String get accountId => json['accountId'] as String;
+  String? get accountName => json['accountName'] as String?;
+  String? get categoryId => json['categoryId'] as String?;
+  String? get categoryName => json['categoryName'] as String?;
+  bool get autopay => json['autopay'] as bool;
+  bool get active => json['active'] as bool;
+  bool get ended => json['ended'] == true;
 }
 
 extension type DueBill(Json json) {
-  String get id => (json['bill'] as Json)['id'] as String;
-  String get name => (json['bill'] as Json)['name'] as String;
+  Bill get bill => Bill(json['bill'] as Json);
+  String get id => bill.id;
+  String get name => bill.name;
   String get dueDate => json['dueDate'] as String;
   int get days => json['daysUntilDue'] as int;
   int get amount => json['amountCents'] as int;
   int get short => json['shortCents'] as int;
   bool get covered => json['covered'] as bool;
   bool get canMarkPaid => json['canMarkPaid'] as bool;
-  bool get autopay => (json['bill'] as Json)['autopay'] as bool;
+  bool get autopay => bill.autopay;
   String? get accountName => json['accountName'] as String?;
   String? get categoryName => json['categoryName'] as String?;
 
@@ -132,7 +181,8 @@ extension type DueBill(Json json) {
 }
 
 extension type PaidBill(Json json) {
-  String get name => (json['bill'] as Json)['name'] as String;
+  Bill get bill => Bill(json['bill'] as Json);
+  String get name => bill.name;
   String get paidDate => json['paidDate'] as String;
   int get amount => json['paidAmountCents'] as int;
 }

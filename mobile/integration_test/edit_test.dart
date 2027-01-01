@@ -1,0 +1,154 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:worthnook/core/api.dart';
+import 'package:worthnook/core/app_state.dart';
+import 'package:worthnook/core/brands.dart';
+import 'package:worthnook/main.dart';
+import 'package:worthnook/screens/activity.dart';
+
+import 'tools.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('change the plan, goals, tags, bills and accounts', (tester) async {
+    final vault = await cleanPhone();
+    final state = AppState(vault)..brands = await Brands.load();
+    final reply = await Api(Uri.parse(server)).post('auth/login', {'username': username, 'password': password});
+    await tester.pumpWidget(WorthnookApp(state: state));
+    await state.signIn(Uri.parse(server), reply);
+    await tester.until(find.byKey(const Key('log')));
+
+    if (state.ledger!.aiEnabled) {
+      await tester.touch(find.byKey(const Key('ask')));
+      await tester.shot('01-ask');
+      await tester.touch(find.text('Which bills are due soon?'));
+      await tester.until(find.textContaining('ACT'));
+      await tester.wait(3000);
+      await tester.shot('02-answer');
+      await tester.touch(find.byType(BackButton));
+    }
+
+    await tester.touch(find.text('Plan'));
+    final had = state.ledger!.spending.length;
+    await tester.touch(find.byKey(const Key('add-category')));
+    await tester.enterText(find.byKey(const Key('category-name')), 'Pet care');
+    await tester.touch(find.widgetWithText(FilledButton, 'Add category'));
+    await tester.until(find.text('Added Pet care.'));
+    expect(state.ledger!.spending.length, had + 1);
+    await tester.touch(find.text('Undo'));
+    await tester.until(find.text('Undone.'));
+    expect(state.ledger!.spending.length, had);
+    final groceries = state.ledger!.rowById.values.firstWhere((row) => row.name == 'Groceries');
+    await tester.scrollUntilVisible(find.text('Groceries').hitTestable(), 200, scrollable: find.byType(Scrollable).hitTestable().first);
+    await tester.touch(find.text('Groceries').hitTestable());
+    await tester.touch(find.byKey(const Key('target')));
+    await tester.enterText(find.widgetWithText(TextField, 'Amount'), '20000');
+    await tester.shot('08-target');
+    await tester.touch(find.widgetWithText(FilledButton, 'Save'));
+    await tester.until(find.textContaining('Target saved.'));
+    expect(state.ledger!.rowById[groceries.id]!.target!['amountCents'], 2000000);
+    await tester.touch(find.text('Undo'));
+    await tester.until(find.text('Undone.'));
+    expect(state.ledger!.rowById[groceries.id]!.target.toString(), groceries.target.toString());
+
+    await tester.fling(find.byType(ListView).hitTestable().first, const Offset(0, 1500), 4000);
+    await tester.wait(1500);
+    await tester.touch(find.byKey(const Key('goals')));
+    await tester.until(find.textContaining('Funded by'));
+    await tester.shot('10-goals');
+    await tester.touch(find.byKey(const Key('goal-Emergency fund')));
+    await tester.enterText(find.widgetWithText(TextField, 'Try a monthly amount'), '100000');
+    await tester.until(find.textContaining('at ₹1,00,000 a month'));
+    await tester.shot('10-goal');
+    await tester.tapAt(const Offset(200, 60));
+    await tester.wait(600);
+    await tester.touch(find.byType(BackButton));
+
+    await tester.touch(find.text('Activity'));
+    final entry = state.ledger!.transactions.firstWhere((entry) => entry.payee == 'Uber');
+    await tester.until(find.text('Uber').hitTestable());
+    await tester.touch(find.text('Uber').hitTestable());
+    await tester.touch(find.text('Edit'));
+    await tester.until(find.text('Edit entry'));
+    await tester.touch(find.byKey(const Key('tags')));
+    await tester.enterText(find.byKey(const Key('new-tag')), 'Airport');
+    await tester.touch(find.text('Done'));
+    await tester.touch(find.text('Save'));
+    await tester.until(find.textContaining('Saved ₹'));
+    expect(state.ledger!.transactions.firstWhere((row) => row.id == entry.id).tags, ['Airport']);
+    await tester.fling(find.byType(ListView).hitTestable().first, const Offset(0, 600), 3000);
+    await tester.wait(1200);
+    await tester.until(find.widgetWithText(FilterChip, 'Airport'));
+    await tester.touch(find.widgetWithText(FilterChip, 'Airport'));
+    await tester.wait(1000);
+    expect(find.byType(EntryRow).hitTestable(), findsOneWidget);
+    await tester.shot('12-tag');
+    await tester.touch(find.widgetWithText(FilterChip, 'Airport'));
+    await tester.wait(1000);
+    expect(find.byType(EntryRow).hitTestable().evaluate().length, greaterThan(1));
+    await tester.touch(find.byKey(const Key('spending')));
+    await tester.until(find.text('Where it went'));
+    await tester.wait(600);
+    await tester.touch(find.byKey(const Key('month-2026-11')));
+    await tester.until(find.text('Spent in November 2026'));
+    await tester.shot('09-spending');
+    await tester.touch(find.text('Eating out'));
+    await tester.until(find.text('November 2026'));
+    await tester.shot('09-entries');
+    await tester.tapAt(const Offset(200, 60));
+    await tester.wait(600);
+    await tester.touch(find.byType(BackButton));
+
+    await tester.touch(find.text('Bills').last);
+    await tester.until(find.textContaining('Left to pay'));
+    final unpaid = state.ledger!.bills.unpaid;
+    await tester.touch(find.byKey(const Key('add-bill')));
+    await tester.enterText(find.byKey(const Key('bill-name')), 'Spotify');
+    await tester.enterText(find.widgetWithText(TextField, 'Amount'), '119');
+    await tester.touch(find.text('Next due'));
+    await tester.touch(find.text('OK'));
+    await tester.shot('11-add-bill');
+    await tester.touch(find.widgetWithText(FilledButton, 'Add bill'));
+    await tester.until(find.text('Added Spotify.'));
+    expect(state.ledger!.bills.unpaid, unpaid + 11900);
+    await tester.touch(find.text('Spotify'));
+    await tester.touch(find.text('Edit bill'));
+    await tester.enterText(find.widgetWithText(TextField, 'Amount'), '149');
+    await tester.touch(find.widgetWithText(FilledButton, 'Save'));
+    await tester.until(find.text('Saved Spotify.'));
+    expect(state.ledger!.bills.unpaid, unpaid + 14900);
+    await tester.touch(find.text('Spotify'));
+    await tester.touch(find.text('Skip this one'));
+    await tester.until(find.textContaining('Skipped Spotify'));
+    expect(state.ledger!.bills.unpaid, unpaid);
+    await tester.touch(find.text('Undo'));
+    await tester.until(find.text('Undone.'));
+    await tester.touch(find.text('Spotify'));
+    await tester.touch(find.text('Edit bill'));
+    await tester.until(find.text('Delete'));
+    await tester.ensureVisible(find.text('Delete'));
+    await tester.touch(find.text('Delete'));
+    await tester.touch(find.text('Delete').last);
+    await tester.until(find.text('Deleted Spotify.'));
+    expect(state.ledger!.bills.unpaid, unpaid);
+
+    await tester.touch(find.text('Overview'));
+    await tester.touch(find.byKey(const Key('settings')));
+    await tester.touch(find.text('HDFC Millennia'));
+    await tester.enterText(find.byKey(const Key('account-name')), 'Millennia card');
+    await tester.enterText(find.byKey(const Key('statement-day')), '40');
+    await tester.touch(find.widgetWithText(FilledButton, 'Save'));
+    await tester.until(find.text('Enter a day from 1 to 31.'));
+    await tester.enterText(find.byKey(const Key('statement-day')), '7');
+    await tester.shot('13-account');
+    await tester.touch(find.widgetWithText(FilledButton, 'Save'));
+    await tester.until(find.text('Saved Millennia card.'));
+    final card = state.ledger!.accounts.firstWhere((account) => account.name == 'Millennia card');
+    expect((card.statementDay, card.last4), (7, '7730'));
+    await tester.touch(find.text('Undo'));
+    await tester.until(find.text('HDFC Millennia'));
+    await state.signOut();
+  }, timeout: const Timeout(Duration(minutes: 4)));
+}

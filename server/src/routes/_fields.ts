@@ -44,6 +44,13 @@ export const nameField = z.string().normalize("NFC").trim().min(1).max(NAME_MAX_
 /** One spelling: composed letters and single spaces. Upper and lower case are matched against the ledger's tags on save. */
 export const tagField = z.string().normalize("NFC").trim().overwrite(value => value.replace(/\s+/gu, " ")).min(1).max(TAG_MAX_CHARS);
 export const tagsField = z.array(tagField).max(TAGS_MAX);
+/** To about a metre, which is finer than a phone knows. */
+const degrees = (limit: number) => z.number().min(-limit).max(limit).overwrite(value => Math.round(value * 1e5) / 1e5);
+export const locationField = z.strictObject({
+  lat: degrees(90),
+  lng: degrees(180),
+  name: z.string().normalize("NFC").trim().min(1).max(NAME_MAX_CHARS).nullable().default(null).describe("The neighbourhood or street"),
+});
 export const textField = z.string().normalize("NFC").max(TEXT_MAX_CHARS);
 export const moneyField = z.number().int().safe();
 

@@ -18,6 +18,8 @@ import { TRANSFER_PAYEE, transfers } from "./transfers.ts";
 export interface Entry {
   row: number; account: string; date: string; amountCents: number; cleared: boolean;
   payeeName: string | null; notes: string | null; category: string | null; transferAccount: string | null;
+  /** The bank's own line, when `payeeName` is the shop read from it. It identifies the entry, so a file imported before still matches. */
+  printed?: { payeeName: string | null; notes: string | null };
   /** The category as the file names it. `category` then has its group in front, so the same name in two groups stays two categories. */
   grouped?: { group: string; name: string };
   /** The entry's own ID in the app it comes from. Without one, its content identifies it. */
@@ -330,7 +332,7 @@ export function writeImport(tx: DbOrTx, source: Entry[], choices: Choices & { st
         rows.push({ ...e, accountId: id, id: stableId("import:entry:" + e.sourceId) });
         continue;
       }
-      const content = JSON.stringify([id, e.date, e.amountCents, e.payeeName, e.notes, e.grouped?.name ?? e.category, e.transferAccount]);
+      const content = JSON.stringify([id, e.date, e.amountCents, e.printed?.payeeName ?? e.payeeName, e.printed ? e.printed.notes : e.notes, e.grouped?.name ?? e.category, e.transferAccount]);
       const occurrence = (seen.get(content) ?? 0) + 1;
       seen.set(content, occurrence);
       rows.push({ ...e, accountId: id, id: stableId("import:entry:" + content + ":" + occurrence) });

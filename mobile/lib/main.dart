@@ -4,6 +4,8 @@ import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_state.dart';
+import 'core/brands.dart';
+import 'core/reminders.dart';
 import 'core/vault.dart';
 import 'screens/first_budget.dart';
 import 'screens/home.dart';
@@ -11,14 +13,16 @@ import 'screens/onboarding.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     for (final (font, file) in [('Figtree', 'Figtree-OFL.txt'), ('Bricolage Grotesque', 'Bricolage-OFL.txt')]) {
       yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('assets/fonts/$file'));
     }
+    yield LicenseEntryWithLineBreaks(['Logos'], await rootBundle.loadString('assets/brands/NOTICE.md'));
   });
-  runApp(WorthnookApp(state: AppState(PhoneVault())..start()));
+  final state = AppState(PhoneVault(), notifications: Notifications())..brands = await Brands.load();
+  runApp(WorthnookApp(state: state..start()));
 }
 
 class WorthnookApp extends StatefulWidget {
@@ -47,14 +51,18 @@ class _WorthnookAppState extends State<WorthnookApp> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     state.addListener(_changed);
+    state.notifications?.tapped.addListener(_backToTabs);
   }
 
   @override
   void dispose() {
     state.removeListener(_changed);
+    state.notifications?.tapped.removeListener(_backToTabs);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
+
+  void _backToTabs() => _navigator.currentState?.popUntil((route) => route.isFirst);
 
   void _changed() {
     if (state.stage == _stage) return;

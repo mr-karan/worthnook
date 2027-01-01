@@ -117,6 +117,20 @@ const firstMonth = addMonths(currentMonth, -(MONTHS - 1));
 const months = Array.from({ length: MONTHS }, (_, i) => addMonths(firstMonth, i));
 const ledgerStart = monthWindow(firstMonth, startDay).startDate;
 
+/** Shops people walk into, so the phone app's map has something on it. Deliveries and rides have no place. */
+const PLACES: Record<string, schema.Transaction["location"]> = {
+  "Third Wave Coffee": { lat: 12.97194, lng: 77.64115, name: "Indiranagar" },
+  "Nature's Basket": { lat: 12.97841, lng: 77.64003, name: "Indiranagar" },
+  "Truffles": { lat: 12.93361, lng: 77.61453, name: "Koramangala" },
+  "PVR INOX": { lat: 12.93462, lng: 77.61121, name: "Koramangala" },
+  "Meghana Foods": { lat: 12.97272, lng: 77.60962, name: "Residency Road" },
+  "DMart": { lat: 12.91164, lng: 77.63885, name: "HSR Layout" },
+  "Apollo Pharmacy": { lat: 12.92993, lng: 77.58262, name: "Jayanagar" },
+  "Indian Oil": { lat: 12.96102, lng: 77.63868, name: "Domlur" },
+  "Decathlon": { lat: 12.92598, lng: 77.67604, name: "Bellandur" },
+  "IKEA": { lat: 13.04791, lng: 77.50012, name: "Nagasandra" },
+};
+
 let createdAt = Date.parse(`${ledgerStart}T00:00:00Z`);
 const rows: (typeof schema.transactions.$inferInsert)[] = [];
 
@@ -125,7 +139,7 @@ function spend(accountId: string, date: string, payeeName: string, categoryKey: 
   createdAt += 1000;
   rows.push({
     id: id(`tx:${rows.length}`), accountId, categoryId: cat(categoryKey), payeeName, amountCents: -rs(rupees),
-    date, notes, cleared: date < addDays(today, -2), origin: "manual", createdAt, updatedAt: createdAt,
+    date, notes, location: PLACES[payeeName] ?? null, cleared: date < addDays(today, -2), origin: "manual", createdAt, updatedAt: createdAt,
   });
 }
 

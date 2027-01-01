@@ -6,6 +6,7 @@ import { useMarkBillPaid, useSkipBill } from "@/api/bills";
 import { type SuggestedBill, useReport } from "@/api/reports";
 import { RecurringReview, useIgnoredCharges } from "./bills/RecurringReview";
 import { useBootstrap } from "@/api/ledger";
+import { BrandLogo, payeeLogo } from "@/components/BrandLogo";
 import { CategoryMark } from "@/components/CategoryMark";
 import { ColumnAmount, Figure, MoneyColumns } from "@/components/Figure";
 import { PageHeader } from "@/components/PageHeader";
@@ -139,9 +140,11 @@ function BillSection({ title, children }: { title: string; children: ReactNode }
 }
 
 function BillTitle({ bill, detail, onEdit }: { bill: Bill; detail: ReactNode; onEdit: (bill: Bill) => void }) {
+  const logo = payeeLogo(bill.payeeName) ?? payeeLogo(bill.name);
   return (
     <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 @max-md/page:gap-x-0">
-      <CategoryMark name={bill.categoryName ?? bill.name} className="row-span-2 size-9 rounded-lg bg-primary/10 p-2 text-primary @max-md/page:hidden" />
+      {logo ? <BrandLogo id={logo} className="row-span-2 size-9 @max-md/page:hidden" />
+        : <CategoryMark name={bill.categoryName ?? bill.name} className="row-span-2 size-9 rounded-lg bg-primary/10 p-2 text-primary @max-md/page:hidden" />}
       <button type="button" onClick={() => onEdit(bill)} aria-label={`Edit ${bill.name}`}
         className="focus-ring col-start-2 min-w-0 wrap-anywhere rounded-sm text-start font-semibold hover:underline active:underline">
         {bill.name}

@@ -51,4 +51,4 @@ jobs:
       - name: Check the phone app
         run: just check-mobile
       - name: Build for Android
-        run: cd mobile && flutter build apk --debug
+        run: cd mobile && JAVA_HOME="$JAVA_HOME_21_X64" flutter build apk --debug

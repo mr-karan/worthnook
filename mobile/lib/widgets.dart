@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/api.dart';
 import 'core/app_state.dart';
+import 'core/ledger.dart';
 import 'core/money.dart';
 import 'theme.dart';
 
@@ -311,6 +314,79 @@ Future<T?> showSheet<T>(BuildContext context, Widget child, {bool scrolls = true
   );
 }
 
+/// Saves a sheet's change, closes the sheet, says so and offers Undo. A refusal stays on the sheet.
+mixin Saves<W extends StatefulWidget> on State<W> {
+  bool busy = false;
+  String? problem;
+
+  Future<void> save(
+    ScaffoldMessengerState messenger,
+    String operation,
+    Future<Json> Function(Api api) run,
+    String Function(Ledger now) done, {
+    String unsure = 'This is not saved.',
+  }) async {
+    final state = AppScope.read(context), navigator = Navigator.of(context);
+    setState(() {
+      busy = true;
+      problem = null;
+    });
+    try {
+      final reply = await state.change(run);
+      final changeId = reply['changeId'] ?? await state.lastChange(operation);
+      navigator.pop();
+      sayWithUndo(messenger, state, done(state.ledger!), changeId);
+    } on SignedOut {
+      navigator.pop();
+    } on ApiException catch (error) {
+      if (mounted) setState(() => problem = error.unreachable ? '${error.message} $unsure' : error.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+}
+
+/// A form in a sheet, with its button always in sight above the keyboard. Open it with `scrolls: false`.
+class FormSheet extends StatelessWidget {
+  const FormSheet({super.key, required this.children, required this.button, this.problem, this.problemAction});
+  final List<Widget> children;
+  final Widget button;
+  final String? problem;
+  final Widget? problemAction;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 12 + MediaQuery.paddingOf(context).bottom),
+        child: Column(
+          children: [
+            if (problem case final problem?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Problem(problem, action: problemAction),
+              ),
+            button,
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Closes this sheet and opens another in its place.
+void leaveFor(BuildContext context, Future<void> Function(BuildContext context) open) {
+  final navigator = Navigator.of(context)..pop();
+  unawaited(open(navigator.context));
+}
+
 void say(ScaffoldMessengerState messenger, String message, {String? action, VoidCallback? onAction}) {
   messenger
     ..clearSnackBars()
@@ -370,45 +446,81 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
 /// A picture for a category, from its name. Anything unknown gets a plain tag.
 IconData iconFor(String name) {
   final words = name.toLowerCase();
-  for (final (pattern, icon) in _icons) {
+  for (final (pattern, icon, _) in _icons) {
     if (words.contains(pattern)) return icon;
   }
   return Icons.sell_outlined;
 }
 
 final _icons = [
-  (RegExp('rent|home|house|mortgage'), Icons.home_outlined),
-  (RegExp('grocer|vegetable|market'), Icons.shopping_basket_outlined),
-  (RegExp('eat|food|restaurant|dining|coffee'), Icons.restaurant_outlined),
-  (RegExp('electric|power|energy'), Icons.bolt_outlined),
-  (RegExp('internet|phone|mobile|wifi'), Icons.wifi_outlined),
-  (RegExp('subscription|stream'), Icons.subscriptions_outlined),
-  (RegExp('insurance'), Icons.shield_outlined),
-  (RegExp('fuel|petrol|car'), Icons.local_gas_station_outlined),
-  (RegExp('transport|commute|cab|taxi|metro|bus'), Icons.directions_bus_outlined),
-  (RegExp('travel|vacation|trip|holiday|flight'), Icons.flight_outlined),
-  (RegExp('health|medic|doctor|pharma'), Icons.medical_services_outlined),
-  (RegExp('fitness|gym|sport'), Icons.fitness_center_outlined),
-  (RegExp('emergency|saving|rainy'), Icons.umbrella_outlined),
-  (RegExp('invest|sip|fund|stock'), Icons.trending_up_outlined),
-  (RegExp('shop|cloth'), Icons.shopping_bag_outlined),
-  (RegExp('gift|donat'), Icons.card_giftcard_outlined),
-  (RegExp('school|educat|course|book'), Icons.school_outlined),
-  (RegExp('salary|income|bonus'), Icons.payments_outlined),
-  (RegExp('fun|movie|entertain|game'), Icons.local_activity_outlined),
-  (RegExp('water'), Icons.water_drop_outlined),
-  (RegExp('pet|dog|cat'), Icons.pets_outlined),
+  (RegExp('rent|home|house|mortgage'), Icons.home_outlined, Tint.gold),
+  (RegExp('grocer|vegetable|market'), Icons.shopping_basket_outlined, Tint.leaf),
+  (RegExp('eat|food|restaurant|dining|coffee'), Icons.restaurant_outlined, Tint.ember),
+  (RegExp('electric|power|energy|utilit'), Icons.bolt_outlined, Tint.gold),
+  (RegExp('internet|phone|mobile|wifi'), Icons.wifi_outlined, Tint.sky),
+  (RegExp('subscription|stream'), Icons.subscriptions_outlined, Tint.plum),
+  (RegExp('insurance'), Icons.shield_outlined, Tint.sky),
+  (RegExp('fuel|petrol|car'), Icons.local_gas_station_outlined, Tint.ember),
+  (RegExp('transport|commute|cab|taxi|metro|bus'), Icons.directions_bus_outlined, Tint.sky),
+  (RegExp('travel|vacation|trip|holiday|flight'), Icons.flight_outlined, Tint.sky),
+  (RegExp('health|medic|doctor|pharma'), Icons.medical_services_outlined, Tint.rose),
+  (RegExp('fitness|gym|sport'), Icons.fitness_center_outlined, Tint.rose),
+  (RegExp('emergency|saving|rainy'), Icons.umbrella_outlined, Tint.leaf),
+  (RegExp('invest|sip|fund|stock'), Icons.trending_up_outlined, Tint.leaf),
+  (RegExp('shop|cloth'), Icons.shopping_bag_outlined, Tint.plum),
+  (RegExp('gift|donat'), Icons.card_giftcard_outlined, Tint.rose),
+  (RegExp('school|educat|course|book'), Icons.school_outlined, Tint.gold),
+  (RegExp('salary|income|bonus'), Icons.payments_outlined, Tint.leaf),
+  (RegExp('fun|movie|entertain|game'), Icons.local_activity_outlined, Tint.plum),
+  (RegExp('water'), Icons.water_drop_outlined, Tint.sky),
+  (RegExp('pet|dog|cat'), Icons.pets_outlined, Tint.ember),
 ];
+final _tints = {for (final (_, icon, tint) in _icons) icon: tint};
 
 class RoundIcon extends StatelessWidget {
-  const RoundIcon(this.icon, {super.key});
+  const RoundIcon(this.icon, {super.key, this.size = 42});
   final IconData icon;
+  final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(color: context.tones.accent, shape: BoxShape.circle),
-    child: Icon(icon, size: 20, color: context.tones.primary),
-  );
+  Widget build(BuildContext context) {
+    final (ground, colour) = _tints[icon]?.on(Theme.of(context).brightness) ?? (context.tones.accent, context.tones.primary);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: ground, borderRadius: _markCorners(size)),
+      child: Icon(icon, size: size / 2, color: colour),
+    );
+  }
+}
+
+BorderRadius _markCorners(double size) => BorderRadius.circular(size * 0.28);
+
+/// The logo of a shop or a bank, or [icon] for a name without one. The name always stands beside it.
+class BrandMark extends StatelessWidget {
+  const BrandMark(this.name, {super.key, required this.icon, this.isAccount = false, this.size = 42});
+  final String? name;
+  final IconData icon;
+  final bool isAccount;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = name == null ? null : AppScope.of(context).brands?.logo(name!, isAccount: isAccount);
+    if (logo == null) return RoundIcon(icon, size: size);
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: _markCorners(size),
+          border: Border.all(color: context.tones.border, width: 0.5),
+        ),
+        child: ClipRRect(
+          borderRadius: _markCorners(size),
+          child: Image.asset(logo, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+        ),
+      ),
+    );
+  }
 }

@@ -20,12 +20,12 @@ If a token may have leaked, choose **Pause** or **Remove** in **Settings**.
 
 | Area | An app that may read it sees |
 | --- | --- |
-| Transactions | Each one with its date, amount, payee, notes and tags, and which account, category and bill it belongs to |
+| Transactions | Each one with its date, amount, payee, notes, tags and place, and which account, category and bill it belongs to |
 | Accounts | Names, balances, last four digits, and the statement and due days of cards |
 | Plan | Categories, targets and the money in each. Also all your bank and cash money added up, what you spend in each category, the names of your cards, and what bills and cards you are paying off still need |
 | Bills | Each one with its name, payee, amount, dates, notes, account and category |
 | Payees | Their names and how often you use them |
-| Reports | Income, investing, and spending by day, category and payee, with their names. A total can be a single purchase. Also your saved reports |
+| Reports | Income, investing, and spending by day, category, payee and place, with their names. A total can be a single purchase. Also your saved reports |
 
 **Read and change** includes reading. Payees and reports are read-only. A change in one area moves figures in others: a new transaction also changes balances, your plan and reports.
 

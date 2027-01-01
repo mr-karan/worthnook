@@ -151,8 +151,8 @@ export function reasoningFormatForModel(
 }
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-// The most accurate cheap model in the parser evaluation.
-const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-haiku-5.5";
+/** `just eval-ai` on 2027-01-01: as accurate as Claude Haiku 5.5 to one answer in 54, in half a second and not 1.3. */
+export const DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash";
 const DEFAULT_ANSWER_TOKENS = 8000;
 
 function isOpenRouter(baseUrl: string): boolean {

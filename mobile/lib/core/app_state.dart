@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'brands.dart';
 import 'ledger.dart';
+import 'reminders.dart';
 import 'vault.dart';
 
 /// An expense made while the server could not be reached. It waits on the phone until it can be sent.
@@ -23,11 +25,17 @@ enum Stage { starting, signedOut, signedIn }
 class SignedOut implements Exception {}
 
 class AppState extends ChangeNotifier {
-  AppState(this.vault, {Api Function(Uri server, {String? token})? connect}) : connect = connect ?? _phoneApi;
+  AppState(this.vault, {Api Function(Uri server, {String? token})? connect, this.notifications}) : connect = connect ?? _phoneApi;
 
   static Api _phoneApi(Uri server, {String? token}) => Api(server, token: token);
 
   final Vault vault;
+
+  /// Null where there is no phone to notify, such as in tests.
+  final Notifications? notifications;
+
+  /// Null in tests that show no logos.
+  Brands? brands;
   final Api Function(Uri server, {String? token}) connect;
 
   Stage stage = Stage.starting;
@@ -46,6 +54,13 @@ class AppState extends ChangeNotifier {
   bool keeps = false;
   String look = 'system';
 
+  /// Whether a new expense is saved with where the phone is.
+  bool places = false;
+
+  /// Whether the phone reminds them of bills and loose ends, and when it asks about the day's spending, if it does.
+  bool reminds = false;
+  String? evening;
+
   Api get api => _api ?? (throw SignedOut());
   Uri? get server => _api?.server;
 
@@ -54,6 +69,9 @@ class AppState extends ChangeNotifier {
     look = settings?['look'] as String? ?? 'system';
     locks = settings?['locks'] == true;
     keeps = locks && settings?['keeps'] == true;
+    places = settings?['places'] == true;
+    reminds = settings?['reminds'] == true;
+    evening = settings?['evening'] as String?;
     final login = await vault.read('login');
     if (login == null) {
       stage = Stage.signedOut;
@@ -111,6 +129,46 @@ class AppState extends ChangeNotifier {
     offline = false;
     stage = Stage.signedOut;
     notifyListeners();
+    await notifications?.plan(const []);
+  }
+
+  /// Plans the phone's reminders again, so that none of them is about something already done.
+  Future<void> remind() async {
+    final phone = notifications, asked = _api, shown = ledger;
+    if (phone == null || asked == null || shown == null) return;
+    List<Json>? server;
+    if (reminds) {
+      try {
+        server = ((await asked.get('reminders'))['reminders'] as List).cast<Json>();
+      } on ApiException {
+        // The reminders it already has are better than none.
+        return;
+      }
+    }
+    if (_api != asked) return;
+    await phone.plan(
+      planReminders(
+        server: server,
+        evening: evening,
+        today: shown.today,
+        loggedToday: shown.transactions.any((entry) => entry.date == shown.today),
+        waiting: reminds ? waiting.length : 0,
+        private: locks,
+      ),
+    );
+  }
+
+  Future<void> setReminds(bool value) async {
+    reminds = value;
+    await _saveSettings();
+    await remind();
+  }
+
+  /// A time such as 20:30, or null for none.
+  Future<void> setEvening(String? value) async {
+    evening = value;
+    await _saveSettings();
+    await remind();
   }
 
   Future<void>? _refreshing;
@@ -129,6 +187,7 @@ class AppState extends ChangeNotifier {
       if (keeps) await _writeCopy();
       notifyListeners();
       if (waiting.any((expense) => expense.problem == null)) await sendWaiting();
+      await remind();
     } on ParallelWaitError<Object?, Object?> catch (failure) {
       final error = (failure.errors as (AsyncError?, AsyncError?)).$1?.error;
       if (error is! ApiException) rethrow;
@@ -211,7 +270,11 @@ class AppState extends ChangeNotifier {
       if (error.code != 'transaction_id_conflict') rethrow;
       final saved = (await api.get('transactions/${body['id']}'))['transaction'] as Json;
       final same = body.entries.every(
-        (field) => field.value is List ? listEquals(field.value as List, saved[field.key] as List) : saved[field.key] == field.value,
+        (field) => switch ((field.value, saved[field.key])) {
+          (final List<Object?> sent, final List<Object?> kept) => listEquals(sent, kept),
+          (final Json sent, final Json kept) => mapEquals(sent, kept),
+          (final sent, final kept) => sent == kept,
+        },
       );
       if (!same) throw const ApiException('An earlier version was already saved. Check it in Activity.', status: 409, code: 'saved_differently');
       return {'transaction': saved, 'changeId': null};
@@ -275,10 +338,16 @@ class AppState extends ChangeNotifier {
     await _saveSettings();
   }
 
+  Future<void> setPlaces(bool value) async {
+    places = value;
+    await _saveSettings();
+  }
+
   Future<void> setLocks(bool value) async {
     locks = value;
     if (!locks) await _dropCopy();
     await _saveSettings();
+    await remind();
   }
 
   Future<void> setKeeps(bool value) async {
@@ -298,6 +367,6 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveSettings() {
     notifyListeners();
-    return vault.write('settings', {'look': look, 'locks': locks, 'keeps': keeps});
+    return vault.write('settings', {'look': look, 'locks': locks, 'keeps': keeps, 'places': places, 'reminds': reminds, 'evening': evening});
   }
 }

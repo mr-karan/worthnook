@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:worthnook/core/app_state.dart';
+import 'package:worthnook/core/brands.dart';
 import 'package:worthnook/main.dart';
 
 import 'tools.dart';
@@ -16,7 +17,7 @@ void main() {
 
   testWidgets('everyday scenes', (tester) async {
     final vault = await cleanPhone();
-    final state = AppState(vault);
+    final state = AppState(vault)..brands = await Brands.load();
     await state.start();
     await tester.pumpWidget(Touches(child: WorthnookApp(state: state)));
     await tester.shot('welcome');
@@ -84,7 +85,7 @@ void main() {
 
   testWidgets('a new household', (tester) async {
     final vault = await cleanPhone();
-    final state = AppState(vault);
+    final state = AppState(vault)..brands = await Brands.load();
     await state.start();
     await tester.pumpWidget(Touches(child: WorthnookApp(state: state)));
     await tester.wait(800);

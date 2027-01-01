@@ -29,7 +29,7 @@ import { ACTIVITY_METRICS, activityBucket, activityMetricPredicate, type Activit
 import { hasTag, tagSpelling } from "./tags.ts";
 
 /** Money out with no category. Income needs none: a spending category would make it a refund. */
-function uncategorisedPredicate(): SQL {
+export function uncategorisedPredicate(): SQL {
   return and(isNull(transactions.categoryId), isOrdinaryFlow(), lte(transactions.amountCents, 0))!;
 }
 

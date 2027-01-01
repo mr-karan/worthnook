@@ -3,6 +3,7 @@ import { Fragment, useContext, useMemo, memo, type ReactNode } from "react";
 import { useBootstrap } from "@/api/ledger";
 import { ArrowLeftRight, Clock, Lock } from "lucide-react";
 
+import { BrandLogo, payeeLogo } from "@/components/BrandLogo";
 import { CategoryMark } from "@/components/CategoryMark";
 import { useUpdateTransaction } from "@/api/transactions";
 import { cn } from "cn";
@@ -124,9 +125,11 @@ function RowMark({ txn, categoryLabel, className }: {
   txn: Transaction; categoryLabel: string; className?: string;
 }) {
   const kind = txn.transferGroupId ? "transfer" : txn.categoryId ? "category" : "none";
+  const logo = kind === "transfer" ? null : payeeLogo(txn.payeeName);
   return (
     <span aria-hidden="true" data-avatar={kind} className={cn("flex size-8 items-center justify-center", className)}>
-      <CategoryMark name={kind === "transfer" ? "Transfer" : kind === "none" ? "Uncategorised" : categoryLabel} />
+      {logo ? <BrandLogo id={logo} className="size-8" />
+        : <CategoryMark name={kind === "transfer" ? "Transfer" : kind === "none" ? "Uncategorised" : categoryLabel} />}
     </span>
   );
 }

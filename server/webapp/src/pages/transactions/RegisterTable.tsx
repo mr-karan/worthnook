@@ -7,6 +7,7 @@ import { MoneyColumns } from "@/components/Figure";
 import { useBootstrap } from "@/api/ledger";
 import { usePayees } from "@/api/payees";
 import { useUpdateTransaction } from "@/api/transactions";
+import { accountLogo, BrandLogo, payeeLogo } from "@/components/BrandLogo";
 import { CategoryMark } from "@/components/CategoryMark";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { DateField } from "@/components/DateField";
@@ -179,6 +180,16 @@ function columnUnder(event: MouseEvent<HTMLElement>): Column | null {
   return COLUMN_ORDER.find((name) => name === column) ?? "payee";
 }
 
+/** A letter stands in for a logo, so the names line up. */
+function PayeeMark({ name, logo }: { name: string; logo: string | null }) {
+  if (logo) return <BrandLogo id={logo} className="size-6 rounded-md" />;
+  return (
+    <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold text-muted-foreground">
+      {/\p{L}|\p{N}/u.exec(name)?.[0].toUpperCase()}
+    </span>
+  );
+}
+
 const TableRow = memo(function TableRow({
   row: txn, thisYear, categoryGroups, categoryName, accountName, showAccount, selected, onToggle, onEdit,
 }: TableRowProps) {
@@ -196,7 +207,8 @@ const TableRow = memo(function TableRow({
       <span role="cell" data-col="date" className={cn(CELL, "tabular-nums text-muted-foreground")}>
         <time dateTime={txn.date}>{registerDate(txn.date, thisYear)}</time>
       </span>
-      <span role="cell" data-col="payee" className={cn(CELL, "gap-1.5")}>
+      <span role="cell" data-col="payee" className={cn(CELL, "gap-2")}>
+        <PayeeMark name={title} logo={isTransfer ? txn.transferAccountId && accountLogo(accountName(txn.transferAccountId)) : payeeLogo(txn.payeeName)} />
         <button type="button" data-row-open aria-label={`Edit ${entry}`}
           onClick={(event) => { event.stopPropagation(); onEdit(txn.id, "payee"); }}
           className="min-h-6 min-w-6 truncate rounded-sm text-start font-semibold focus-ring">

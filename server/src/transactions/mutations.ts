@@ -17,7 +17,7 @@ import { findSibling, propagateEdit } from "./transfers.ts";
 
 /** Every field `PATCH /transactions/{id}` accepts. */
 export type TransactionPatch = Partial<Pick<Transaction,
-  "accountId" | "categoryId" | "payeeName" | "amountCents" | "date" | "occurredAt" | "notes" | "cleared" | "tags">>;
+  "accountId" | "categoryId" | "payeeName" | "amountCents" | "date" | "occurredAt" | "notes" | "cleared" | "tags" | "location">>;
 
 export class TransactionNotFoundError extends DomainError {
   constructor(id: string) {

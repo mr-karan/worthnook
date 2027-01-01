@@ -6,6 +6,7 @@ import '../core/ledger.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'activity.dart';
+import 'ask.dart';
 import 'bills.dart';
 import 'log_sheet.dart';
 import 'plan.dart';
@@ -20,6 +21,32 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  late final _tapped = AppScope.read(context).notifications?.tapped;
+
+  @override
+  void initState() {
+    super.initState();
+    _tapped?.addListener(_open);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  @override
+  void dispose() {
+    _tapped?.removeListener(_open);
+    super.dispose();
+  }
+
+  /// Goes to what a tapped reminder is about.
+  void _open() {
+    final page = _tapped?.value;
+    if (page == null || !mounted) return;
+    _tapped!.value = null;
+    if (page == 'log') {
+      LogSheet.open(context);
+    } else {
+      setState(() => _tab = const {'plan': 1, 'activity': 2, 'bills': 3}[page] ?? 0);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +198,13 @@ class OverviewTab extends StatelessWidget {
     return TabPage(
       title: 'Overview',
       actions: [
+        if (ledger.aiEnabled)
+          IconButton(
+            key: const Key('ask'),
+            tooltip: 'Ask your budget',
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AskScreen())),
+          ),
         Semantics(
           button: true,
           label: 'Settings',

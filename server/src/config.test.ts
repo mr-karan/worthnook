@@ -235,7 +235,7 @@ test("a model key alone uses OpenRouter and the evaluated default model", () => 
   const config = loadConfig();
   expect(config.ai.enabled).toBe(true);
   expect(config.modelBaseUrl).toBe("https://openrouter.ai/api/v1");
-  expect(config.modelId).toBe("anthropic/claude-haiku-5.5");
+  expect(config.modelId).toBe("deepseek/deepseek-v4.1-flash");
 });
 
 test("Quick Log and Ask may each name a model, else they use WORTHNOOK_MODEL_ID", () => {

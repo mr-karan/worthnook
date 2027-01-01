@@ -9,6 +9,7 @@ import { ZodError } from "zod";
 import { ownerConfig } from "./server_settings.ts";
 import { IMPORT_PREVIEWS, IMPORTS } from "./imports/kinds.ts";
 import { currentAlerts } from "./alerts/alerts.ts";
+import { upcomingReminders } from "./alerts/reminders.ts";
 import type { App } from "./auth/apps.ts";
 import type { ExpenseToken } from "./auth/expense_tokens.ts";
 import { sessionAuth, type LiveSession } from "./auth/sessions.ts";
@@ -27,6 +28,7 @@ import { requestLog } from "./middleware/request_log.ts";
 import { securityHeaders } from "./middleware/security_headers.ts";
 import { accountsRouter } from "./routes/accounts.ts";
 import { aiRouter } from "./routes/ai.ts";
+import { receiptsRouter } from "./routes/receipts.ts";
 import { authRouter } from "./routes/auth.ts";
 import { budgetRouter } from "./routes/budget.ts";
 import { cashFlowRouter } from "./routes/cash_flow.ts";
@@ -141,13 +143,14 @@ export function createApp(ctx: AppContext) {
     app.use("/api/v1/auth/" + path, rateLimit({ max: 20, windowMs: 60_000, bucket: path, trustProxy }));
   }
   // Mounted after the session gate so an unauthenticated caller cannot spend the owner's model budget.
-  app.use("/api/v1/ai/*", rateLimit({
+  const modelLimit = rateLimit({
     max: () => ownerConfig(ctx.db, config).rateLimit.aiPerMinute,
     windowMs: 60_000,
     bucket: "ai",
     trustProxy,
     maxConcurrent: () => ownerConfig(ctx.db, config).rateLimit.aiConcurrent,
-  }));
+  });
+  for (const path of ["ai", "receipts"]) app.use(`/api/v1/${path}/*`, modelLimit);
   app.use("/api/v1/ai/*", async (c, next) => {
     if (!ownerConfig(ctx.db, config).ai.enabled) return jsonError(c, 503, "unavailable", "AI is not configured on this server");
     return next();
@@ -156,7 +159,7 @@ export function createApp(ctx: AppContext) {
   // Sign-in, tokens, health and live events depend on more than the ledger, so they stay out.
   const unchanged = ledgerEtag();
   for (const path of ["accounts", "alerts", "bills", "bootstrap", "budget", "cash-flow", "categories", "category-groups", "changes",
-    "month", "overview", "payees", "reports", "settings", "tags", "transactions"]) app.use(`/api/v1/${path}/*`, unchanged);
+    "month", "overview", "payees", "reminders", "reports", "settings", "tags", "transactions"]) app.use(`/api/v1/${path}/*`, unchanged);
 
   app.route("/api/v1/health", healthRouter);
   app.route("/api/v1/auth", authRouter);
@@ -182,9 +185,12 @@ export function createApp(ctx: AppContext) {
   app.route("/api/v1/overview", overviewRouter);
   app.route("/api/v1/month", monthRouter);
   app.route("/api/v1/ai", aiRouter);
+  app.route("/api/v1/receipts", receiptsRouter);
   mountChanges(app);
   operation(app, "GET", "/api/v1/alerts", "list_alerts",
     "List what needs attention now: bills due, short accounts and overspent categories.", null, c => c.json({ alerts: currentAlerts(c.get("db")) }));
+  operation(app, "GET", "/api/v1/reminders", "list_reminders",
+    "List what to remind the household of in the next 30 days, and when: bills, card payments, accounts that will run short, the week's loose ends and a new month.", null, c => c.json({ reminders: upcomingReminders(c.get("db")) }));
   mountEvents(app);
   const api = operations(app);
   let spec: ReturnType<typeof openApi> | undefined;

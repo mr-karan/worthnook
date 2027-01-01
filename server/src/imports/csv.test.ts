@@ -105,3 +105,11 @@ test("every refused CSV issue carries a stable code", () => {
 test("an empty date is called empty", () => {
   expect(read("d;a\n ;1").refused).toMatchObject([{ row: 2, code: "bad_row", reason: "The date is empty." }]);
 });
+
+test("a payee printed by a bank becomes the shop, and the bank's line stays in the notes", () => {
+  const { entries } = read("d;a;p;n\n2025-01-31;-1;UPI-SWIGGY-swiggy@icici-ICIC0000001-634512907745-UPI;\n2025-01-31;-1;RAZ*SWIGGY;Lunch\n2025-01-31;-1;Corner shop;",
+    { columns: { ...columns, payee: 2, note: 3 } });
+  expect(entries.map(e => [e.payeeName, e.notes])).toEqual([
+    ["Swiggy", "UPI-SWIGGY-swiggy@icici-ICIC0000001-634512907745-UPI"], ["Swiggy", "Lunch"], ["Corner shop", null],
+  ]);
+});

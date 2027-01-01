@@ -63,7 +63,7 @@ test("a category saved on a row becomes the next draft's category, ahead of the 
   });
   expect(booked.status).toBe(201);
   mockChat.mockResolvedValue({ amount_minor: 52000, payee: "swiggy instamart", category_hint: "Eating out", confidence: 0.9 });
-  const res = await send(app, "POST", "/api/v1/ai/parse", { text: "520 swiggy instamart" });
+  const res = await send(app, "POST", "/api/v1/ai/parse", { text: "520 swiggy instamart party snacks" });
   expect(res.body).toMatchObject({
     payeeName: "Swiggy Instamart", payeeSource: "payee_memory", categoryId: "groc", categorySource: "payee_memory",
   });

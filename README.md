@@ -50,4 +50,6 @@ Run `just setup`, then `just dev` for a throwaway ledger with sample data. `dock
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [AGPL-3.0-only](LICENSE)
 
+Logos of shops and banks belong to their owners and are not covered by the license. [Each one's source](server/webapp/public/brands/NOTICE.md) is listed.
+
 Bundled fonts keep their own licenses: [Bricolage Grotesque](server/webapp/src/assets/fonts/bricolage-grotesque-OFL.txt), [Figtree](server/webapp/src/assets/fonts/figtree-OFL.txt), [Geist](website/site/assets/fonts/geist-OFL.txt) and [Geist Mono](website/site/assets/fonts/geist-mono-OFL.txt).

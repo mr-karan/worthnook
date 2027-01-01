@@ -1,0 +1,15 @@
+{
+  "about": "Which logo a name gets. The web app and the phone app both match names against server/src/merchants/brands.json, and must agree. null is no logo.",
+  "payees": [
+    ["Swiggy", "swiggy"], ["SWIGGY LIMITED", "swiggy"], ["Bundl Technologies Pvt Ltd", "swiggy"], ["Swiggy Instamart", "instamart"],
+    ["McDonald's Indiranagar", "mcdonalds"], ["McDonald’s", "mcdonalds"], ["Nature's Basket", "naturesbasket"], ["Café Coffee Day", "ccd"],
+    ["Apollo Pharmacy Jayanagar", "apollo247"], ["Cult.fit", "cultfit"], ["Marks & Spencer", "marks-and-spencer"],
+    ["State Bank of India", "sbi"], ["Bank of India", "boi"], ["HDFC ERGO", "hdfc-ergo"], ["HDFC Bank interest", "hdfc"],
+    ["Lifestyle", "lifestyle"], ["Healthy Lifestyle Store", null], ["Max", null], ["Credit card fee", null], ["Nova Bakery", null],
+    ["Landlord", null], ["Zara", "zara"], ["Zarah Khan", null], ["", null], ["   ", null], ["🍕", null]
+  ],
+  "accounts": [
+    ["HDFC Savings", "hdfc"], ["hdfc millennia", "hdfc"], ["ICICI Coral", "icici"], ["SBI", "sbi"], ["SBI Card", "sbicard"], ["Axis 2", "axis"],
+    ["Amex Platinum", "amex"], ["Cash", null], ["Swiggy money", null], ["Pictures", null], ["Kotak 811", "kotak"]
+  ]
+}

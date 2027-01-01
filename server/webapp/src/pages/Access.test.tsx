@@ -379,7 +379,7 @@ test("an app gets a token once and only the access chosen, with what each area s
   await click("Add app");
   fill("App name", "Bill calendar");
   const shows = (label: string) => document.getElementById(screen.getByLabelText(label).getAttribute("aria-describedby")!)!.textContent;
-  expect(shows("Reports")).toMatch(/payee, with their names. A total can be a single purchase/);
+  expect(shows("Reports")).toMatch(/payee and place, with their names. A total can be a single purchase/);
   expect(shows("Plan")).toMatch(/all your bank and cash money added up, what you spend in each category, the names of your cards, and what bills and cards you are paying off still need/);
   expect(shows("Accounts")).toMatch(/balances, last four digits/);
   expect(shows("Bills")).toMatch(/payee, amount, dates, notes/);

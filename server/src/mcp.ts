@@ -131,12 +131,14 @@ export function mountMcp(app: Hono<AppEnv>, operations: Operation[], version: st
         const read = isLedgerRead(op.method, op.path);
         if (readOnly && !read) continue;
         const ai = op.path.startsWith("/api/v1/ai/");
+        // It makes a draft and saves nothing. The rules read a receipt when the assistant is off.
+        const draft = ai || op.name === "read_receipt";
         if (ai && !aiOn) continue;
         server.registerTool(op.name, {
           description: op.description, inputSchema, outputSchema: op.output,
           annotations: {
-            readOnlyHint: read || ai, openWorldHint: ai,
-            destructiveHint: !ai && !read && !op.name.startsWith("create_"),
+            readOnlyHint: read || draft, openWorldHint: draft && aiOn,
+            destructiveHint: !draft && !read && !op.name.startsWith("create_"),
           },
         }, (args, ctx) => call(app, op, args, bearer(ctx.http?.req)));
 

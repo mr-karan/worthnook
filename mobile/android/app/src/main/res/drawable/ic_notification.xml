@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android shows only the shape, in its own color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:scaleX="0.0294" android:scaleY="0.0294" android:translateX="-3.05" android:translateY="-2.02">
+        <path android:fillColor="#FFFFFF" android:pathData="M190 804V440c0-90 42-145 113-188L512 124l209 128c71 43 113 98 113 188v364H696V456c0-35-16-62-48-82l-136-83-136 83c-32 20-48 47-48 82v348H190Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M414 804V530c0-43 18-71 53-92l45-28 45 28c35 21 53 49 53 92v274h-32l-66-66-66 66h-32Z" />
+    </group>
+</vector>

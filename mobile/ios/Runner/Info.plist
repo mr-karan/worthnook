@@ -28,10 +28,14 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Scans a receipt. The photo is read on your phone and not kept.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Opens your budget when you turn on the lock.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connects to your Worthnook server when it is on your home network.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Saves where you were with an expense you log, and shows it on a map.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

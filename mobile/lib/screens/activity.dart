@@ -9,6 +9,8 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'home.dart';
 import 'log_sheet.dart';
+import 'places.dart';
+import 'spending.dart';
 
 class ActivityTab extends StatefulWidget {
   const ActivityTab({super.key});
@@ -25,6 +27,8 @@ class _ActivityTabState extends State<ActivityTab> {
   List<Entry>? _entries;
   String? _cursor;
   String _query = '';
+  List<String> _tags = const [];
+  String? _tag;
   bool _loading = false;
   String? _problem;
   int _asked = 0;
@@ -44,7 +48,27 @@ class _ActivityTabState extends State<ActivityTab> {
     // New figures mean the list may have changed too.
     if (state.ledger == null || state.ledger == _shownFor) return;
     _shownFor = state.ledger;
-    if (!state.offline) unawaited(_load());
+    if (state.offline) return;
+    unawaited(_load());
+    unawaited(_loadTags());
+  }
+
+  Future<void> _loadTags() async {
+    try {
+      final reply = await AppScope.read(context).api.get('tags');
+      final tags = [for (final tag in (reply['tags'] as List).cast<Json>()) tag['name'] as String];
+      if (!mounted) return;
+      setState(() => _tags = tags);
+      // Its last entry may have lost it.
+      if (_tag != null && !tags.contains(_tag)) _choose(null);
+    } on ApiException {
+      // The list itself says when the server is out of reach.
+    }
+  }
+
+  void _choose(String? tag) {
+    setState(() => _tag = tag);
+    unawaited(_load());
   }
 
   @override
@@ -60,7 +84,7 @@ class _ActivityTabState extends State<ActivityTab> {
     _loading = true;
     try {
       final reply = await AppScope.read(context).api
-          .get('transactions/search', {'limit': '50', if (_query.isNotEmpty) 'query': _query, if (more) 'cursor': _cursor!});
+          .get('transactions/search', {'limit': '50', if (_query.isNotEmpty) 'query': _query, 'tag': ?_tag, if (more) 'cursor': _cursor!});
       if (!mounted || asked != _asked) return;
       final page = [for (final item in (reply['transactions'] as List).cast<Json>()) Entry(item)];
       setState(() {
@@ -86,7 +110,7 @@ class _ActivityTabState extends State<ActivityTab> {
   @override
   Widget build(BuildContext context) {
     final ledger = AppScope.of(context).ledger!;
-    final rows = foldTransfers(_entries ?? (_query.isEmpty ? ledger.transactions : const []));
+    final rows = foldTransfers(_entries ?? (_query.isEmpty && _tag == null ? ledger.transactions : const []));
     final days = <String, List<ListRow>>{};
     for (final row in rows) {
       (days[row.entry.date] ??= []).add(row);
@@ -94,6 +118,20 @@ class _ActivityTabState extends State<ActivityTab> {
     return TabPage(
       title: 'Activity',
       controller: _scroll,
+      actions: [
+        IconButton(
+          key: const Key('spending'),
+          tooltip: 'Spending',
+          icon: const Icon(Icons.bar_chart),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SpendingScreen())),
+        ),
+        IconButton(
+          key: const Key('places'),
+          tooltip: 'Places',
+          icon: const Icon(Icons.map_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlacesScreen())),
+        ),
+      ],
       children: [
         TextField(
           controller: _search,
@@ -115,6 +153,22 @@ class _ActivityTabState extends State<ActivityTab> {
                   ),
           ),
         ),
+        if (_tags.isNotEmpty)
+          SizedBox(
+            height: 56,
+            child: ListView(
+              key: const Key('tag-filter'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(top: 10),
+              children: [
+                for (final tag in _tags)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(label: Text(tag), selected: tag == _tag, onSelected: (on) => _choose(on ? tag : null)),
+                  ),
+              ],
+            ),
+          ),
         for (final MapEntry(key: day, value: list) in days.entries) ...[
           SectionTitle(humanDay(day, ledger.today)),
           Surface(children: ruled([for (final row in list) EntryRow(row, ledger)])),
@@ -134,7 +188,7 @@ class _ActivityTabState extends State<ActivityTab> {
           Padding(
             padding: const EdgeInsets.only(top: 48),
             child: Text(
-              _query.isEmpty ? 'Nothing logged yet. Tap Log after your next purchase.' : 'Nothing matches “$_query”.',
+              _query.isNotEmpty ? 'Nothing matches “$_query”.' : 'Nothing logged yet. Tap Log after your next purchase.',
               textAlign: TextAlign.center,
               style: text(16, color: context.tones.quiet),
             ),
@@ -172,7 +226,7 @@ class EntryRow extends StatelessWidget {
           ].join(' · ');
     return ListTile(
       minVerticalPadding: 10,
-      leading: RoundIcon(transfer ? Icons.swap_horiz : iconFor(ledger.categoryName(entry.categoryId))),
+      leading: transfer ? const RoundIcon(Icons.swap_horiz) : BrandMark(entry.payee, icon: iconFor(ledger.categoryName(entry.categoryId))),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text(16, weight: 600)),
       subtitle: Text(
         detail,
@@ -248,6 +302,7 @@ class _EntrySheetState extends State<EntrySheet> {
       if (entry.otherAccountId case final other?) (entry.amount < 0 ? 'To' : 'From', ledger.accountName(other)),
       ('Date', humanDay(entry.date, ledger.today)),
       if (entry.tags.isNotEmpty) ('Tags', entry.tags.join(', ')),
+      if (entry.place case final place?) ('Place', place.label),
       if (entry.notes case final notes? when notes.isNotEmpty) ('Note', notes),
     ];
     return Column(
@@ -279,12 +334,7 @@ class _EntrySheetState extends State<EntrySheet> {
         const SizedBox(height: 16),
         if (!transfer) ...[
           FilledButton(
-            onPressed: _busy
-                ? null
-                : () {
-                    Navigator.pop(context);
-                    unawaited(LogSheet.open(widget.messenger.context, editing: entry));
-                  },
+            onPressed: _busy ? null : () => leaveFor(context, (context) => LogSheet.open(context, editing: entry)),
             child: const Text('Edit'),
           ),
           const SizedBox(height: 6),

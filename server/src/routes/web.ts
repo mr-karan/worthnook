@@ -82,6 +82,8 @@ webRouter.use(
     onFound: (_path, c) => {
       if (/^\/app\/(assets\/|looks\/fonts\/.+\.woff2$)/.test(c.req.path)) c.header("Cache-Control", "public, max-age=31536000, immutable");
       else if (c.req.path.startsWith("/app/looks/")) c.header("Cache-Control", "no-cache");
+      // A logo keeps its name too, but an old one harms nobody.
+      else if (c.req.path.startsWith("/app/brands/")) c.header("Cache-Control", "public, max-age=604800");
     },
   }),
 );

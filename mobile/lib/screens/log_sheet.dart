@@ -7,8 +7,12 @@ import '../core/api.dart';
 import '../core/app_state.dart';
 import '../core/dates.dart';
 import '../core/ledger.dart';
+import '../core/place.dart';
+import '../core/receipt.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'places.dart';
+import 'tag_picker.dart';
 
 enum Flow { spent, received, transfer }
 
@@ -38,17 +42,92 @@ class _LogSheetState extends State<LogSheet> {
   late bool _chose = _categoryId != null;
   late String _date = widget.editing?.date ?? _ledger.today;
   late bool _showNotes = _notes.text.isNotEmpty;
+  late List<String> _tags = widget.editing?.tags ?? const [];
+  bool _changedTags = false;
   // The same ID each time Save is pressed, so a lost answer cannot save it twice.
   final _id = newId();
   List<Json> _suggestions = const [];
   Timer? _settle;
-  bool _busy = false, _unreachable = false;
+  bool _busy = false, _unreachable = false, _reading = false, _fromReceipt = false;
+  // Where the phone is, and what they chose on the map instead.
+  Future<void>? _finding;
+  Place? _here;
+  PlaceChoice? _chosenPlace;
   String? _problem;
 
   @override
   void initState() {
     super.initState();
-    if (widget.editing == null) unawaited(_suggest());
+    if (widget.editing != null) return;
+    unawaited(_suggest());
+    if (AppScope.read(context).places) _finding = _find();
+  }
+
+  Future<void> _find() async {
+    final here = await findPlace();
+    if (!mounted) return;
+    setState(() {
+      _here = here;
+      _finding = null;
+    });
+  }
+
+  /// The phone is where the money is spent only while they log it that day.
+  bool get _isHere => widget.editing == null && _flow == Flow.spent && _date == _ledger.today;
+
+  Place? get _place => _flow == Flow.transfer
+      ? null
+      : _chosenPlace != null
+      ? _chosenPlace!.place
+      : widget.editing?.place ?? (_isHere ? _here : null);
+
+  bool get _showsPlace => _flow != Flow.transfer && (_place != null || AppScope.read(context).places && (widget.editing?.hasPlaces ?? true));
+
+  Future<void> _pickPlace() async {
+    final near = _here ?? _ledger.transactions.map((entry) => entry.place).nonNulls.firstOrNull;
+    final chosen = await PlacePicker.open(context, place: _place, near: near);
+    if (chosen != null) setState(() => _chosenPlace = chosen);
+  }
+
+  Future<void> _scan() async {
+    final camera = await Receipt.hasCamera();
+    if (!mounted) return;
+    FocusScope.of(context).unfocus();
+    final how = camera
+        ? await Picker.open(context, 'Scan a receipt', const [
+            Choice('scan', 'Take a photo', Icons.photo_camera_outlined),
+            Choice('choose', 'Choose a photo or screenshot', Icons.photo_outlined),
+          ], null)
+        : 'choose';
+    if (how == null || !mounted) return;
+    final api = AppScope.read(context).api;
+    setState(() => _problem = null);
+    try {
+      final words = how == 'scan' ? await Receipt.scan() : await Receipt.choose();
+      if (words == null || !mounted) return;
+      setState(() => _reading = true);
+      // The assistant may help the server with it, which takes longer than a save.
+      final draft = await api.post('receipts/read', {'text': words}, patience: const Duration(seconds: 60));
+      if (mounted) setState(() => _fill(draft));
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _problem = error.message);
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  void _fill(Json draft) {
+    _fromReceipt = true;
+    final cents = draft['amountCents'] as int?;
+    if (cents == null) {
+      _problem = 'The total is hard to read. Enter it yourself.';
+    } else {
+      _amount.text = _ledger.money.input(cents);
+    }
+    _payee.text = draft['payeeName'] as String? ?? _payee.text;
+    if (!_chose) _categoryId = draft['categoryId'] as String? ?? _categoryId;
+    if (_ledger.accountById.containsKey(draft['accountId'])) _accountId = draft['accountId'] as String;
+    _date = draft['date'] as String? ?? _date;
   }
 
   @override
@@ -89,7 +168,9 @@ class _LogSheetState extends State<LogSheet> {
     try {
       final reply = await AppScope.read(context).api.get('payees/category', {'payee': payee, if (flow == Flow.received) 'direction': 'in'});
       if (!mounted || _chose || _payee.text.trim() != payee || _flow != flow) return;
-      setState(() => _categoryId = reply['categoryId'] as String?);
+      final known = reply['categoryId'] as String?;
+      // Correcting a receipt's shop name keeps the category that came with it.
+      if (known != null || !_fromReceipt) setState(() => _categoryId = known);
     } on ApiException {
       // They can still choose one.
     }
@@ -119,17 +200,20 @@ class _LogSheetState extends State<LogSheet> {
       'payeeName': payee.isEmpty || _flow == Flow.transfer ? null : payee,
       'notes': notes.isEmpty ? null : notes,
       if (_flow == Flow.transfer) 'transferAccountId': _toAccountId,
+      if (_changedTags) 'tags': _tags,
+      if (widget.editing == null ? _place != null : _chosenPlace != null) 'location': _place?.json,
     };
   }
 
   Future<void> _save({bool changeReconciled = false}) async {
-    if (_busy) return;
-    final draft = _draft();
-    if (draft == null) return;
+    if (_busy || _draft() == null) return;
     setState(() {
       _busy = true;
       _unreachable = false;
     });
+    if (_isHere && _chosenPlace == null) await _finding?.timeout(const Duration(seconds: 4), onTimeout: () {});
+    if (!mounted) return;
+    final draft = _draft()!;
     final state = AppScope.read(context);
     final navigator = Navigator.of(context);
     try {
@@ -192,6 +276,16 @@ class _LogSheetState extends State<LogSheet> {
     say(widget.messenger, 'Kept on this phone. It will be sent when your server answers.');
   }
 
+  Future<void> _pickTags() async {
+    final picked = await TagPicker.open(context, _tags);
+    if (picked != null) {
+      setState(() {
+        _tags = picked;
+        _changedTags = true;
+      });
+    }
+  }
+
   Future<void> _pickDate() async {
     final today = parseDay(_ledger.today);
     final picked = await showDatePicker(
@@ -204,14 +298,11 @@ class _LogSheetState extends State<LogSheet> {
     if (picked != null) setState(() => _date = formatDay(picked));
   }
 
-  Future<String?> _pick(String title, List<Choice> choices, String? selected) =>
-      showSheet<String>(context, Picker(title: title, choices: choices, selected: selected));
-
   Future<void> _pickCategory() async {
     final choices = _flow == Flow.received
-        ? [for (final (id, name) in _ledger.income) Choice(id, name, iconFor(name)), ..._spendingChoices()]
-        : _spendingChoices();
-    final picked = await _pick('Category', choices, _categoryId);
+        ? [for (final (id, name) in _ledger.income) Choice(id, name, iconFor(name)), ...spendingChoices(_ledger)]
+        : spendingChoices(_ledger);
+    final picked = await Picker.open(context, 'Category', choices, _categoryId);
     if (picked != null) {
       setState(() {
         _categoryId = picked;
@@ -220,21 +311,33 @@ class _LogSheetState extends State<LogSheet> {
     }
   }
 
-  List<Choice> _spendingChoices() => [
-    for (final row in _ledger.spending) Choice(row.id, row.name, iconFor(row.name), '${_ledger.money.format(row.available)} left', row.available < 0),
-  ];
-
   Future<void> _pickAccount({bool to = false}) async {
-    final picked = await _pick(
+    final picked = await Picker.open(
+      context,
       to
           ? 'To'
           : _flow == Flow.received
           ? 'Into'
           : 'Paid from',
-      [for (final account in _ledger.accounts) Choice(account.id, account.name, accountIcon(account.kind), _ledger.money.format(account.balance))],
+      accountChoices(_ledger),
       to ? _toAccountId : _accountId,
     );
     if (picked != null) setState(() => to ? _toAccountId = picked : _accountId = picked);
+  }
+
+  Widget _accountMark(String? id) {
+    final account = _ledger.accountById[id];
+    return BrandMark(account?.name, icon: accountIcon(account?.kind), isAccount: true, size: Choose.markSize);
+  }
+
+  Widget _payeeChip(Json suggestion) {
+    final name = suggestion['payeeName'] as String;
+    final logo = AppScope.of(context).brands?.logo(name);
+    return ActionChip(
+      avatar: logo == null ? null : BrandMark(name, icon: Icons.storefront_outlined, size: 24),
+      label: Text(name),
+      onPressed: () => setState(() => _use(suggestion)),
+    );
   }
 
   @override
@@ -245,8 +348,10 @@ class _LogSheetState extends State<LogSheet> {
         .where((item) => (item['payeeName'] as String).toLowerCase() != typed && (item['payeeName'] as String).toLowerCase().contains(typed))
         .take(6)
         .toList();
-    final form = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FormSheet(
+      problem: _problem,
+      problemAction: _unreachable ? TextButton(onPressed: _keep, child: const Text('Keep it on this phone and send it later')) : null,
+      button: BusyButton(label: 'Save', busy: _busy, onPressed: _reading ? null : _save),
       children: [
         if (widget.editing == null)
           SegmentedButton<Flow>(
@@ -292,6 +397,17 @@ class _LogSheetState extends State<LogSheet> {
             ),
           ),
         ),
+        if (Receipt.canRead && widget.editing == null && _flow == Flow.spent)
+          Center(
+            child: TextButton.icon(
+              key: const Key('scan'),
+              onPressed: _reading || _busy ? null : _scan,
+              icon: _reading
+                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.document_scanner_outlined, size: 20),
+              label: Text(_reading ? 'Reading the receipt…' : 'Scan a receipt'),
+            ),
+          ),
         const SizedBox(height: 8),
         if (_flow != Flow.transfer) ...[
           TextField(
@@ -309,9 +425,7 @@ class _LogSheetState extends State<LogSheet> {
                 scrollDirection: Axis.horizontal,
                 itemCount: chips.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, index) => Center(
-                  child: ActionChip(label: Text(chips[index]['payeeName'] as String), onPressed: () => setState(() => _use(chips[index]))),
-                ),
+                itemBuilder: (_, index) => Center(child: _payeeChip(chips[index])),
               ),
             ),
         ],
@@ -319,14 +433,14 @@ class _LogSheetState extends State<LogSheet> {
         Surface(
           children: ruled([
             if (_flow != Flow.transfer)
-              _Choose(
-                icon: _categoryId == null ? Icons.sell_outlined : iconFor(_ledger.categoryName(_categoryId)),
+              Choose(
+                mark: RoundIcon(_categoryId == null ? Icons.sell_outlined : iconFor(_ledger.categoryName(_categoryId)), size: Choose.markSize),
                 label: 'Category',
                 value: _categoryId == null ? 'Choose' : _ledger.categoryName(_categoryId),
                 onTap: _pickCategory,
               ),
-            _Choose(
-              icon: accountIcon(_ledger.accountById[_accountId]?.kind),
+            Choose(
+              mark: _accountMark(_accountId),
               label: switch (_flow) {
                 Flow.spent => 'Paid from',
                 Flow.received => 'Into',
@@ -336,13 +450,33 @@ class _LogSheetState extends State<LogSheet> {
               onTap: _pickAccount,
             ),
             if (_flow == Flow.transfer)
-              _Choose(
-                icon: accountIcon(_ledger.accountById[_toAccountId]?.kind),
+              Choose(
+                mark: _accountMark(_toAccountId),
                 label: 'To',
                 value: _toAccountId == null ? 'Choose' : _ledger.accountName(_toAccountId!),
                 onTap: () => _pickAccount(to: true),
               ),
-            _Choose(icon: Icons.calendar_today_outlined, label: 'Date', value: humanDay(_date, _ledger.today), onTap: _pickDate),
+            Choose(
+              mark: const RoundIcon(Icons.calendar_today_outlined, size: Choose.markSize),
+              label: 'Date',
+              value: humanDay(_date, _ledger.today),
+              onTap: _pickDate,
+            ),
+            if (_showsPlace)
+              Choose(
+                key: const Key('place'),
+                mark: const RoundIcon(Icons.place_outlined, size: Choose.markSize),
+                label: 'Place',
+                value: _place?.label ?? (_isHere && _finding != null && _chosenPlace == null ? 'Finding it…' : 'None'),
+                onTap: _pickPlace,
+              ),
+            if (_tags.isNotEmpty)
+              Choose(
+                mark: const RoundIcon(Icons.tag, size: Choose.markSize),
+                label: 'Tags',
+                value: _tags.join(', '),
+                onTap: _pickTags,
+              ),
           ]),
         ),
         if (_showNotes)
@@ -355,36 +489,12 @@ class _LogSheetState extends State<LogSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Note', counterText: ''),
             ),
-          )
-        else
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: () => setState(() => _showNotes = true), child: const Text('Add a note')),
           ),
-      ],
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: SingleChildScrollView(padding: const EdgeInsets.symmetric(horizontal: 20), child: form),
-        ),
-        // Always in sight, above the keyboard.
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 12 + MediaQuery.paddingOf(context).bottom),
-          child: Column(
-            children: [
-              if (_problem case final problem?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Problem(
-                    problem,
-                    action: _unreachable ? TextButton(onPressed: _keep, child: const Text('Keep it on this phone and send it later')) : null,
-                  ),
-                ),
-              BusyButton(label: 'Save', busy: _busy, onPressed: _save),
-            ],
-          ),
+        Row(
+          children: [
+            if (!_showNotes) TextButton(onPressed: () => setState(() => _showNotes = true), child: const Text('Add a note')),
+            if (_tags.isEmpty) TextButton(key: const Key('tags'), onPressed: _pickTags, child: const Text('Add tags')),
+          ],
         ),
       ],
     );
@@ -397,9 +507,12 @@ IconData accountIcon(String? kind) => switch (kind) {
   _ => Icons.account_balance_outlined,
 };
 
-class _Choose extends StatelessWidget {
-  const _Choose({required this.icon, required this.label, required this.value, required this.onTap});
-  final IconData icon;
+/// A row of a form that opens a list to choose from.
+class Choose extends StatelessWidget {
+  const Choose({super.key, required this.mark, required this.label, required this.value, required this.onTap});
+  static const markSize = 32.0;
+
+  final Widget mark;
   final String label, value;
   final VoidCallback onTap;
 
@@ -407,10 +520,10 @@ class _Choose extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          Icon(icon, size: 22, color: context.tones.primary),
+          mark,
           const SizedBox(width: 12),
           Text(label, style: text(15, color: context.tones.quiet)),
           const SizedBox(width: 12),
@@ -426,15 +539,27 @@ class _Choose extends StatelessWidget {
 }
 
 class Choice {
-  const Choice(this.id, this.name, this.icon, [this.detail, this.bad = false]);
+  const Choice(this.id, this.name, this.icon, [this.detail, this.bad = false, this.isAccount = false]);
   final String id, name;
   final IconData icon;
   final String? detail;
-  final bool bad;
+  final bool bad, isAccount;
 }
+
+List<Choice> spendingChoices(Ledger ledger) => [
+  for (final row in ledger.spending) Choice(row.id, row.name, iconFor(row.name), '${ledger.money.format(row.available)} left', row.available < 0),
+];
+
+List<Choice> accountChoices(Ledger ledger) => [
+  for (final account in ledger.accounts) Choice(account.id, account.name, accountIcon(account.kind), ledger.money.format(account.balance), false, true),
+];
 
 class Picker extends StatefulWidget {
   const Picker({super.key, required this.title, required this.choices, this.selected});
+
+  static Future<String?> open(BuildContext context, String title, List<Choice> choices, String? selected) =>
+      showSheet<String>(context, Picker(title: title, choices: choices, selected: selected));
+
   final String title;
   final List<Choice> choices;
   final String? selected;
@@ -467,7 +592,7 @@ class _PickerState extends State<Picker> {
           children: ruled([
             for (final choice in found)
               ListTile(
-                leading: RoundIcon(choice.icon),
+                leading: choice.isAccount ? BrandMark(choice.name, icon: choice.icon, isAccount: true) : RoundIcon(choice.icon),
                 title: Text(choice.name, style: text(16, weight: choice.id == widget.selected ? 700 : 500)),
                 trailing: choice.detail == null ? null : Text(choice.detail!, style: text(14, color: choice.bad ? context.tones.danger : context.tones.quiet)),
                 selected: choice.id == widget.selected,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
@@ -5,24 +7,28 @@ import '../core/dates.dart';
 import '../core/ledger.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'bill_sheet.dart';
 import 'home.dart';
+import 'settings.dart';
 
 class BillsTab extends StatelessWidget {
   const BillsTab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final ledger = AppScope.of(context).ledger!;
+    final state = AppScope.of(context);
+    final ledger = state.ledger!;
     final bills = ledger.bills;
-    final none = bills.dueSoon.isEmpty && bills.upcoming.isEmpty && bills.paidThisMonth.isEmpty;
+    final none = bills.dueSoon.isEmpty && bills.upcoming.isEmpty && bills.paidThisMonth.isEmpty && bills.others.isEmpty;
     return TabPage(
       title: 'Bills',
+      actions: [IconButton(key: const Key('add-bill'), tooltip: 'Add a bill', icon: const Icon(Icons.add), onPressed: () => BillSheet.open(context))],
       children: [
         if (none)
           Padding(
             padding: const EdgeInsets.only(top: 48),
             child: Text(
-              'No bills yet. Add rent, electricity or a subscription on the web, and this shows what is left to pay.',
+              'Add rent, electricity or a subscription to see what is left to pay.',
               textAlign: TextAlign.center,
               style: text(16, color: context.tones.quiet),
             ),
@@ -44,6 +50,19 @@ class BillsTab extends StatelessWidget {
               ],
             ),
           ),
+        if (!none && state.notifications != null && !state.reminds)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Surface(
+              children: [
+                ListTile(
+                  leading: const RoundIcon(Icons.notifications_outlined),
+                  title: Text('Remind me before a bill is due', style: text(16, weight: 500)),
+                  trailing: TextButton(onPressed: () => turnOnReminders(context), child: const Text('Turn on')),
+                ),
+              ],
+            ),
+          ),
         for (final (title, list) in [('Due soon', bills.dueSoon), ('Later this month', bills.upcoming)])
           if (list.isNotEmpty) ...[
             SectionTitle(title),
@@ -56,9 +75,32 @@ class BillsTab extends StatelessWidget {
               for (final bill in bills.paidThisMonth)
                 ListTile(
                   leading: const RoundIcon(Icons.check),
+                  onTap: () => BillSheet.open(context, editing: bill.bill),
                   title: Text(bill.name, style: text(16, weight: 500)),
                   subtitle: Text(shortDay(bill.paidDate), style: text(14, color: context.tones.quiet)),
                   trailing: Text(ledger.money.format(bill.amount), style: text(16, color: context.tones.quiet)),
+                ),
+            ]),
+          ),
+        ],
+        if (bills.others.isNotEmpty) ...[
+          const SectionTitle('Other bills'),
+          Surface(
+            children: ruled([
+              for (final bill in bills.others)
+                ListTile(
+                  leading: BrandMark(bill.name, icon: iconFor(bill.categoryName ?? bill.name)),
+                  title: Text(bill.name, style: text(16, weight: 500)),
+                  subtitle: Text(
+                    bill.ended
+                        ? 'Ended'
+                        : bill.active
+                        ? 'Due ${shortDay(bill.nextDueDate)}'
+                        : 'Paused',
+                    style: text(14, color: context.tones.quiet),
+                  ),
+                  trailing: Text(ledger.money.format(bill.amount), style: text(16, color: context.tones.quiet)),
+                  onTap: () => BillSheet.open(context, editing: bill),
                 ),
             ]),
           ),
@@ -85,7 +127,7 @@ class BillRow extends StatelessWidget {
     };
     return ListTile(
       minVerticalPadding: 10,
-      leading: RoundIcon(iconFor(bill.categoryName ?? bill.name)),
+      leading: BrandMark(bill.name, icon: iconFor(bill.categoryName ?? bill.name)),
       title: Text(bill.name, style: text(16, weight: 600)),
       subtitle: Text(
         [when, if (bill.autopay) 'Autopay', if (!bill.covered) '${ledger.money.format(bill.short)} short'].join(' · '),
@@ -122,6 +164,21 @@ class _PaySheetState extends State<PaySheet> {
   Future<void> _pay([Entry? existing]) async {
     final cents = _ledger.money.parse(_amount.text);
     if (existing == null && (cents == null || cents == 0)) return setState(() => _problem = 'Enter what you paid.');
+    await _run(
+      (api) => api.post('bills/${widget.bill.id}/mark-paid', {
+        'dueDate': widget.bill.dueDate,
+        if (existing != null) 'transactionId': existing.id else ...{'id': _id, 'date': _ledger.today, if (cents != widget.bill.amount) 'amountCents': -cents!},
+      }),
+      '${widget.bill.name} is paid.',
+    );
+  }
+
+  Future<void> _skip() => _run(
+    (api) => api.post('bills/${widget.bill.id}/skip', {'dueDate': widget.bill.dueDate}),
+    'Skipped ${widget.bill.name} on ${shortDay(widget.bill.dueDate)}.',
+  );
+
+  Future<void> _run(Future<Json> Function(Api api) change, String done) async {
     final state = AppScope.read(context);
     final navigator = Navigator.of(context);
     setState(() {
@@ -129,20 +186,9 @@ class _PaySheetState extends State<PaySheet> {
       _problem = null;
     });
     try {
-      final reply = await state.change(
-        (api) => api.post('bills/${widget.bill.id}/mark-paid', {
-          'dueDate': widget.bill.dueDate,
-          if (existing != null)
-            'transactionId': existing.id
-          else ...{
-            'id': _id,
-            'date': _ledger.today,
-            if (cents != widget.bill.amount) 'amountCents': -cents!,
-          },
-        }),
-      );
+      final reply = await state.change(change);
       navigator.pop();
-      sayWithUndo(widget.messenger, state, '${widget.bill.name} is paid.', reply['changeId']);
+      sayWithUndo(widget.messenger, state, done, reply['changeId']);
     } on ApiException catch (error) {
       if (mounted) setState(() => _problem = error.unreachable ? '${error.message} This is not saved.' : error.message);
     } finally {
@@ -190,6 +236,17 @@ class _PaySheetState extends State<PaySheet> {
           BusyButton(label: 'Mark as paid', busy: _busy, onPressed: _pay),
         ],
         if (_problem case final problem?) Padding(padding: const EdgeInsets.only(top: 12), child: Problem(problem)),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            if (bill.canMarkPaid) TextButton(onPressed: _busy ? null : _skip, child: const Text('Skip this one')),
+            TextButton(
+              onPressed: _busy ? null : () => leaveFor(context, (context) => BillSheet.open(context, editing: bill.bill)),
+              child: const Text('Edit bill'),
+            ),
+          ],
+        ),
       ],
     );
   }
