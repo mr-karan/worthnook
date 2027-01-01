@@ -35,3 +35,20 @@ jobs:
         run: just build-web
       - name: Test release scripts without publishing
         run: bash .github/scripts/test-release.sh
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.50.3
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: just@1.58.0
+      - name: Check the phone app
+        run: just check-mobile
+      - name: Build for Android
+        run: cd mobile && flutter build apk --debug
