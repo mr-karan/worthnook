@@ -179,7 +179,7 @@ The read-only and full endpoints accept individual JSON-RPC POST requests withou
 4. On `notifications/resources/updated`, use `resources/read` to refresh the indicated URI. Updates follow committed changes and can cover several related views. Set the log threshold with `logging/setLevel`. Informational messages contain no amounts or payees.
 5. POST `resources/unsubscribe` with the same URI to stop updates. DELETE the session when done.
 
-The server keeps up to 64 sessions across both endpoints and up to 8 per credential. A full pool returns 503. Sessions expire after 30 minutes without a request. After a restart or a 404, initialize again, subscribe and reread the resources. Events have no replay history.
+The server keeps up to 64 sessions across both endpoints and up to 8 per credential. A ninth session closes the one that credential left unused the longest. A full pool returns 503. Sessions expire after 30 minutes without a request. After a restart or a 404, initialize again, subscribe and reread the resources. Events have no replay history.
 
 `list_alerts` returns what needs attention now, the same list Worthnook sends as [notifications and to Telegram](https://worthnook.app/docs/bills/#get-alerts-on-your-phone). An agent that isn’t connected gets no events, so use those to reach a person. `list_reminders` lists what is coming up in the next 30 days, with a day and a time for each.
 
