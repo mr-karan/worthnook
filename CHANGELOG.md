@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.18.1] - 2027-01-02
+
+Updating from 0.18.0 changes nothing in the database.
+
+### Added
+
+- 75 more logos, among them Croma, Zudio, Amul, Popeyes, BSNL, Bharatgas, Apollo Hospitals, EPFO and DigiLocker. Of the 512 shops, banks and services that Worthnook knows, 511 now have one.
+- The phone app shows a sample notification when you turn on the first reminder, so you see at once that they arrive.
+
+### Changed
+
+- In the phone app, **Log** is now in the middle of the bottom bar, as in the web app.
+
+### Fixed
+
+- The phone app's **Log** button no longer covers amounts in **Overview**, **Plan**, **Activity** and **Bills**.
+- Dates and long account names in the phone app's lists are shown in full.
+- The phone app's evening check-in works with an older server that has no other reminders.
+
 ## [0.18.0] - 2027-01-02
 
 Updating adds a column to the database. Make a backup first: 0.17.0 refuses to open an updated ledger, so to go back, restore a backup made before the update and start 0.17.0 from the old image address.

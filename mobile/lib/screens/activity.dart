@@ -222,18 +222,13 @@ class EntryRow extends StatelessWidget {
         : [
             ledger.categoryName(entry.categoryId),
             if (!showDay) ledger.accountName(entry.accountId),
-            if (showDay) humanDay(entry.date, ledger.today),
+            if (showDay) humanDay(entry.date, ledger.today).replaceAll(' ', '\u00a0'),
           ].join(' · ');
     return ListTile(
       minVerticalPadding: 10,
       leading: transfer ? const RoundIcon(Icons.swap_horiz) : BrandMark(entry.payee, icon: iconFor(ledger.categoryName(entry.categoryId))),
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text(16, weight: 600)),
-      subtitle: Text(
-        detail,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: text(14, color: context.tones.quiet),
-      ),
+      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: text(16, weight: 600)),
+      subtitle: Text(detail, style: text(14, color: context.tones.quiet)),
       trailing: Text(
         transfer ? ledger.money.format(entry.amount.abs()) : '${entry.amount > 0 ? '+' : ''}${ledger.money.format(entry.amount)}',
         style: text(
