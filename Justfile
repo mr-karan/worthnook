@@ -120,10 +120,13 @@ dev-migrate:
 capture-site name="": build-web
     cd server && bun ../website/capture/index.ts {{quote(name)}}
 
-# Cut the launch video from the site's clips and the ones film-phone records. scenes-web.json needs no phone app. Optionally pass one scene.
-launch-video scenes="scenes.json" scene="":
-    mkdir -p data/dev
-    nix shell nixpkgs#ffmpeg-headless nixpkgs#librsvg nixpkgs#python3Packages.fonttools -c bun website/launch/make.ts {{quote(scenes)}} mobile/build/phone/light data/dev/launch.mp4 {{quote(scene)}}
+# Record the launch video's clips in Chrome with OpenCode Browse. Optionally pass one clip.
+film-launch name="": build-web
+    cd server && bun ../website/capture/launch.ts {{quote(name)}}
+
+# Cut the launch video from the clips film-launch records. Optionally pass one scene.
+launch-video scene="":
+    nix shell nixpkgs#ffmpeg-headless nixpkgs#librsvg nixpkgs#python3Packages.fonttools nixpkgs#woff2 -c bun website/launch/make.ts data/dev/launch data/dev/launch.mp4 {{quote(scene)}}
 
 # Frame the phone app's pictures for a store page. Record them with film-phone first.
 store-pictures look="light":
