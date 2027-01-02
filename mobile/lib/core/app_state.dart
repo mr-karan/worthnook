@@ -140,9 +140,9 @@ class AppState extends ChangeNotifier {
     if (reminds) {
       try {
         server = ((await asked.get('reminders'))['reminders'] as List).cast<Json>();
-      } on ApiException {
-        // The reminders it already has are better than none.
-        return;
+      } on ApiException catch (error) {
+        // The reminders it already has are better than none. A server too old to write any must not stop the evening one.
+        if (error.code != 'old_server') return;
       }
     }
     if (_api != asked) return;

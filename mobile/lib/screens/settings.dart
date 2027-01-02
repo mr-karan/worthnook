@@ -150,7 +150,10 @@ class SettingsScreen extends StatelessWidget {
 /// Asks the phone for permission, then turns on bill reminders. Returns whether it worked.
 Future<void> turnOnReminders(BuildContext context) async {
   final state = AppScope.read(context);
-  if (await _mayNotify(context)) await state.setReminds(true);
+  if (!await _mayNotify(context)) return;
+  final first = !state.reminds && state.evening == null;
+  await state.setReminds(true);
+  if (first) await state.notifications!.sample();
 }
 
 Future<bool> _mayNotify(BuildContext context) async {
@@ -194,7 +197,10 @@ class _Reminders extends StatelessWidget {
           value: state.evening != null,
           onChanged: (on) async {
             if (!on) return state.setEvening(null);
-            if (await _mayNotify(context)) await state.setEvening('20:30');
+            if (!await _mayNotify(context)) return;
+            final first = !state.reminds && state.evening == null;
+            await state.setEvening('20:30');
+            if (first) await state.notifications!.sample();
           },
           title: Text('Evening check-in', style: text(16, weight: 500)),
           subtitle: Text('On a day when nothing is logged yet.', style: text(14, color: context.tones.quiet)),

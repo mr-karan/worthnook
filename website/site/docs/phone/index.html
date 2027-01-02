@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Use Worthnook on a phone · Worthnook docs</title>
+    <meta name="description" content="There are two ways. Start with the first, because it takes a minute.">
+    <link rel="canonical" href="https://worthnook.app/docs/phone/">
+    <link rel="alternate" type="text/markdown" href="/docs/phone.md">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/clips.css?v=3">
+    <link rel="stylesheet" href="/docs.css?v=de90f977">
+    <script src="/app.js?v=7" defer></script>
+    <script src="/clips.js?v=1" defer></script>
+    <script src="/docs.js?v=a598f445" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/">Worthnook</a>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/worthnook/worthnook">GitHub</a>
+      <button id="theme" hidden type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
+      </button>
+    </header>
+    <details class="menu">
+      <summary>All docs pages</summary>
+      <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
+<li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/phone/" aria-current="page">Use Worthnook on a phone</a><ul><li><a href="#add-to-your-home-screen">Add to your Home Screen</a></li><li><a href="#install-the-phone-app">Install the phone app</a></li><li><a href="#connect-to-your-server">Connect to your server</a></li><li><a href="#what-the-phone-app-adds">What the phone app adds</a></li><li><a href="#update-the-phone-app">Update the phone app</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></li>
+<li><a href="/docs/household/">Household</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/">Build an app</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+    </details>
+    <div class="page">
+      <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
+<li><a href="/docs/plan/">Plan your money</a></li>
+<li><a href="/docs/log/">Log what you spend</a></li>
+<li><a href="/docs/accounts/">Accounts</a></li>
+<li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
+<li><a href="/docs/bills/">Bills and cash flow</a></li>
+<li><a href="/docs/goals/">Goals and reports</a></li>
+<li><a href="/docs/phone/" aria-current="page">Use Worthnook on a phone</a><ul><li><a href="#add-to-your-home-screen">Add to your Home Screen</a></li><li><a href="#install-the-phone-app">Install the phone app</a></li><li><a href="#connect-to-your-server">Connect to your server</a></li><li><a href="#what-the-phone-app-adds">What the phone app adds</a></li><li><a href="#update-the-phone-app">Update the phone app</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></li>
+<li><a href="/docs/household/">Household</a></li>
+<li><a href="/docs/agents/">Connect an agent</a></li>
+<li><a href="/docs/apps/">Build an app</a></li>
+<li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
+      <main id="main">
+        <article id="start">
+<h1 id="use-worthnook-on-a-phone">Use Worthnook on a phone</h1>
+<p>There are two ways. Start with the first, because it takes a minute.</p>
+<ul>
+<li><strong>Add the web app to your Home Screen.</strong> Nothing to build. It does everything Worthnook does. Your server needs HTTPS.</li>
+<li><strong>Install the phone app.</strong> You build it on your own computer. It adds receipt scanning, a map of where you spend, reminders and a Face ID or passcode lock.</li>
+</ul>
+<h2 id="add-to-your-home-screen">Add to your Home Screen</h2>
+<p>The quick way, with nothing to build. <a href="/docs/self-hosting/#open-it-from-other-devices">Set up HTTPS</a> first, then open your server in the phone's browser.</p>
+<ul>
+<li><strong>iPhone or iPad.</strong> In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+<li><strong>Android.</strong> In Chrome, open the menu and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+<li><strong>Computer.</strong> In Chrome or Edge, choose the install icon in the address bar.</li>
+</ul>
+<p>From there you can also turn on <a href="/docs/bills/#get-alerts-on-your-phone">browser notifications</a> and <a href="/docs/household/#look-at-your-figures-without-the-server">Offline figures</a>.</p>
+<figure data-clip="phone-log"><div class="shot phone"><picture><source media="(prefers-color-scheme: dark)" srcset="/media/phone-log-dark.webp"><img src="/media/phone-log.webp" alt="" loading="lazy"></picture></div><figcaption>A purchase logged on a phone</figcaption></figure>
+<h2 id="install-the-phone-app">Install the phone app</h2>
+<blockquote>
+<p>The phone app isn't in the App Store or Google Play, and there is no download. You build it on your own computer and install it over a cable.</p>
+</blockquote>
+<h3 id="1-get-your-computer-ready">1. Get your computer ready</h3>
+<p>Install Git, <a href="https://docs.flutter.dev/install">Flutter 3.50.3</a>, <a href="https://bun.sh">Bun</a> and <a href="https://just.systems">just</a>. Then, for your phone:</p>
+<ul>
+<li><strong>iPhone.</strong> You need a Mac with Xcode and <a href="https://cocoapods.org">CocoaPods</a>. In <strong>Xcode &gt; Settings &gt; Accounts</strong>, add your Apple account. Then choose <strong>Manage Certificates</strong> and add an <strong>Apple Development</strong> certificate.</li>
+<li><strong>Android.</strong> Install <a href="https://developer.android.com/studio">Android Studio</a> on a Mac or a Linux computer. It brings the Android SDK and Java.</li>
+</ul>
+<p>Run <code>flutter doctor</code>. It says what is still missing.</p>
+<h3 id="2-get-your-phone-ready">2. Get your phone ready</h3>
+<p>Plug the phone in with a cable and unlock it.</p>
+<ul>
+<li><strong>iPhone.</strong> Tap <strong>Trust</strong>. Then turn on <strong>Settings &gt; Privacy &amp; Security &gt; Developer Mode</strong> and let the phone restart.</li>
+<li><strong>Android.</strong> In <strong>Settings &gt; About phone</strong>, tap <strong>Build number</strong> seven times. Then turn on <strong>USB debugging</strong> in <strong>Developer options</strong> and tap <strong>Allow</strong> when the phone asks.</li>
+</ul>
+<h3 id="3-install">3. Install</h3>
+<div class="copyable"><pre><code class="language-sh">git clone https://github.com/worthnook/worthnook &amp;&amp; cd worthnook
+just install-phone
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>This builds the app, installs it and opens it. The first build takes a few minutes. If more than one phone is plugged in, add the name of the one you want:</p>
+<div class="copyable"><pre><code class="language-sh">just install-phone &quot;Asha's iPhone&quot;
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>With a free Apple account, the app stops opening after 7 days and you install it again. With a paid Apple Developer account, it lasts a year.</p>
+<h2 id="connect-to-your-server">Connect to your server</h2>
+<ol>
+<li>Open the phone app and tap <strong>Connect to my server</strong> (or <strong>Try the demo</strong> first).</li>
+<li>Enter your server address. The server must be reachable from the phone: use <code>https://</code> over the internet, or <code>http://</code> only on your home network or Tailscale.</li>
+<li>Sign in with your username and password. Each person signs in with their own login from <strong>Settings &gt; Household</strong> on the web.</li>
+</ol>
+<p>If you only have a passkey, log in on the web and set a password in <strong>Settings &gt; Security</strong> first.</p>
+<h2 id="what-the-phone-app-adds">What the phone app adds</h2>
+<p>Log and edit purchases, see what each category has left, keep up with bills, set targets, follow goals and ask about your money. Imports, saved reports and household settings stay on the web. <strong>Open on the web</strong> in <strong>Settings</strong> takes you there.</p>
+<ul>
+<li><strong>Scan a receipt.</strong> Tap <strong>Log</strong>, then <strong>Scan a receipt</strong>. Take a photo or choose a screenshot. The phone reads the text itself and never sends or keeps the photo. The text goes to your server, and to your AI provider if the assistant is on.</li>
+</ul>
+<p>These are off until you turn them on in <strong>Settings</strong>:</p>
+<ul>
+<li><strong>Bills and loose ends.</strong> Reminds you before a bill is due, on the day, and the day after if it is still unpaid. It also warns before an account runs short.</li>
+<li><strong>Evening check-in.</strong> Asks in the evening if you logged nothing that day.</li>
+<li><strong>Offline figures.</strong> Shows the last figures, and keeps a new expense until your server can be reached. It needs the app's lock, and turning the lock off deletes the copy.</li>
+<li><strong>Save where I spend.</strong> Saves where you are when you log an expense dated today, and shows your places on a map. The map comes from OpenFreeMap, which sees the area you look at but not your entries.</li>
+</ul>
+<p>When you turn reminders on, a sample shows at once. The phone schedules the reminders each time you open the app, so nothing goes through Apple or Google. While the lock is on, they leave out amounts.</p>
+<h2 id="update-the-phone-app">Update the phone app</h2>
+<p>Plug your phone in, unlock it, and run:</p>
+<div class="copyable"><pre><code class="language-sh">git pull
+just install-phone
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>Your login and settings stay. Don't delete the app first.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul>
+<li><strong>iPhone says &quot;Untrusted Developer&quot;.</strong> Open <strong>Settings &gt; General &gt; VPN &amp; Device Management</strong> on the phone, tap your Apple account and trust it.</li>
+<li><strong>The iPhone app stopped opening.</strong> With a free Apple account this happens after 7 days. Plug the phone in and run <code>just install-phone</code> again.</li>
+<li><strong>The phone isn't found.</strong> Unlock it and go through <a href="#2-get-your-phone-ready">Get your phone ready</a> again. Some cables only charge, so try another one.</li>
+<li><strong>Developer Mode isn't in the iPhone's settings.</strong> Open Xcode while the phone is plugged in, then look again.</li>
+<li><strong>The Android phone refuses the app.</strong> It was probably built on another computer. Remove Worthnook from the phone and run <code>just install-phone</code> again. You then log in again.</li>
+<li><strong>The app can't reach your server.</strong> Check that the address opens in the phone's browser first. Use <code>https://</code> away from home; <code>http://</code> works only on your home network or Tailscale. See <a href="/docs/self-hosting/#open-it-from-other-devices">Open it from other devices</a>.</li>
+</ul>
+        </article>
+        <p class="after"><a href="/docs/household/">Next: Household</a><a href="/docs/phone.md">This page as Markdown</a></p>
+      </main>
+    </div>
+    <template id="pause"><button class="pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M9 7v10M15 7v10"/><path class="play" d="M9.5 7v10l7.5-5z"/></svg></button></template>
+  </body>
+</html>

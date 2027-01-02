@@ -1,68 +1,58 @@
-# Household and phone
+# Household
 
-One server holds one budget. Everyone you invite can see and edit all of it. Owners can also manage people and agents, and only they can change the month start, the timezone and the currency.
+One server holds one budget. Everyone you invite sees and edits all of it. Owners can also manage people, imports, agents, apps and server settings, and only owners can change the month start, timezone and currency.
 
-1. In **Settings**, open **Household** and choose **Invite member**.
+1. Open **Settings > Household** and choose **Invite member**.
 2. Pick a role and how many days the link lasts.
 3. Choose **Create invite link** and send it privately. The first person to use it joins.
 
 ![Settings, Household, with two people](https://worthnook.app/media/household.webp)
 
-Removing a person ends their access and keeps their entries.
+Removing a person ends their access and keeps their entries. To put Worthnook on a phone, see [Use Worthnook on a phone](phone.md).
 
 ## See who logged what
 
-Open a transaction and choose **Details** to see who logged it. When two or more people share the budget, **Activity** also has a **Logged by** filter, and a saved report can keep it.
+Open a transaction and choose **Details** to see who logged it. When two or more people share the budget, **Activity** adds a **Logged by** filter, which saved reports can also keep.
 
-Entries from an import, an app or an agent have no person. Neither do entries from before Worthnook kept this.
-
-**Log expense** suggests recent payees from your own entries, not from what somebody else logged. Everything still shows in **Activity**, so a surprise is not hidden there.
+Entries from imports, apps, agents, or older versions have no person. **Log expense** suggests recent payees from your own entries only (everything still appears in **Activity**).
 
 ## When somebody forgets their password
 
-A recovery code always works: on the login page, choose **Forgot your password? Use a recovery code**. A member without one can ask an owner:
+A recovery code always works: on the login page, choose **Forgot your password? Use a recovery code**.
 
-1. In **Settings**, open **Household** and choose **Create reset link** beside their name.
-2. Send them the link privately. It works once, for one hour. A new link replaces the old one.
-3. They open it, choose a new password and save the new recovery codes. That logs them out on every device, and their passkeys and old recovery codes stop working. They can add a passkey again after they log in.
+A member without one can ask an owner:
 
-Owners can't get a reset link. An owner uses a recovery code, a passkey, or [a new password set on the server](self-hosting.md#reset-a-lost-password).
+1. Open **Settings > Household** and choose **Create reset link** beside their name.
+2. Send the link privately. It works once, for one hour, and a new link replaces the old one.
+3. They open it, set a new password and save their new recovery codes. This logs them out everywhere and invalidates their passkeys and old recovery codes; they can add a passkey again after signing in.
 
-## Log out another device
-
-In **Settings**, open **Security**. **Logged-in devices** lists where you are logged in. Choose **Log out** beside one, or **Log out all other devices** to keep only this one. You see only your own devices.
+Owners cannot get a reset link. An owner uses a recovery code, a passkey, or [a password reset on the server](self-hosting.md#reset-a-lost-password).
 
 ## Sign in without a password
 
-In **Settings**, open **Security** and choose **Add passkey**. Passkeys need HTTPS or `localhost`. Keep your recovery codes somewhere safe. If an owner loses every way in, [reset the password on the server](self-hosting.md#reset-a-lost-password).
+Open **Settings > Security** and choose **Add passkey**. Passkeys require HTTPS or `localhost`. Keep your recovery codes somewhere safe; if an owner loses every way in, [reset the password on the server](self-hosting.md#reset-a-lost-password).
 
-## Install it on a phone
+## Log out another device
 
-[Set up HTTPS](self-hosting.md#open-it-from-other-devices) first.
-
-- **iPhone.** In Safari, tap **Share**, then **Add to Home Screen**.
-- **Android.** In Chrome, open the menu and tap **Install app** or **Add to Home screen**.
-- **Computer.** In Chrome or Edge, choose the install icon in the address bar.
+Open **Settings > Security**. **Logged-in devices** lists your sessions. Choose **Log out** beside one, or **Log out all other devices** to keep only the current one. You see only your own devices.
 
 ## Look at your figures without the server
 
-On a phone away from home, the server may be out of reach. Worthnook can keep an encrypted copy of your figures on the device for that.
+In a browser away from home, Worthnook can keep an encrypted copy of your figures on the device. (For the native phone app, see [Offline figures on the phone](phone.md#what-the-phone-app-adds).)
 
-1. Open Worthnook over HTTPS on the device, and [add a passkey](#sign-in-without-a-password).
-2. In **Settings**, open **Security**. Under **Offline figures**, choose **Turn on** and confirm with your passkey.
+1. Open Worthnook over HTTPS on the device and [add a passkey](#sign-in-without-a-password).
+2. Open **Settings > Security**. Under **Offline figures**, choose **Turn on** and confirm with your passkey.
 
-The copy renews itself while you use the app. When the server can't be reached, choose **Open figures from** and the time, then confirm with your passkey. You can look at every page the app had loaded.
+The copy updates as you browse. When the server is unreachable, choose **Open figures from** and confirm with your passkey to view every page the app had loaded.
 
-You can also log an expense. It waits on the device, encrypted, and is sent once the server can be reached and Worthnook is open. Your figures don't include it until then. If you closed the app in between, open it, choose **Send** and confirm with your passkey. Choose **expenses waiting** to see or delete them. Income, transfers, edits, bills and the plan still need the server.
+You can also log an expense offline. It waits on the device, encrypted, and sends once the server answers while Worthnook is open (your figures exclude it until then). If you closed the app in between, open it, choose **Send** and confirm with your passkey. Choose **expenses waiting** to view or delete them. Income, transfers, edits, bills and the plan still need the server.
 
-A waiting expense is only on that device, and the browser can delete it. Safari does so when you don't open a site for seven days, unless it is on the Home Screen. Install the app first, and open it again soon.
+A waiting expense lives only on that device, and Safari deletes site storage after seven days of not opening a site unless it is added to the Home Screen. [Add it to your Home Screen](phone.md#add-to-your-home-screen) first, and open it again soon.
 
-- Only the passkey opens the copy. Some security keys and older devices can't do this, and Worthnook says so when you turn it on.
-- Signing out on the device deletes the figures. So does ending its session from another device, but only once the device reaches the server again. Expenses that are still waiting stay locked until you sign in again.
+- Only your passkey unlocks the copy (some security keys and older devices cannot do this; Worthnook tells you when turning it on).
+- Signing out deletes the copy. Ending the session from another device deletes it once this device reaches the server again; waiting expenses stay locked until you sign in again.
 - To delete the copy yourself, choose **Turn off and delete**.
 
 ## Change how it looks
 
-In **Settings**, open **Appearance**. Choose light, dark or the same as your device, then one of four themes. The change is immediate and applies only to the browser you make it in.
-
-[![A purchase logged on a phone](https://worthnook.app/media/phone-log.webp)](https://worthnook.app/media/phone-log.mp4)
+Open **Settings > Appearance**. Pick **Same as device**, **Light** or **Dark**, then choose one of four themes: **Original**, **Notebook**, **Soft** or **Plain**. The choice saves immediately in that browser only.

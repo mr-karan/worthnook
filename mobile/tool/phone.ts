@@ -43,6 +43,10 @@ async function serve(kind: string, port: number) {
   throw new Error(`The ${kind} server did not start`);
 }
 
+// Somebody who installed the app on their own phone has their own app ID. See install.ts.
+const local = Bun.file(resolve(import.meta.dir, "../ios/Flutter/Local.xcconfig"));
+const appId = (await local.exists() && /^WORTHNOOK_APP_ID\s*=\s*(\S+)/m.exec(await local.text())?.[1]) || "app.worthnook";
+
 const running: Bun.Subprocess[] = [];
 let clip: Bun.Subprocess | undefined;
 function stop() {
@@ -71,7 +75,7 @@ try {
       const [, order, name] = line.match(/\b(SHOT|FILM|CUT|ALLOW)\b ?(\S*)/) ?? [];
       if (order === "SHOT") await $`xcrun simctl io ${phone.udid} screenshot ${join(out, name + ".png")}`.quiet();
       // The answer is forgotten when a test run removes the app, so it is given while the app runs.
-      else if (order === "ALLOW") await $`xcrun simctl privacy ${phone.udid} grant ${name} app.worthnook`;
+      else if (order === "ALLOW") await $`xcrun simctl privacy ${phone.udid} grant ${name} ${appId}`;
       else if (order === "FILM") clip = Bun.spawn(["xcrun", "simctl", "io", phone.udid, "recordVideo", "--codec=h264", "--force", join(out, name + ".mov")], { stderr: "ignore" });
       else if (order === "CUT") { clip?.kill("SIGINT"); await clip?.exited; clip = undefined; }
       else console.log(line);

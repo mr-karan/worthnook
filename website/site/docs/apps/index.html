@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Build an app · Worthnook docs</title>
-    <meta name="description" content="An app is a program that uses your Worthnook server with its own token. You choose what it may read and change. It runs outside Worthnook, on a computer you trust.">
+    <meta name="description" content="An app is a script or web page that talks to your Worthnook server with its own scoped token. It runs outside Worthnook on a computer you trust.">
     <link rel="canonical" href="https://worthnook.app/docs/apps/">
     <link rel="alternate" type="text/markdown" href="/docs/apps.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/clips.css?v=3">
-    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <link rel="stylesheet" href="/docs.css?v=de90f977">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
@@ -34,9 +34,10 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
-<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-an-example">Start from an example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
+<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#start-from-an-example">Start from an example</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
     </details>
     <div class="page">
@@ -47,27 +48,46 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
-<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#start-from-an-example">Start from an example</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
+<li><a href="/docs/apps/" aria-current="page">Build an app</a><ul><li><a href="#keep-the-token-safe">Keep the token safe</a></li><li><a href="#start-from-an-example">Start from an example</a></li><li><a href="#what-each-area-shows">What each area shows</a></li><li><a href="#know-the-basics">Know the basics</a></li><li><a href="#see-and-undo-what-an-app-did">See and undo what an app did</a></li></ul></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
 <h1 id="build-an-app">Build an app</h1>
-<p>An app is a program that uses your Worthnook server with its own token. You choose what it may read and change. It runs outside Worthnook, on a computer you trust.</p>
+<p>An app is a script or web page that talks to your Worthnook server with its own scoped token. It runs outside Worthnook on a computer you trust.</p>
 <ol>
-<li>In <strong>Settings</strong>, open <strong>Apps</strong> and choose <strong>Add app</strong>.</li>
-<li>Name it and choose its access. Leave everything it does not need on <strong>No access</strong>.</li>
+<li>Open <strong>Settings &gt; Apps</strong> and choose <strong>Add app</strong>.</li>
+<li>Name it and pick the areas it needs. Leave everything else on <strong>No access</strong>.</li>
 <li>Choose <strong>Create token</strong> and copy it into the app. The token is shown once.</li>
 </ol>
 <h2 id="keep-the-token-safe">Keep the token safe</h2>
-<p>The token is a password for the areas you chose. Whoever has it can use them, from anywhere that reaches your server.</p>
+<p>A token acts as a password for the areas you granted, from anywhere that can reach your server.</p>
 <ul>
-<li>Run the app where you would keep a password. Use HTTPS if the server is on another computer.</li>
-<li>Give it to the app through its environment or a prompt. Keep it out of code, links and Git.</li>
-<li>A web page can be an app too. The token is then in the browser, where every script on that page can read it. Ask for the token when the page opens and don't save it. Never put it in the page's own code, because everyone who opens the page gets that.</li>
+<li>Run the app on a machine you trust, and use HTTPS over any network.</li>
+<li>Pass the token through an environment variable or prompt. Never put it in code, links, chat or Git.</li>
+<li>In a browser app, every script on the page can read the token. Ask for it when the page opens, do not store it, and never embed it in the page source.</li>
 </ul>
-<p>If a token may have leaked, choose <strong>Pause</strong> or <strong>Remove</strong> in <strong>Settings</strong>.</p>
+<p>If a token may have leaked, choose <strong>Pause</strong> or <strong>Remove</strong> in <strong>Settings &gt; Apps</strong>.</p>
+<h2 id="start-from-an-example">Start from an example</h2>
+<p>Each example is a small folder you can copy and adapt.</p>
+<table>
+<thead>
+<tr><th>Example</th><th>What it does</th><th>Access</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md">Left to spend</a></td><td>Web page for a screen at home showing what each category has left, updated live</td><td>Plan: read</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/round-up/README.md">Round-up</a></td><td>Rounds up each new purchase and moves the difference to savings</td><td>Transactions: read. Plan: read and change</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/weekly-note/README.md">Weekly note</a></td><td>Sends your last seven days of spending to your phone</td><td>Reports: read</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a></td><td>Exports your bills to a calendar file</td><td>Bills: read</td></tr>
+</tbody>
+</table>
+<p><a href="https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md"><img src="https://worthnook.app/media/apps.webp" alt="Left to spend, with what is left for groceries, eating out, transport and fuel" /></a></p>
+<p>The first three are single files with nothing to install. Bill calendar uses TypeScript and generates its types from your server's OpenAPI schema:</p>
+<div class="copyable"><pre><code class="language-sh">bunx openapi-typescript https://budget.example.com/api/v1/openapi.json -o worthnook.d.ts
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>In the OpenAPI file, <code>x-app-access</code> lists the areas each route requires; routes without it are closed to apps.</p>
 <h2 id="what-each-area-shows">What each area shows</h2>
 <table>
 <thead>
@@ -82,39 +102,21 @@
 <tr><td>Reports</td><td>Income, investing, and spending by day, category, payee and place, with their names. A total can be a single purchase. Also your saved reports</td></tr>
 </tbody>
 </table>
-<p><strong>Read and change</strong> includes reading. Payees and reports are read-only. A change in one area moves figures in others: a new transaction also changes balances, your plan and reports.</p>
-<p>Every app can read the currency, the timezone and the budget month, and can tell that something changed. No app can reach sign-in, people, tokens, backups, the assistant or the server's settings.</p>
-<h2 id="start-from-an-example">Start from an example</h2>
-<p>Each is a small folder. Copy one and change it.</p>
-<table>
-<thead>
-<tr><th>Example</th><th>What it does</th><th>Access</th></tr>
-</thead>
-<tbody>
-<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md">Left to spend</a></td><td>A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase</td><td>Plan: read</td></tr>
-<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/round-up/README.md">Round-up</a></td><td>Rounds up each new purchase and moves the difference to a savings category</td><td>Transactions: read. Plan: read and change</td></tr>
-<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/weekly-note/README.md">Weekly note</a></td><td>Sends what you spent in the last seven days to your phone</td><td>Reports: read</td></tr>
-<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a></td><td>Puts your bills in a calendar file</td><td>Bills: read</td></tr>
-</tbody>
-</table>
-<p><a href="https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md"><img src="https://worthnook.app/media/apps.webp" alt="Left to spend, with what is left for groceries, eating out, transport and fuel" /></a></p>
-<p>The first three are one file each with nothing to install. Bill calendar uses TypeScript and makes its types from your server, so your editor knows every request:</p>
-<div class="copyable"><pre><code class="language-sh">bunx openapi-typescript https://budget.example.com/api/v1/openapi.json -o worthnook.d.ts
-</code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>In that file <code>x-app-access</code> says which areas a request needs. A request without it is closed to apps.</p>
+<p><strong>Read and change</strong> includes reading. Payees and reports are read-only. Changes in one area affect others (a new transaction updates balances, your plan and reports).</p>
+<p>Every app can read currency, timezone and budget month, and receive live change notifications. No app can reach sign-in, people, tokens, backups, the assistant or server settings.</p>
 <h2 id="know-the-basics">Know the basics</h2>
 <ul>
-<li>Send the token as <code>Authorization: Bearer</code>, to addresses under <code>/api/v1</code>.</li>
-<li><code>GET /app</code> returns the app's own name, access and expiry.</li>
-<li>Amounts are whole minor units, such as paise or cents. Money out is negative. <code>GET /settings</code> gives the currency and its number of decimals.</li>
-<li>Dates are <code>YYYY-MM-DD</code>.</li>
-<li>A refusal has an <code>error</code> to show people and a <code>code</code> for the program. With the code <code>app_access</code>, <code>needs</code> lists the access that is missing.</li>
-<li><code>GET /events</code> stays open and sends <code>ledger</code> after each saved change. It doesn't say what changed, so read again what you show.</li>
+<li>Send the token as <code>Authorization: Bearer</code> to routes under <code>/api/v1</code>.</li>
+<li><code>GET /app</code> returns the app's name, access and expiry.</li>
+<li>Amounts are signed integer minor units (such as paise or cents); money out is negative. <code>GET /settings</code> returns currency and decimal digits.</li>
+<li>Dates use <code>YYYY-MM-DD</code>.</li>
+<li>Errors include <code>error</code> (human-readable) and <code>code</code> (machine-readable). With <code>app_access</code>, <code>needs</code> lists the missing access.</li>
+<li><code>GET /events</code> streams <code>ledger</code> events after each committed change without details; refresh your reads when one arrives.</li>
 </ul>
-<p>The <a href="https://github.com/worthnook/worthnook/blob/main/server/README.md">HTTP API guide</a> has common requests and how to retry a write safely.</p>
+<p>See the <a href="https://github.com/worthnook/worthnook/blob/main/server/README.md">HTTP API guide</a> for common requests and safe write retries.</p>
 <h2 id="see-and-undo-what-an-app-did">See and undo what an app did</h2>
-<p>In <strong>Settings</strong>, open <strong>Apps</strong> and choose <strong>What it changed</strong>. You can undo one change, or choose <strong>Pause and undo everything</strong>. What others changed since stays, and the page says why.</p>
-<p>Do this before you remove an app. Afterwards its changes can only be undone one by one, by an <a href="/docs/agents/">agent</a> with full access.</p>
+<p>Open <strong>Settings &gt; Apps</strong> and choose <strong>What it changed</strong>. Undo a single change, or choose <strong>Pause and undo everything</strong> (changes edited by others since stay, and the page says why).</p>
+<p>Do this before removing an app. Afterwards its changes can only be undone one by one by an <a href="/docs/agents/">agent</a> with full access.</p>
         </article>
         <p class="after"><a href="/docs/self-hosting/">Next: Run your own server</a><a href="/docs/apps.md">This page as Markdown</a></p>
       </main>

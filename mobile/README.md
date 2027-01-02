@@ -1,19 +1,19 @@
 # Worthnook on iOS and Android
 
-A Flutter app for the things you do away from a desk: log a purchase or scan its receipt, see what a category has left and where you spent, set targets, follow goals, keep up with bills, ask about your money, and get reminders. Imports, saved reports and household settings stay on the web, and **Settings** links to them.
+Flutter client for everyday use on a phone. It talks to your Worthnook server over the same REST API as the web app; the server calculates every figure.
 
-It talks to your own server over the same REST API as the web app. The server does every calculation. The app shows its figures and never works one out.
+To install the app on your own phone, follow [the phone guide](https://worthnook.app/docs/phone/).
 
-## Run it
+## Run for development
 
-You need Flutter 3.50.3. For an iPhone or its simulator you also need Xcode and CocoaPods, and for Android the Android SDK and Java 21.
+Needs Flutter 3.50.3, plus Xcode and CocoaPods (iOS) or the Android SDK and Java 21 (Android).
 
 ```sh
 cd mobile
 flutter run
 ```
 
-Choose **Try the demo**, or connect to a server. `http://` works only for addresses on your home network or Tailscale.
+Choose **Try the demo**, or connect to a server (`http://` works only on your home network or Tailscale).
 
 ## Check a change
 

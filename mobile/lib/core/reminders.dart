@@ -65,6 +65,11 @@ List<Reminder> planReminders({
   ]..sort((a, b) => '${a.day} ${a.time}'.compareTo('${b.day} ${b.time}'));
 }
 
+const _look = NotificationDetails(
+  android: AndroidNotificationDetails('reminders', 'Reminders', channelDescription: 'Bills, loose ends and the evening check-in'),
+  iOS: DarwinNotificationDetails(threadIdentifier: 'reminders'),
+);
+
 /// The phone's own notifications. Nothing is sent through Apple, Google or anybody else.
 class Notifications {
   final _phone = FlutterLocalNotificationsPlugin();
@@ -115,12 +120,15 @@ class Notifications {
         payload: reminder.page,
         // A few minutes late is fine, and exact alarms need another permission.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('reminders', 'Reminders', channelDescription: 'Bills, loose ends and the evening check-in'),
-          iOS: DarwinNotificationDetails(threadIdentifier: 'reminders'),
-        ),
+        notificationDetails: _look,
       );
     }
+  }
+
+  /// Shows one now, so that somebody who turned reminders on sees that they work.
+  Future<void> sample() async {
+    await _start();
+    await _phone.show(id: _most, title: 'Reminders are on', body: 'This is what one looks like.', payload: 'overview', notificationDetails: _look);
   }
 
   Future<List<PendingNotificationRequest>> pending() => _phone.pendingNotificationRequests();

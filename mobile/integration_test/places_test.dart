@@ -101,6 +101,9 @@ void main() {
       debugPrint('REMINDER ${reminder.title} | ${reminder.body} | ${reminder.payload}');
     }
     expect(planned.length, inInclusiveRange(3, 40));
+    await state.notifications!.sample();
+    await tester.wait(1000);
+    expect((await phone.getActiveNotifications()).map((shown) => shown.title), contains('Reminders are on'));
     state.notifications!.tapped.value = 'log';
     await tester.until(find.byKey(const Key('amount')));
     Navigator.of(tester.element(find.byKey(const Key('amount')))).pop();

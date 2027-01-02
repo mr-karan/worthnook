@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Log what you spend · Worthnook docs</title>
-    <meta name="description" content="Choose Log expense on any screen. Enter the amount, payee, category and account.">
+    <meta name="description" content="Choose Log expense on any screen and enter the amount, payee, category and account.">
     <link rel="canonical" href="https://worthnook.app/docs/log/">
     <link rel="alternate" type="text/markdown" href="/docs/log.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/clips.css?v=3">
-    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <link rel="stylesheet" href="/docs.css?v=de90f977">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
@@ -29,12 +29,13 @@
       <summary>All docs pages</summary>
       <nav aria-label="Docs pages"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
-<li><a href="/docs/log/" aria-current="page">Log what you spend</a><ul><li><a href="#change-several-at-once">Change several at once</a></li><li><a href="#when-someone-else-changed-the-same-entry">When someone else changed the same entry</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#match-your-bank-statement">Match your bank statement</a></li><li><a href="#log-something-your-bank-hasnt-posted">Log something your bank hasn't posted</a></li></ul></li>
+<li><a href="/docs/log/" aria-current="page">Log what you spend</a><ul><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#match-your-bank-statement">Match your bank statement</a></li><li><a href="#log-something-your-bank-hasnt-posted">Log something your bank hasn't posted</a></li><li><a href="#change-several-at-once">Change several at once</a></li><li><a href="#when-someone-else-changed-the-same-entry">When someone else changed the same entry</a></li></ul></li>
 <li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
@@ -42,48 +43,50 @@
     <div class="page">
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
 <li><a href="/docs/plan/">Plan your money</a></li>
-<li><a href="/docs/log/" aria-current="page">Log what you spend</a><ul><li><a href="#change-several-at-once">Change several at once</a></li><li><a href="#when-someone-else-changed-the-same-entry">When someone else changed the same entry</a></li><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#match-your-bank-statement">Match your bank statement</a></li><li><a href="#log-something-your-bank-hasnt-posted">Log something your bank hasn't posted</a></li></ul></li>
+<li><a href="/docs/log/" aria-current="page">Log what you spend</a><ul><li><a href="#undo-a-change">Undo a change</a></li><li><a href="#match-your-bank-statement">Match your bank statement</a></li><li><a href="#log-something-your-bank-hasnt-posted">Log something your bank hasn't posted</a></li><li><a href="#change-several-at-once">Change several at once</a></li><li><a href="#when-someone-else-changed-the-same-entry">When someone else changed the same entry</a></li></ul></li>
 <li><a href="/docs/accounts/">Accounts</a></li>
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
 <h1 id="log-what-you-spend">Log what you spend</h1>
-<p>Choose <strong>Log expense</strong> on any screen. Enter the amount, payee, category and account.</p>
-<p>If you have used the payee before, its last category is filled in and marked <strong>Remembered</strong>. Change it if this time is different. After you save, you see what the category has left this month. If it is overspent, choose <strong>Cover</strong> to move money to it.</p>
+<p>Choose <strong>Log expense</strong> on any screen and enter the amount, payee, category and account.</p>
+<p>For a payee you have used before, Worthnook fills in its last category marked <strong>Remembered</strong>. Change it if this time is different. After saving, you see what the category has left; if it is overspent, choose <strong>Cover</strong> to move money to it.</p>
 <figure data-clip="hero"><div class="shot hero-shot"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/hero-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/hero-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/hero-dark.webp"><img src="/media/hero.webp" alt="" loading="lazy"></picture></div><figcaption>A small purchase logged from Overview, and the amount left to spend going down</figcaption></figure>
 <ul>
-<li><strong>Refund.</strong> Choose <strong>In</strong> and the category of the purchase. A refund lowers your spending and never counts as income.</li>
+<li><strong>Refund.</strong> Choose <strong>In</strong> and the purchase's category. A refund lowers spending and never counts as income.</li>
 <li><strong>Card payment.</strong> Choose <strong>Transfer</strong> from your bank account to the card. The purchase already counted as spending when you made it.</li>
-<li><strong>Mistake.</strong> Correct the entry in <strong>Activity</strong>, or <a href="#undo-a-change">undo the change</a>.</li>
-<li><strong>Trip or project.</strong> Add a tag, such as Summer trip. You can then <a href="/docs/goals/#total-a-trip-or-a-project">total everything with that tag</a>, whatever its category.</li>
+<li><strong>Mistake.</strong> Edit the entry in <strong>Activity</strong>, or <a href="#undo-a-change">undo the change</a>.</li>
+<li><strong>Trip or project.</strong> Add a tag, such as Summer trip, to <a href="/docs/goals/#total-a-trip-or-a-project">total everything with that tag</a> across categories.</li>
 </ul>
-<p>Without a connection, the save fails and nothing is kept on your device. If you turned on <a href="/docs/household/#look-at-your-figures-without-the-server">Offline figures</a>, an expense waits on the device and is sent later.</p>
-<p>You can type a sum in an amount, such as 120+45. The total shows below the box before you save. Decimals can follow a dot or a comma. If your currency has three decimals, type 1500 or 1.500, because 1,500 could mean either.</p>
-<h2 id="change-several-at-once">Change several at once</h2>
-<p>In <strong>Activity</strong>, tick the entries. Then choose <strong>Category</strong>, <strong>Tag</strong> or <strong>Mark cleared</strong>. Choose <strong>More…</strong> to mark them pending, change the payee, move them to another account or delete them. You can undo any of these in <strong>History</strong>. Transfers can't be ticked. Open one to change it.</p>
-<p><strong>Select all … matching</strong> also takes entries that are not on screen. With it you can only change tags.</p>
-<h2 id="when-someone-else-changed-the-same-entry">When someone else changed the same entry</h2>
-<p>If someone changes the same part of an entry, or the same amount in <strong>Plan</strong>, while you are editing it, Worthnook says what they changed. Choose <strong>Use that change</strong> to keep their change, or <strong>Save mine</strong> to replace it.</p>
+<p>You can type sums like <code>120+45</code> in an amount; the total shows below before you save. Decimals take a dot or a comma. In three-decimal currencies, type <code>1500</code> or <code>1.500</code>, because <code>1,500</code> could mean either.</p>
+<p>Without a connection, saving fails and nothing is kept unless you turned on <a href="/docs/household/#look-at-your-figures-without-the-server">Offline figures</a> (or <a href="/docs/phone/#what-the-phone-app-adds">Offline figures in the phone app</a>).</p>
 <h2 id="undo-a-change">Undo a change</h2>
-<p>After most edits you can choose <strong>Undo</strong> in the message at the bottom of the screen. For anything older, open <strong>Activity</strong> and choose <strong>History</strong>. It lists every change with who made it, when, and what changed, including changes by agents and apps. Everyone in the household sees it and can undo any change, but only an owner can undo a change to the month start, timezone or currency.</p>
-<p>If something newer touched the same data, undo refuses without changing anything and links to what is in the way. Undo the newer change first. To bring a change back, undo its undo.</p>
+<p>After most edits, choose <strong>Undo</strong> in the message at the bottom of the screen.</p>
+<p>For older changes, open <strong>Activity</strong> and choose <strong>History</strong>. It lists every change with who made it, when, and what changed, including agents and apps. Anyone in the household can undo a change, except month start, timezone and currency (owners only).</p>
+<p>If a newer change touched the same data, undo refuses and links to what to undo first. To redo a change, undo its undo.</p>
 <h2 id="match-your-bank-statement">Match your bank statement</h2>
 <ol>
 <li>In <strong>Accounts</strong>, choose <strong>Check balance</strong> beside the account.</li>
-<li>Enter the bank's posted balance, without pending charges. For a card you owe money on, choose <strong>Owed</strong>.</li>
+<li>Enter the bank's posted balance without pending charges. For a card you owe money on, choose <strong>Owed</strong>.</li>
 <li>Tick the entries your bank has posted until you see <strong>Balances match</strong>, then choose <strong>Confirm match</strong>.</li>
 </ol>
-<p>If a charge is missing or logged twice, correct it in <strong>Activity</strong> and start again. If you can't find the reason, choose <strong>Record … adjustment</strong>, which names the amount. It adds one “Balance adjustment” entry dated today for the difference. <strong>Undo</strong> takes back the entry and the check together.</p>
-<p>Checking never changes an entry's amount. In <strong>Activity</strong>, a lock marks each entry a checked balance counted. If you delete it, or change its amount, date, account or cleared state, Worthnook asks first, because that balance would no longer be right. You can change its payee, category, notes and tags freely.</p>
+<p>If a charge is missing or duplicated, fix it in <strong>Activity</strong> and check again. For an unexplained difference, choose <strong>Record … adjustment</strong> to add a “Balance adjustment” entry dated today. <strong>Undo</strong> takes back both the entry and the check.</p>
+<p>Counted entries get a lock in <strong>Activity</strong>. Editing their amount, date, account or cleared state, or deleting them, asks first. You can change their payee, category, notes and tags freely.</p>
 <h2 id="log-something-your-bank-hasnt-posted">Log something your bank hasn't posted</h2>
-<p>Untick <strong>Cleared</strong> when you log it. A clock marks it in <strong>Activity</strong>. Choose the clock once the bank posts it, or tick the entry when you check the balance.</p>
-<p>A transfer starts the same on both accounts. After that you can clear each side on its own, because two banks rarely post on the same day.</p>
+<p>Untick <strong>Cleared</strong> when logging. A clock marks pending entries in <strong>Activity</strong>. Choose the clock once the bank posts it, or tick it during <strong>Check balance</strong>.</p>
+<p>Both sides of a transfer start with the same cleared state, then can be cleared separately.</p>
+<h2 id="change-several-at-once">Change several at once</h2>
+<p>In <strong>Activity</strong>, tick the entries, then choose <strong>Category</strong>, <strong>Tag</strong> or <strong>Mark cleared</strong>. Choose <strong>More…</strong> to mark pending, change the payee, move accounts or delete them. Transfers cannot be ticked; open one to edit it.</p>
+<p><strong>Select all … matching</strong> also includes entries off screen, for changing tags only. Any bulk edit can be undone in <strong>History</strong>.</p>
+<h2 id="when-someone-else-changed-the-same-entry">When someone else changed the same entry</h2>
+<p>If someone edits the same entry or <strong>Plan</strong> amount while you do, Worthnook shows what they changed. Choose <strong>Use that change</strong> to keep theirs, or <strong>Save mine</strong> to overwrite it.</p>
         </article>
         <p class="after"><a href="/docs/accounts/">Next: Accounts</a><a href="/docs/log.md">This page as Markdown</a></p>
       </main>
