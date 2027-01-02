@@ -10,7 +10,9 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 
 | Logo | File | From | Licence |
 | --- | --- | --- | --- |
+| 1Password | `1password.webp` | <https://apps.apple.com/in/app/1password-password-manager/id1511601750> | Trademark (store app icon) |
 | 5paisa | `5paisa.webp` | <https://apps.apple.com/in/app/5paisa-share-market-mf-ipo/id1156366609> | Trademark (store app icon) |
+| 7-Eleven | `7eleven.webp` | <https://play.google.com/store/apps/details?id=com.rtasg.seveneleven> | Trademark (store app icon) |
 | abCoffee | `abcoffee.webp` | <https://abcoffee.in/> | Trademark (official site) |
 | AbhiBus | `abhibus.webp` | <https://apps.apple.com/in/app/abhibus-bus-ticket-booking-app/id778605614> | Trademark (store app icon) |
 | ACKO | `acko.webp` | <https://play.google.com/store/apps/details?id=com.acko.android&gl=in> | Trademark (official app store icon) |
@@ -33,6 +35,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Akshayakalpa | `akshayakalpa.webp` | <https://apps.apple.com/in/app/akshayakalpa-organic-milk/id1490258061> | official app icon; Trademark |
 | Amazon | `amazon.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/33/1d/11/331d11fe-c5b5-2508-dd39-5e1dd1254ad0/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/256x256bb.jpg> | Trademark |
 | Amazon Kindle | `kindle.webp` | <https://play.google.com/store/apps/details?id=com.amazon.kindle> | Trademark (app store icon) |
+| Amazon Now | `amazonnow.webp` | <https://www.aboutamazon.in/news/retail/amazon-now-india-ultra-fast-delivery> | Trademark (official site) |
 | Amazon Pay | `amazonpay.webp` | <https://play.google.com/store/apps/details?id=in.amazon.mShop.android.shopping> | Trademark |
 | Amazon Prime Video | `primevideo.webp` | <https://play.google.com/store/apps/details?id=com.amazon.avod.thirdpartyclient> | Trademark (app store icon) |
 | American Express | `amex.webp` | <https://commons.wikimedia.org/wiki/File:American_Express_logo_(2018).svg> | Commons file page; trademark |
@@ -45,15 +48,22 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Apollo Pharmacy | `apollo247.webp` | <https://apps.apple.com/in/app/apollo-247-health-medicine/id1496740273> | Trademark (official app store icon) |
 | Apple | `apple.webp` | <https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/apple.svg> | Simple Icons file is CC0; mark remains a trademark |
 | Apple Music | `applemusic.webp` | <https://play.google.com/store/apps/details?id=com.apple.android.music> | Trademark (app store icon) |
+| Apple Store | `applestore.webp` | <https://www.apple.com/> | Trademark (official site) |
 | APSPDCL | `apspdcl.webp` | <https://play.google.com/store/apps/details?id=com.apspdcl.consumerapp> | Trademark (app store icon) |
 | APSRTC | `apsrtc.webp` | <https://apps.apple.com/in/app/apsrtc/id1343198011> | Trademark (store app icon) |
+| ArteVenue | `artevenue.webp` | <https://artevenue.com/> | Trademark (official site) |
+| Asian Paints | `asianpaints.webp` | <https://play.google.com/store/apps/details?id=com.asianpaints.dbu.digital.colourwithasianpaints> | Trademark (store app icon) |
 | ASICS | `asics.webp` | <https://apps.apple.com/in/app/asics-india/id6778295821> | Trademark (store app icon) |
 | Ather | `ather.webp` | <https://apps.apple.com/in/app/ather/id1356688285> | Trademark (store app icon) |
+| Atomberg | `atomberg.webp` | <https://apps.apple.com/in/app/atomberg-home/id1608682336> | Trademark (store app icon) |
 | AU Small Finance Bank | `au.webp` | <https://play.google.com/store/apps/details?id=com.ausmallfinancebank.amb> | Trademark |
 | Audible | `audible.webp` | <https://play.google.com/store/apps/details?id=com.audible.application> | Trademark (app store icon) |
+| AWS | `aws.webp` | <https://aws.amazon.com/> | Trademark (official site) |
 | Axis Bank | `axis.webp` | <https://cdn.simpleicons.org/axisbank> | Simple Icons (CC0 file); trademark |
 | Axis Max Life | `axis-max-life.webp` | <https://play.google.com/store/apps/details?id=com.maxlifeinsurance.www.twa&gl=in> | Trademark (official app store icon) |
 | Axis Mutual Fund | `axismf.webp` | <https://play.google.com/store/apps/details?id=com.axismf.investorapp&gl=in> | Trademark (official app store icon) |
+| Bacha Coffee | `bachacoffee.webp` | <https://bachacoffee.com/> | Trademark (official site) |
+| Backblaze | `backblaze.webp` | <https://apps.apple.com/in/app/backblaze/id628638330> | Trademark (store app icon) |
 | Bajaj Finance | `bajaj.webp` | <https://play.google.com/store/apps/details?id=org.altruist.BajajExperia> | Trademark |
 | Bajaj General Insurance | `bajaj-general.webp` | <https://play.google.com/store/apps/details?id=com.ba.cp.controller&gl=in> | Trademark (official app store icon) |
 | Bajaj Life Insurance | `bajaj-life.webp` | <https://www.bajajlifeinsurance.com/> | Trademark (official site) |
@@ -64,6 +74,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Barista | `barista.webp` | <https://www.barista.co.in/themes/custom/barista/favicon.ico> | official site icon; Trademark |
 | Baskin Robbins | `baskinrobbins.webp` | <https://baskinrobbinsindia.com/> | Trademark (official site) |
 | Bata | `bata.webp` | <https://apps.apple.com/in/app/bata-shoes-and-apparel/id6741682700> | Trademark (store app icon) |
+| Bath & Body Works | `bathandbodyworks.webp` | <https://apps.apple.com/in/app/bath-body-works-india/id6751232631> | Trademark (store app icon) |
 | Behrouz Biryani | `behrouz.webp` | <https://play.google.com/store/apps/details?id=com.behrouzbiryani> | official app icon; Trademark |
 | BESCOM | `bescom.webp` | <https://play.google.com/store/apps/details?id=com.bescom.consumerengagementmasters> | Trademark (app store icon) |
 | Bewakoof | `bewakoof.webp` | <https://play-lh.googleusercontent.com/OgWbt52_cPnWEgEV-v0m5BXmSTmIR3sHGNasEfpdHiKNbMAqGknnDGe2BuRzpPYLh0SFPuh85ouwPggkAIEF-w=s256> | Trademark |
@@ -109,6 +120,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | City Union Bank | `cub.webp` | <https://play.google.com/store/apps/details?id=com.cub.plus.gui> | Trademark |
 | Claude | `claude.webp` | <https://play.google.com/store/apps/details?id=com.anthropic.claude> | Trademark (app store icon) |
 | Cleartrip | `cleartrip.webp` | <https://play.google.com/store/apps/details?id=com.cleartrip.android&hl=en&gl=IN> | Trademark (store app icon) |
+| Cloudflare | `cloudflare.webp` | <https://cloudflare.com/> | Trademark (official site) |
 | Columbia Sportswear | `columbia.webp` | <https://commons.wikimedia.org/wiki/File:Columbia_Sportswear_Co_logo.svg> | Public domain; mark remains a trademark |
 | ConfirmTkt | `confirmtkt.webp` | <https://apps.apple.com/in/app/confirmtkt-train-booking-app/id1037974704> | Trademark (store app icon) |
 | Corner House Ice Creams | `cornerhouse.webp` | <https://cornerhouseicecreams.com/> | Trademark (official site) |
@@ -121,10 +133,13 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | CSB Bank | `csb.webp` | <https://play.google.com/store/apps/details?id=com.csbbank.csbmobile> | Trademark |
 | CSPDCL | `cspdcl.webp` | <https://play.google.com/store/apps/details?id=com.cspdcl.cspdcl_consumer> | Trademark (app store icon) |
 | Cult.fit | `cultfit.webp` | <https://play.google.com/store/apps/details?id=fit.cure.android&gl=in> | Trademark (official app store icon) |
+| Cursor | `cursor.webp` | <https://cursor.com/> | Trademark (official site) |
 | d2h | `d2h.webp` | <https://play.google.com/store/apps/details?id=com.sd2labs.infinity> | Trademark (app store icon) |
+| DaMENSCH | `damensch.webp` | <https://apps.apple.com/in/app/damensch/id1663216493> | Trademark (store app icon) |
 | DBS Bank India | `dbs.webp` | <https://play.google.com/store/apps/details?id=com.dbs.in.digitalbank> | Trademark |
 | DCB Bank | `dcb.webp` | <https://play.google.com/store/apps/details?id=com.dcb> | Trademark |
 | Decathlon | `decathlon.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0e/b5/3e/0eb53ebf-0dd9-fcd1-07f2-e7ea1c935a3d/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/256x256bb.jpg> | Trademark |
+| DeepSeek | `deepseek.webp` | <https://apps.apple.com/in/app/deepseek-ai-assistant/id6737597349> | Trademark (store app icon) |
 | Delhi Jal Board | `djb.webp` | <https://play.google.com/store/apps/details?id=gov.delhijalboard.djb> | Trademark (app store icon) |
 | Delhi Metro | `dmrc.webp` | <https://apps.apple.com/in/app/delhi-metro-sarthi-app/id691105308> | Trademark (store app icon) |
 | Delhivery | `delhivery.webp` | <https://play.google.com/store/apps/details?id=com.delhiveryConsigneeApp&gl=in> | Trademark (official app store icon) |
@@ -134,6 +149,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | DHBVN | `dhbvn.webp` | <https://apps.apple.com/in/app/dhbvn-samadhan/id6505096199> | Trademark (store app icon) |
 | DigiLocker | `digilocker.webp` | <https://apps.apple.com/in/app/digilocker/id1320618078> | Trademark (store app icon) |
 | Digit Insurance | `digit.webp` | <https://play.google.com/store/apps/details?id=com.godigit.digit&gl=in> | Trademark (official app store icon) |
+| DigitalOcean | `digitalocean.webp` | <https://digitalocean.com/> | Trademark (official site) |
 | Discord | `discord.webp` | <https://play.google.com/store/apps/details?id=com.discord> | Trademark (app store icon) |
 | Dish TV | `dishtv.webp` | <https://play.google.com/store/apps/details?id=in.dishtv.subscriber> | Trademark (app store icon) |
 | District by Zomato | `district.webp` | <https://play.google.com/store/apps/details?id=com.application.zomato.district> | Trademark (app store icon) |
@@ -143,45 +159,65 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Dream11 | `dream11.webp` | <https://play.google.com/store/apps/details?id=com.dream11.fantasy.cricket.football.kabaddi> | Trademark (app store icon) |
 | Dropbox | `dropbox.webp` | <https://play.google.com/store/apps/details?id=com.dropbox.android> | Trademark (app store icon) |
 | DTDC | `dtdc.webp` | <https://play.google.com/store/apps/details?id=com.ship.ebooking&gl=in> | Trademark (official app store icon) |
+| Dufry | `dufry.webp` | <https://dufry.com/> | Trademark (official site) |
 | Dunkin' | `dunkin.webp` | <https://commons.wikimedia.org/wiki/File:Dunkin%27_logo.svg> | Public domain; mark remains a trademark |
+| Dyson | `dyson.webp` | <https://apps.apple.com/in/app/mydyson/id993135524> | Trademark (store app icon) |
 | EaseMyTrip | `easemytrip.webp` | <https://apps.apple.com/in/app/easemytrip-flight-hotel-bus/id1053030595> | Trademark (store app icon) |
 | EatSure | `eatsure.webp` | <https://apps.apple.com/in/app/eatsure-food-delivery/id808796222> | official app icon; Trademark |
+| ElevenLabs | `elevenlabs.webp` | <https://apps.apple.com/in/app/elevenlabs-ai-voice-generator/id6743162587> | Trademark (store app icon) |
+| Ember Cookware | `ember.webp` | <https://www.embercookware.com/> | Trademark (official site) |
 | Emirates | `emirates.webp` | <https://apps.apple.com/in/app/emirates/id935307149> | Trademark (store app icon) |
 | Empire Restaurant | `empire.webp` | <https://cdn.uengage.io/brand_logo/logo-54574-1766649141_192.png> | official site icon; Trademark |
 | Enrich Salon | `enrich.webp` | <https://play.google.com/store/apps/details?id=com.enrich.salonapp&gl=in> | Trademark (official app store icon) |
 | EPFO | `epfo.webp` | <https://www.epfo.gov.in/> | Trademark (official site) |
 | Equitas Small Finance Bank | `equitas.webp` | <https://play.google.com/store/apps/details?id=com.equitas.elevate> | Trademark |
 | ESAF Small Finance Bank | `esaf.webp` | <https://play.google.com/store/apps/details?id=com.esafbank.rmb> | Trademark |
+| Estre | `estre.webp` | <https://estre.in/> | Trademark (official site) |
 | ET Money | `etmoney.webp` | <https://play.google.com/store/apps/details?id=com.smartspends&gl=in> | Trademark (official app store icon) |
 | Etihad | `etihad.webp` | <https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/etihadairways.svg> | Simple Icons file is CC0; trademark remains |
+| Etsy | `etsy.webp` | <https://apps.apple.com/in/app/etsy-shop-home-style-more/id477128284> | Trademark (store app icon) |
+| Eureka Forbes | `eurekaforbes.webp` | <https://apps.apple.com/in/app/eureka-forbes-aquaguard/id1463742085> | Trademark (store app icon) |
 | Excitel | `excitel.webp` | <https://play.google.com/store/apps/details?id=com.scaleforce.mobile.myexcitel> | Trademark (app store icon) |
 | Faasos | `faasos.webp` | <https://play.google.com/store/apps/details?id=com.faasos> | official app icon; Trademark |
 | FabHotels | `fabhotels.webp` | <https://apps.apple.com/in/app/fabhotels-hotel-booking-app/id1434875063> | Trademark (store app icon) |
 | Fabindia | `fabindia.webp` | <https://play-lh.googleusercontent.com/iHtyFn_vmIaUUWWjfhcbOrJFXHm1Jm_bNlJp5RndSSU0ER3C6hO6BAaOgrevzLKU93RmrlKLpZRrHlAU8BwKJw=s256> | Trademark |
+| fal | `fal.webp` | <https://fal.ai/> | Trademark (official site) |
 | FamApp | `fampay.webp` | <https://play.google.com/store/apps/details?id=com.fampay.in> | Trademark |
 | FASTag | `nhai-fastag.webp` | <https://apps.apple.com/in/app/rajmargyatra/id6449488412> | Trademark (store app icon) |
+| Fastmail | `fastmail.webp` | <https://fastmail.com/> | Trademark (official site) |
 | Federal Bank | `federal.webp` | <https://apps.apple.com/in/app/fedmobile/id1027354100?uo=4> | Trademark |
 | Fi Money | `fi.webp` | <https://fi.money/> | Trademark (official site) |
+| Figma | `figma.webp` | <https://apps.apple.com/in/app/figma/id1152747299> | Trademark (store app icon) |
 | Fino Payments Bank | `fino.webp` | <https://play.google.com/store/apps/details?id=com.finopaymentbank.mobile> | Trademark |
+| Fireworks AI | `fireworksai.webp` | <https://fireworks.ai/> | Trademark (official site) |
 | FirstCry | `firstcry.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/11/f9/06/11f90692-2315-6065-36df-0e796ea2a7b1/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/256x256bb.jpg> | Trademark |
 | FITPASS | `fitpass.webp` | <https://apps.apple.com/in/app/fitpass-fitness-wellness/id1049745078> | Trademark (official app store icon) |
+| FITTR | `fittr.webp` | <https://apps.apple.com/in/app/fittr-health-fitness-app/id1332568703> | Trademark (store app icon) |
 | Flipkart | `flipkart.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/3e/a4/7c/3ea47cae-83d1-b76c-5d9c-8c7c7dffe757/AppIcon-fk-0-0-1x_U007epad-0-1-0-85-220.png/256x256bb.jpg> | Trademark |
 | FlixBus | `flixbus.webp` | <https://apps.apple.com/in/app/flixbus-book-coach-tickets/id778437357> | Trademark (store app icon) |
+| FNP | `fnp.webp` | <https://fnp.com/> | Trademark (official site) |
 | Fortis | `fortis.webp` | <https://apps.apple.com/in/app/myfortis/id1071244232> | Trademark (official app store icon) |
+| Franke | `franke.webp` | <https://franke.com/> | Trademark (official site) |
 | Free Fire | `freefire.webp` | <https://play.google.com/store/apps/details?id=com.dts.freefiremax> | Trademark (app store icon) |
 | Freecharge | `freecharge.webp` | <https://play.google.com/store/apps/details?id=com.freecharge.android> | Trademark |
 | FreshToHome | `freshtohome.webp` | <https://play.google.com/store/apps/details?id=com.freshtohome> | official app icon; Trademark |
+| Frido | `frido.webp` | <https://myfrido.com/> | Trademark (official site) |
 | Gaana | `gaana.webp` | <https://play.google.com/store/apps/details?id=com.gaana> | Trademark (app store icon) |
 | GitHub | `github.webp` | <https://play.google.com/store/apps/details?id=com.github.android> | Trademark (app store icon) |
 | GIVA | `giva.webp` | <https://play-lh.googleusercontent.com/k1kQnFMovhKKdzdd9K4Cmneqj5XooYIavFuDOTwvd_ngjCeJtnAmndm7BDzyPCjWIyDjan4Hl8gRVL4qyXhEfQ=s256> | Trademark |
 | GiveIndia | `giveindia.webp` | <https://giveindia.org/> | Trademark (official site) |
+| GoDaddy | `godaddy.webp` | <https://apps.apple.com/in/app/godaddy-websites-marketing/id535811906> | Trademark (store app icon) |
 | Goibibo | `goibibo.webp` | <https://play.google.com/store/apps/details?id=com.goibibo&hl=en&gl=IN> | Trademark (store app icon) |
 | GoMechanic | `gomechanic.webp` | <https://apps.apple.com/in/app/gomechanic-car-services-app/id1498891908> | Trademark (store app icon) |
 | Google | `google.webp` | <https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox> | Trademark (app store icon) |
+| Google Cloud | `googlecloud.webp` | <https://apps.apple.com/in/app/google-cloud/id1005120814> | Trademark (store app icon) |
 | Google Gemini | `gemini.webp` | <https://play.google.com/store/apps/details?id=com.google.android.apps.bard> | Trademark (app store icon) |
 | Google One | `googleone.webp` | <https://play.google.com/store/apps/details?id=com.google.android.apps.subscriptions.red> | Trademark (app store icon) |
 | Google Pay | `gpay.webp` | <https://play.google.com/store/apps/details?id=com.google.android.apps.nbu.paisa.user> | Trademark |
 | Google Play | `googleplay.webp` | <https://commons.wikimedia.org/wiki/File:Google_Play_2022_icon.svg> | Public domain; mark remains a trademark |
+| Google Store | `googlestore.webp` | <https://store.google.com/> | Trademark (official site) |
+| Grab | `grab.webp` | <https://grab.com/> | Trademark (official site) |
+| Groq | `groq.webp` | <https://groq.com/> | Trademark (official site) |
 | Groww | `groww.webp` | <https://play.google.com/store/apps/details?id=com.nextbillion.groww&gl=in> | Trademark (official app store icon) |
 | GST | `gst.webp` | <https://apps.apple.com/in/app/gstn-e-services/id6736352933> | Trademark (store app icon) |
 | GTPL | `gtpl.webp` | <https://play.google.com/store/apps/details?id=com.gtpl.gtpl> | Trademark (app store icon) |
@@ -197,18 +233,24 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | HDFC Life | `hdfc-life.webp` | <https://apps.apple.com/in/app/hdfc-life-insurance-app/id900441427> | Trademark (official app store icon) |
 | HDFC Mutual Fund | `hdfcmf.webp` | <https://play.google.com/store/apps/details?id=com.hdfcfund.investor&gl=in> | Trademark (official app store icon) |
 | HDFC Securities | `hdfcsky.webp` | <https://play.google.com/store/apps/details?id=com.cloudtradetech.sky&gl=in> | Trademark (official app store icon) |
+| Headphone Zone | `headphonezone.webp` | <https://www.headphonezone.in/> | Trademark (official site) |
 | Heads Up For Tails | `heads-up-for-tails.webp` | <https://play-lh.googleusercontent.com/tLIHS4DLHDsnXApOrtUpBYJyDY1S7VCJeK0sCdKSMDAnxYdG1SKq0EpGMBjrOyBt7p6H6oNiQ0k7ZJ49zT3EBVI=s256> | Trademark |
 | Healthify | `healthifyme.webp` | <https://apps.apple.com/in/app/healthify-ai-calorie-tracker/id943712366> | Trademark (official app store icon) |
 | Hero MotoCorp | `hero.webp` | <https://apps.apple.com/in/app/mcatalogue/id1242744179> | Trademark (store app icon) |
+| Hetzner | `hetzner.webp` | <https://hetzner.com/> | Trademark (official site) |
 | Hindustan Times | `hindustantimes.webp` | <https://play.google.com/store/apps/details?id=com.ht.news> | Trademark (app store icon) |
+| Hindware | `hindware.webp` | <https://play.google.com/store/apps/details?id=com.servitiumcrm.customer.hindware> | Trademark (store app icon) |
 | hoichoi | `hoichoi.webp` | <https://play.google.com/store/apps/details?id=com.viewlift.hoichoi> | Trademark (app store icon) |
 | Home Centre | `home-centre.webp` | <https://assets-cloud.landmarkshops.in/website_images/in/favicons/homecentre/180x180/appleTouchIcon.png> | Trademark |
 | Home Credit | `homecredit.webp` | <https://play.google.com/store/apps/details?id=com.portal.hcin&gl=in> | Trademark (official app store icon) |
 | Hopscotch | `hopscotch.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/75/d7/6c/75d76c58-ff65-daed-cb52-99cd9e5dc99e/AppIcon-0-0-1x_U007emarketing-0-7-0-sRGB-85-220.png/256x256bb.jpg> | Trademark |
 | HP Gas | `hpgas.webp` | <https://commons.wikimedia.org/wiki/File:Hindustan_Petroleum_logo.svg> | Commons: public domain; trademark |
+| HP Pay | `hppay.webp` | <https://apps.apple.com/in/app/hp-pay/id1343241227> | Trademark (store app icon) |
 | HP Petrol | `hp-petrol.webp` | <https://commons.wikimedia.org/wiki/File:Hindustan_Petroleum_logo.svg> | Commons: public domain (copyright); still a trademark |
 | HPSEBL | `hpsebl.webp` | <https://play.google.com/store/apps/details?id=com.phonegap.mhpsebseva> | Trademark (app store icon) |
 | HSBC India | `hsbc.webp` | <https://play.google.com/store/apps/details?id=in.hsbc.hsbcindia> | Trademark |
+| Hubtronics | `hubtronics.webp` | <https://hubtronics.in/> | Trademark (official site) |
+| Hugging Face | `huggingface.webp` | <https://huggingface.co/> | Trademark (official site) |
 | Hyderabad Metro | `hyderabad-metro.webp` | <https://apps.apple.com/in/app/tsavaari/id1315061836> | Trademark (store app icon) |
 | Hyderabad Water Board | `hmwssb.webp` | <https://play.google.com/store/apps/details?id=com.hyderabadwater.hmwssb> | Trademark (app store icon) |
 | Hyundai | `hyundai.webp` | <https://apps.apple.com/in/app/myhyundai-india/id6444684620> | Trademark (store app icon) |
@@ -275,6 +317,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Licious | `licious.webp` | <https://apps.apple.com/in/app/licious-chicken-fish-sizzl/id1052440342> | official app icon; Trademark |
 | Lifestyle | `lifestyle.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4e/4a/0c/4e4a0c76-1ccd-41b5-59fd-813259b56f22/LifestyleAppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/256x256bb.jpg> | Trademark |
 | LinkedIn Premium | `linkedin.webp` | <https://play.google.com/store/apps/details?id=com.linkedin.android> | Trademark (app store icon) |
+| Linode | `linode.webp` | <https://linode.com/> | Trademark (official site) |
 | LuLu | `lulu.webp` | <https://apps.apple.com/in/app/lulu-hypermarket/id6739010114> | Trademark (store app icon) |
 | Mad Over Donuts | `mod.webp` | <https://madoverdonuts.com/> | Trademark (official site) |
 | magicpin | `magicpin.webp` | <https://apps.apple.com/in/app/magicpin-food-fashion-delivery/id1171775851> | official app icon; Trademark |
@@ -282,25 +325,32 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Mahavitaran | `mahavitaran.webp` | <https://play.google.com/store/apps/details?id=com.msedcl.app> | Trademark (app store icon) |
 | MakeMyTrip | `makemytrip.webp` | <https://apps.apple.com/in/app/makemytrip-flight-hotel-bus/id530488359> | Trademark (store app icon) |
 | Malabar Gold & Diamonds | `malabar-gold.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/dd/79/28/dd79286f-0337-8fea-c394-0963e55aa5c6/AppIcon-1x_U007ephone-0-11-0-85-220-0.png/256x256bb.jpg> | Trademark |
+| Malaysia Airlines | `malaysiaairlines.webp` | <https://apps.apple.com/in/app/malaysia-airlines/id1220318722> | Trademark (store app icon) |
 | Mamaearth | `mamaearth.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ea/0b/2e/ea0b2e2a-3d72-806e-7f82-cd261b9c11a8/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg> | Trademark |
 | Manipal Hospitals | `manipal.webp` | <https://apps.apple.com/in/app/manipal-hospitals/id1524836456> | Trademark (official app store icon) |
+| Marina Bay Sands | `marinabaysands.webp` | <https://apps.apple.com/in/app/marina-bay-sands-singapore/id1483581447> | Trademark (store app icon) |
 | Marks & Spencer | `marks-and-spencer.webp` | <https://play-lh.googleusercontent.com/7VT-4Q9OO1LzdARiXV6I2JbtZMZYxKQu24MHhBoI9ForoQ2G2DfvI4Bgw6v0coLPFpVDbPTnqM2s_EM4aLi7fQI=s256> | Trademark |
 | Maruti Suzuki | `maruti-suzuki.webp` | <https://apps.apple.com/in/app/maruti-suzuki/id6692616543> | Trademark (store app icon) |
+| Material Depot | `materialdepot.webp` | <https://apps.apple.com/in/app/material-depot/id6749684646> | Trademark (store app icon) |
 | Max Fashion | `max-fashion.webp` | <https://play-lh.googleusercontent.com/DODm9W5v1drnmc7EVBFNBD2QH0Bs0XP4w11q29dLD2qyJ2ZpYXK_eJE6Gj30XxpMYwyQNEoK8Rm8fzklkbc=s256> | Trademark |
 | Max Healthcare | `max-healthcare.webp` | <https://apps.apple.com/in/app/max-myhealth/id965797580> | Trademark (official app store icon) |
 | McDonald's | `mcdonalds.webp` | <https://commons.wikimedia.org/wiki/File:McDonald%27s_Golden_Arches.svg> | Wikimedia Commons file; licence tag not checked; trademark |
+| Meatigo | `meatigo.webp` | <https://apps.apple.com/in/app/meatigo-gourmet-meat-delivered/id1441947928> | Trademark (store app icon) |
 | MedPlus | `medplus.webp` | <https://apps.apple.com/in/app/medplus-mart-online-pharmacy/id1070265254> | Trademark (official app store icon) |
 | Meesho | `meesho.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2a/55/21/2a55218e-12c2-5555-6a6c-925a36035da1/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/256x256bb.jpg> | Trademark |
 | Meghana Foods | `meghanafoods.webp` | <https://www.meghanafoods.in/> | Trademark (official site) |
 | Meru | `meru.webp` | <https://apps.apple.com/in/app/meru-cabs-local-and-outstation/id673009740> | Trademark (store app icon) |
+| Meta | `meta.webp` | <https://www.meta.com/> | Trademark (official site) |
 | Metro Cash & Carry | `metrocashcarry.webp` | <https://commons.wikimedia.org/wiki/File:Logo_METRO.svg> | Public domain; mark remains a trademark |
 | Metro Shoes | `metro-shoes.webp` | <https://www.metroshoes.com/> | Trademark (official site) |
 | Metropolis Labs | `metropolis.webp` | <https://apps.apple.com/in/app/metropolis-healthcare/id1609222176> | Trademark (official app store icon) |
 | Microsoft | `microsoft.webp` | <https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoft.svg> | Simple Icons file is CC0; mark remains a trademark |
+| Midjourney | `midjourney.webp` | <https://www.midjourney.com/> | Trademark (official site) |
 | Milaap | `milaap.webp` | <https://play.google.com/store/apps/details?id=org.milaap.app.android&gl=in> | Trademark (official app store icon) |
 | Milkbasket | `milkbasket.webp` | <https://apps.apple.com/in/app/milkbasket-grocery-delivery/id1088165798> | official app icon; Trademark |
 | Miniso | `miniso.webp` | <https://www.minisoindia.com/wp-content/uploads/2021/01/cropped-MINISO-logo-1-page-002-1-180x180.png> | Trademark |
 | Mint | `mint.webp` | <https://play.google.com/store/apps/details?id=com.htmedia.mint> | Trademark (app store icon) |
+| Mistral AI | `mistral.webp` | <https://mistral.ai/> | Trademark (official site) |
 | MobiKwik | `mobikwik.webp` | <https://play.google.com/store/apps/details?id=com.mobikwik_new> | Trademark |
 | Moneyview | `moneyview.webp` | <https://play.google.com/store/apps/details?id=com.whizdm.moneyview.loans&gl=in> | Trademark (official app store icon) |
 | Monginis | `monginis.webp` | <https://www.monginis.net/> | Trademark (official site) |
@@ -309,16 +359,20 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | MPMKVVCL | `mpcz.webp` | <https://play.google.com/store/apps/details?id=com.mpmkvvcl.upay> | Trademark (app store icon) |
 | MSRTC | `msrtc.webp` | <https://apps.apple.com/in/app/msrtc-reservation-app/id6737218805> | Trademark (store app icon) |
 | Mumbai Metro | `mumbai-metro.webp` | <https://apps.apple.com/in/app/mumbai-one/id6478221525> | Trademark (store app icon) |
+| MuscleBlaze | `muscleblaze.webp` | <https://apps.apple.com/in/app/muscleblaze/id6446626402> | Trademark (store app icon) |
 | Muthoot Finance | `muthoot.webp` | <https://play.google.com/store/apps/details?id=com.muthootfinance.imuthoot&gl=in> | Trademark (official app store icon) |
 | MyGate | `mygate.webp` | <https://play.google.com/store/apps/details?id=com.mygate.user&gl=in> | Trademark (official app store icon) |
 | Myntra | `myntra.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ed/3e/a6/ed3ea684-79f7-ed81-aa7f-5c4e72437614/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/256x256bb.jpg> | Trademark |
+| Namecheap | `namecheap.webp` | <https://apps.apple.com/in/app/namecheap/id482604032> | Trademark (store app icon) |
 | Namma Metro | `namma-metro.webp` | <https://apps.apple.com/in/app/namma-metro-bmrcl-official-app/id6740857835> | Trademark (store app icon) |
 | Namma Yatri | `namma-yatri.webp` | <https://apps.apple.com/in/app/namma-yatri-ride-booking-app/id1637429831> | Trademark (store app icon) |
+| Nandu's | `nandus.webp` | <https://apps.apple.com/us/app/nandus-fresh-healthy-meat/id1271411991> | Trademark (store app icon) |
 | Narayana Health | `narayana.webp` | <https://apps.apple.com/in/app/nh-care-consult-a-doctor/id1527084992> | Trademark (official app store icon) |
 | Nature's Basket | `naturesbasket.webp` | <https://apps.apple.com/in/app/natures-basket/id1013402486> | official app icon; Trademark |
 | Navi | `navi.webp` | <https://play.google.com/store/apps/details?id=com.naviapp&gl=in> | Trademark (official app store icon) |
 | Nayara Energy | `nayara.webp` | <https://commons.wikimedia.org/wiki/File:Logo_Nayara_Energy.jpg> | CC BY-SA 4.0 by Kartikkinikar; mark remains a trademark |
 | Netflix | `netflix.webp` | <https://play.google.com/store/apps/details?id=com.netflix.mediaclient> | Trademark (app store icon) |
+| Netlify | `netlify.webp` | <https://netlify.com/> | Trademark (official site) |
 | Netmeds | `netmeds.webp` | <https://apps.apple.com/in/app/netmeds-india-ki-pharmacy/id1011070011> | Trademark (official app store icon) |
 | NEWME | `newme.webp` | <https://newme.asia/apple-touch-icon.png> | Trademark |
 | Nike | `nike.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fe/e5/6e/fee56eb0-c442-deae-29c4-8cfbf230fbe2/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/256x256bb.jpg> | Trademark |
@@ -339,11 +393,15 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | OLX | `olx.webp` | <https://play-lh.googleusercontent.com/chOBSRYonyZ0sm0kiZVNuOdx8R7Tf0cDRRvZqPJcd6UTD4CiIpfbslxXEkSMlJ6IZJKNRh08BvYtTnULoeBexA=s256> | Trademark |
 | OneCard | `onecard.webp` | <https://play.google.com/store/apps/details?id=com.creditcard.onecard> | Trademark |
 | OnePlus | `oneplus.webp` | <https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/oneplus.svg> | CC0 icon file (Simple Icons); trademark |
+| OpenCode | `opencode.webp` | <https://opencode.ai/> | Trademark (official site) |
+| OpenRouter | `openrouter.webp` | <https://openrouter.ai/> | Trademark (official site) |
 | Oven Story | `ovenstory.webp` | <https://play.google.com/store/apps/details?id=in.ovenstory> | official app icon; Trademark |
 | Ownly | `ownly.webp` | <https://apps.apple.com/in/app/ownly-food-delivery-app/id6747476494> | official app icon; Trademark |
 | OYO | `oyo.webp` | <https://assets.oyoroomscdn.com/pwa/icons/oyo-logo-152x152.jpg> | Trademark |
+| Paddle | `paddle.webp` | <https://paddle.com/> | Trademark (official site) |
 | Pantaloons | `pantaloons.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/1c/f9/c81cf967-d1cc-d503-9cad-68b072bafc0a/AppIcon-0-0-1x_U007ephone-0-11-0-85-220.png/256x256bb.jpg> | Trademark |
 | Paradise Biryani | `paradise.webp` | <https://play.google.com/store/apps/details?id=com.onechanneladmin.paradise> | official app icon; Trademark |
+| Paris Baguette | `parisbaguette.webp` | <https://parisbaguette.com/> | Trademark (official site) |
 | Parivahan | `parivahan.webp` | <https://apps.apple.com/in/app/nextgen-mparivahan/id1450914131> | Trademark (store app icon) |
 | Park+ | `parkplus.webp` | <https://apps.apple.com/in/app/park-fastag-challan-app/id1244749178> | Trademark (store app icon) |
 | Passport Seva | `passport.webp` | <https://apps.apple.com/in/app/passport-seva-app/id6479501019> | Trademark (store app icon) |
@@ -355,6 +413,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Perplexity | `perplexity.webp` | <https://play.google.com/store/apps/details?id=ai.perplexity.app.android> | Trademark (app store icon) |
 | PGVCL | `pgvcl.webp` | <https://play.google.com/store/apps/details?id=consumerapp.bsmart.bcits.PGVCLcis> | Trademark (app store icon) |
 | PharmEasy | `pharmeasy.webp` | <https://apps.apple.com/in/app/pharmeasy-healthcare-app/id982432643> | Trademark (official app store icon) |
+| Philips | `philips.webp` | <https://philips.co.in/> | Trademark (official site) |
 | PhonePe | `phonepe.webp` | <https://play.google.com/store/apps/details?id=com.phonepe.app> | Trademark |
 | Physics Wallah | `physicswallah.webp` | <https://play.google.com/store/apps/details?id=xyz.penpencil.physicswala&gl=in> | Trademark (official app store icon) |
 | Pizza Hut | `pizzahut.webp` | <https://play.google.com/store/apps/details?id=com.phdv.universal> | official app icon; Trademark |
@@ -362,12 +421,16 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Plum | `plum.webp` | <https://play-lh.googleusercontent.com/HfL4Hj3XOIDP2mWF7RtbaIkIRAL7E6pTgL1m3LjAm6AGDqyfNd6hOnN4XtGXsfubVQPO-bUvjDrKJVeqQidIKQo=s256> | Trademark |
 | PM CARES Fund | `pmcares.webp` | <https://www.pmcares.gov.in/en/> | Trademark (official site) |
 | Pocket FM | `pocketfm.webp` | <https://play.google.com/store/apps/details?id=com.radio.pocketfm> | Trademark (app store icon) |
+| Polar Bear | `polarbear.webp` | <https://polarbear.co.in/> | Trademark (official site) |
 | Policybazaar | `policybazaar.webp` | <https://play.google.com/store/apps/details?id=com.policybazaar&gl=in> | Trademark (official app store icon) |
 | Popeyes | `popeyes.webp` | <https://commons.wikimedia.org/wiki/File:Logo_of_Popeyes_Louisiana_Kitchen.svg> | Public domain; mark remains a trademark |
+| Porkbun | `porkbun.webp` | <https://porkbun.com/> | Trademark (official site) |
 | Porter | `porter.webp` | <https://play.google.com/store/apps/details?id=com.theporter.android.customerapp&gl=in> | Trademark (official app store icon) |
 | PPFAS Mutual Fund | `ppfas.webp` | <https://play.google.com/store/apps/details?id=com.mobile.ppfas&gl=in> | Trademark (official app store icon) |
 | Practo | `practo.webp` | <https://apps.apple.com/in/app/practo-doctor-appointment-app/id953772015> | Trademark (official app store icon) |
+| Priority Pass | `prioritypass.webp` | <https://apps.apple.com/in/app/priority-pass/id406878019> | Trademark (store app icon) |
 | Pronto | `pronto.webp` | <https://play.google.com/store/apps/details?id=com.company.pronto&gl=in> | Trademark (official app store icon) |
+| Proton | `proton.webp` | <https://proton.me/> | Trademark (official site) |
 | PSPCL | `pspcl.webp` | <https://play.google.com/store/apps/details?id=in.pspcl.distribution.cs> | Trademark (app store icon) |
 | Puma | `puma.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/84/b6/ab/84b6ab50-4d02-5ca1-c0cb-ac711d5aa2cf/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/256x256bb.jpg> | Trademark |
 | Punjab & Sind Bank | `psb.webp` | <https://apps.apple.com/in/app/psb-unic/id1597657276?uo=4> | Trademark |
@@ -375,19 +438,25 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Purplle | `purplle.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2b/1b/a7/2b1ba7ed-f5fb-4630-b937-b5cb8b7b0727/AppIcon-0-0-1x_U007emarketing-0-9-0-sRGB-85-220.png/256x256bb.jpg> | Trademark |
 | PVR INOX | `pvrinox.webp` | <https://play.google.com/store/apps/details?id=com.net.pvr> | Trademark (app store icon) |
 | Qatar Airways | `qatar-airways.webp` | <https://apps.apple.com/in/app/qatar-airways/id581264644> | Trademark (store app icon) |
+| Qubo | `qubo.webp` | <https://apps.apple.com/in/app/qubo/id1438634467> | Trademark (store app icon) |
 | Quick Ride | `quickride.webp` | <https://apps.apple.com/in/app/quick-ride-carpool-bike-cab/id1071794769> | Trademark (store app icon) |
 | RailOne | `railone.webp` | <https://apps.apple.com/in/app/railone/id6473384334> | Trademark (store app icon) |
 | RailYatri | `railyatri.webp` | <https://apps.apple.com/in/app/train-ticket-app-railyatri/id1052177547> | Trademark (store app icon) |
 | Rapido | `rapido.webp` | <https://apps.apple.com/in/app/rapido-bike-taxi-auto-cabs/id1198464606> | Trademark (store app icon) |
 | Ratnadeep | `ratnadeep.webp` | <https://ratnadeepretail.com/> | Trademark (official site) |
+| Razorpay | `razorpay.webp` | <https://apps.apple.com/in/app/razorpay-accept-payments-now/id1497250144> | Trademark (store app icon) |
 | RBL Bank | `rbl.webp` | <https://apps.apple.com/in/app/rbl-mybank/id916461662?uo=4> | Trademark |
 | redBus | `redbus.webp` | <https://apps.apple.com/in/app/redbus-bus-train-booking-app/id733712604> | Trademark (store app icon) |
 | Reliance Digital | `reliance-digital.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ee/2e/45/ee2e45c9-1258-6e90-8616-7e311acce694/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/256x256bb.jpg> | Trademark |
 | Reliance Fresh | `reliancefresh.webp` | <https://relianceretail.com/reliance-fresh.html> | Trademark (official site) |
+| Reliance Retail | `relianceretail.webp` | <https://relianceretail.com/> | Trademark (official site) |
 | Reliance Trends | `reliance-trends.webp` | <https://commons.wikimedia.org/wiki/File:Reliance_Trends_logo.jpg> | Public domain; mark remains a trademark |
+| RentoMojo | `rentomojo.webp` | <https://apps.apple.com/in/app/rentomojo-furniture-on-rent/id1404801676> | Trademark (store app icon) |
+| Replicate | `replicate.webp` | <https://replicate.com/> | Trademark (official site) |
 | Revv | `revv.webp` | <https://apps.apple.com/in/app/revv-self-drive-car-rental/id1021594400> | Trademark (store app icon) |
 | Royal Brothers | `royal-brothers.webp` | <https://apps.apple.com/in/app/royal-brothers-bike-rentals/id1405554590> | Trademark (store app icon) |
 | Sagar Ratna | `sagarratna.webp` | <https://www.sagarratna.com/wp-content/uploads/2025/05/cropped-sagarrtnaleafimg-180x180.webp> | official site icon; Trademark |
+| Saily | `saily.webp` | <https://apps.apple.com/in/app/saily-esim-data-for-travel/id6475045151> | Trademark (store app icon) |
 | Samsung | `samsung.webp` | <https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/samsung.svg> | CC0 icon file (Simple Icons); trademark |
 | Sangeetha Veg | `sangeetha.webp` | <https://static.wixstatic.com/media/a94a23_87d2f1fe243643f79e3b03c760ab5075%7Emv2.jpg/v1/fill/w_180%2Ch_180%2Clg_1%2Cusm_0.66_1.00_0.01/a94a23_87d2f1fe243643f79e3b03c760ab5075%7Emv2.jpg> | official site icon; Trademark |
 | Saravanaa Bhavan | `saravanabhavan.webp` | <https://saravanabhavan.com/assets/images/favicon/favicon-32x32.svg> | official site icon; Trademark |
@@ -398,7 +467,9 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | SBI Mutual Fund | `sbimf.webp` | <https://play.google.com/store/apps/details?id=com.sbi.mf&gl=in> | Trademark (official app store icon) |
 | Scapia | `scapia.webp` | <https://play.google.com/store/apps/details?id=cards.scapia.android> | Trademark |
 | Sephora | `sephora.webp` | <https://play-lh.googleusercontent.com/TGkrZ_TcK0snVID4pepJomDt0V0d2dmcVKOJElP9WxzdDosEBN8fiwvwNYpFD3kJ5NDsLUjoh81ZxUB3qViE=s256> | Trademark |
+| Setapp | `setapp.webp` | <https://setapp.com/> | Trademark (official site) |
 | Shell | `shell.webp` | <https://apps.apple.com/in/app/shell-asia/id1539429518> | Trademark (store app icon) |
+| Shoffr | `shoffr.webp` | <https://apps.apple.com/in/app/shoffr/id6754987027> | Trademark (store app icon) |
 | Shoppers Stop | `shoppers-stop.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c1/8e/93/c18e93f6-b0c5-9b0e-a108-70f49ed8a0a8/AppIcon-prod-0-0-1x_U007emarketing-0-11-0-85-220.png/256x256bb.jpg> | Trademark |
 | Shopsy | `shopsy.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/db/84/d3/db84d38d-1a7a-3d95-1be1-bae8422315ad/AppIcon-0-0-1x_U007emarketing-0-11-0-0-85-220.png/256x256bb.jpg> | Trademark |
 | Shree Saibaba Sansthan Shirdi | `shirdi.webp` | <https://apps.apple.com/in/app/shree-saibaba-sansthan-shirdi/id6740313572> | Trademark (store app icon) |
@@ -408,6 +479,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | SIXT | `sixt.webp` | <https://apps.apple.com/in/app/sixt-rent-share-ride-plus/id295079411> | Trademark (store app icon) |
 | Skechers | `skechers.webp` | <https://www.skechers.in/on/demandware.static/Sites-skechersin-Site/-/default/dwf7259a66/images/favicons/favicon-196x196.png> | Trademark |
 | Skyscanner | `skyscanner.webp` | <https://apps.apple.com/in/app/skyscanner-flights-travel/id415458524> | Trademark (store app icon) |
+| Slack | `slack.webp` | <https://apps.apple.com/in/app/slack/id618783545> | Trademark (store app icon) |
 | slice | `slice.webp` | <https://play.google.com/store/apps/details?id=indwin.c3.shareapp> | Trademark |
 | Smart Bazaar | `smartbazaar.webp` | <https://www.ril.com/news-media/resource-center/media-kit/reliance-retail> | Trademark (official site) |
 | Snabbit | `snabbit.webp` | <https://play.google.com/store/apps/details?id=com.snabbit.customer&gl=in> | Trademark (official app store icon) |
@@ -432,12 +504,14 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | SUGAR Cosmetics | `sugar.webp` | <https://play-lh.googleusercontent.com/ZeIwui4vHVfTJW1JK_PKHjGVsSPfqE7PPKPWWGyRiJFhO7xO8HHsaE-MdSbycbxRlvcv4FP_80-e5TfV_nzRfQ=s256> | Trademark |
 | Sun Direct | `sundirect.webp` | <https://play.google.com/store/apps/details?id=com.sundirect.sundth> | Trademark (app store icon) |
 | Sun NXT | `sunnxt.webp` | <https://play.google.com/store/apps/details?id=com.suntv.sunnxt> | Trademark (app store icon) |
+| Supabase | `supabase.webp` | <https://supabase.com/> | Trademark (official site) |
 | super.money | `supermoney.webp` | <https://play.google.com/store/apps/details?id=money.super.payments> | Trademark |
 | Supertails | `supertails.webp` | <https://play-lh.googleusercontent.com/-lRwG2heeeuhHtj-8XPIXrlEMgENqpG65CoCQLnG72DIAAdFkyS2U06iFpSm7rHJnfM631DEA1kLoCfpWNmDLA=s256> | Trademark |
 | Suryoday Small Finance Bank | `suryoday.webp` | <https://play.google.com/store/apps/details?id=com.suryoday.MB> | Trademark |
 | Swiggy | `swiggy.webp` | <https://apps.apple.com/in/app/swiggy-food-instamart-dineout/id989540920> | official app icon; Trademark |
 | Swish | `swish.webp` | <https://apps.apple.com/in/app/swish-10-min-food-delivery/id6504881715> | official app icon; Trademark |
 | Taco Bell | `tacobell.webp` | <https://play.google.com/store/apps/details?id=com.bhpl.tacobell> | official app icon; Trademark |
+| Tailscale | `tailscale.webp` | <https://apps.apple.com/in/app/tailscale/id1470499037> | Trademark (store app icon) |
 | Tamilnad Mercantile Bank | `tmb.webp` | <https://play.google.com/store/apps/details?id=com.tmb.mbank> | Trademark |
 | Tanishq | `tanishq.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ae/04/b0/ae04b014-649b-4fa0-601d-e308e16d9b89/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/256x256bb.jpg> | Trademark |
 | Tata 1mg | `1mg.webp` | <https://apps.apple.com/in/app/tata-1mg-healthcare-app/id554578419> | Trademark (official app store icon) |
@@ -448,6 +522,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Tata Play | `tataplay.webp` | <https://play.google.com/store/apps/details?id=com.ryzmedia.tatasky> | Trademark (app store icon) |
 | Tata Power | `tatapower.webp` | <https://commons.wikimedia.org/wiki/File:Tata_Power_Logo.svg> | Wikimedia Commons; licence not read; trademark |
 | Tata Power EZ Charge | `tata-power-ez.webp` | <https://apps.apple.com/in/app/tata-power-ez-charge/id1496350476> | Trademark (store app icon) |
+| Teabox | `teabox.webp` | <https://www.teabox.com/> | Trademark (official site) |
 | Telegram Premium | `telegram.webp` | <https://play.google.com/store/apps/details?id=org.telegram.messenger> | Trademark (app store icon) |
 | TenderCuts | `tendercuts.webp` | <https://play.google.com/store/apps/details?id=com.tendercuts.app> | official app icon; Trademark |
 | TGSPDCL | `tgspdcl.webp` | <https://play.google.com/store/apps/details?id=supply.power.tsspdcl> | Trademark (app store icon) |
@@ -457,6 +532,7 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | The Hindu | `thehindu.webp` | <https://play.google.com/store/apps/details?id=com.mobstac.thehindu> | Trademark (app store icon) |
 | The Indian Express | `indianexpress.webp` | <https://play.google.com/store/apps/details?id=com.indianexpress.android> | Trademark (app store icon) |
 | The Rameshwaram Cafe | `rameshwaram.webp` | <https://therameshwaramcafe.org/wp-content/uploads/2025/10/Rameshwaram-Cafe-Logo.svg> | official site icon; Trademark |
+| The Sleep Company | `sleepcompany.webp` | <https://play.google.com/store/apps/details?id=com.thesleepcompany> | Trademark (store app icon) |
 | The Souled Store | `souled-store.webp` | <https://play-lh.googleusercontent.com/d6nXlvDpWaYoZU4GaLsFUprNt6me9Q39o3Ve6xCLT_OVC5rb6YDe41mgW1enBOEHshCYi_5Op1itoaFHhbVGHw=s256> | Trademark |
 | The Times of India | `timesofindia.webp` | <https://play.google.com/store/apps/details?id=com.toi.reader.activities> | Trademark (app store icon) |
 | Theobroma | `theobroma.webp` | <https://play.google.com/store/apps/details?id=com.app.uengage.theobroma> | official app icon; Trademark |
@@ -470,17 +546,22 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Titan Eye+ | `titan-eye.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d7/a2/e6/d7a2e688-85ec-3cda-61f8-e7fc9d0f38c2/AppIcon-0-0-1x_U007ephone-0-11-0-sRGB-85-220.jpeg/256x256bb.jpg> | Trademark |
 | TNPDCL | `tneb.webp` | <https://play.google.com/store/apps/details?id=com.tneb.tangedco> | Trademark (app store icon) |
 | Toing | `toing.webp` | <https://apps.apple.com/in/app/toing-food-delivery/id6748918399> | official app icon; Trademark |
+| TorBox | `torbox.webp` | <https://torbox.app/> | Trademark (official site) |
 | Torrent Power | `torrent.webp` | <https://play.google.com/store/apps/details?id=connect.torrentpower> | Trademark (app store icon) |
 | Treebo | `treebo.webp` | <https://apps.apple.com/in/app/treebo-club-hotel-booking-app/id1281202038> | Trademark (store app icon) |
 | Trip.com | `tripcom.webp` | <https://play.google.com/store/apps/details?id=ctrip.english&hl=en&gl=IN> | Trademark (store app icon) |
 | Tripadvisor | `tripadvisor.webp` | <https://apps.apple.com/in/app/tripadvisor-plan-book-trips/id284876795> | Trademark (store app icon) |
 | Truecaller | `truecaller.webp` | <https://play.google.com/store/apps/details?id=com.truecaller> | Trademark (app store icon) |
 | Tumbledry | `tumbledry.webp` | <https://play.google.com/store/apps/details?id=com.quickdrycleaning.tumbledry&gl=in> | Trademark (official app store icon) |
+| Tupperware | `tupperware.webp` | <https://www.tupperware.com/> | Trademark (official site) |
+| Two Brothers Organic Farms | `twobrothers.webp` | <https://twobrothersindiashop.com/> | Trademark (official site) |
+| TypeSafe AI | `typesafe.webp` | <https://typesafe.ai/> | Trademark (official site) |
 | Uber | `uber.webp` | <https://play.google.com/store/apps/details?id=com.ubercab&hl=en&gl=IN> | Trademark (store app icon) |
 | UClean | `uclean.webp` | <https://play.google.com/store/apps/details?id=com.ucleanlaundry&gl=in> | Trademark (official app store icon) |
 | UCO Bank | `uco.webp` | <https://apps.apple.com/in/app/uco-mbanking-plus/id1484066925?uo=4> | Trademark |
 | Udemy | `udemy.webp` | <https://play.google.com/store/apps/details?id=com.udemy.android&gl=in> | Trademark (official app store icon) |
 | UGVCL | `ugvcl.webp` | <https://play.google.com/store/apps/details?id=com.ugvcl.app> | Trademark (app store icon) |
+| UIDAI | `uidai.webp` | <https://apps.apple.com/in/app/aadhaar/id6744029871> | Trademark (store app icon) |
 | Ujjivan Small Finance Bank | `ujjivan.webp` | <https://play.google.com/store/apps/details?id=com.ujjivanbank.mobilebankingApk> | Trademark |
 | UMANG | `umang.webp` | <https://apps.apple.com/in/app/umang/id1236448857> | Trademark (store app icon) |
 | Unacademy | `unacademy.webp` | <https://play.google.com/store/apps/details?id=com.unacademyapp&gl=in> | Trademark (official app store icon) |
@@ -494,10 +575,13 @@ A file marked CC0 comes from Simple Icons. "Trademark" means that the page it co
 | Urban Ladder | `urban-ladder.webp` | <https://play-lh.googleusercontent.com/TS_DXP-qEllUwkgvLs4k-kpMrw0t0qLeh0O1Z0JD2vatzXUCtf4j8CwPXI_gaDqGBrfflJF87fnzpMdrTWkTKw=s256> | Trademark |
 | Utkarsh Small Finance Bank | `utkarsh.webp` | <https://play.google.com/store/apps/details?id=com.utkarsh.mb> | Trademark |
 | Vedantu | `vedantu.webp` | <https://play.google.com/store/apps/details?id=com.vedantu.app&gl=in> | Trademark (official app store icon) |
+| Vercel | `vercel.webp` | <https://vercel.com/> | Trademark (official site) |
 | Vi | `vi.webp` | <https://play.google.com/store/apps/details?id=com.mventus.selfcare.activity> | Trademark (app store icon) |
 | Vijay Sales | `vijay-sales.webp` | <https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/01/79/0e/01790e12-8a80-adf1-881f-b5a3bd553a65/AppIcon-0-0-1x_U007epad-0-1-85-220.png/256x256bb.jpg> | Trademark |
+| Vinod Cookware | `vinodcookware.webp` | <https://vinodsteel.com/> | Trademark (official site) |
 | Vishal Mega Mart | `vishalmegamart.webp` | <https://apps.apple.com/in/app/vishal-mega-mart/id1574334151> | Trademark (store app icon) |
 | Wakefit | `wakefit.webp` | <https://play-lh.googleusercontent.com/5iaibTNmM8RR2SMKxhFkKs85dbUWjD2oGUYStpgdCGobOshM_Sp4_NtyUCqQ_8vB0bEE_n34ScjgA1lNqzXw=s256> | Trademark |
+| Watsons | `watsons.webp` | <https://apps.apple.com/in/app/watsons-sg-your-official-app/id449412168> | Trademark (store app icon) |
 | WBSEDCL | `wbsedcl.webp` | <https://play.google.com/store/apps/details?id=in.wbsedcl.sahayogi> | Trademark (app store icon) |
 | Westside | `westside.webp` | <https://play-lh.googleusercontent.com/b1DAAYZ7whB_ylZw0VLEV0UGHwbRUikEdP3MoyaUZHZKvS_MNEE4U80vC5AAmTECAwpiN1caeC6YGwYASkBvwQ=s256> | Trademark |
 | Winni | `winni.webp` | <https://play.google.com/store/apps/details?id=in.winni.app> | official app icon; Trademark |

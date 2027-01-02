@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.2] - 2027-01-02
+
+Updating from 0.18.1 changes nothing in the database.
+
+### Added
+
+- Amazon Now has its own logo and counts as groceries. Before, it was taken for Amazon and filed under shopping.
+- 83 more businesses with their logos, among them DigitalOcean, Cloudflare, OpenRouter, AWS, Vercel, Figma, Slack, DeepSeek, Dyson, Meatigo, Atomberg, Razorpay and Grab.
+
 ## [0.18.1] - 2027-01-02
 
 Updating from 0.18.0 changes nothing in the database.

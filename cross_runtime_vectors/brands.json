@@ -1,7 +1,7 @@
 {
   "about": "Which logo a name gets. The web app and the phone app both match names against server/src/merchants/brands.json, and must agree. null is no logo.",
   "payees": [
-    ["Swiggy", "swiggy"], ["SWIGGY LIMITED", "swiggy"], ["Bundl Technologies Pvt Ltd", "swiggy"], ["Swiggy Instamart", "instamart"],
+    ["Swiggy", "swiggy"], ["SWIGGY LIMITED", "swiggy"], ["Bundl Technologies Pvt Ltd", "swiggy"], ["Swiggy Instamart", "instamart"], ["amazon now", "amazonnow"], ["DigitalOcean", "digitalocean"], ["Amazon Web Services", "aws"], ["Google Cloud", "googlecloud"], ["fal", "fal"], ["Fal Foods", null], ["Razorpay Swiggy", "swiggy"], ["Apple Store", "applestore"], ["Apple", "apple"], ["7-Eleven", "7eleven"], ["Amazon", "amazon"],
     ["McDonald's Indiranagar", "mcdonalds"], ["McDonald’s", "mcdonalds"], ["Nature's Basket", "naturesbasket"], ["Café Coffee Day", "ccd"],
     ["Apollo Pharmacy Jayanagar", "apollo247"], ["Cult.fit", "cultfit"], ["Marks & Spencer", "marks-and-spencer"],
     ["State Bank of India", "sbi"], ["Bank of India", "boi"], ["HDFC ERGO", "hdfc-ergo"], ["HDFC Bank interest", "hdfc"],
