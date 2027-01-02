@@ -1,10 +1,12 @@
 # Connect an agent
 
-Claude Code, Codex and other agents can read your budget and, if you allow it, change it. If you have no server yet, [one prompt](self-hosting.md) installs it and connects your agent.
+Claude Code, Codex and other MCP agents can read your budget and, if you allow it, make changes. If you have no server yet, [one prompt](self-hosting.md) installs Worthnook and connects your agent.
 
-1. In **Settings**, open **Agents** and choose **Add agent**.
-2. Name it and choose its access. Start with **Read-only**.
-3. Choose **Create token**, then copy the command for your agent. The token is shown once.
+1. Open **Settings > Agents** and choose **Add agent**.
+2. Name it and pick its access (start with **Read-only**).
+3. Choose **Create token**, then copy the setup command for your agent. The token is shown once.
+
+> Never paste a token or password into chat.
 
 [![A purchase logged by an agent appears in Activity](https://worthnook.app/media/agent.webp)](https://worthnook.app/media/agent.mp4)
 
@@ -16,17 +18,16 @@ Claude Code, Codex and other agents can read your budget and, if you allow it, c
 | Move money and edit accounts | No | No | Yes |
 | Change logins, invite people or make tokens | No | No | No |
 
-Keep a review link private, because it contains the amounts. Nothing changes until you apply a plan.
+Keep review links private, because they contain amounts. Nothing changes until you apply a plan.
 
 ## Let an agent only add expenses
 
-**Add expenses** suits an agent you talk to on your phone. Give each person's agent its own access. Choose who it is for, the accounts it may use and the largest single expense.
+**Add expenses** fits an agent you message from your phone. Give each person's agent its own token, choosing who it acts for, which accounts it may use, and the largest single expense.
 
-It sees the names of those accounts, your spending categories and your tags. It cannot see balances or your other transactions. It can undo what it added in the last 7 days, and makes up to 30 tries a day.
-
-If an expense of the same amount is already there within a day, it has to ask you first. That also shows it that an amount was logged, and on which day.
-
-A purchase it added shows its name under **Details**. To take back all of them, choose **Undo everything it added** in **Settings**. Expenses somebody has changed since stay.
+- It sees only the names of those accounts, your spending categories and your tags (never balances or other transactions).
+- It can undo expenses it added in the last 7 days, and makes up to 30 tries a day.
+- If a matching amount is already logged within a day, it must ask you first (which reveals that an amount was logged and on which day).
+- Purchases it adds show its name under **Details**. To reverse all of them at once, choose **Undo everything it added** in **Settings > Agents** (expenses edited by someone since stay).
 
 ## Ask it something
 
@@ -36,16 +37,16 @@ A purchase it added shows its name under **Details**. To take back all of them, 
 
 ## Undo a change
 
-Worthnook keeps a history of every change, with who made it. See it in **Activity → History**, or ask your agent:
+Worthnook records every change and who made it. Check **Activity > History**, or ask your agent:
 
 - "Show me what you'd change first."
 - "What changed in my budget today?"
 - "Undo that."
 
-Undo works even after deleting an account. If something newer touched the same data, undo that first. Deleted entries stay in the history.
+Undo works even after deleting an account; deleted entries stay in the history. If a newer change touched the same data, undo that first.
 
 ## Stop an agent
 
-In **Settings**, open **Agents**. **Pause** blocks the token until you resume it. **Revoke** ends it for good.
+Open **Settings > Agents**. **Pause** blocks the token until you resume it. **Revoke** ends it for good.
 
-The [MCP guide](https://github.com/worthnook/worthnook/blob/main/server/MCP.md) lists the endpoints and skills. Scripts can use the [HTTP API](https://github.com/worthnook/worthnook/blob/main/server/README.md).
+See the [MCP guide](https://github.com/worthnook/worthnook/blob/main/server/MCP.md) for endpoints, CLI setup and skills, or the [HTTP API guide](https://github.com/worthnook/worthnook/blob/main/server/README.md) for scripts.

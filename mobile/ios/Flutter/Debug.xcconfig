@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+// just install-phone writes Local.xcconfig, because Apple gives each app ID to one account.
+WORTHNOOK_APP_ID = app.worthnook
+#include? "Local.xcconfig"

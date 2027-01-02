@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Bills and cash flow · Worthnook docs</title>
-    <meta name="description" content="Bills shows what is left to pay this month, and bills due in the next 7 days even when they fall in the next one. Covered means the category holds enough money. It doesn't mean paid. Plan is short means your accounts hold less than your categories, so the money may not be there.">
+    <meta name="description" content="Bills lists what is left to pay this month, plus bills due in the next 7 days even if they fall in next month. Covered means the category holds enough money (not that it is paid). Plan is short means your accounts hold less than your categories, so the money may not be there.">
     <link rel="canonical" href="https://worthnook.app/docs/bills/">
     <link rel="alternate" type="text/markdown" href="/docs/bills.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/clips.css?v=3">
-    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <link rel="stylesheet" href="/docs.css?v=de90f977">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
@@ -34,7 +34,8 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#get-alerts-on-your-phone">Get alerts on your phone</a></li><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
@@ -47,53 +48,59 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/" aria-current="page">Bills and cash flow</a><ul><li><a href="#get-alerts-on-your-phone">Get alerts on your phone</a></li><li><a href="#check-cash-flow">Check cash flow</a></li></ul></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
 <h1 id="bills-and-cash-flow">Bills and cash flow</h1>
-<p><strong>Bills</strong> shows what is left to pay this month, and bills due in the next 7 days even when they fall in the next one. <strong>Covered</strong> means the category holds enough money. It doesn't mean paid. <strong>Plan is short</strong> means your accounts hold less than your categories, so the money may not be there.</p>
+<p><strong>Bills</strong> lists what is left to pay this month, plus bills due in the next 7 days even if they fall in next month. <strong>Covered</strong> means the category holds enough money (not that it is paid). <strong>Plan is short</strong> means your accounts hold less than your categories, so the money may not be there.</p>
 <ol>
 <li>Choose <strong>Add bill</strong> and enter the amount, due date, account and category.</li>
-<li>When you pay, choose <strong>Mark paid</strong>. This only records the payment. Worthnook never pays a bill or touches your bank.</li>
-<li>If the app offers a charge you already logged, choose that one. <strong>Record new payment</strong> would count it twice.</li>
+<li>When you pay, choose <strong>Mark paid</strong>. This only records the payment; Worthnook never pays a bill or touches your bank.</li>
+<li>If Worthnook offers a charge you already logged, pick that one (<strong>Record new payment</strong> would count it twice).</li>
 </ol>
-<p>For a bill you pay a single time, set <strong>Repeats</strong> to <strong>Once</strong>. For a loan or a contract that stops, fill in <strong>Ends on</strong>: nothing falls due after that date.</p>
-<p>To pass over one payment, choose <strong>⋯</strong> beside <strong>Mark paid</strong>, then <strong>Skip this one</strong>. No payment is recorded and the bill moves to its next date.</p>
-<p>Marked a bill paid by mistake? Choose <strong>Undo</strong> in the message, or delete the payment in <strong>Activity</strong>. If it was the bill's latest payment, the bill is due again on its old date. If you edited or skipped the bill after that payment, its date stays as it is.</p>
 <figure data-clip="bills"><div class="shot bills"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/bills-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/bills-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/bills-dark.webp"><img src="/media/bills.webp" alt="" loading="lazy"></picture></div><figcaption>Mark paid lowers what is left to pay</figcaption></figure>
-<p>If you log a charge with the bill's exact account, payee and amount, the bill counts as paid. <strong>Recurring charges</strong> lists prices that moved more than 5% and charges that stopped. It also finds charges that repeat every month and aren't bills yet. Choose <strong>Add as bill</strong>, or <strong>Ignore</strong> to hide one on this device.</p>
-<h2 id="get-alerts-on-your-phone">Get alerts on your phone</h2>
-<p>Worthnook can notify you when:</p>
 <ul>
-<li>A bill or card payment is coming up or late. <strong>Remind days before</strong> on each bill sets how early.</li>
-<li>An account will run short in the next 14 days.</li>
-<li>A category is overspent, or you have assigned more than you have.</li>
+<li><strong>One-time bill.</strong> Set <strong>Repeats</strong> to <strong>Once</strong>.</li>
+<li><strong>Loan or fixed contract.</strong> Fill in <strong>Ends on</strong>; nothing falls due after that date.</li>
+<li><strong>Skip a payment.</strong> Choose <strong>⋯</strong> beside <strong>Mark paid</strong>, then <strong>Skip this one</strong>. No payment is recorded and the bill moves to its next date.</li>
+<li><strong>Marked paid by mistake?</strong> Choose <strong>Undo</strong> in the message, or delete the payment in <strong>Activity</strong>. Deleting a bill's latest payment makes it due again on its old date (unless you edited or skipped the bill since).</li>
+<li><strong>Auto-matching and recurring charges.</strong> Logging a charge with a bill's exact account, payee and amount marks it paid. <strong>Recurring charges</strong> flags prices that changed more than 5%, stopped charges, and monthly charges not yet tracked as bills (<strong>Add as bill</strong> or <strong>Ignore</strong> on this device).</li>
 </ul>
-<p>It checks every hour from 9am to 9pm and sends each alert once.</p>
+<h2 id="get-alerts-on-your-phone">Get alerts on your phone</h2>
+<p>Worthnook can alert you when:</p>
+<ul>
+<li>A bill or card payment is coming up or late (<strong>Remind days before</strong> on each bill sets how early).</li>
+<li>An account will run short in the next 14 days.</li>
+<li>A category is overspent, or you assigned more than you have.</li>
+</ul>
+<p>The server checks hourly from 9am to 9pm and sends each alert once.</p>
+<p>If you use the native phone app, turn on on-device reminders in its <strong>Settings</strong> instead (no push server required). See <a href="/docs/phone/#what-the-phone-app-adds">What the phone app adds</a>.</p>
+<p>For browser notifications:</p>
 <ol>
-<li>Open Worthnook over HTTPS on the phone. On an iPhone or iPad, tap <strong>Share</strong>, choose <strong>Add to Home Screen</strong> and open Worthnook from there.</li>
-<li>In <strong>Settings</strong>, open <strong>Alerts</strong>. Under <strong>Notifications on this device</strong>, choose <strong>Turn on</strong> and allow notifications. A test arrives.</li>
+<li>Open Worthnook over HTTPS on the phone. On an iPhone or iPad, first tap <strong>Share</strong>, choose <strong>Add to Home Screen</strong>, and open it from there.</li>
+<li>Open <strong>Settings &gt; Alerts</strong>. Under <strong>Notifications on this device</strong>, choose <strong>Turn on</strong> and allow notifications. A test arrives.</li>
 </ol>
-<p>Tap a notification to open the page that deals with it. The number on the app's icon shows how many alerts are open, on devices that support it. Each person turns notifications on for each of their own devices. Signing out stops them on that device, and so does not opening Worthnook there for 30 days. After you restore a backup, open Worthnook once on each device to get them again.</p>
-<p>Your browser's maker delivers the notifications, so the server needs internet access. Each message is encrypted and only your device can read it. Names and amounts can show on the lock screen. To hide them, change the notification previews in the phone's settings.</p>
+<p>Tapping a notification opens the relevant screen, and the app icon shows the open alert count where supported. Each person turns notifications on per device. Signing out or not opening Worthnook for 30 days stops them on that device; after restoring a backup, open Worthnook once on each device to resume them.</p>
+<p>Notifications travel through your browser maker's push service (so the server needs internet access). Each message is encrypted for your device. To hide names and amounts on the lock screen, adjust notification previews in your phone's settings.</p>
 <h3 id="use-telegram-as-well">Use Telegram as well</h3>
 <ol>
 <li>In Telegram, message <strong>@BotFather</strong>, send <code>/newbot</code> and copy the token.</li>
-<li>Send your new bot any message, so that it can write back.</li>
-<li>In <strong>Settings</strong>, open <strong>Alerts</strong>. Under <strong>Telegram</strong>, turn on <strong>Send alerts</strong>, paste the token and choose <strong>Save and test</strong>. A test message arrives in Telegram.</li>
+<li>Send your new bot any message so it can write back.</li>
+<li>Open <strong>Settings &gt; Alerts</strong>. Under <strong>Telegram</strong>, turn on <strong>Send alerts</strong>, paste the token and choose <strong>Save and test</strong>.</li>
 </ol>
-<p>Leave <strong>Chat ID</strong> empty to use the chat that last wrote to the bot. Enter one yourself for a group. Telegram can read these messages, which include names and amounts.</p>
+<p>Leave <strong>Chat ID</strong> empty to use the chat that last wrote to the bot, or enter a group's ID. Telegram can read these messages, which include names and amounts.</p>
 <h2 id="check-cash-flow">Check cash flow</h2>
 <ol>
-<li>In <strong>Accounts</strong>, choose <strong>Cash flow</strong> and pick the account that pays.</li>
-<li>Look for <strong>First projected shortfall</strong>. Income is left out until you include it.</li>
-<li>Choose <strong>Schedule income</strong> to add your salary, then <strong>Include expected income</strong>. Log the deposit when it arrives.</li>
+<li>In <strong>Accounts</strong>, choose <strong>Cash flow</strong> and pick the paying account.</li>
+<li>Look for <strong>First projected shortfall</strong>. Income stays out until you include it.</li>
+<li>Choose <strong>Schedule income</strong> to add your salary, then select <strong>Include expected income</strong>. Log the deposit when it arrives.</li>
 </ol>
 <figure><div class="shot cash-flow"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/cash-flow-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/cash-flow-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/cash-flow-dark.webp"><img src="/media/cash-flow.webp" alt="" loading="lazy"></picture></div><figcaption>Cash flow for one account over 30 days</figcaption></figure>
-<p>Moving money between categories doesn't change a bank balance. To fix a shortfall, move money between accounts. Cash flow leaves out purchases and card payments you haven't entered.</p>
+<p>Moving money between categories does not change a bank balance; fix a shortfall by moving money between accounts. Cash flow leaves out purchases and card payments you haven't entered.</p>
         </article>
         <p class="after"><a href="/docs/goals/">Next: Goals and reports</a><a href="/docs/bills.md">This page as Markdown</a></p>
       </main>

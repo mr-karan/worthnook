@@ -128,11 +128,19 @@ film-launch name="": build-web
 launch-video scene="":
     nix shell nixpkgs#ffmpeg-headless nixpkgs#librsvg nixpkgs#python3Packages.fonttools nixpkgs#woff2 -c bun website/launch/make.ts data/dev/launch data/dev/launch.mp4 {{quote(scene)}}
 
+# Render the README in Blender. See website/readme/README.md for the phone captures.
+readme-pictures:
+    bash website/readme/make.sh
+
 # Frame the phone app's pictures for a store page. Record them with film-phone first.
 store-pictures look="light":
     nix shell nixpkgs#ffmpeg-headless nixpkgs#librsvg nixpkgs#python3Packages.fonttools -c bun website/launch/store.ts mobile/build/phone/{{look}} data/dev/store/{{look}}
 
 # ── Phone app ────────────────────────────────────────────────────────────────
+
+# Build the phone app and install it on the phone that is plugged in. Pass the phone's name if there are several.
+install-phone name="":
+    cd mobile && bun tool/install.ts {{quote(name)}}
 
 # Check the phone app's lints, format and unit tests.
 check-mobile:

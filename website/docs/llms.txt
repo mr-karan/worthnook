@@ -4,6 +4,8 @@
 
 To install it and set up a person's first budget, follow install.md. It covers Docker Compose, the login handover, the agent's token and the first budget write.
 
+To put it on a phone, follow [the phone guide](https://worthnook.app/docs/phone/). The iPhone and Android app is built from the repository with `just install-phone`.
+
 - [install.md](https://worthnook.app/install.md): the step-by-step runbook for an agent with shell access on macOS or Linux
 
 ## Docs

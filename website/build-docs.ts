@@ -9,7 +9,7 @@ const site = join(root, "website/site");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 /** Reading order. index.md is /docs/ and plan.md is /docs/plan/. */
-const slugs = ["index", "plan", "log", "accounts", "import", "bills", "goals", "household", "agents", "apps", "self-hosting"];
+const slugs = ["index", "plan", "log", "accounts", "import", "bills", "goals", "phone", "household", "agents", "apps", "self-hosting"];
 
 /** Anchors of the old one-page guide. The matching link on the start page carries the id, and docs.js follows it. */
 const moved: Record<string, string> = {
@@ -20,11 +20,16 @@ const moved: Record<string, string> = {
   reports: "/docs/goals/#review-a-month",
   "cash-flow": "/docs/bills/#check-cash-flow",
   reconcile: "/docs/log/#match-your-bank-statement",
-  phone: "/docs/household/#install-it-on-a-phone",
+  phone: "/docs/phone/",
   household: "/docs/household/",
   agents: "/docs/agents/",
   hosting: "/docs/self-hosting/",
   remote: "/docs/self-hosting/#open-it-from-other-devices",
+};
+
+/** Anchors moved off another docs page. The matching link on that page carries the id, and docs.js follows it. */
+const movedFrom: Record<string, Record<string, string>> = {
+  household: { "install-it-on-a-phone": "/docs/phone/" },
 };
 
 interface Page { slug: string; url: string; title: string; summary: string; sections: { id: string; title: string }[]; markdown: string; html: string }
@@ -144,6 +149,15 @@ export function buildDocs(): Map<string, string> {
     const at = start.html.lastIndexOf(link);
     if (at < 0) throw new Error(`index.md must link to ${url}, because /docs/#${id} leads there`);
     start.html = `${start.html.slice(0, at)}<a id="${id}" href="${url}">${start.html.slice(at + link.length)}`;
+  }
+  for (const [slug, anchors] of Object.entries(movedFrom)) {
+    const page = pages.find(p => p.slug === slug)!;
+    for (const [id, url] of Object.entries(anchors)) {
+      const link = `<a href="${url}">`;
+      const at = page.html.lastIndexOf(link);
+      if (at < 0) throw new Error(`${slug}.md must link to ${url}, because /docs/${slug}/#${id} leads there`);
+      page.html = `${page.html.slice(0, at)}<a id="${id}" href="${url}">${page.html.slice(at + link.length)}`;
+    }
   }
 
   const files = new Map<string, string>();

@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Plan your money · Worthnook docs</title>
-    <meta name="description" content="Available is what a category can still spend, including money carried over. Check it before you buy.">
+    <meta name="description" content="Available is what a category can still spend, including money carried over from earlier months. Check it before you buy.">
     <link rel="canonical" href="https://worthnook.app/docs/plan/">
     <link rel="alternate" type="text/markdown" href="/docs/plan.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/clips.css?v=3">
-    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <link rel="stylesheet" href="/docs.css?v=de90f977">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
@@ -34,7 +34,8 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
@@ -47,14 +48,15 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
 <li><a href="/docs/self-hosting/">Run your own server</a></li></ul></nav>
       <main id="main">
         <article id="start">
 <h1 id="plan-your-money">Plan your money</h1>
-<p><strong>Available</strong> is what a category can still spend, including money carried over. Check it before you buy.</p>
+<p><strong>Available</strong> is what a category can still spend, including money carried over from earlier months. Check it before you buy.</p>
 <h2 id="plan-payday">Plan payday</h2>
 <ol>
 <li>Choose <strong>Log expense</strong>, then <strong>In</strong>, and log the deposit in an income category.</li>
@@ -65,26 +67,34 @@
 <h2 id="try-a-purchase">Try a purchase</h2>
 <ol>
 <li>In <strong>Plan</strong>, choose <strong>What if?</strong> and enter the price and category.</li>
-<li>Under <strong>Cover any gap from</strong>, pick where missing money comes from. The automatic choice uses unassigned money, then categories without a target. It leaves money for bills and card payments alone.</li>
-<li>Choose <strong>Apply funding only</strong> to move the money. This doesn't record the purchase, so log it when you pay.</li>
+<li>Under <strong>Cover any gap from</strong>, pick where missing money comes from. The automatic choice uses unassigned money, then categories without a target, leaving bills and card payments alone.</li>
+<li>Choose <strong>Apply funding only</strong> to move the money. This does not record the purchase, so log it when you pay.</li>
 </ol>
 <figure data-clip="what-if"><div class="shot what-if"><picture><source media="(width < 40rem) and (prefers-color-scheme: dark)" srcset="/media/what-if-sm-dark.webp"><source media="(width < 40rem)" srcset="/media/what-if-sm.webp"><source media="(prefers-color-scheme: dark)" srcset="/media/what-if-dark.webp"><img src="/media/what-if.webp" alt="" loading="lazy"></picture></div><figcaption>What if? with a ₹9,000 dinner</figcaption></figure>
 <h2 id="fix-an-overspent-category">Fix an overspent category</h2>
 <p>In <strong>Plan</strong>, choose the category's <strong>Available</strong> amount and move money into it.</p>
-<p>If you don't, cash overspending comes out of next month's <strong>Ready to Assign</strong>. Card overspending stays as debt on the card.</p>
-<p>If you used cash and a card in the same category, its money covers the cash first. Then it covers card purchases in the order you made them, so the debt lands on the card you used last. For purchases on the same day, the time you entered decides.</p>
+<p>If you leave it uncovered:</p>
+<ul>
+<li><strong>Cash overspending</strong> comes out of next month's <strong>Ready to Assign</strong>.</li>
+<li><strong>Card overspending</strong> stays as debt on the card.</li>
+<li><strong>Both in one category.</strong> Available money covers cash first, then card purchases in order, so any debt lands on the card used last. On the same day, the time entered decides.</li>
+</ul>
 <h2 id="pay-off-a-card">Pay off a card</h2>
-<p>If you carry a balance on a card, a target keeps the amount to set aside in your plan.</p>
+<p>Set a target on a card to keep its payoff amount in your plan.</p>
 <ol>
 <li>In <strong>Plan</strong>, choose the card's payment category, then <strong>Pay off … balance</strong>.</li>
-<li>Choose <strong>Every month</strong> and enter an amount, or <strong>By date</strong> and pick the day you want to owe nothing.</li>
+<li>Choose <strong>Every month</strong> and enter an amount, or <strong>By date</strong> and pick when you want to owe nothing.</li>
 </ol>
-<p>The target follows what you owe on the card. New interest, or a purchase without money set aside, raises the monthly figure for a date. An amount for every month stays the same and stops once enough is set aside. <strong>Goals</strong> shows the card under <strong>Paying off debt</strong>.</p>
+<p>The target follows what you owe on the card. New interest or uncovered purchases raise the monthly figure for a date. A fixed monthly amount stops once enough is set aside. <strong>Goals</strong> lists the card under <strong>Paying off debt</strong>.</p>
 <h2 id="change-the-order">Change the order</h2>
-<p>Choose <strong>Add</strong>, then <strong>Change order</strong>. Use the arrows to move a category or a whole group. Each move is saved at once, and <strong>Undo</strong> takes back the last one.</p>
+<p>In <strong>Plan</strong>, choose <strong>Add</strong>, then <strong>Change order</strong>. Use the arrows to move a category or a whole group. Each move saves at once, and <strong>Undo</strong> takes back the last one.</p>
 <h2 id="hide-a-category">Hide a category</h2>
-<p>To put away a category you no longer use, choose it in <strong>Plan</strong>, then <strong>Rename, hide or delete</strong>, then <strong>Hide</strong>. Its entries keep their category in <strong>Activity</strong>, <strong>Reports</strong> and past months. Empty it first: a category can't be hidden while it holds money, is overspent or is used by a bill.</p>
-<p><strong>Hidden categories</strong> at the bottom of <strong>Plan</strong> lists them. Choose <strong>Show again</strong> to bring one back. If a hidden category gets new spending that has no money, it appears in the plan again, marked <strong>Hidden</strong>.</p>
+<p>Empty the category first: it cannot be hidden while it holds money, is overspent or is used by a bill.</p>
+<ol>
+<li>Choose the category in <strong>Plan</strong>, then <strong>Rename, hide or delete</strong>, then <strong>Hide</strong>.</li>
+<li>Its entries stay in <strong>Activity</strong>, <strong>Reports</strong> and past months.</li>
+</ol>
+<p>To bring one back, open <strong>Hidden categories</strong> at the bottom of <strong>Plan</strong> and choose <strong>Show again</strong>. If a hidden category gets new uncovered spending, it reappears in the plan marked <strong>Hidden</strong>.</p>
         </article>
         <p class="after"><a href="/docs/log/">Next: Log what you spend</a><a href="/docs/plan.md">This page as Markdown</a></p>
       </main>

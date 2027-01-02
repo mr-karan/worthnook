@@ -10,7 +10,7 @@
     <link rel="alternate" type="text/markdown" href="/docs/self-hosting.md">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/clips.css?v=3">
-    <link rel="stylesheet" href="/docs.css?v=a7c810dd">
+    <link rel="stylesheet" href="/docs.css?v=de90f977">
     <script src="/app.js?v=7" defer></script>
     <script src="/clips.js?v=1" defer></script>
     <script src="/docs.js?v=a598f445" defer></script>
@@ -34,10 +34,11 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
-<li><a href="/docs/self-hosting/" aria-current="page">Run your own server</a><ul><li><a href="#install-with-compose">Install with Compose</a></li><li><a href="#install-with-docker-run">Install with docker run</a></li><li><a href="#choose-an-image-tag">Choose an image tag</a></li><li><a href="#open-it-from-other-devices">Open it from other devices</a></li><li><a href="#back-up">Back up</a></li><li><a href="#restore">Restore</a></li><li><a href="#update">Update</a></li><li><a href="#go-back-to-an-older-version">Go back to an older version</a></li><li><a href="#uninstall">Uninstall</a></li><li><a href="#reset-a-lost-password">Reset a lost password</a></li><li><a href="#settings">Settings</a></li></ul></li></ul></nav>
+<li><a href="/docs/self-hosting/" aria-current="page">Run your own server</a><ul><li><a href="#install-with-compose">Install with Compose</a></li><li><a href="#install-with-docker-run">Install with docker run</a></li><li><a href="#choose-an-image-tag">Choose an image tag</a></li><li><a href="#open-it-from-other-devices">Open it from other devices</a></li><li><a href="#back-up">Back up</a></li><li><a href="#restore">Restore</a></li><li><a href="#update">Update</a></li><li><a href="#go-back-to-an-older-version">Go back to an older version</a></li><li><a href="#reset-a-lost-password">Reset a lost password</a></li><li><a href="#uninstall">Uninstall</a></li><li><a href="#settings">Settings</a></li></ul></li></ul></nav>
     </details>
     <div class="page">
       <nav class="side" aria-label="Docs" id="contents"><ul><li><a href="/docs/">Set up your first budget</a></li>
@@ -47,10 +48,11 @@
 <li><a href="/docs/import/">Import a CSV or an Actual budget</a></li>
 <li><a href="/docs/bills/">Bills and cash flow</a></li>
 <li><a href="/docs/goals/">Goals and reports</a></li>
-<li><a href="/docs/household/">Household and phone</a></li>
+<li><a href="/docs/phone/">Use Worthnook on a phone</a></li>
+<li><a href="/docs/household/">Household</a></li>
 <li><a href="/docs/agents/">Connect an agent</a></li>
 <li><a href="/docs/apps/">Build an app</a></li>
-<li><a href="/docs/self-hosting/" aria-current="page">Run your own server</a><ul><li><a href="#install-with-compose">Install with Compose</a></li><li><a href="#install-with-docker-run">Install with docker run</a></li><li><a href="#choose-an-image-tag">Choose an image tag</a></li><li><a href="#open-it-from-other-devices">Open it from other devices</a></li><li><a href="#back-up">Back up</a></li><li><a href="#restore">Restore</a></li><li><a href="#update">Update</a></li><li><a href="#go-back-to-an-older-version">Go back to an older version</a></li><li><a href="#uninstall">Uninstall</a></li><li><a href="#reset-a-lost-password">Reset a lost password</a></li><li><a href="#settings">Settings</a></li></ul></li></ul></nav>
+<li><a href="/docs/self-hosting/" aria-current="page">Run your own server</a><ul><li><a href="#install-with-compose">Install with Compose</a></li><li><a href="#install-with-docker-run">Install with docker run</a></li><li><a href="#choose-an-image-tag">Choose an image tag</a></li><li><a href="#open-it-from-other-devices">Open it from other devices</a></li><li><a href="#back-up">Back up</a></li><li><a href="#restore">Restore</a></li><li><a href="#update">Update</a></li><li><a href="#go-back-to-an-older-version">Go back to an older version</a></li><li><a href="#reset-a-lost-password">Reset a lost password</a></li><li><a href="#uninstall">Uninstall</a></li><li><a href="#settings">Settings</a></li></ul></li></ul></nav>
       <main id="main">
         <article id="start">
 <h1 id="run-your-own-server">Run your own server</h1>
@@ -62,8 +64,8 @@
 curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>Open <code>http://localhost:8787</code> and create your login. The first person to finish setup owns the server. Choose your currency there, because <strong>you can't change it after you add an account</strong>. Then <a href="/docs/">set up your first budget</a>.</p>
-<p>If port 8787 is taken, add <code>WORTHNOOK_HOST_PORT=8790</code> to a file named <code>.env</code> beside <code>docker-compose.yml</code> and run the last command again.</p>
+<p>Open <code>http://localhost:8787</code> and create your login. The first person to finish setup owns the server. Choose your currency carefully: <strong>you can't change it after you add an account</strong>. Then <a href="/docs/">set up your first budget</a>.</p>
+<p>If port 8787 is taken, add <code>WORTHNOOK_HOST_PORT=8790</code> to a <code>.env</code> file beside <code>docker-compose.yml</code> and run <code>docker compose up -d --wait</code> again.</p>
 <h2 id="install-with-docker-run">Install with docker run</h2>
 <div class="copyable"><pre><code class="language-sh">docker run -d --name worthnook --restart unless-stopped \
   --cap-drop ALL --security-opt no-new-privileges \
@@ -71,9 +73,9 @@ docker compose up -d --wait
   -v worthnook-data:/data \
   ghcr.io/worthnook/worthnook:0.18.0
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>The sections below use Compose. With <code>docker run</code>, use <code>docker exec</code> for <code>docker compose exec</code> and <code>docker cp</code> for <code>docker compose cp</code>.</p>
+<p>The sections below use Compose. With <code>docker run</code>, replace <code>docker compose exec</code> with <code>docker exec</code> and <code>docker compose cp</code> with <code>docker cp</code>.</p>
 <h2 id="choose-an-image-tag">Choose an image tag</h2>
-<p>Images are at <code>ghcr.io/worthnook/worthnook</code> for <code>linux/amd64</code> and <code>linux/arm64</code>.</p>
+<p>Images live at <code>ghcr.io/worthnook/worthnook</code> for <code>linux/amd64</code> and <code>linux/arm64</code>.</p>
 <table>
 <thead>
 <tr><th>Tag</th><th>What you get</th></tr>
@@ -84,22 +86,23 @@ docker compose up -d --wait
 <tr><td><code>latest</code></td><td>The newest release</td></tr>
 </tbody>
 </table>
-<p>Pin the exact version, so that an update waits until you have a backup.</p>
+<p>Pin an exact version so updates wait until you have a backup.</p>
 <h2 id="open-it-from-other-devices">Open it from other devices</h2>
-<p>Worthnook listens on <code>127.0.0.1</code> only. For one other computer, run an SSH tunnel there and open <code>http://localhost:8787</code>.</p>
+<p>Worthnook listens on <code>127.0.0.1</code> only.</p>
+<p>For one other computer, open an SSH tunnel and visit <code>http://localhost:8787</code>:</p>
 <div class="copyable"><pre><code class="language-sh">ssh -N -L 8787:127.0.0.1:8787 you@server
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>For phones and other people, put an HTTPS reverse proxy in front. Add these lines to <code>.env</code> and run <code>docker compose up -d --wait</code>.</p>
+<p>For phones and other people, put an HTTPS reverse proxy in front. Add these lines to <code>.env</code> and run <code>docker compose up -d --wait</code>:</p>
 <div class="copyable"><pre><code class="language-sh">WORTHNOOK_PUBLIC_URL=https://budget.example.com
 WORTHNOOK_TRUST_PROXY=true
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>From then on, use only that address. Worthnook refuses changes sent from any other.</p>
-<p>For Caddy, this is the whole configuration:</p>
+<p>From then on, use only that address; Worthnook refuses writes from any other.</p>
+<p>Caddy:</p>
 <div class="copyable"><pre><code class="language-text">budget.example.com {
     reverse_proxy 127.0.0.1:8787
 }
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>For nginx, put this in the HTTPS <code>server</code> block:</p>
+<p>nginx (inside the HTTPS <code>server</code> block):</p>
 <div class="copyable"><pre><code class="language-nginx">location / {
     proxy_pass http://127.0.0.1:8787;
     proxy_http_version 1.1;
@@ -109,85 +112,88 @@ WORTHNOOK_TRUST_PROXY=true
     proxy_set_header X-Forwarded-Proto $scheme;
 }
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>Both replace the <code>X-Forwarded-*</code> headers a visitor sends. If your proxy doesn't, leave out <code>WORTHNOOK_TRUST_PROXY</code>, or a visitor can get around the login limit. A proxy in a container must join Worthnook's Docker network and use <code>worthnook:8787</code>.</p>
-<p>If your proxy limits uploads below 16 MB (nginx defaults to 1 MB), raise it to at least 16 MB (such as <code>client_max_body_size 16m;</code>) so <a href="/docs/import/">imports</a> can upload.</p>
-<p>A proxy that rewrites the app's scripts, styles or icons blocks updates because the app checks their checksums. It may add to <code>index.html</code>, such as an analytics script.</p>
+<ul>
+<li>Both configs replace visitor-supplied <code>X-Forwarded-*</code> headers. If your proxy does not, omit <code>WORTHNOOK_TRUST_PROXY</code> so visitors cannot bypass the login rate limit.</li>
+<li>A proxy in a container must join Worthnook's Docker network and proxy to <code>worthnook:8787</code>.</li>
+<li>Raise your proxy's upload limit to at least 16 MB (for nginx, <code>client_max_body_size 16m;</code>) so <a href="/docs/import/">imports</a> work.</li>
+<li>Do not let a proxy rewrite scripts, styles or icons, because the app verifies their checksums (adding to <code>index.html</code>, such as an analytics script, is fine).</li>
+</ul>
 <h2 id="back-up">Back up</h2>
-<p>The server makes a backup every 24 hours and keeps 14, in the same volume as the ledger. Make a fresh one and copy them all out, then keep them on another machine. They aren't encrypted, and they include any keys you saved in the app.</p>
+<p>Worthnook backs up every 24 hours and keeps 14 copies inside the same volume. Take a fresh backup and copy it to another machine before updating. Backups are not encrypted and include any keys saved in the app.</p>
 <div class="copyable"><pre><code class="language-sh">docker compose exec worthnook bun run db:backup -- --output-dir /data/backups
 docker compose cp worthnook:/data/backups/. ./worthnook-backups
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <h2 id="restore">Restore</h2>
-<p>List your backups:</p>
+<p>List available backups:</p>
 <div class="copyable"><pre><code class="language-sh">docker compose exec worthnook ls /data/backups/generations
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>Put one of those names in place of <code>BACKUP</code>. The restore replaces the current ledger.</p>
+<p>Replace <code>BACKUP</code> with one of those names. Restoring replaces the current ledger, checks checksums and integrity first, and pauses agent tokens (resume them in <strong>Settings &gt; Agents</strong>).</p>
 <div class="copyable"><pre><code class="language-sh">docker compose stop
 docker compose run --rm worthnook bun run db:restore -- \
   --from /data/backups/generations/BACKUP \
   --to /data/worthnook.db --force
 docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>With <code>docker run</code>, use <code>docker stop worthnook</code>, then <code>docker run --rm -v worthnook-data:/data ghcr.io/worthnook/worthnook:0.18.0</code> in place of <code>docker compose run --rm worthnook</code>, then <code>docker start worthnook</code>.</p>
-<p>The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in <strong>Settings</strong>, under <strong>Agents</strong>.</p>
-<p>To restore on a new machine, install Worthnook there. Copy <code>worthnook-backups</code> beside <code>docker-compose.yml</code>, run these commands, then restore as above.</p>
+<p>With <code>docker run</code>, use <code>docker stop worthnook</code>, then <code>docker run --rm -v worthnook-data:/data ghcr.io/worthnook/worthnook:0.18.0</code> instead of <code>docker compose run --rm worthnook</code>, then <code>docker start worthnook</code>.</p>
+<p>To restore on a new machine, install Worthnook there, copy <code>worthnook-backups</code> beside <code>docker-compose.yml</code>, run these commands, then restore as above:</p>
 <div class="copyable"><pre><code class="language-sh">docker compose cp ./worthnook-backups/. worthnook:/data/backups
 docker compose run --rm -u root --cap-add ALL worthnook chown -R bun:bun /data/backups
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <h2 id="update">Update</h2>
-<p><a href="#back-up">Back up</a> and read the <a href="https://github.com/worthnook/worthnook/releases">release notes</a>. Then run:</p>
+<blockquote>
+<p>Always <a href="#back-up">back up</a> and read the <a href="https://github.com/worthnook/worthnook/releases">release notes</a> before updating. Some releases migrate the database and cannot be opened by older versions (for example, 0.17.0 cannot open a 0.18.0 ledger).</p>
+</blockquote>
 <div class="copyable"><pre><code class="language-sh">curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 docker compose pull
 docker compose up -d --wait
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>The server updates the database when it starts. With <code>docker run</code>, use <code>docker rm -f worthnook</code>, then the install command with the new tag.</p>
+<p>Database migrations run automatically on startup. With <code>docker run</code>, run <code>docker rm -f worthnook</code>, then the install command with the new tag.</p>
 <h2 id="go-back-to-an-older-version">Go back to an older version</h2>
-<p>Read the <a href="https://github.com/worthnook/worthnook/releases">release notes</a> of every version you are going back past. Put the old version in <code>docker-compose.yml</code>. For 0.17.0 and older, also change the address to <code>ghcr.io/mr-karan/worthnook</code>. Then:</p>
+<p>Read the <a href="https://github.com/worthnook/worthnook/releases">release notes</a> for every version you are rolling back past. Put the old version in <code>docker-compose.yml</code>. For 0.17.0 and older, also change the image address to <code>ghcr.io/mr-karan/worthnook</code>.</p>
 <ul>
-<li>If they all say you can start the old version again, run <code>docker compose up -d --wait</code>. You keep what you logged since.</li>
-<li>If any says to restore a backup, <a href="#restore">restore</a> the one you made before the update. You lose everything logged since.</li>
+<li>If every release note says you can start the old version directly, run <code>docker compose up -d --wait</code>. Your newer entries stay.</li>
+<li>If any release note says to restore a backup (such as rolling back from 0.18.0 to 0.17.0), <a href="#restore">restore</a> the backup taken before updating. Everything logged since is lost.</li>
 </ul>
-<p>Versions after 0.15.0 refuse to start on a ledger that a later version has updated. Version 0.3.0 can't open a 0.2.0 ledger.</p>
-<h2 id="uninstall">Uninstall</h2>
-<p><code>docker compose down</code> keeps your ledger. This command deletes it for good, with every backup in the volume:</p>
-<div class="copyable"><pre><code class="language-sh">docker compose down --volumes
-</code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>With <code>docker run</code>, use <code>docker rm -f worthnook</code>, then <code>docker volume rm worthnook-data</code>.</p>
+<p>Versions after 0.15.0 refuse to start on a ledger updated by a newer version (0.17.0 cannot open a 0.18.0 ledger). Version 0.3.0 cannot open a 0.2.0 ledger.</p>
 <h2 id="reset-a-lost-password">Reset a lost password</h2>
-<p>Run this and type the new password twice. Nothing shows as you type. It signs that person out on every device.</p>
+<p>Run this and type the new password twice (nothing prints as you type). It signs that person out everywhere.</p>
 <div class="copyable"><pre><code class="language-sh">docker compose exec worthnook bun run user:passwd
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
 <p>With <code>docker run</code>:</p>
 <div class="copyable"><pre><code class="language-sh">docker exec -it worthnook bun run user:passwd
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
-<p>This resets the owner. For anyone else, or if there are several owners, add the username after <code>user:passwd</code>. To list everyone's username, run <code>user:status</code> the same way.</p>
+<p>This resets the owner. For another member, or with several owners, add the username after <code>user:passwd</code>. Run <code>user:status</code> the same way to list usernames.</p>
+<h2 id="uninstall">Uninstall</h2>
+<p><code>docker compose down</code> keeps your ledger. To delete the ledger and every backup in the volume permanently:</p>
+<div class="copyable"><pre><code class="language-sh">docker compose down --volumes
+</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+<p>With <code>docker run</code>, run <code>docker rm -f worthnook</code>, then <code>docker volume rm worthnook-data</code>.</p>
 <h2 id="settings">Settings</h2>
-<p>You choose the currency when you create your login. An owner changes the rest in the app, under <strong>Settings</strong>:</p>
+<p>You pick your currency during first setup. Owners change the rest in <strong>Settings</strong>:</p>
 <table>
 <thead>
 <tr><th>Page</th><th>What you can set</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>General</strong></td><td>Time zone, the day the month starts, and how often to back up. The currency too, until you add an account.</td></tr>
-<tr><td><strong>Assistant</strong></td><td>The provider's address and key, the models, and limits. <strong>Save and test</strong> checks that both models answer.</td></tr>
-<tr><td><strong>Alerts</strong></td><td>The Telegram bot that sends <a href="/docs/bills/#use-telegram-as-well">alerts</a></td></tr>
+<tr><td><strong>General</strong></td><td>Timezone, month start day and backup schedule. Currency too, until you add an account.</td></tr>
+<tr><td><strong>Assistant</strong></td><td>Provider address and key, models and limits. <strong>Save and test</strong> checks both models.</td></tr>
+<tr><td><strong>Alerts</strong></td><td>Telegram bot for <a href="/docs/bills/#use-telegram-as-well">alerts</a>.</td></tr>
 </tbody>
 </table>
-<p>The assistant sends ledger details to the provider you choose. It turns a typed line or the text of a receipt into an expense draft, and answers questions. Places you spent at are never sent to it.</p>
-<p>Keys you save in the app are stored in the ledger file, so they are in your backups too. The server's own AI key is never sent to an address entered in the app.</p>
+<p>The assistant sends ledger details to the provider you choose to parse typed lines or receipt text and answer questions. Places you spent at are never sent to it. Keys saved in the app are stored in the ledger file (and therefore in backups). The server's own AI key is never sent to an address entered in the app.</p>
 <h3 id="settings-on-the-server">Settings on the server</h3>
-<p>A few settings decide how the server starts and who can reach it, so the app can't change them. Put them in <code>.env</code> beside <code>docker-compose.yml</code>, then run <code>docker compose up -d --wait</code>.</p>
+<p>Settings that control startup and access stay in environment variables. Put these in <code>.env</code> beside <code>docker-compose.yml</code> and run <code>docker compose up -d --wait</code>:</p>
 <table class="variables">
 <thead>
 <tr><th>Variable</th><th>Default</th><th>What it does</th></tr>
 </thead>
 <tbody>
-<tr><td><code>WORTHNOOK_HOST_PORT</code></td><td data-label="Default"><code>8787</code></td><td>Port on this machine. Compose only.</td></tr>
-<tr><td><code>WORTHNOOK_PUBLIC_URL</code></td><td data-label="Default">none</td><td>The address people open, such as <code>https://budget.example.com</code></td></tr>
+<tr><td><code>WORTHNOOK_HOST_PORT</code></td><td data-label="Default"><code>8787</code></td><td>Port on this machine (Compose only)</td></tr>
+<tr><td><code>WORTHNOOK_PUBLIC_URL</code></td><td data-label="Default">none</td><td>Address people open, such as <code>https://budget.example.com</code></td></tr>
 <tr><td><code>WORTHNOOK_TRUST_PROXY</code></td><td data-label="Default"><code>false</code></td><td>Reads visitor addresses from <code>X-Forwarded-*</code> headers</td></tr>
 </tbody>
 </table>
-<p>The Compose file doesn't pass on the ones below. Put them in <code>docker-compose.override.yml</code>, which an update leaves alone.</p>
+<p>The Compose file does not forward the variables below. Put them in <code>docker-compose.override.yml</code>, which updates leave alone:</p>
 <div class="copyable"><pre><code class="language-yaml">services:
   worthnook:
     environment:
@@ -201,22 +207,22 @@ docker compose up -d --wait
 <tr><td><code>WORTHNOOK_BACKUP_DIR</code></td><td data-label="Default"><code>/data/backups</code></td><td>Where backups go</td></tr>
 <tr><td><code>WORTHNOOK_LOG_LEVEL</code></td><td data-label="Default"><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code></td></tr>
 <tr><td><code>WORTHNOOK_REQUIRE_AUTH</code></td><td data-label="Default"><code>true</code></td><td><code>false</code> lets anyone who can reach the server read and change the ledger</td></tr>
-<tr><td><code>WORTHNOOK_DEMO_MODE</code></td><td data-label="Default"><code>false</code></td><td>Shows a shared login on a public demo. Needs <code>WORTHNOOK_DEMO_USERNAME</code> and <code>WORTHNOOK_DEMO_PASSWORD</code>.</td></tr>
+<tr><td><code>WORTHNOOK_DEMO_MODE</code></td><td data-label="Default"><code>false</code></td><td>Shows a shared login on a public demo (needs <code>WORTHNOOK_DEMO_USERNAME</code> and <code>WORTHNOOK_DEMO_PASSWORD</code>)</td></tr>
 </tbody>
 </table>
 <h3 id="set-the-apps-settings-from-the-server">Set the app's settings from the server</h3>
-<p>To configure a server without opening the app, give these a value. The app shows them, and what an owner saves there wins.</p>
+<p>You can pre-set app settings via environment variables. Values saved by an owner in <strong>Settings</strong> take precedence.</p>
 <table class="variables">
 <thead>
 <tr><th>Variable</th><th>Default</th><th>What it does</th></tr>
 </thead>
 <tbody>
 <tr><td><code>WORTHNOOK_DEFAULT_CURRENCY</code></td><td data-label="Default"><code>INR</code></td><td>Currency before setup</td></tr>
-<tr><td><code>WORTHNOOK_TIMEZONE</code></td><td data-label="Default"><code>Asia/Kolkata</code></td><td>Time zone before setup. The default is <code>UTC</code> with <code>docker run</code>.</td></tr>
+<tr><td><code>WORTHNOOK_TIMEZONE</code></td><td data-label="Default"><code>Asia/Kolkata</code></td><td>Timezone before setup (<code>UTC</code> with <code>docker run</code>)</td></tr>
 <tr><td><code>WORTHNOOK_MODEL_API_KEY</code></td><td data-label="Default">none</td><td>Turns on the assistant</td></tr>
 <tr><td><code>WORTHNOOK_MODEL_BASE_URL</code></td><td data-label="Default"><code>https://openrouter.ai/api/v1</code></td><td>Any OpenAI-compatible API</td></tr>
 <tr><td><code>WORTHNOOK_MODEL_ID</code></td><td data-label="Default"><code>deepseek/deepseek-v4.1-flash</code></td><td>Required if you change the API address</td></tr>
-<tr><td><code>WORTHNOOK_PARSE_MODEL</code></td><td data-label="Default">the model ID above</td><td>Model that turns a typed line or a receipt into a draft</td></tr>
+<tr><td><code>WORTHNOOK_PARSE_MODEL</code></td><td data-label="Default">the model ID above</td><td>Model that turns a typed line or receipt into a draft</td></tr>
 <tr><td><code>WORTHNOOK_ASK_MODEL</code></td><td data-label="Default">the model ID above</td><td>Model that answers questions</td></tr>
 <tr><td><code>WORTHNOOK_TELEGRAM_BOT_TOKEN</code></td><td data-label="Default">none</td><td>Bot that sends alerts</td></tr>
 <tr><td><code>WORTHNOOK_TELEGRAM_CHAT_ID</code></td><td data-label="Default">none</td><td>Chat that receives them</td></tr>
@@ -228,12 +234,12 @@ docker compose up -d --wait
 <tr><th>Variable</th><th>Default</th><th>What it does</th></tr>
 </thead>
 <tbody>
-<tr><td><code>WORTHNOOK_BACKUP_INTERVAL_HOURS</code></td><td data-label="Default"><code>24</code></td><td>Hours between backups, up to <code>168</code>. <code>0</code> turns them off.</td></tr>
+<tr><td><code>WORTHNOOK_BACKUP_INTERVAL_HOURS</code></td><td data-label="Default"><code>24</code></td><td>Hours between backups, up to <code>168</code> (<code>0</code> turns them off)</td></tr>
 <tr><td><code>WORTHNOOK_BACKUP_KEEP</code></td><td data-label="Default"><code>14</code></td><td>Number of backups to keep</td></tr>
 <tr><td><code>WORTHNOOK_MODEL_TIMEOUT_MS</code></td><td data-label="Default"><code>60000</code></td><td>How long to wait for the model, up to <code>300000</code></td></tr>
 <tr><td><code>WORTHNOOK_MODEL_PARSER_REASONING_EFFORT</code></td><td data-label="Default"><code>none</code></td><td><code>none</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> or <code>max</code></td></tr>
-<tr><td><code>WORTHNOOK_AI_RATE_PER_MIN</code></td><td data-label="Default"><code>30</code></td><td>AI requests a minute from one address. <code>0</code> removes the limit.</td></tr>
-<tr><td><code>WORTHNOOK_AI_MAX_CONCURRENT</code></td><td data-label="Default"><code>4</code></td><td>AI requests at once. <code>0</code> removes the limit.</td></tr>
+<tr><td><code>WORTHNOOK_AI_RATE_PER_MIN</code></td><td data-label="Default"><code>30</code></td><td>AI requests a minute from one address (<code>0</code> removes the limit)</td></tr>
+<tr><td><code>WORTHNOOK_AI_MAX_CONCURRENT</code></td><td data-label="Default"><code>4</code></td><td>AI requests at once (<code>0</code> removes the limit)</td></tr>
 <tr><td><code>WORTHNOOK_ALLOW_AMBIENT_MODEL_KEYS</code></td><td data-label="Default"><code>false</code></td><td>Also accepts <code>OPENROUTER_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>OPENROUTER_BASE_URL</code> and <code>OPENAI_BASE_URL</code></td></tr>
 </tbody>
 </table>
