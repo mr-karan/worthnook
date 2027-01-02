@@ -32,7 +32,7 @@ function anchors(file: string): Set<string> {
 // Maps a link to a file in this checkout, or null for an external page nobody here controls.
 function target(from: string, href: string): string | null {
   const site_ = href.match(/^https:\/\/worthnook\.app(\/[^#]*)?/);
-  const repo = href.match(/^https:\/\/github\.com\/mr-karan\/worthnook\/blob\/main\/([^#]+)/);
+  const repo = href.match(/^https:\/\/github\.com\/worthnook\/worthnook\/blob\/main\/([^#]+)/);
   if (site_) href = site_[1] ?? "/";
   else if (repo) return join(root, repo[1]!);
   else if (/^[a-z]+:/i.test(href)) return null;

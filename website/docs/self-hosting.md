@@ -10,7 +10,7 @@ Install Worthnook on this machine and set up my budget with me. Follow https://w
 
 ```sh
 mkdir worthnook && cd worthnook
-curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 docker compose up -d --wait
 ```
 
@@ -25,14 +25,14 @@ docker run -d --name worthnook --restart unless-stopped \
   --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:8787:8787 \
   -v worthnook-data:/data \
-  ghcr.io/mr-karan/worthnook:{{version}}
+  ghcr.io/worthnook/worthnook:{{version}}
 ```
 
 The sections below use Compose. With `docker run`, use `docker exec` for `docker compose exec` and `docker cp` for `docker compose cp`.
 
 ## Choose an image tag
 
-Images are at `ghcr.io/mr-karan/worthnook` for `linux/amd64` and `linux/arm64`.
+Images are at `ghcr.io/worthnook/worthnook` for `linux/amd64` and `linux/arm64`.
 
 | Tag | What you get |
 | --- | --- |
@@ -113,7 +113,7 @@ docker compose run --rm worthnook bun run db:restore -- \
 docker compose up -d --wait
 ```
 
-With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/mr-karan/worthnook:{{version}}` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
+With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/worthnook/worthnook:{{version}}` in place of `docker compose run --rm worthnook`, then `docker start worthnook`.
 
 The backup's checksum and integrity are checked before anything is replaced. Agent tokens come back paused. Resume them in **Settings**, under **Agents**.
 
@@ -126,10 +126,10 @@ docker compose run --rm -u root --cap-add ALL worthnook chown -R bun:bun /data/b
 
 ## Update
 
-[Back up](#back-up) and read the [release notes](https://github.com/mr-karan/worthnook/releases). Then run:
+[Back up](#back-up) and read the [release notes](https://github.com/worthnook/worthnook/releases). Then run:
 
 ```sh
-curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 docker compose pull
 docker compose up -d --wait
 ```
@@ -138,7 +138,7 @@ The server updates the database when it starts. With `docker run`, use `docker r
 
 ## Go back to an older version
 
-Read the [release notes](https://github.com/mr-karan/worthnook/releases) of every version you are going back past. Put the old version in `docker-compose.yml`, then:
+Read the [release notes](https://github.com/worthnook/worthnook/releases) of every version you are going back past. Put the old version in `docker-compose.yml`. For 0.17.0 and older, also change the address to `ghcr.io/mr-karan/worthnook`. Then:
 
 - If they all say you can start the old version again, run `docker compose up -d --wait`. You keep what you logged since.
 - If any says to restore a backup, [restore](#restore) the one you made before the update. You lose everything logged since.
@@ -239,4 +239,4 @@ These also need `docker-compose.override.yml`:
 | `WORTHNOOK_AI_MAX_CONCURRENT` | `4` | AI requests at once. `0` removes the limit. |
 | `WORTHNOOK_ALLOW_AMBIENT_MODEL_KEYS` | `false` | Also accepts `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_BASE_URL` and `OPENAI_BASE_URL` |
 
-The image sets `WORTHNOOK_HOST` to `0.0.0.0`, `WORTHNOOK_PORT` to `8787` and `WORTHNOOK_DATA_DIR` to `/data`. The ledger is `/data/worthnook.db` unless you set `WORTHNOOK_DB_PATH`. Leave these alone in Docker. To run without Docker, start from the [environment template](https://github.com/mr-karan/worthnook/blob/main/server/.env.example).
+The image sets `WORTHNOOK_HOST` to `0.0.0.0`, `WORTHNOOK_PORT` to `8787` and `WORTHNOOK_DATA_DIR` to `/data`. The ledger is `/data/worthnook.db` unless you set `WORTHNOOK_DB_PATH`. Leave these alone in Docker. To run without Docker, start from the [environment template](https://github.com/worthnook/worthnook/blob/main/server/.env.example).

@@ -28,7 +28,7 @@ You create the login yourself in the browser. The agent never sees your password
 
 ```sh
 mkdir worthnook && cd worthnook
-curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 docker compose up -d --wait
 ```
 

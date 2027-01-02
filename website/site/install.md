@@ -56,13 +56,13 @@ Replace `8787` with the port from step 1:
 
 ```sh
 mkdir -p "$HOME/worthnook" && cd "$HOME/worthnook"
-curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 echo 'WORTHNOOK_HOST_PORT=8787' > .env
 docker compose config --quiet && echo "compose file valid"
 grep 'image:' docker-compose.yml
 ```
 
-Check: the output ends with `compose file valid` and an `image: ghcr.io/mr-karan/worthnook:<version>` line. The Compose file binds the port to `127.0.0.1` only. Other computers cannot reach it until you follow [Remote server](#remote-server).
+Check: the output ends with `compose file valid` and an `image: ghcr.io/worthnook/worthnook:<version>` line. The Compose file binds the port to `127.0.0.1` only. Other computers cannot reach it until you follow [Remote server](#remote-server).
 
 ## 4. Start Worthnook
 
@@ -148,7 +148,7 @@ Check: `codex mcp list` shows `worthnook`.
 
 For another client, add a Streamable HTTP MCP server with the endpoint above and the header `Authorization: Bearer <token>`. If the client needs the person to paste the token, copy it to their clipboard without printing it: `pbcopy < ~/worthnook/.token` on macOS, or `wl-copy < ~/worthnook/.token` or `xclip -selection clipboard < ~/worthnook/.token` on Linux.
 
-Many clients load a new MCP server only when they restart. Do not wait for a restart. Do step 9 over HTTP with the same token now. The [MCP guide](https://github.com/mr-karan/worthnook/blob/main/server/MCP.md) lists the tools for later sessions.
+Many clients load a new MCP server only when they restart. Do not wait for a restart. Do step 9 over HTTP with the same token now. The [MCP guide](https://github.com/worthnook/worthnook/blob/main/server/MCP.md) lists the tools for later sessions.
 
 ## 9. Set up the first budget
 
@@ -299,11 +299,11 @@ docker compose exec -T worthnook bun run db:backup -- --output-dir /data/backups
 docker compose cp worthnook:/data/backups/. ./worthnook-backups
 ```
 
-- **How to update.** Back up first and read the [release notes](https://github.com/mr-karan/worthnook/releases). Then fetch the new Compose file and restart:
+- **How to update.** Back up first and read the [release notes](https://github.com/worthnook/worthnook/releases). Then fetch the new Compose file and restart:
 
 ```sh
 cd ~/worthnook
-curl -fsSLO https://github.com/mr-karan/worthnook/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/worthnook/worthnook/releases/latest/download/docker-compose.yml
 docker compose pull && docker compose up -d --wait
 ```
 
@@ -351,7 +351,7 @@ Add `WORTHNOOK_TRUST_PROXY=true` only if the proxy overwrites `X-Forwarded-For`,
 | `permission denied` on `docker.sock` | Tell the person. They may need to join the `docker` group. Do not use `sudo` on your own. |
 | `docker compose` is not a command | Compose v2 is missing. Ask the person to install it. |
 | `port is already allocated` | Pick a free port with the step 1 check and set `WORTHNOOK_HOST_PORT` in `.env`. |
-| `pull access denied` or `manifest unknown` | Tell the person the image could not be downloaded. They can build from source with `git clone https://github.com/mr-karan/worthnook.git`, then `docker compose up -d --build --wait` in that folder. |
+| `pull access denied` or `manifest unknown` | Tell the person the image could not be downloaded. They can build from source with `git clone https://github.com/worthnook/worthnook.git`, then `docker compose up -d --build --wait` in that folder. |
 | `--wait` fails or the service is `unhealthy` | Read `docker compose logs --tail 50 worthnook`. |
 | `token:create` exits 1 | No owner exists yet. Finish step 6. |
 | 401 on an API call | The token file is wrong or the token was revoked. Ask the person, then create a new token. |
