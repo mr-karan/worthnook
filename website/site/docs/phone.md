@@ -73,7 +73,7 @@ These are off until you turn them on in **Settings**:
 - **Offline figures.** Shows the last figures, and keeps a new expense until your server can be reached. It needs the app's lock, and turning the lock off deletes the copy.
 - **Save where I spend.** Saves where you are when you log an expense dated today, and shows your places on a map. The map comes from OpenFreeMap, which sees the area you look at but not your entries.
 
-The phone schedules the reminders each time you open the app, so nothing goes through Apple or Google. While the lock is on, they leave out amounts.
+When you turn reminders on, a sample shows at once. The phone schedules the reminders each time you open the app, so nothing goes through Apple or Google. While the lock is on, they leave out amounts.
 
 ## Update the phone app
 
