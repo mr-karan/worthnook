@@ -47,6 +47,8 @@ async function iphone() {
   const id = /^WORTHNOOK_APP_ID\s*=\s*(\S+)/m.exec(await Bun.file(local).text())?.[1];
   if (!id) stop("ios/Flutter/Local.xcconfig has no WORTHNOOK_APP_ID. Delete the file and try again.");
   // Naming the phone lets Xcode register a new one with the Apple account.
+  // Flutter from Nix is read-only, and so are the files it copies into the build. The next build has to delete them.
+  await $`chmod -R u+w build/ios`.cwd(app).quiet().nothrow();
   const built = await $`flutter --device-id ${phone.id} build ios --release`.cwd(app).nothrow();
   if (built.exitCode) stop("The build failed. Its reason is above. If it is about signing, check the Apple account in Xcode > Settings > Accounts.");
   const installed = await $`xcrun devicectl device install app --device ${phone.id} build/ios/iphoneos/Runner.app`.cwd(app).quiet().nothrow();

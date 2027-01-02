@@ -25,7 +25,7 @@ docker run -d --name worthnook --restart unless-stopped \
   --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:8787:8787 \
   -v worthnook-data:/data \
-  ghcr.io/worthnook/worthnook:0.18.0
+  ghcr.io/worthnook/worthnook:0.18.1
 ```
 
 The sections below use Compose. With `docker run`, replace `docker compose exec` with `docker exec` and `docker compose cp` with `docker cp`.
@@ -36,7 +36,7 @@ Images live at `ghcr.io/worthnook/worthnook` for `linux/amd64` and `linux/arm64`
 
 | Tag | What you get |
 | --- | --- |
-| `0.18.0` | This release only, as in the Compose file |
+| `0.18.1` | This release only, as in the Compose file |
 | `0.18` | The newest 0.18 release, until the next minor version is out |
 | `latest` | The newest release |
 
@@ -114,7 +114,7 @@ docker compose run --rm worthnook bun run db:restore -- \
 docker compose up -d --wait
 ```
 
-With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/worthnook/worthnook:0.18.0` instead of `docker compose run --rm worthnook`, then `docker start worthnook`.
+With `docker run`, use `docker stop worthnook`, then `docker run --rm -v worthnook-data:/data ghcr.io/worthnook/worthnook:0.18.1` instead of `docker compose run --rm worthnook`, then `docker start worthnook`.
 
 To restore on a new machine, install Worthnook there, copy `worthnook-backups` beside `docker-compose.yml`, run these commands, then restore as above:
 

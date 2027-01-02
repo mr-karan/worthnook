@@ -20,6 +20,8 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  /// Where Log stands in the bar. It opens a sheet, so it is never the selected tab.
+  static const _log = 2;
   int _tab = 0;
   late final _tapped = AppScope.read(context).notifications?.tapped;
 
@@ -69,26 +71,17 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('log'),
-        onPressed: () => LogSheet.open(context),
-        backgroundColor: context.tones.primary,
-        foregroundColor: context.tones.onPrimary,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        icon: const Icon(Icons.add),
-        label: Text('Log', style: text(16, weight: 700)),
-      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.tones.border)),
         ),
         child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (tab) => setState(() => _tab = tab),
+          selectedIndex: _tab < _log ? _tab : _tab + 1,
+          onDestinationSelected: (place) => place == _log ? LogSheet.open(context) : setState(() => _tab = place < _log ? place : place - 1),
           destinations: [
             const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Overview'),
             const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'Plan'),
+            const NavigationDestination(key: Key('log'), icon: _LogIcon(), label: 'Log'),
             const NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Activity'),
             NavigationDestination(
               icon: Badge.count(count: due, isLabelVisible: due > 0, backgroundColor: context.tones.danger, child: const Icon(Icons.event_note_outlined)),
@@ -100,6 +93,18 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+}
+
+class _LogIcon extends StatelessWidget {
+  const _LogIcon();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 56,
+    height: 32,
+    decoration: BoxDecoration(color: context.tones.primary, borderRadius: BorderRadius.circular(16)),
+    child: Icon(Icons.add, color: context.tones.onPrimary),
+  );
 }
 
 /// A tab: a title, what is wrong with the connection if anything, and content that can be pulled down to refresh.
@@ -118,7 +123,7 @@ class TabPage extends StatelessWidget {
         onRefresh: state.refresh,
         child: ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 52),
