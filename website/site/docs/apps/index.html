@@ -20,7 +20,7 @@
     <header>
       <a class="brand" href="/">Worthnook</a>
       <a href="/docs/">Docs</a>
-      <a href="https://github.com/mr-karan/worthnook">GitHub</a>
+      <a href="https://github.com/worthnook/worthnook">GitHub</a>
       <button id="theme" hidden type="button" aria-label="Switch theme">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 0 0 16z"/></svg>
       </button>
@@ -91,13 +91,13 @@
 <tr><th>Example</th><th>What it does</th><th>Access</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md">Left to spend</a></td><td>A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase</td><td>Plan: read</td></tr>
-<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/round-up/README.md">Round-up</a></td><td>Rounds up each new purchase and moves the difference to a savings category</td><td>Transactions: read. Plan: read and change</td></tr>
-<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/weekly-note/README.md">Weekly note</a></td><td>Sends what you spent in the last seven days to your phone</td><td>Reports: read</td></tr>
-<tr><td><a href="https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a></td><td>Puts your bills in a calendar file</td><td>Bills: read</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md">Left to spend</a></td><td>A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase</td><td>Plan: read</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/round-up/README.md">Round-up</a></td><td>Rounds up each new purchase and moves the difference to a savings category</td><td>Transactions: read. Plan: read and change</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/weekly-note/README.md">Weekly note</a></td><td>Sends what you spent in the last seven days to your phone</td><td>Reports: read</td></tr>
+<tr><td><a href="https://github.com/worthnook/worthnook/blob/main/examples/bill-calendar/README.md">Bill calendar</a></td><td>Puts your bills in a calendar file</td><td>Bills: read</td></tr>
 </tbody>
 </table>
-<p><a href="https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md"><img src="https://worthnook.app/media/apps.webp" alt="Left to spend, with what is left for groceries, eating out, transport and fuel" /></a></p>
+<p><a href="https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md"><img src="https://worthnook.app/media/apps.webp" alt="Left to spend, with what is left for groceries, eating out, transport and fuel" /></a></p>
 <p>The first three are one file each with nothing to install. Bill calendar uses TypeScript and makes its types from your server, so your editor knows every request:</p>
 <div class="copyable"><pre><code class="language-sh">bunx openapi-typescript https://budget.example.com/api/v1/openapi.json -o worthnook.d.ts
 </code></pre><button class="copy" type="button" hidden>Copy</button></div>
@@ -111,7 +111,7 @@
 <li>A refusal has an <code>error</code> to show people and a <code>code</code> for the program. With the code <code>app_access</code>, <code>needs</code> lists the access that is missing.</li>
 <li><code>GET /events</code> stays open and sends <code>ledger</code> after each saved change. It doesn't say what changed, so read again what you show.</li>
 </ul>
-<p>The <a href="https://github.com/mr-karan/worthnook/blob/main/server/README.md">HTTP API guide</a> has common requests and how to retry a write safely.</p>
+<p>The <a href="https://github.com/worthnook/worthnook/blob/main/server/README.md">HTTP API guide</a> has common requests and how to retry a write safely.</p>
 <h2 id="see-and-undo-what-an-app-did">See and undo what an app did</h2>
 <p>In <strong>Settings</strong>, open <strong>Apps</strong> and choose <strong>What it changed</strong>. You can undo one change, or choose <strong>Pause and undo everything</strong>. What others changed since stays, and the page says why.</p>
 <p>Do this before you remove an app. Afterwards its changes can only be undone one by one, by an <a href="/docs/agents/">agent</a> with full access.</p>

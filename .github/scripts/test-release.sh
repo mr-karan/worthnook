@@ -4,8 +4,8 @@ set -euo pipefail
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export RUNNER_TEMP="$tmp" GITHUB_OUTPUT="$tmp/out" GITHUB_REPOSITORY=mr-karan/worthnook
-export GITHUB_SHA=abc123 IMAGE=ghcr.io/mr-karan/worthnook
+export RUNNER_TEMP="$tmp" GITHUB_OUTPUT="$tmp/out" GITHUB_REPOSITORY=worthnook/worthnook
+export GITHUB_SHA=abc123 IMAGE=ghcr.io/worthnook/worthnook
 export DIGEST="sha256:$(printf '%064d' 1)"
 export GITHUB_REF_NAME=v0.3.9 GITHUB_REF=refs/tags/v0.3.9
 export NOTES='### Fixed

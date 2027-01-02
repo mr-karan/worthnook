@@ -12,8 +12,8 @@ To install it and set up a person's first budget, follow install.md. It covers D
 
 ## Reference
 
-- [MCP guide](https://github.com/mr-karan/worthnook/blob/main/server/MCP.md): endpoints, token scopes, tools, skills and live updates
-- [HTTP API guide](https://github.com/mr-karan/worthnook/blob/main/server/README.md): money units, idempotent writes and common requests
+- [MCP guide](https://github.com/worthnook/worthnook/blob/main/server/MCP.md): endpoints, token scopes, tools, skills and live updates
+- [HTTP API guide](https://github.com/worthnook/worthnook/blob/main/server/README.md): money units, idempotent writes and common requests
 - OpenAPI 3.1: `GET /api/v1/openapi.json` on a running server
-- [Repository](https://github.com/mr-karan/worthnook)
-- [Release notes](https://github.com/mr-karan/worthnook/blob/main/CHANGELOG.md)
+- [Repository](https://github.com/worthnook/worthnook)
+- [Release notes](https://github.com/worthnook/worthnook/blob/main/CHANGELOG.md)

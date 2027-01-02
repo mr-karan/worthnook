@@ -37,12 +37,12 @@ Each is a small folder. Copy one and change it.
 
 | Example | What it does | Access |
 | --- | --- | --- |
-| [Left to spend](https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md) | A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase | Plan: read |
-| [Round-up](https://github.com/mr-karan/worthnook/blob/main/examples/round-up/README.md) | Rounds up each new purchase and moves the difference to a savings category | Transactions: read. Plan: read and change |
-| [Weekly note](https://github.com/mr-karan/worthnook/blob/main/examples/weekly-note/README.md) | Sends what you spent in the last seven days to your phone | Reports: read |
-| [Bill calendar](https://github.com/mr-karan/worthnook/blob/main/examples/bill-calendar/README.md) | Puts your bills in a calendar file | Bills: read |
+| [Left to spend](https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md) | A web page for a screen at home. Shows what each category has left, and changes when somebody logs a purchase | Plan: read |
+| [Round-up](https://github.com/worthnook/worthnook/blob/main/examples/round-up/README.md) | Rounds up each new purchase and moves the difference to a savings category | Transactions: read. Plan: read and change |
+| [Weekly note](https://github.com/worthnook/worthnook/blob/main/examples/weekly-note/README.md) | Sends what you spent in the last seven days to your phone | Reports: read |
+| [Bill calendar](https://github.com/worthnook/worthnook/blob/main/examples/bill-calendar/README.md) | Puts your bills in a calendar file | Bills: read |
 
-[![Left to spend, with what is left for groceries, eating out, transport and fuel](https://worthnook.app/media/apps.webp)](https://github.com/mr-karan/worthnook/blob/main/examples/left-to-spend/README.md)
+[![Left to spend, with what is left for groceries, eating out, transport and fuel](https://worthnook.app/media/apps.webp)](https://github.com/worthnook/worthnook/blob/main/examples/left-to-spend/README.md)
 
 The first three are one file each with nothing to install. Bill calendar uses TypeScript and makes its types from your server, so your editor knows every request:
 
@@ -61,7 +61,7 @@ In that file `x-app-access` says which areas a request needs. A request without 
 - A refusal has an `error` to show people and a `code` for the program. With the code `app_access`, `needs` lists the access that is missing.
 - `GET /events` stays open and sends `ledger` after each saved change. It doesn't say what changed, so read again what you show.
 
-The [HTTP API guide](https://github.com/mr-karan/worthnook/blob/main/server/README.md) has common requests and how to retry a write safely.
+The [HTTP API guide](https://github.com/worthnook/worthnook/blob/main/server/README.md) has common requests and how to retry a write safely.
 
 ## See and undo what an app did
 

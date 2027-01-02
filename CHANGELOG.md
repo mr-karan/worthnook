@@ -1,11 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [0.18.0] - 2027-01-02
 
-Updating adds a column to the database. Make a backup first: 0.17.0 refuses to open an updated ledger, so to go back, restore a backup made before the update.
+Updating adds a column to the database. Make a backup first: 0.17.0 refuses to open an updated ledger, so to go back, restore a backup made before the update and start 0.17.0 from the old image address.
+
+Worthnook has moved to [github.com/worthnook/worthnook](https://github.com/worthnook/worthnook). Old GitHub links still work, but new images are only at `ghcr.io/worthnook/worthnook`.
+
+- If you update with the [Compose steps](https://worthnook.app/docs/self-hosting/#update), you don't need to change anything else. The new Compose file has the new address.
+- If you use `docker run`, `latest`, or your own Compose file, change `ghcr.io/mr-karan/worthnook` to `ghcr.io/worthnook/worthnook`. Until then you stay on 0.17.0.
 
 ### Added
 
+- The source of a phone app for iPhone and Android, in `mobile/`. You can't download it ready-made yet. To try it, [build it yourself](https://github.com/worthnook/worthnook/blob/main/mobile/README.md).
 - The phone app scans a receipt or a payment screenshot and fills in the amount, payee, date and category. The photo stays on the phone.
 - The phone app can save where you spend and shows your places on a map. It is off until you turn it on.
 - The phone app reminds you before a bill is due, on the day, and the day after if it is still unpaid. It also warns before an account runs short, and can ask in the evening if you logged nothing. All of it is off until you turn it on.

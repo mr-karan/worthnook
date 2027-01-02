@@ -1,6 +1,6 @@
 # Security policy
 
-Report security issues through a [private GitHub advisory](https://github.com/mr-karan/worthnook/security/advisories/new). Include the component, release or commit, a minimal reproduction with fictional data and the impact. Leave passwords, recovery codes, session and API tokens, real transactions and database files out of the report. Coordinate disclosure privately.
+Report security issues through a [private GitHub advisory](https://github.com/worthnook/worthnook/security/advisories/new). Include the component, release or commit, a minimal reproduction with fictional data and the impact. Leave passwords, recovery codes, session and API tokens, real transactions and database files out of the report. Coordinate disclosure privately.
 
 Security fixes target the latest release. Development on the default branch is best effort. There is no scheduled backport process.
 
@@ -32,7 +32,7 @@ Report unintended disclosure, a token or member doing more than its scope allows
 
 ## Verify a release image
 
-For releases after 0.3.0, copy the `gh attestation verify` command from the [release notes](https://github.com/mr-karan/worthnook/releases). Sign in to the [GitHub CLI](https://cli.github.com/manual/gh_auth_login) first. The command checks the image digest against the repository, release workflow and Git tag. If verification fails, stop before you update.
+For releases after 0.3.0, copy the `gh attestation verify` command from the [release notes](https://github.com/worthnook/worthnook/releases). Sign in to the [GitHub CLI](https://cli.github.com/manual/gh_auth_login) first. The command checks the image digest against the repository, release workflow and Git tag. If verification fails, stop before you update.
 
 Use the full `image:` line from the same notes to pin the verified digest in Compose. The attached Compose file pins the exact version. The `latest` tag and the matching minor tag, such as `0.3`, move only when the release has the highest version.
 

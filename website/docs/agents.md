@@ -48,4 +48,4 @@ Undo works even after deleting an account. If something newer touched the same d
 
 In **Settings**, open **Agents**. **Pause** blocks the token until you resume it. **Revoke** ends it for good.
 
-The [MCP guide](https://github.com/mr-karan/worthnook/blob/main/server/MCP.md) lists the endpoints and skills. Scripts can use the [HTTP API](https://github.com/mr-karan/worthnook/blob/main/server/README.md).
+The [MCP guide](https://github.com/worthnook/worthnook/blob/main/server/MCP.md) lists the endpoints and skills. Scripts can use the [HTTP API](https://github.com/worthnook/worthnook/blob/main/server/README.md).

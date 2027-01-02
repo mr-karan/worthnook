@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  IMAGE: ghcr.io/mr-karan/worthnook
+  IMAGE: ghcr.io/worthnook/worthnook
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -71,7 +71,7 @@ jobs:
             CREATED=${{ steps.version.outputs.created }}
           annotations: |
             index:org.opencontainers.image.description=A self-hosted household budget with a web app, HTTP API and MCP server.
-            index:org.opencontainers.image.source=https://github.com/mr-karan/worthnook
+            index:org.opencontainers.image.source=https://github.com/worthnook/worthnook
             index:org.opencontainers.image.licenses=AGPL-3.0-only
           provenance: mode=max
           sbom: true
