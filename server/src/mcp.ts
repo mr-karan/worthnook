@@ -91,7 +91,7 @@ function bearer(request?: Request) {
 /** Every endpoint uses registered operations. The read-only endpoint never registers a write or provider call. */
 export function mountMcp(app: Hono<AppEnv>, operations: Operation[], version: string, aiEnabled: () => boolean) {
   const live = new Map<string, {
-    owner: string; path: string; transport: WebStandardStreamableHTTPServerTransport; touch: () => void;
+    owner: string; path: string; transport: WebStandardStreamableHTTPServerTransport; touch: () => void; close: () => void;
   }>();
   const isExpense = (op: Operation) => op.path.startsWith("/api/v1/expenses");
   const expenseTools = operations.filter(isExpense).map(op => ({ op, inputSchema: toolInput(op) }));
@@ -205,11 +205,10 @@ export function mountMcp(app: Hono<AppEnv>, operations: Operation[], version: st
       if (request.method !== "POST") return c.body(null, 405, { Allow: "POST" });
       const body = await request.clone().json().catch(() => null);
       if (!isInitializeRequest(body)) return stateless.fetch(request);
-      let ownerSessions = 0;
-      for (const entry of live.values()) if (entry.owner === owner) ownerSessions++;
-      if (live.size >= maxSessions || ownerSessions >= maxSessionsPerOwner) {
-        return jsonError(c, 503, "session_limit", "All MCP sessions are in use.");
-      }
+      // Some clients open a session for every call and never end one. Their longest unused session makes room.
+      const own = [...live.values()].filter(entry => entry.owner === owner);
+      if (own.length >= maxSessionsPerOwner) own[0]!.close();
+      if (live.size >= maxSessions) return jsonError(c, 503, "session_limit", "All MCP sessions are in use.");
 
       const db = c.get("db");
       const sessionId = crypto.randomUUID();
@@ -238,7 +237,13 @@ export function mountMcp(app: Hono<AppEnv>, operations: Operation[], version: st
         void server.close().catch(() => {});
       }
       server.server.onclose = dispose;
-      live.set(sessionId, { owner, path, transport, touch: () => timer.refresh() });
+      // The one used last goes to the end, so the first is the one left alone the longest.
+      const entry = { owner, path, transport, close, touch() {
+        timer.refresh();
+        live.delete(sessionId);
+        live.set(sessionId, entry);
+      } };
+      live.set(sessionId, entry);
       try {
         await server.connect(transport);
         const response = await transport.handleRequest(request, { parsedBody: body });

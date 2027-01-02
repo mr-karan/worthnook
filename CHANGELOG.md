@@ -27,6 +27,10 @@ Worthnook has moved to [github.com/worthnook/worthnook](https://github.com/worth
 - The assistant understands more ways to write an expense, including Hindi in English letters, and sends the provider only payees that look like the one you typed.
 - **Ask** gives the answer first, in a sentence or two, and in the language of your question.
 
+### Fixed
+
+- An agent that never closes its MCP sessions no longer gets a 503 after eight of them. The ninth closes the one it left unused the longest.
+
 ## [0.17.0] - 2026-12-30
 
 Updating adds a column to the database. Make a backup first: 0.16.0 refuses to open an updated ledger, so to go back, restore a backup made before the update.

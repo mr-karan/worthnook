@@ -349,7 +349,7 @@ test("all skills and live resources are readable with the official client", asyn
   } finally { await client.close(); }
 });
 
-test("the MCP session cap is shared, bound to credentials and released by idle expiry", async () => {
+test("a ninth MCP session replaces the least used of its own credential, and idle ones expire", async () => {
   const { app, db } = testApp({ requireAuth: true });
   const { body: { user } } = await send(app, "POST", "/api/v1/auth/setup", { username: "owner", password: "local fixture password" });
   const { createSession } = await import("./auth/sessions.ts");
@@ -364,26 +364,40 @@ test("the MCP session cap is shared, bound to credentials and released by idle e
   });
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
-    let id = "";
-    for (let i = 0; i < 8; i++) {
-      const response = await init();
-      id = response.headers.get("mcp-session-id")!;
-      expect(id).toBeTruthy();
+    const open = async (headers = auth) => {
+      const response = await init(headers);
+      expect(response.status).toBe(200);
+      await response.text();
+      return response.headers.get("mcp-session-id")!;
+    };
+    const rpc = (id: string | null, method: string, params = {}) => app.request(url, {
+      method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 2, method, params }),
+      headers: { ...auth, "content-type": "application/json", accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-11-25", ...id && { "mcp-session-id": id } },
+    });
+    const close = (id: string, headers = auth) => app.request(url, { method: "DELETE", headers: { ...headers, "mcp-session-id": id } });
+    const isolated = await open(other);
+    const ids: string[] = [];
+    for (let i = 0; i < 8; i++) ids.push(await open());
+    // The first is used again, so the second is now the one left alone the longest.
+    const used = await rpc(ids[0]!, "ping");
+    expect(used.status).toBe(200);
+    await used.text();
+    const ninth = await open();
+    expect((await rpc(ids[1]!, "ping")).status).toBe(404);
+    for (const id of [ids[0]!, ids[2]!, ninth]) {
+      const response = await rpc(id, "ping");
+      expect(response.status).toBe(200);
       await response.text();
     }
-    expect((await init()).status).toBe(503);
-    const isolated = await init(other);
-    expect(isolated.status).toBe(200);
-    await isolated.text();
-    const close = (headers: typeof auth) => app.request(url, { method: "DELETE", headers: { ...headers, "mcp-session-id": id } });
-    expect((await close(other)).status).toBe(404);
-    expect((await close(auth)).status).toBe(200);
-    const replacement = await init();
-    id = replacement.headers.get("mcp-session-id")!;
-    expect(id).toBeTruthy();
-    await replacement.text();
+    // A single call needs no session.
+    const single = await rpc(null, "tools/call", { name: "list_accounts", arguments: {} });
+    expect(single.status).toBe(200);
+    expect(await single.text()).toContain('"accounts"');
+    expect((await close(isolated)).status).toBe(404);
+    expect((await close(isolated, other)).status).toBe(200);
     vi.advanceTimersByTime(30 * 60_000);
-    expect((await close(auth)).status).toBe(404);
+    expect((await close(ninth)).status).toBe(404);
   } finally { vi.useRealTimers(); }
 });
 
